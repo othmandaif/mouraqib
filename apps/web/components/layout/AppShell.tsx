@@ -61,6 +61,8 @@ const BOTTOM_ADMIN = [
 ]
 // Pages ouvertes au compte admin ; le reste (dossiers, délais, agenda, assistant…) le renvoie vers /admin
 const PAGES_ADMIN = ['/admin'] // ni notifications, ni paramètres d'avocat, ni abonnement
+// Droit exigé par une page (même table que le menu) : une rubrique masquée ne s'ouvre pas non plus par son lien
+const droitDePage = (p: string) => NAV.flatMap((g) => g.items).find((i) => i.droit && (p === i.href || p.startsWith(i.href + '/')))?.droit
 
 // Barre du bas mobile : 4 destinations + « المزيد » qui ouvre le menu complet.
 const BOTTOM = [
@@ -359,7 +361,13 @@ export function AppShell({ children }: AppShellProps) {
               <button type="button" onClick={() => setAboMasque(true)} aria-label={t('إخفاء')} className="mp-icon-btn" style={{ width: 40, height: 40 }}><X size={16} aria-hidden /></button>
             </div>
           )}
-          {children}
+          {(() => { const d = droitDePage(pathname); return d && !aDroit(user, d) })() ? (
+            <div role="alert" style={{ maxWidth: 560, margin: '48px auto', background: '#FFFFFF', border: '1px solid #E4E0D6', borderRadius: 16, padding: 28, display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'flex-start' }}>
+              <strong style={{ fontSize: 18 }}>{t('هذه الصفحة غير متاحة لحسابكم')}</strong>
+              <span style={{ fontSize: 15, color: '#3B4A47', lineHeight: 1.7 }}>{t('لم يمنحكم مسؤول المكتب صلاحية الوصول إليها. تواصلوا معه إن كنتم تحتاجونها.')}</span>
+              <Link href="/dashboard" className="mp-action" style={{ background: 'var(--mp-action)', color: 'var(--mp-action-texte)', borderRadius: 999, padding: '0 20px', minHeight: 44, display: 'inline-flex', alignItems: 'center', fontWeight: 600, textDecoration: 'none' }}>{t('العودة إلى الرئيسية')}</Link>
+            </div>
+          ) : children}
         </main>
         <RechercheGlobale ouvert={recherche} onFermer={() => setRecherche(false)} />
         {aide && <AideRaccourcis onFermer={fermerAide} />}

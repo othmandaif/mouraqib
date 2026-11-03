@@ -2,7 +2,7 @@
 // que ce qui existe dans le code (vérifié le 31/10/2026) : pas de chiffre inventé, pas de témoignage, pas de texte de loi.
 // Aucun délai légal n'est cité tant que le moteur de délais n'a pas été validé par un avocat (voir claude/SEO_RECHERCHE_MOTS_CLES.md).
 // Les prix et l'essai gratuit viennent de ./landing/contenu.ts (PRIX), copie de apps/api/src/services/abonnements/offres.ts.
-import type { Langue } from '@/components/landing/contenu'
+import { PRIX, type Langue } from '@/components/landing/contenu'
 import type { PageId } from '@/lib/pagesPubliques'
 
 export type Bloc = {
@@ -32,14 +32,14 @@ export const UI: Record<Langue, {
   hubTitre: string; hubTexte: string; avertissement: string; tarifs: string; menu: string; plus: string
 }> = {
   ar: {
-    accueil: 'ملفاتي', voirAussi: 'اطّلعوا أيضاً على', faq: 'أسئلة شائعة', essai: 'جرّبوا مجاناً 20 يوماً', demo: 'عرض مجاني على واتساب',
-    cta: 'جرّبوا ملفاتي على ملفاتكم', ctaTexte: 'التجربة مجانية 20 يوماً، ونساعدكم على إضافة ملفاتكم الأولى.',
+    accueil: 'ملفاتي', voirAussi: 'اطّلعوا أيضاً على', faq: 'أسئلة شائعة', essai: `جرّبوا مجاناً ${PRIX.essaiJours} يوماً`, demo: 'عرض مجاني على واتساب',
+    cta: 'جرّبوا ملفاتي على ملفاتكم', ctaTexte: `التجربة مجانية ${PRIX.essaiJours} يوماً، ونساعدكم على إضافة ملفاتكم الأولى.`,
     hubTitre: 'تعرّفوا على كل مزية بالتفصيل', hubTexte: 'صفحة لكل حاجة من حاجات مكتبكم، بما يفعله ملفاتي فعلاً وبحدوده.',
     avertissement: 'ملفاتي أداة مساعدة: الحساب والتنبيه لا يعوّضان تحقق المحامي من الأجل.', tarifs: 'الأسعار', menu: 'القائمة', plus: 'التفاصيل',
   },
   fr: {
-    accueil: 'MalafiPro', voirAussi: 'À voir aussi', faq: 'Questions fréquentes', essai: 'Essai gratuit 20 jours', demo: 'Démo gratuite sur WhatsApp',
-    cta: 'Essayez MalafiPro sur vos propres dossiers', ctaTexte: 'L’essai est gratuit pendant 20 jours, et nous vous aidons à ajouter vos premiers dossiers.',
+    accueil: 'MalafiPro', voirAussi: 'À voir aussi', faq: 'Questions fréquentes', essai: `Essai gratuit ${PRIX.essaiJours} jours`, demo: 'Démo gratuite sur WhatsApp',
+    cta: 'Essayez MalafiPro sur vos propres dossiers', ctaTexte: `L’essai est gratuit pendant ${PRIX.essaiJours} jours, et nous vous aidons à ajouter vos premiers dossiers.`,
     hubTitre: 'Chaque fonction en détail', hubTexte: 'Une page par besoin du cabinet : ce que MalafiPro fait réellement, et ses limites.',
     avertissement: 'MalafiPro est un outil d’aide : le calcul et l’alerte ne remplacent pas la vérification du délai par l’avocat.', tarifs: 'Tarifs', menu: 'Menu', plus: 'En savoir plus',
   },
@@ -52,7 +52,7 @@ export const PAGES: Record<PageId, Record<Langue, Page>> = {
       nav: 'Suivi mahakim',
       resume: 'Vos dossiers relus sur mahakim plusieurs fois par jour, sans ouvrir le portail.',
       titre: 'Suivi Mahakim pour avocats : dossiers et alertes | MalafiPro',
-      description: 'Logiciel pour avocats : MalafiPro suit tous vos dossiers sur le portail mahakim, signale chaque nouvel acte et vous alerte sur WhatsApp. Essai gratuit 20 jours.',
+      description: `Logiciel pour avocats : MalafiPro suit tous vos dossiers sur le portail mahakim, signale chaque nouvel acte et vous alerte sur WhatsApp. Essai gratuit ${PRIX.essaiJours} jours.`,
       h1: 'Le suivi Mahakim de tous vos dossiers, dans un seul outil',
       pastille: 'Suivi des dossiers',
       lead: 'MalafiPro lit à votre place les informations publiques de vos dossiers sur le portail mahakim et vous signale chaque nouvel acte. Vous saisissez le numéro du dossier et le tribunal : aucun compte mahakim à confier.',
@@ -93,7 +93,7 @@ export const PAGES: Record<PageId, Record<Langue, Page>> = {
         { q: 'À quelle fréquence mes dossiers sont-ils vérifiés ?', r: 'Au moins une fois par jour, et plusieurs fois par jour pour les dossiers à enjeu. Ces fréquences peuvent évoluer.' },
         { q: 'Quels actes sont détectés ?', r: 'Jugements, ordonnances, mises en délibéré, renvois (simples, pour expertise ou pour notification), notifications et significations.' },
         { q: 'Mes collaborateurs voient-ils les mêmes dossiers ?', r: 'Oui, avec l’offre Cabinet : l’équipe partage les dossiers, chaque membre selon les droits que le responsable lui accorde.' },
-        { q: 'Combien de temps dure l’essai ?', r: '20 jours, gratuits. Vous pouvez y ajouter vos propres dossiers.' },
+        { q: 'Combien de temps dure l’essai ?', r: `${PRIX.essaiJours} jours, gratuits. Vous pouvez y ajouter vos propres dossiers.` },
       ],
       voir: ['alertes', 'clients', 'assistant'],
     },
@@ -101,7 +101,7 @@ export const PAGES: Record<PageId, Record<Langue, Page>> = {
       nav: 'متابعة محاكم',
       resume: 'ملفاتكم تُفحص على بوابة محاكم عدة مرات في اليوم، دون أن تفتحوها.',
       titre: 'تتبع ملفات المحاكم للمحامي تلقائياً | ملفاتي',
-      description: 'برنامج للمحامين: ملفاتي يتتبع كل ملفاتكم على بوابة محاكم، ويرصد كل إجراء جديد، وينبّهكم على واتساب. تجربة مجانية 20 يوماً.',
+      description: `برنامج للمحامين: ملفاتي يتتبع كل ملفاتكم على بوابة محاكم، ويرصد كل إجراء جديد، وينبّهكم على واتساب. تجربة مجانية ${PRIX.essaiJours} يوماً.`,
       h1: 'تتبع ملفات المحاكم للمحامي: كل ملفاتكم في شاشة واحدة',
       pastille: 'متابعة الملفات',
       lead: 'ملفاتي يقرأ عنكم المعطيات العمومية لملفاتكم في بوابة محاكم ويخبركم بكل إجراء جديد. تُدخلون رقم الملف والمحكمة فقط، دون تسليم حسابكم في محاكم لأي جهة.',
@@ -142,7 +142,7 @@ export const PAGES: Record<PageId, Record<Langue, Page>> = {
         { q: 'كم مرة تُفحص ملفاتي؟', r: 'مرة في اليوم على الأقل، وعدة مرات في اليوم للملفات التي فيها رهان. وقد تتغير هذه الوتيرة.' },
         { q: 'ما الإجراءات التي يتعرّف عليها؟', r: 'الأحكام والأوامر، وحجز الملف للمداولة، والتأجيلات (العادي أو لإجراء خبرة أو للتبليغ)، والتبليغات.' },
         { q: 'هل يرى زملائي في المكتب الملفات نفسها؟', r: 'نعم، مع عرض «مكتب» يتقاسم الفريق الملفات، وكل عضو بحسب الصلاحيات التي يمنحها له المسؤول.' },
-        { q: 'كم تدوم التجربة المجانية؟', r: '20 يوماً، ويمكنكم إضافة ملفاتكم الحقيقية خلالها.' },
+        { q: 'كم تدوم التجربة المجانية؟', r: `${PRIX.essaiJours} يوماً، ويمكنكم إضافة ملفاتكم الحقيقية خلالها.` },
       ],
       voir: ['alertes', 'clients', 'assistant'],
     },
@@ -154,7 +154,7 @@ export const PAGES: Record<PageId, Record<Langue, Page>> = {
       nav: 'Alertes WhatsApp',
       resume: 'Un message avant chaque audience et chaque délai, avec des heures calmes.',
       titre: 'Alertes WhatsApp pour audiences et délais | MalafiPro',
-      description: 'Recevez sur WhatsApp l’alerte d’une audience ou d’un délai qui approche, avec des heures calmes que vous choisissez. Agenda inclus. Essai gratuit 20 jours.',
+      description: `Recevez sur WhatsApp l’alerte d’une audience ou d’un délai qui approche, avec des heures calmes que vous choisissez. Agenda inclus. Essai gratuit ${PRIX.essaiJours} jours.`,
       h1: 'Une alerte WhatsApp avant chaque audience et chaque délai',
       pastille: 'Alertes et agenda',
       lead: 'MalafiPro vous prévient sur WhatsApp et dans l’application quand un acte apparaît, qu’une audience approche ou qu’un délai court. Vous choisissez quoi recevoir, où, et à quelle heure.',
@@ -208,7 +208,7 @@ export const PAGES: Record<PageId, Record<Langue, Page>> = {
       nav: 'تنبيهات واتساب',
       resume: 'رسالة قبل كل جلسة وكل أجل، وبساعات هدوء تختارونها.',
       titre: 'تنبيهات واتساب للجلسات والآجال | ملفاتي',
-      description: 'تنبيه على واتساب قبل الجلسة وقبل آخر أجل، بساعات هدوء تختارونها، مع أجندة للجلسات. جرّبوا ملفاتي مجاناً 20 يوماً.',
+      description: `تنبيه على واتساب قبل الجلسة وقبل آخر أجل، بساعات هدوء تختارونها، مع أجندة للجلسات. جرّبوا ملفاتي مجاناً ${PRIX.essaiJours} يوماً.`,
       h1: 'تنبيه على واتساب قبل كل جلسة وقبل كل أجل',
       pastille: 'التنبيهات والأجندة',
       lead: 'ينبّهكم ملفاتي على واتساب وفي التطبيق حين يظهر إجراء جديد، أو تقترب جلسة، أو يسري أجل. وأنتم تحدّدون ما تتلقونه، وأين، وفي أي ساعة.',
@@ -364,7 +364,7 @@ export const PAGES: Record<PageId, Record<Langue, Page>> = {
       nav: 'Facturation',
       resume: 'Factures numérotées, avoirs, règlements et synthèse de ce qui reste à encaisser.',
       titre: 'Facturation et suivi des honoraires d’avocat | MalafiPro',
-      description: 'Factures numérotées, règlements et reste à payer par client et par dossier. Suivez vos honoraires sans cahier ni tableur. Essai gratuit 20 jours.',
+      description: `Factures numérotées, règlements et reste à payer par client et par dossier. Suivez vos honoraires sans cahier ni tableur. Essai gratuit ${PRIX.essaiJours} jours.`,
       h1: 'Vos honoraires, factures et règlements, client par client',
       pastille: 'Facturation',
       lead: 'MalafiPro prépare vos factures et notes d’honoraires, enregistre les règlements et les provisions, et vous montre ce qui reste à encaisser.',
@@ -409,7 +409,7 @@ export const PAGES: Record<PageId, Record<Langue, Page>> = {
       nav: 'الفوترة',
       resume: 'فواتير مرقمة وفواتير دائنة وأداءات، وخلاصة لما بقي للتحصيل.',
       titre: 'فواتير المحامي وتتبع الأتعاب | ملفاتي',
-      description: 'فواتير مرقمة وتسبيقات وباقٍ للأداء لكل موكل ولكل ملف، لتتبعوا أتعابكم دون دفتر أو جدول. تجربة مجانية 20 يوماً.',
+      description: `فواتير مرقمة وتسبيقات وباقٍ للأداء لكل موكل ولكل ملف، لتتبعوا أتعابكم دون دفتر أو جدول. تجربة مجانية ${PRIX.essaiJours} يوماً.`,
       h1: 'أتعابكم وفواتيركم وأداءات موكليكم في مكان واحد',
       pastille: 'الفوترة',
       lead: 'يُعدّ ملفاتي فواتيركم ومذكرات أتعابكم، ويسجّل الأداءات والتسبيقات، ويريكم ما بقي للتحصيل.',

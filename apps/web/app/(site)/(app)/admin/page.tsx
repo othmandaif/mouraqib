@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import {
   Plus, Copy, MessageCircle, X, Search, AlertTriangle, CheckCircle2, Inbox, Users, Wallet, Activity, ShieldCheck, KeyRound, UserRound, Phone, Power,
-  ChevronLeft, ChevronRight, BarChart3, Receipt, Banknote, Trash2,
+  ChevronLeft, ChevronRight, BarChart3, Receipt, Banknote, Trash2, Eye, FolderOpen,
 } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useApi } from '@/hooks/useApi'
@@ -36,7 +36,7 @@ type Plan = 'SOLO' | 'CABINET' | 'SUR_MESURE'
 // Mêmes valeurs que apps/api/src/services/abonnements/offres.ts
 const OFFRES: Record<Plan, { nom: string; prix: number | null; fondateur: number | null }> = {
   SOLO: { nom: tr('فردي'), prix: 290, fondateur: 149 },
-  CABINET: { nom: tr('مكتب'), prix: 790, fondateur: 449 },
+  CABINET: { nom: tr('مكتب'), prix: 790, fondateur: 349 }, // mêmes prix que l'API (services/abonnements/offres.ts)
   SUR_MESURE: { nom: tr('مكتب+ / تثبيت محلي'), prix: null, fondateur: null },
 }
 const PLACES_FONDATEURS = 50
@@ -80,7 +80,8 @@ const CSS = `
 .ad-cartes{display:none;list-style:none;margin:0;padding:0;flex-direction:column;gap:12px}
 .ad-carte-c{border:1px solid #E4E0D6;border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:12px}
 .ad-tblw{overflow-x:auto}
-@media (max-width: 1320px){.ad-tblw.ad-comptes{display:none}.ad-cartes{display:flex}}
+/* Tableau compact sur ordinateur et tablette ; cartes seulement sur téléphone */
+@media (max-width: 760px){.ad-tblw.ad-comptes{display:none}.ad-cartes{display:flex}}
 `
 
 type Onglet = 'demandes' | 'comptes' | 'compta' | 'sante' | 'admins'
@@ -106,10 +107,19 @@ export default function AdminPage() {
   const router = useRouter()
   const { toast } = useToast()
   const estAdmin = user?.role === 'ADMIN'
-  const { data: comptes, refetch } = useApi<Compte[]>(estAdmin ? '/admin/comptes' : null)
   const pathname = usePathname()
   const [q, setQ] = useState('')
+  const [qServeur, setQServeur] = useState('') // recherche envoyée au serveur, 300 ms après la frappe
+  useEffect(() => { const t = setTimeout(() => { setQServeur(q.trim()); setPage(1) }, 300); return () => clearTimeout(t) }, [q])
   const [filtre, setFiltre] = useState<'tous' | 'actifs' | 'desactives'>('tous')
+  const [page, setPage] = useState(1)
+  // Liste paginée côté serveur ; demandes et chiffres à part (la liste ne contient qu'une page)
+  const { data: comptes, refetch: refetchDemandes } = useApi<Compte[]>(estAdmin ? '/admin/comptes?vue=demandes' : null)
+  const { data: pageComptes, refetch: refetchListe } = useApi<{ comptes: Compte[]; total: number; page: number; taille: number }>(
+    estAdmin ? `/admin/comptes?page=${page}&taille=${TAILLE_PAGE}&filtre=${filtre}&q=${encodeURIComponent(qServeur)}` : null)
+  const { data: statsServeur, refetch: refetchStats } = useApi<{ total: number; desactives: number; fondateurs: number; essai: number; payes: number; aRelancer: number; mensuel: number }>(estAdmin ? '/admin/comptes/stats' : null)
+  const refetch = () => Promise.all([refetchDemandes(), refetchListe(), refetchStats()]).then(() => {})
+  const [fiche, setFiche] = useState<Compte | null>(null) // fiche complète d'un avocat
   const [nouveau, setNouveau] = useState(false)
   const [edition, setEdition] = useState<Compte | null>(null)
   const [paiement, setPaiement] = useState<Compte | null>(null)
@@ -120,19 +130,7 @@ export default function AdminPage() {
 
   const { masques, differer } = useActionAnnulable()
   const demandes = useMemo(() => (comptes ?? []).filter((c) => c.statut === 'EN_ATTENTE' && !masques.has(c.id)), [comptes, masques])
-  const ouverts = useMemo(() => (comptes ?? []).filter((c) => c.statut !== 'EN_ATTENTE'), [comptes])
-  const stats = useMemo(() => {
-    const ab = ouverts.filter((x) => x.statut === 'ACTIF').map((x) => x.abonnement).filter(Boolean) as NonNullable<Compte['abonnement']>[]
-    return {
-      total: ouverts.length,
-      desactives: ouverts.filter((c) => c.statut === 'DESACTIVE').length,
-      fondateurs: ab.filter((a) => a.estFondateur).length,
-      essai: ab.filter((a) => a.etat === 'ESSAI').length,
-      payes: ab.filter((a) => a.etat === 'PAYE').length,
-      aRelancer: ab.filter((a) => ['A_RENOUVELER', 'GRACE', 'EXPIRE'].includes(a.etat)).length,
-      mensuel: ab.filter((a) => a.etat === 'PAYE' || a.etat === 'A_RENOUVELER').reduce((s, a) => s + (a.prixMensuel ?? (a.estFondateur ? OFFRES[a.plan]?.fondateur : OFFRES[a.plan]?.prix) ?? 0), 0),
-    }
-  }, [ouverts])
+  const stats = statsServeur ?? { total: 0, desactives: 0, fondateurs: 0, essai: 0, payes: 0, aRelancer: 0, mensuel: 0 }
   // Une section par adresse (/admin, /admin/comptes, /admin/compta, /admin/sante) : le menu latéral sert d'onglets
   const seg = pathname.split('/')[2]
   const ongletActif: Onglet = seg === 'comptes' || seg === 'compta' || seg === 'sante' || seg === 'admins' ? seg : 'demandes'
@@ -140,9 +138,8 @@ export default function AdminPage() {
   useEffect(() => { if (user && !estAdmin) router.replace('/dashboard') }, [user, estAdmin, router])
   if (user && !estAdmin) return null
 
-  const liste = ouverts
-    .filter((c) => filtre === 'tous' || (filtre === 'actifs' ? c.statut === 'ACTIF' : c.statut === 'DESACTIVE'))
-    .filter((c) => !q || `${c.prenom} ${c.nom} ${c.email} ${c.telephone ?? ''} ${c.barreau ?? ''}`.toLowerCase().includes(q.toLowerCase()))
+  const liste = pageComptes?.comptes ?? []
+  const nbPages = Math.max(1, Math.ceil((pageComptes?.total ?? 0) / TAILLE_PAGE))
   // Actions de ligne : une à la fois, indicateur sur le bouton cliqué (« <action>:<compte> »)
   const { cle: envoi, occupe, lancer } = useActionLigne()
   const reinitialiserMdp = async (c: Compte) => {
@@ -160,6 +157,7 @@ export default function AdminPage() {
   const actions = (c: Compte) => c.statut === 'DESACTIVE'
     ? <button type="button" className="ad-btn p mp-action" onClick={() => reactiver(c)} disabled={occupe} aria-busy={envoi === `react:${c.id}`}><Attente actif={envoi === `react:${c.id}`} texte={tr('جارٍ التفعيل…')}><Power size={15} aria-hidden />{tr('إعادة التفعيل')}</Attente></button>
     : <>
+      <button type="button" className="ad-btn" onClick={() => setFiche(c)}><Eye size={15} aria-hidden />{tr('التفاصيل')}</button>
       <button type="button" className="ad-btn" onClick={() => setEdition(c)}>{tr('العرض')}</button>
       {/* Actions moins fréquentes : menu « ⋯ » (la ligne reste sur une hauteur) */}
       <details className="ad-plus">
@@ -168,6 +166,7 @@ export default function AdminPage() {
       <button type="button" className="ad-btn" onClick={() => setPaiement(c)} disabled={!c.abonnement}>{tr('دفعة')}</button>
       <button type="button" className="ad-btn" onClick={() => reinitialiserMdp(c)} disabled={occupe} aria-busy={envoi === `mdp:${c.id}`}><Attente actif={envoi === `mdp:${c.id}`} texte={tr('جارٍ الإنشاء…')} sombre><KeyRound size={15} aria-hidden />{tr('كلمة مرور مؤقتة')}</Attente></button>
       <button type="button" className="ad-btn" style={{ color: '#9B2C20' }} onClick={() => setDesactivation(c)}><Power size={15} aria-hidden />{tr('تعطيل')}</button>
+      <button type="button" className="ad-btn" style={{ color: '#9B2C20' }} onClick={() => setFiche(c)}><Trash2 size={15} aria-hidden />{tr('حذف نهائي')}</button>
         </div>
       </details>
     </>
@@ -246,31 +245,32 @@ export default function AdminPage() {
                 <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('اسم، بريد، هاتف، هيئة…')} style={{ flex: 1, border: 0, outline: 0, minHeight: 42, fontFamily: 'inherit', fontSize: 15, background: 'transparent', boxShadow: 'none' }} />
               </label>
               <div className="ad-seg" role="group" aria-label={tr('تصفية')}>
-                {([['tous', tr('الكل')], ['actifs', tr('نشطة')], ['desactives', tr('معطّلة')]] as const).map(([k, t]) => <button key={k} type="button" aria-pressed={filtre === k} onClick={() => setFiltre(k)}>{t}</button>)}
+                {([['tous', tr('الكل')], ['actifs', tr('نشطة')], ['desactives', tr('معطّلة')]] as const).map(([k, t]) => <button key={k} type="button" aria-pressed={filtre === k} onClick={() => { setFiltre(k); setPage(1) }}>{t}</button>)}
               </div>
               <button type="button" className="ad-btn" style={{ marginInlineStart: 'auto' }} onClick={() => setNouveau(true)}><Plus size={16} aria-hidden />{' '}{tr('حساب يدوي')}</button>
             </div>
             <div className="ad-tblw ad-comptes">
               <table className="ad-tbl">
-                <thead><tr><th>{tr('المحامي')}</th><th>{tr('الحساب')}</th><th>{tr('العرض')}</th><th>{tr('الاشتراك')}</th><th>{tr('الملفات')}</th><th>{tr('واتساب')}</th><th>{tr('آخر دخول')}</th><th /></tr></thead>
+                <thead><tr><th>{tr('المحامي')}</th><th>{tr('الاشتراك')}</th><th>{tr('الملفات')}</th><th>{tr('آخر دخول')}</th><th /></tr></thead>
                 <tbody>
                   {liste.map((c) => {
                     const a = c.abonnement
                     const off = c.statut === 'DESACTIVE'
                     return (
                       <tr key={c.id} style={off ? { background: '#FAF8F4' } : undefined}>
-                        <td><Identite c={c} /></td>
-                        <td><BadgeCompte c={c} /></td>
-                        <td><Offre a={a} /></td>
-                        <td><span style={{ display: 'inline-flex', flexDirection: 'column', gap: 2, alignItems: 'flex-start' }}><BadgeEtat a={a} />{a?.fin && <span className="num" style={{ fontSize: 12, color: '#5E6B67', whiteSpace: 'nowrap' }}>{tr('حتى')}{' '}{fmtDate(a.fin)}</span>}</span></td>
+                        <td><span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <button type="button" onClick={() => setFiche(c)} style={{ all: 'unset', cursor: 'pointer', flex: 1, minWidth: 0 }} aria-label={tr('تفاصيل {prenom} {nom}', { prenom: c.prenom, nom: c.nom })}><Identite c={c} /></button>
+                          {c.whatsappVerifie ? <span title={tr('واتساب مفعّل')}><CheckCircle2 size={16} color="#0E5A4E" aria-label={tr('واتساب مفعّل')} /></span> : <span title={tr('واتساب غير مفعّل')} style={{ color: '#9B2C20', fontSize: 12, fontWeight: 600 }}>WA ✕</span>}
+                          <BadgeCompte c={c} />
+                        </span></td>
+                        <td><span style={{ display: 'inline-flex', flexDirection: 'column', gap: 2, alignItems: 'flex-start' }}><span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}><Offre a={a} /><BadgeEtat a={a} /></span>{a?.fin && <span className="num" style={{ fontSize: 12, color: '#5E6B67', whiteSpace: 'nowrap' }}>{tr('حتى')}{' '}{fmtDate(a.fin)}</span>}</span></td>
                         <td><Dossiers c={c} /></td>
-                        <td>{c.whatsappVerifie ? <CheckCircle2 size={18} color="#0E5A4E" aria-label={tr('مفعّل')} /> : <span style={{ color: '#9B2C20', fontWeight: 600 }}>{tr('لا')}</span>}</td>
                         <td className="num" style={{ color: '#5E6B67' }}>{c.derniereConnexion ? fmtDate(c.derniereConnexion) : tr('لم يدخل')}</td>
                         <td><div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>{actions(c)}</div></td>
                       </tr>
                     )
                   })}
-                  {liste.length === 0 && <tr><td colSpan={8} style={{ color: '#5E6B67', padding: 20 }}>{tr('لا حسابات.')}</td></tr>}
+                  {pageComptes && liste.length === 0 && <tr><td colSpan={5} style={{ color: '#5E6B67', padding: 20 }}>{tr('لا حسابات.')}</td></tr>}
                 </tbody>
               </table>
             </div>
@@ -295,8 +295,18 @@ export default function AdminPage() {
                   </li>
                 )
               })}
-              {liste.length === 0 && <li style={{ color: '#5E6B67', padding: 12 }}>{tr('لا حسابات.')}</li>}
+              {pageComptes && liste.length === 0 && <li style={{ color: '#5E6B67', padding: 12 }}>{tr('لا حسابات.')}</li>}
             </ul>
+            {pageComptes && pageComptes.total > 0 && (
+              <nav aria-label={tr('صفحات الحسابات')} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', fontSize: 14, color: '#3B4A47' }}>
+                <span>{tr('{de}–{a} من {total}', { de: (page - 1) * TAILLE_PAGE + 1, a: Math.min(page * TAILLE_PAGE, pageComptes.total), total: pageComptes.total })}</span>
+                <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                  <button type="button" className="ad-btn" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}><ChevronRight size={16} aria-hidden />{tr('السابق')}</button>
+                  <span className="num">{page} / {nbPages}</span>
+                  <button type="button" className="ad-btn" disabled={page >= nbPages} onClick={() => setPage((p) => p + 1)}>{tr('التالي')}<ChevronLeft size={16} aria-hidden /></button>
+                </span>
+              </nav>
+            )}
           </section>
         </>
       )}
@@ -317,7 +327,99 @@ export default function AdminPage() {
         </Panneau>
       )}
       {acces && <PanneauAcces acces={acces} onFermer={() => setAcces(null)} />}
+      {fiche && <FicheCompte compte={fiche} onFermer={() => setFiche(null)} onSupprime={() => { setFiche(null); refetch() }} />}
     </div>
+  )
+}
+
+const TAILLE_PAGE = 25
+
+type Fiche = Compte & {
+  whatsappNumero: string | null; deuxFacteurs: boolean; langue: string; suppressionDemandeeAt: string | null; motDePasseChangeAt: string | null; droitsRetires: string[]
+  cabinet: { nom: string; membres: { id: string; prenom: string; nom: string; email: string; role: string; statut: string }[] } | null
+  sessions: { createdAt: string; userAgent: string | null }[]
+  totaux: { dossiers: number; dossiersActifs: number; documents: number; conversations: number }
+  paiements: { id: string; montant: number; methode: string; referenceExterne: string | null; createdAt: string }[]
+}
+
+/** Fiche complète d'un avocat : informations, dossiers (à la demande) et suppression définitive confirmée par écrit. */
+function FicheCompte({ compte, onFermer, onSupprime }: { compte: Compte; onFermer: () => void; onSupprime: () => void }) {
+  const { toast } = useToast()
+  const { data: f } = useApi<Fiche>(`/admin/comptes/${compte.id}`)
+  const [voirDossiers, setVoirDossiers] = useState(false)
+  const [pageD, setPageD] = useState(1)
+  const { data: d } = useApi<{ dossiers: { id: string; numeroDossier: string; tribunal: string; titreAffaire: string | null; estActif: boolean; createdAt: string; derniereVerif: string | null }[]; total: number; taille: number }>(voirDossiers ? `/admin/comptes/${compte.id}/dossiers?page=${pageD}` : null)
+  const [mot, setMot] = useState('')
+  const [enCours, setEnCours] = useState(false)
+  const motOk = ['supprimer', 'حذف'].includes(mot.trim().toLowerCase())
+  const supprimer = async () => {
+    if (!motOk) return
+    setEnCours(true)
+    try { await apiFetch(`/admin/comptes/${compte.id}`, { method: 'DELETE', body: JSON.stringify({ confirmation: mot.trim() }) }); toast(tr('حُذف الحساب وكل بياناته نهائياً.'), 'success'); onSupprime() }
+    catch (e: any) { toast(erreurAr(e?.message), 'error') } finally { setEnCours(false) }
+  }
+  const L = ({ t, v }: { t: string; v: React.ReactNode }) => (v === null || v === undefined || v === '' ? null : <><dt>{tr(t)}</dt><dd>{v}</dd></>)
+  const dem = f?.demande ?? {}
+  return (
+    <Panneau titre={tr('ذ. {prenom} {nom}', { prenom: compte.prenom, nom: compte.nom })} onFermer={onFermer}>
+      {!f ? <span style={{ color: '#5E6B67' }}>{tr('جارٍ التحميل…')}</span> : <>
+        <dl className="ad-dl">
+          <L t="البريد الإلكتروني" v={<span dir="ltr">{f.email}</span>} />
+          <L t="الهاتف" v={f.telephone && <span className="num" dir="ltr">{f.telephone}</span>} />
+          <L t="رقم واتساب" v={f.whatsappNumero && <span className="num" dir="ltr">{f.whatsappNumero}{f.whatsappVerifie ? ' ✓' : ''}</span>} />
+          <L t="الهيئة" v={f.barreau} />
+          <L t="المدينة" v={dem.ville} />
+          <L t="الهيكلة" v={dem.structure && (STRUCTURE[dem.structure] ?? dem.structure)} />
+          <L t="الحساب" v={<BadgeCompte c={f} />} />
+          <L t="الدور" v={f.role} />
+          <L t="المكتب" v={f.cabinet?.nom} />
+          <L t="اللغة" v={f.langue === 'fr' ? 'Français' : 'العربية'} />
+          <L t="التحقق بخطوتين" v={f.deuxFacteurs ? tr('مفعّل') : tr('غير مفعّل')} />
+          <L t="تاريخ التسجيل" v={<span className="num">{fmtDate(f.createdAt)}</span>} />
+          <L t="آخر دخول" v={f.derniereConnexion ? <span className="num">{fmtDate(f.derniereConnexion)}</span> : tr('لم يدخل')} />
+          <L t="العرض" v={<><Offre a={f.abonnement} /> <BadgeEtat a={f.abonnement} /></>} />
+          <L t="الملفات" v={<span className="num">{f.totaux.dossiersActifs} / {f.totaux.dossiers}</span>} />
+          <L t="الوثائق" v={<span className="num">{f.totaux.documents}</span>} />
+          <L t="المحادثات" v={<span className="num">{f.totaux.conversations}</span>} />
+          <L t="سبب التعطيل" v={f.motifDesactivation} />
+          <L t="طلب حذف الحساب" v={f.suppressionDemandeeAt && <span className="num">{fmtDate(f.suppressionDemandeeAt)}</span>} />
+        </dl>
+        {dem.message && <p style={{ margin: 0, fontSize: 14, background: '#F7F5F0', borderRadius: 10, padding: '10px 12px', lineHeight: 1.7 }}>{dem.message}</p>}
+        {f.cabinet && f.cabinet.membres.length > 1 && <div style={{ fontSize: 14 }}><strong>{tr('أعضاء المكتب')}</strong>
+          <ul style={{ margin: '6px 0 0', paddingInlineStart: 18, lineHeight: 1.8 }}>{f.cabinet.membres.map((m) => <li key={m.id}>{m.prenom} {m.nom} · <span dir="ltr">{m.email}</span> · {m.role}</li>)}</ul></div>}
+        {f.paiements.length > 0 && <div style={{ fontSize: 14 }}><strong>{tr('الدفعات المسجّلة')}</strong>
+          <ul style={{ margin: '6px 0 0', paddingInlineStart: 18, lineHeight: 1.8 }}>{f.paiements.map((p) => <li key={p.id}><span className="num">{fmtDate(p.createdAt)} · {dh(p.montant)} DH</span> · {METHODE[p.methode] ?? p.methode}{p.referenceExterne ? ` · ${p.referenceExterne}` : ''}</li>)}</ul></div>}
+
+        <button type="button" className="ad-btn" style={{ alignSelf: 'flex-start' }} aria-expanded={voirDossiers} onClick={() => setVoirDossiers((v) => !v)}>
+          <FolderOpen size={15} aria-hidden />{voirDossiers ? tr('إخفاء الملفات') : tr('عرض الملفات ({n})', { n: f.totaux.dossiers })}
+        </button>
+        {voirDossiers && (d ? <div className="ad-tblw"><table className="ad-tbl">
+          <thead><tr><th>{tr('رقم الملف')}</th><th>{tr('المحكمة')}</th><th>{tr('الموضوع')}</th><th>{tr('آخر مزامنة')}</th></tr></thead>
+          <tbody>
+            {d.dossiers.map((x) => <tr key={x.id} style={x.estActif ? undefined : { color: '#8C877C' }}>
+              <td className="num" dir="ltr">{x.numeroDossier}</td><td>{x.tribunal}</td><td>{x.titreAffaire ?? '—'}{!x.estActif && ` · ${tr('مؤرشف')}`}</td>
+              <td className="num">{x.derniereVerif ? fmtDate(x.derniereVerif) : '—'}</td></tr>)}
+            {d.dossiers.length === 0 && <tr><td colSpan={4} style={{ color: '#5E6B67' }}>{tr('لا ملفات.')}</td></tr>}
+          </tbody></table>
+          {d.total > d.taille && <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end', marginTop: 8 }}>
+            <button type="button" className="ad-btn" disabled={pageD <= 1} onClick={() => setPageD((p) => p - 1)}>{tr('السابق')}</button>
+            <span className="num" style={{ alignSelf: 'center' }}>{pageD} / {Math.ceil(d.total / d.taille)}</span>
+            <button type="button" className="ad-btn" disabled={pageD >= Math.ceil(d.total / d.taille)} onClick={() => setPageD((p) => p + 1)}>{tr('التالي')}</button>
+          </div>}
+        </div> : <span style={{ color: '#5E6B67' }}>{tr('جارٍ التحميل…')}</span>)}
+
+        <div style={{ borderTop: '1px solid #EEEAE1', paddingTop: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <strong style={{ color: '#9B2C20' }}>{tr('حذف الحساب نهائياً')}</strong>
+          <span style={{ fontSize: 13, color: '#3B4A47', lineHeight: 1.7 }}>{tr('يُحذف الحساب وملفاته وآجاله وتنبيهاته واشتراكه فوراً، ولا يمكن التراجع. للتأكيد، اكتبوا كلمة «supprimer» (أو «حذف»).')}</span>
+          <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <input className="ad-in" value={mot} onChange={(e) => setMot(e.target.value)} placeholder="supprimer" aria-label={tr('كلمة التأكيد')} dir="ltr" style={{ flex: '1 1 160px' }} />
+            <button type="button" className="ad-btn" disabled={!motOk || enCours} aria-busy={enCours} onClick={supprimer} style={motOk ? { background: '#C0392B', color: '#FFFFFF', borderColor: '#C0392B' } : { color: '#9B2C20' }}>
+              <Trash2 size={15} aria-hidden /><Attente actif={enCours} texte={tr('جارٍ الحذف…')}>{tr('حذف نهائي')}</Attente>
+            </button>
+          </span>
+        </div>
+      </>}
+    </Panneau>
   )
 }
 

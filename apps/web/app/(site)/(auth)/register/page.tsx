@@ -46,7 +46,8 @@ export default function RegisterPage() {
     // Contrôles en arabe (les bulles du navigateur s'affichent dans sa langue)
     const manque = form.prenom.trim().length < 2 || form.nom.trim().length < 2 ? t('اكتبوا الاسم الشخصي والعائلي.')
       : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()) ? t('اكتبوا بريداً إلكترونياً صحيحاً.')
-      : !/^\+?\d{9,15}$/.test(form.telephone.replace(/[\s.\-()]/g, '')) ? t('اكتبوا رقم هاتف صحيحاً، مثلاً 06 61 23 45 67.')
+      // 10 chiffres marocains (06 61 23 45 67), ou sans le 0 après +212 : même règle que l'API
+      : !/^\+212[5-8]\d{8}$/.test(normaliserMaroc(form.telephone)) ? t('اكتبوا رقم هاتف صحيحاً من 10 أرقام، مثلاً 06 61 23 45 67.')
       : form.password.length < 8 ? t('كلمة المرور يجب أن تتضمن 8 أحرف على الأقل.')
       : !accepte ? t('وافقوا على شروط الاستعمال وسياسة الخصوصية للمتابعة.') : ''
     if (manque) { setError(manque); return }
@@ -54,7 +55,7 @@ export default function RegisterPage() {
     try {
       // Champs vides non envoyés (l'API attend des valeurs précises pour la structure et le nombre de dossiers)
       const extras = Object.fromEntries(Object.entries({ barreau: form.barreau, ville: form.ville, structure: form.structure, nbDossiers: form.nbDossiers, message: form.message }).filter(([, v]) => v.trim()))
-      const body = { email: form.email, password: form.password, nom: form.nom, prenom: form.prenom, telephone: normaliserMaroc(form.telephone), ...extras, ...(invitation ? { invitation } : {}) }
+      const body = { email: form.email, password: form.password, nom: form.nom, prenom: form.prenom, telephone: normaliserMaroc(form.telephone), langue, ...extras, ...(invitation ? { invitation } : {}) }
       const r = await apiFetch<{ enAttente?: boolean }>('/auth/register', { method: 'POST', body: JSON.stringify(body) })
       if (r.enAttente) { setEnvoye(true); window.scrollTo({ top: 0 }); return }
       // Membre invité par un cabinet : compte actif, connexion directe puis parcours de bienvenue
@@ -114,7 +115,7 @@ export default function RegisterPage() {
         <label className="mp-field">{t('رقم الهاتف (واتساب)')}
           <span dir="ltr" style={{ display: 'flex', gap: 8 }}>
             <span className="num" style={{ flex: 'none', display: 'inline-flex', alignItems: 'center', padding: '0 14px', border: '1px solid #CFCAC0', borderRadius: 10, background: '#F5F3EE', fontSize: 15, fontWeight: 400 }}>+212</span>
-            <input className="mp-input num" type="tel" inputMode="tel" autoComplete="tel-national" value={form.telephone} onChange={set('telephone')} required pattern="[\d\s+]{9,16}" placeholder="6 61 23 45 67" />
+            <input className="mp-input num" type="tel" inputMode="tel" autoComplete="tel-national" value={form.telephone} onChange={set('telephone')} required maxLength={16} placeholder="06 61 23 45 67" />
           </span>
           <span style={{ fontSize: 13, fontWeight: 400, color: '#5E6B67' }}>{t('سنرسل رمز تحقق على واتساب قبل أي تنبيه.')}</span>
         </label>

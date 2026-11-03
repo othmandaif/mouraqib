@@ -6,12 +6,20 @@
 import { EtatConnexion } from '@/components/layout/EtatConnexion'
 import { TitreTraduit } from '@/components/layout/TitreTraduit'
 import type { Metadata, Viewport } from 'next'
-import { SITE } from '@/lib/pagesPubliques'
+import { SITE, PAGES_FONCTIONS, PAGES_CONFIANCE } from '@/lib/pagesPubliques'
+import { HUB_GUIDES } from '@/lib/guidesPublics'
 
-// Mémorise la langue de la landing (/ = arabe, /fr = français) pour les pages de connexion qui suivent
-// (visiteur non connecté) ; ailleurs, applique la langue choisie (lib/langue.ts, même clé) avant l'affichage.
-// Ce script ne sert plus au SEO : sur / et /fr, lang/dir viennent déjà du serveur.
-const SCRIPT_LANGUE = `try{var p=location.pathname,l=p==='/fr'||p.indexOf('/fr/')===0?'fr':p==='/'?'ar':null;if(l){if(!localStorage.getItem('malafipro_token'))localStorage.setItem('malafipro_langue',l)}else l=localStorage.getItem('malafipro_langue');if(l==='fr'){document.documentElement.lang='fr';document.documentElement.dir='ltr'}}catch(e){}`
+// Pages publiques arabes : leur langue est dans l'adresse, comme / et /fr. Le script n'y applique jamais la langue
+// mémorisée (avant, un visiteur passé par /fr voyait une page arabe en gauche à droite).
+const PUBLIQUES_AR = ['/', ...PAGES_FONCTIONS.flatMap((p) => [p.ar, p.arRoute]), HUB_GUIDES.ar, HUB_GUIDES.arRoute, ...PAGES_CONFIANCE.map((p) => p.ar)]
+
+// Page publique (/fr… ou arabe ci-dessus) : sa langue est mémorisée pour les pages qui suivent (connexion, inscription),
+// même si un ancien jeton traîne dans le navigateur. Ailleurs (connexion, app) : la langue mémorisée est appliquée avant
+// l'affichage (lib/langue.ts, même clé) ; une fois connecté, la langue du compte reprend la main (useAuth).
+const SCRIPT_LANGUE = `try{var p=decodeURIComponent(location.pathname).replace(/\\/$/,'')||'/',A=${JSON.stringify(PUBLIQUES_AR)},`
+  + `l=p==='/fr'||p.indexOf('/fr/')===0?'fr':A.some(function(x){return p===x||(x!=='/'&&p.indexOf(x+'/')===0)})?'ar':null;`
+  + `if(l)localStorage.setItem('malafipro_langue',l);else l=localStorage.getItem('malafipro_langue');`
+  + `if(l==='fr'){document.documentElement.lang='fr';document.documentElement.dir='ltr'}}catch(e){}`
 
 export const metadataRacine: Metadata = {
   metadataBase: new URL(SITE), // URLs absolues pour Open Graph, canonical et sitemap
