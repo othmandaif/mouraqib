@@ -6,7 +6,8 @@ import { z } from 'zod'
 export const champNom = z.string().trim().min(2).max(80)
 export const champTelephone = z.string().trim()
   .transform((v) => v.replace(/[\s.\-()]/g, ''))
-  .pipe(z.string().regex(/^\+?\d{9,15}$/, 'Numéro de téléphone invalide'))
+  // Numéro marocain : 10 chiffres (06…, 07…, 05…, 08…) ou sa forme internationale +212 / 00212
+  .pipe(z.string().regex(/^(0[5-8]\d{8}|(\+|00)212[5-8]\d{8})$/, 'Numéro de téléphone invalide'))
 
 /**
  * Fournisseurs d'e-mail courants acceptés à l'inscription (pas d'adresses jetables ni inconnues).

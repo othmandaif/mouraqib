@@ -6,7 +6,10 @@ import { scraperQueue, nlpQueue, alertQueue, deadlineQueue, redisConnection } fr
 import { z } from 'zod'
 import bcrypt from 'bcryptjs'
 import { randomBytes } from 'crypto'
-import { ESSAI_FONDATEUR_JOURS, etatAbonnement, prolonger, finCouverture } from '../services/abonnements/offres'
+import { ESSAI_FONDATEUR_JOURS, OFFRES, etatAbonnement, prolonger, finCouverture } from '../services/abonnements/offres'
+import { supprimerCompteDefinitivement } from '../services/auth/suppression'
+import { Prisma } from '@prisma/client'
+import { logger } from '../utils/logger'
 import { controleSecurite } from '../services/deadlines/controleSecurite'
 import { motDePasseProvisoire, champNom, champTelephone, emailAutorise } from '../services/auth/comptes'
 
@@ -111,36 +114,140 @@ router.get('/sante', async (_req: AuthRequest, res: Response): Promise<void> => 
   res.json(await controleSecurite(false))
 })
 
-router.get('/comptes', async (_req: AuthRequest, res: Response): Promise<void> => {
-  const users = await prisma.user.findMany({
-    where: { role: { not: 'ADMIN' } },
-    select: {
-      id: true, email: true, nom: true, prenom: true, telephone: true, barreau: true, role: true, whatsappVerifie: true, createdAt: true, cabinetId: true,
-      statut: true, demande: true, activeAt: true, desactiveAt: true, motifDesactivation: true, doitChangerMdp: true,
-      cabinet: { select: { nom: true } },
-      abonnements: { where: { statut: 'ACTIF' }, orderBy: { dateDebut: 'desc' }, take: 1 },
-      sessions: { orderBy: { createdAt: 'desc' }, take: 1, select: { createdAt: true } },
-      _count: { select: { dossiers: { where: { estActif: true } } } },
-    },
-    orderBy: { createdAt: 'desc' },
-  })
-  // Dossiers comptés pour la limite : ceux du compte, ou de tout son cabinet (la limite est celle du cabinet)
+const SELECT_COMPTE = {
+  id: true, email: true, nom: true, prenom: true, telephone: true, barreau: true, role: true, whatsappVerifie: true, createdAt: true, cabinetId: true,
+  statut: true, demande: true, activeAt: true, desactiveAt: true, motifDesactivation: true, doitChangerMdp: true,
+  cabinet: { select: { nom: true } },
+  abonnements: { where: { statut: 'ACTIF' }, orderBy: { dateDebut: 'desc' }, take: 1 },
+  sessions: { orderBy: { createdAt: 'desc' }, take: 1, select: { createdAt: true } },
+  _count: { select: { dossiers: { where: { estActif: true } } } },
+} satisfies Prisma.UserSelect
+type LigneCompte = Prisma.UserGetPayload<{ select: typeof SELECT_COMPTE }>
+
+/** Mise en forme d'un compte pour l'admin (abonnement et état calculés). parCabinet : dossiers suivis par cabinet. */
+function formaterCompte({ abonnements, sessions, _count, cabinetId, ...u }: LigneCompte, parCabinet: Map<string, number>) {
+  const a = abonnements[0]
+  return {
+    ...u,
+    dossiers: _count.dossiers, // dossiers suivis par CET avocat
+    dossiersCabinet: cabinetId ? parCabinet.get(cabinetId) ?? 0 : null, // total du cabinet (la limite s'y applique)
+    derniereConnexion: sessions[0]?.createdAt ?? null,
+    abonnement: a ? {
+      id: a.id, plan: a.plan, estFondateur: a.estFondateur, prixMensuel: a.prixMensuel, note: a.note,
+      maxDossiers: a.maxDossiers >= 0 ? a.maxDossiers : null,
+      essaiJusquAu: a.essaiJusquAu, payeJusquAu: a.payeJusquAu, ...etatAbonnement(a),
+    } : null,
+  }
+}
+async function dossiersParCabinet(cabinetIds: (string | null)[]) {
+  const ids = [...new Set(cabinetIds.filter((x): x is string => !!x))]
+  const l = ids.length ? await prisma.dossier.groupBy({ by: ['userId'], where: { estActif: true, user: { cabinetId: { in: ids } } }, _count: true }) : []
+  const membres = ids.length ? await prisma.user.findMany({ where: { cabinetId: { in: ids } }, select: { id: true, cabinetId: true } }) : []
+  const cab = new Map(membres.map((m) => [m.id, m.cabinetId!]))
   const parCabinet = new Map<string, number>()
-  for (const u of users) if (u.cabinetId) parCabinet.set(u.cabinetId, (parCabinet.get(u.cabinetId) ?? 0) + u._count.dossiers)
-  res.json(users.map(({ abonnements, sessions, _count, cabinetId, ...u }) => {
-    const a = abonnements[0]
-    return {
-      ...u,
-      dossiers: _count.dossiers, // dossiers suivis par CET avocat
-      dossiersCabinet: cabinetId ? parCabinet.get(cabinetId) ?? 0 : null, // total du cabinet (la limite s'y applique)
-      derniereConnexion: sessions[0]?.createdAt ?? null,
-      abonnement: a ? {
-        id: a.id, plan: a.plan, estFondateur: a.estFondateur, prixMensuel: a.prixMensuel, note: a.note,
-        maxDossiers: a.maxDossiers >= 0 ? a.maxDossiers : null,
-        essaiJusquAu: a.essaiJusquAu, payeJusquAu: a.payeJusquAu, ...etatAbonnement(a),
-      } : null,
-    }
-  }))
+  for (const r of l) { const c = cab.get(r.userId); if (c) parCabinet.set(c, (parCabinet.get(c) ?? 0) + r._count) }
+  return parCabinet
+}
+
+/**
+ * Comptes des avocats.
+ * - ?vue=demandes : demandes d'inscription (EN_ATTENTE), sans pagination (peu nombreuses).
+ * - sinon : comptes ouverts, paginés côté serveur ; ?page= (1…), ?taille= (≤ 100), ?q= (nom, e-mail, téléphone, barreau), ?filtre=actifs|desactives.
+ */
+router.get('/comptes', async (req: AuthRequest, res: Response): Promise<void> => {
+  if (req.query.vue === 'demandes') {
+    const users = await prisma.user.findMany({ where: { role: { not: 'ADMIN' }, statut: 'EN_ATTENTE' }, select: SELECT_COMPTE, orderBy: { createdAt: 'desc' }, take: 500 })
+    res.json(users.map((u) => formaterCompte(u, new Map())))
+    return
+  }
+  const page = Math.max(1, Number(req.query.page) || 1)
+  const taille = Math.min(100, Math.max(5, Number(req.query.taille) || 25))
+  const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 100) : ''
+  const filtre = req.query.filtre
+  const where: Prisma.UserWhereInput = {
+    role: { not: 'ADMIN' },
+    statut: filtre === 'actifs' ? 'ACTIF' : filtre === 'desactives' ? 'DESACTIVE' : { not: 'EN_ATTENTE' },
+    ...(q ? { OR: ['prenom', 'nom', 'email', 'telephone', 'barreau'].map((k) => ({ [k]: { contains: q, mode: 'insensitive' } })) } : {}),
+  }
+  const [total, users] = await Promise.all([
+    prisma.user.count({ where }),
+    prisma.user.findMany({ where, select: SELECT_COMPTE, orderBy: { createdAt: 'desc' }, skip: (page - 1) * taille, take: taille }),
+  ])
+  const parCabinet = await dossiersParCabinet(users.map((u) => u.cabinetId))
+  res.json({ comptes: users.map((u) => formaterCompte(u, parCabinet)), total, page, taille })
+})
+
+/** Chiffres de l'onglet الحسابات (calculés sur tous les comptes, la liste étant paginée). */
+router.get('/comptes/stats', async (_req: AuthRequest, res: Response): Promise<void> => {
+  const users = await prisma.user.findMany({
+    where: { role: { not: 'ADMIN' }, statut: { not: 'EN_ATTENTE' } },
+    select: { statut: true, abonnements: { where: { statut: 'ACTIF' }, orderBy: { dateDebut: 'desc' }, take: 1 } },
+  })
+  const ab = users.filter((u) => u.statut === 'ACTIF').map((u) => u.abonnements[0]).filter(Boolean).map((a) => ({ ...a, ...etatAbonnement(a) }))
+  res.json({
+    total: users.length,
+    desactives: users.filter((u) => u.statut === 'DESACTIVE').length,
+    fondateurs: ab.filter((a) => a.estFondateur).length,
+    essai: ab.filter((a) => a.etat === 'ESSAI').length,
+    payes: ab.filter((a) => a.etat === 'PAYE').length,
+    aRelancer: ab.filter((a) => ['A_RENOUVELER', 'GRACE', 'EXPIRE'].includes(a.etat)).length,
+    mensuel: ab.filter((a) => a.etat === 'PAYE' || a.etat === 'A_RENOUVELER')
+      .reduce((s, a) => s + (a.prixMensuel ?? (a.estFondateur ? OFFRES[a.plan]?.prixFondateur : OFFRES[a.plan]?.prix) ?? 0), 0),
+  })
+})
+
+/** Fiche complète d'un avocat : identité, demande d'inscription, cabinet, abonnement, paiements, activité. */
+router.get('/comptes/:id', async (req: AuthRequest, res: Response): Promise<void> => {
+  const u = await prisma.user.findFirst({
+    where: { id: req.params.id, role: { not: 'ADMIN' } },
+    select: {
+      ...SELECT_COMPTE,
+      whatsappNumero: true, deuxFacteurs: true, langue: true, suppressionDemandeeAt: true, motDePasseChangeAt: true, droitsRetires: true,
+      cabinet: { select: { nom: true, membres: { select: { id: true, prenom: true, nom: true, email: true, role: true, statut: true } } } },
+      sessions: { orderBy: { createdAt: 'desc' }, take: 5, select: { createdAt: true, userAgent: true } },
+      _count: { select: { dossiers: true, documents: true, conversations: true } },
+    },
+  })
+  if (!u) { res.status(404).json({ error: 'Compte introuvable' }); return }
+  const [actifs, paiements] = await Promise.all([
+    prisma.dossier.count({ where: { userId: u.id, estActif: true } }),
+    prisma.paiement.findMany({ where: { abonnement: { userId: u.id } }, orderBy: { createdAt: 'desc' }, take: 20 }),
+  ])
+  const { _count, sessions, abonnements, ...reste } = u
+  const a = abonnements[0]
+  res.json({
+    ...reste,
+    sessions,
+    totaux: { dossiers: _count.dossiers, dossiersActifs: actifs, documents: _count.documents, conversations: _count.conversations },
+    abonnement: a ? { ...a, ...etatAbonnement(a) } : null,
+    paiements,
+  })
+})
+
+/** Dossiers d'un avocat (paginés) : numéro, tribunal, objet, état. */
+router.get('/comptes/:id/dossiers', async (req: AuthRequest, res: Response): Promise<void> => {
+  const page = Math.max(1, Number(req.query.page) || 1)
+  const taille = 20
+  const where = { userId: req.params.id }
+  const [total, dossiers] = await Promise.all([
+    prisma.dossier.count({ where }),
+    prisma.dossier.findMany({
+      where, orderBy: { createdAt: 'desc' }, skip: (page - 1) * taille, take: taille,
+      select: { id: true, numeroDossier: true, tribunal: true, titreAffaire: true, typeProcedure: true, estActif: true, createdAt: true, derniereVerif: true },
+    }),
+  ])
+  res.json({ dossiers, total, page, taille })
+})
+
+/** Suppression DÉFINITIVE d'un compte et de toutes ses données. Confirmation écrite exigée (« supprimer » ou « حذف »). */
+router.delete('/comptes/:id', async (req: AuthRequest, res: Response): Promise<void> => {
+  const confirmation = String(req.body?.confirmation ?? '').trim().toLowerCase()
+  if (confirmation !== 'supprimer' && confirmation !== 'حذف') { res.status(400).json({ error: 'Confirmation manquante : écrivez « supprimer »' }); return }
+  const u = await prisma.user.findFirst({ where: { id: req.params.id, role: { not: 'ADMIN' } }, select: { id: true, cabinetId: true, role: true } })
+  if (!u) { res.status(404).json({ error: 'Compte introuvable' }); return }
+  await supprimerCompteDefinitivement(u)
+  logger.info(`Compte ${u.id} supprimé par l'administrateur ${req.userId}`)
+  res.json({ ok: true })
 })
 
 /** Limite de dossiers choisie par l'administrateur : null ou absent = illimité (-1 en base). */
@@ -165,7 +272,7 @@ router.post('/comptes', async (req: AuthRequest, res: Response): Promise<void> =
   if (!emailAutorise(d.email)) { res.status(400).json({ error: 'Adresse e-mail non acceptée' }); return }
   if (await prisma.user.findUnique({ where: { email: d.email } })) { res.status(409).json({ error: 'Email déjà utilisé' }); return }
   // prolonger() s'arrête au dernier jour du mois (31 janvier + 1 mois = 28/29 février, pas le 3 mars)
-    // Fondateur sans durée choisie : 20 jours offerts ; sinon le nombre de mois saisi (1 par défaut)
+    // Fondateur sans durée choisie : ESSAI_FONDATEUR_JOURS (30 jours) offerts ; sinon le nombre de mois saisi (1 par défaut)
   const essai = d.essaiMois != null ? prolonger(null, d.essaiMois) : d.estFondateur ? new Date(Date.now() + ESSAI_FONDATEUR_JOURS * 86_400_000) : prolonger(null, 1)
   const provisoire = motDePasseProvisoire()
   const user = await prisma.user.create({

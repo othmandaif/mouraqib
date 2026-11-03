@@ -39,5 +39,8 @@ describe('champs d\'identité', () => {
   it('refuse un téléphone sans chiffres ou trop long', () => {
     expect(champTelephone.safeParse('pas un numero!!').success).toBe(false)
     expect(champTelephone.safeParse('1234567890123456').success).toBe(false)
+    expect(champTelephone.safeParse('066123456').success).toBe(false) // 9 chiffres : il en faut 10
+    expect(champTelephone.safeParse('06612345678').success).toBe(false) // 11 chiffres
+    expect(champTelephone.safeParse('0161234567').success).toBe(false) // pas un numéro marocain
   })
 })

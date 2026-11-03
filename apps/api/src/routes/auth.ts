@@ -29,6 +29,8 @@ const RegisterSchema = z.object({
   structure: z.enum(['SEUL', 'CABINET']).optional(),
   nbDossiers: z.enum(['MOINS_50', '50_200', '200_500', 'PLUS_500']).optional(),
   message: z.string().trim().max(1000).optional(),
+  // Langue dans laquelle l'avocat s'est inscrit (landing / ou /fr) : devient la langue du compte
+  langue: z.enum(['ar', 'fr']).optional(),
 })
 
 const LoginSchema = z.object({
@@ -48,7 +50,7 @@ router.post('/register', limiter('inscription-ip', 60, 3600), limiter('inscripti
     return
   }
 
-  const { email, password, nom, prenom, telephone, invitation, barreau, ville, structure, nbDossiers, message } = parse.data
+  const { email, password, nom, prenom, telephone, invitation, barreau, ville, structure, nbDossiers, message, langue } = parse.data
   // Seulement les fournisseurs d'e-mail courants (gmail, outlook…) : pas d'adresses jetables
   if (!emailAutorise(email)) { res.status(400).json({ error: 'Adresse e-mail non acceptée' }); return }
 
@@ -72,7 +74,7 @@ router.post('/register', limiter('inscription-ip', 60, 3600), limiter('inscripti
   // (offre, période offerte) depuis le panneau admin. Pas d'abonnement avant l'activation.
   await prisma.user.create({
     data: {
-      email, passwordHash, nom, prenom, telephone, barreau,
+      email, passwordHash, nom, prenom, telephone, barreau, langue: langue ?? 'ar',
       ...(inv
         ? { cabinetId: inv.invitant.cabinetId, role: inv.role }
         : { statut: 'EN_ATTENTE' as const, demande: { ville, structure, nbDossiers, message } }),

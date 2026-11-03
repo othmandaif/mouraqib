@@ -8,6 +8,7 @@ import { logger } from '../../utils/logger'
 import { avecVerrou } from '../../utils/verrou'
 import { battement, controleSecurite } from '../../services/deadlines/controleSecurite'
 import { alerterFinsAbonnement } from '../../services/abonnements/rappelsAbonnement'
+import { supprimerCompteDefinitivement } from '../../services/auth/suppression'
 
 const alertService = new AlertService()
 const deadlineService = new DeadlineService()
@@ -16,26 +17,7 @@ const deadlineService = new DeadlineService()
 async function purgerComptesSupprimes(): Promise<void> {
   const limite = new Date(Date.now() - 30 * 86_400_000)
   const users = await prisma.user.findMany({ where: { suppressionDemandeeAt: { lt: limite } }, select: { id: true, cabinetId: true } })
-  for (const { id, cabinetId } of users) {
-    // CRM et facturation d'un avocat seul (dans un cabinet, ils restent au cabinet)
-    const crm = cabinetId ? [] : [
-      prisma.reglement.deleteMany({ where: { userId: id, cabinetId: null } }),
-      prisma.facture.deleteMany({ where: { espace: id, factureOrigineId: { not: null } } }), // avoirs d'abord (référence)
-      prisma.facture.deleteMany({ where: { espace: id } }),
-      prisma.client.deleteMany({ where: { userId: id, cabinetId: null } }), // journal : cascade
-      prisma.profilFacturation.deleteMany({ where: { espace: id } }),
-      prisma.sequenceFacture.deleteMany({ where: { espace: id } }),
-    ]
-    await prisma.$transaction([
-      ...crm,
-      prisma.alerte.deleteMany({ where: { OR: [{ userId: id }, { dossier: { userId: id } }] } }),
-      prisma.paiement.deleteMany({ where: { abonnement: { userId: id } } }),
-      prisma.abonnement.deleteMany({ where: { userId: id } }),
-      prisma.dossier.deleteMany({ where: { userId: id } }),
-      prisma.user.delete({ where: { id } }),
-    ])
-    logger.info(`Compte supprimé définitivement (${id})`)
-  }
+  for (const u of users) await supprimerCompteDefinitivement(u)
 }
 
 export const alertWorker = new Worker(

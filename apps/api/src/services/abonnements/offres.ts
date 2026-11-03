@@ -12,7 +12,7 @@ export const OFFRES: Record<PlanAbonnement, { nomAr: string; prix: number | null
 }
 
 export const ESSAI_INSCRIPTION_JOURS = 20 // compte créé seul depuis le site
-export const ESSAI_FONDATEUR_JOURS = 20 // programme fondateurs : 20 jours offerts (décision du 25 oct. 2026)
+export const ESSAI_FONDATEUR_JOURS = 30 // période d'essai : 30 jours (décision du 3 nov. 2026 ; avant : 20)
 export const GRACE_JOURS = 15 // après la fin : les alertes continuent, l'ajout de dossiers est bloqué
 
 export type EtatAbonnement = 'ESSAI' | 'PAYE' | 'A_RENOUVELER' | 'GRACE' | 'EXPIRE'
