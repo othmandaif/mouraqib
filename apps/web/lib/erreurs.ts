@@ -52,6 +52,9 @@ const AR: [RegExp, string | ((m: RegExpMatchArray) => string)][] = [
   [/Rendez-vous introuvable/i, 'الموعد غير موجود أو حُذف من قبل.'],
   [/Réservé à l'avocat/i, 'هذا الإجراء خاص بالمحامي (غير متاح لحساب الكتابة).'],
   [/^\{"formErrors"/, 'تحققوا من المعطيات المدخلة.'],
+  [/non trouvée?|introuvable/i, 'العنصر المطلوب غير موجود أو حُذف.'],
+  [/Mot de passe incorrect/i, 'كلمة المرور غير صحيحة.'],
+  [/Session invalide ou expirée/i, 'انتهت الجلسة. سجّلوا الدخول من جديد.'],
 ]
 
 export function erreurAr(message: string | null | undefined): string {
@@ -62,5 +65,6 @@ export function erreurAr(message: string | null | undefined): string {
     const m = message.match(re)
     if (m) return typeof ar === 'string' ? ar : ar(m)
   }
-  return message
+  // T-07 : jamais de message technique en français dans l'interface arabe
+  return /[\u0600-\u06FF]/.test(message) ? message : 'حدث خطأ غير متوقع. أعيدوا المحاولة؛ وقد أُبلغ فريقنا.'
 }

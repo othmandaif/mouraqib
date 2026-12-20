@@ -3,8 +3,9 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import Link from 'next/link'
 import { Sparkles, Plus, Lock, X, FolderOpen, ThumbsUp, ThumbsDown, Copy, ArrowUp, Trash2, Menu, FileText } from 'lucide-react'
-import { apiFetch, getToken } from '@/lib/api'
-import { useToast } from '@/components/Toast'
+import { apiFetch, authHeaders } from '@/lib/api'
+import { useToast, useActionAnnulable } from '@/components/Toast'
+import { useApi } from '@/hooks/useApi'
 import { Markdown } from './Markdown'
 import { Indicateur } from '@/components/ui/Chargement'
 import { t as tr } from '@/lib/langue'
@@ -13,11 +14,6 @@ interface Source { titre: string | null; article: string | null; url: string | n
 interface Msg { id?: string; role: 'user' | 'assistant'; contenu: string; sources?: Source[]; feedback?: number | null; erreur?: boolean }
 interface Conv { id: string; titre: string; dossierId: string | null; updatedAt: string; dossier?: { numeroDossier: string } | null }
 
-function token(): string {
-  if (typeof window === 'undefined') return ''
-  return getToken() || ''
-}
-const authHeaders = () => ({ Authorization: `Bearer ${token()}` })
 
 const ETAPES: Record<string, string> = { thinking: tr('أفكّر…'), searching: tr('أبحث في القوانين…'), analyzing: tr('أحلّل المواد…'), writing: tr('أحرّر الجواب…'), checking: tr('أراجع الجواب قانونياً…') }
 const SUGGESTIONS_DOSSIER = [tr('هل يوقف الاستئناف التنفيذ؟'), tr('لخّص آخر حكم في الملف'), tr('اجتهادات محكمة النقض المشابهة')]
@@ -28,13 +24,20 @@ const groupe = (d: string) => { const age = Date.now() - new Date(d).getTime(); 
 const CSS = `
 .as-hist a:hover,.as-hist button.conv:hover{background:#FFFFFF}
 .as-hist-btn{display:none}
+@media (max-width: 900px){.as-hist-bureau{display:none !important}}
 @media (max-width: 900px){.as-hist{display:none !important}.as-hist-btn{display:inline-flex !important}.as-pad{padding-left:0 !important;padding-right:0 !important}}
 `
-const BTN: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 6, fontFamily: 'inherit', fontSize: 14, fontWeight: 600, background: '#FFFFFF', color: '#15201E', border: '1px solid #CFCAC0', borderRadius: 999, padding: '0 16px', minHeight: 44, cursor: 'pointer', textDecoration: 'none' }
+const BTN: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 6, fontFamily: 'inherit', fontSize: 14, fontWeight: 600, background: '#FFFFFF', color: '#15201E', border: '1px solid #8C877C', borderRadius: 999, padding: '0 16px', minHeight: 44, cursor: 'pointer', textDecoration: 'none' }
 const ROND: React.CSSProperties = { width: 44, height: 44, borderRadius: '50%', border: '1px solid #E4E0D6', background: '#FFFFFF', color: '#3B4A47', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }
 
 export default function AssistantPage() {
   const { toast } = useToast()
+  const { masques, differer } = useActionAnnulable()
+  // Historique replié par défaut (T-08) : la conversation occupe l'écran ; le choix est mémorisé
+  const [histOuvert, setHistOuvert] = useState(() => { try { return localStorage.getItem('mp:assistant-hist') === '1' } catch { return false } })
+  const basculerHist = () => setHistOuvert((v) => { try { localStorage.setItem('mp:assistant-hist', v ? '0' : '1') } catch {} return !v })
+  // Sélecteur de dossier (T-08) : la question porte sur un dossier précis → l'assistant lit ses actes et ses délais
+  const { data: mesDossiers } = useApi<{ id: string; numeroDossier: string; titreAffaire: string | null }[]>('/dossiers')
   const [convs, setConvs] = useState<Conv[]>([])
   const [activeId, setActiveId] = useState<string | null>(null)
   const [dossier, setDossier] = useState<{ id: string; numeroDossier: string } | null>(null)
@@ -77,10 +80,13 @@ export default function AssistantPage() {
 
   const nouvelleConv = () => { viderTampon(); setActiveId(null); setMessages([]); setInput(''); setListOpen(false); setDossier(null) }
 
-  const supprimerConv = async (id: string) => {
-    try { await fetch(`/api/assistant/conversations/${id}`, { method: 'DELETE', headers: authHeaders() }) } catch {}
-    setConvs((c) => c.filter((x) => x.id !== id))
+  // Suppression annulable (M-13) : « تراجع » pendant 5 s avant l'effacement réel
+  const supprimerConv = (id: string) => {
     if (activeId === id) nouvelleConv()
+    differer([id], tr('حُذفت المحادثة.'), async () => {
+      const r = await fetch(`/api/assistant/conversations/${id}`, { method: 'DELETE', headers: authHeaders() })
+      if (!r.ok) throw new Error('suppression')
+    }, () => setConvs((c) => c.filter((x) => x.id !== id)))
   }
 
   const majDernier = (fn: (m: Msg) => Msg) => setMessages((m) => { const c = [...m]; c[c.length - 1] = fn(c[c.length - 1]); return c })
@@ -114,6 +120,10 @@ export default function AssistantPage() {
         headers: { 'Content-Type': 'application/json', ...authHeaders() },
         body: JSON.stringify({ message: texte, conversationId: activeId, dossierId: dossier?.id }),
       })
+      if (res.status === 403) {
+        const j = await res.json().catch(() => null)
+        if (j?.code === 'ABONNEMENT_EXPIRE') { viderTampon(); majDernier((m) => ({ ...m, contenu: tr('انتهت فترة اشتراككم: المساعد متوقف مؤقتاً. ملفاتكم وآجالكم ما زالت تحت المتابعة. جدّدوا من صفحة «اشتراكي».'), erreur: true })); return }
+      }
       if (!res.ok || !res.body) throw new Error('no stream')
       const reader = res.body.getReader()
       const decoder = new TextDecoder()
@@ -166,9 +176,9 @@ export default function AssistantPage() {
 
   const groupes = useMemo(() => {
     const g = new Map<string, Conv[]>()
-    for (const c of convs) { const k = groupe(c.updatedAt); g.set(k, [...(g.get(k) ?? []), c]) }
+    for (const c of convs) { if (masques.has(c.id)) continue; const k = groupe(c.updatedAt); g.set(k, [...(g.get(k) ?? []), c]) }
     return Array.from(g.entries())
-  }, [convs])
+  }, [convs, masques])
 
   const historique = (dansTiroir: boolean) => (
     <section className={dansTiroir ? undefined : 'as-hist'} aria-label={tr('المحادثات السابقة')} style={{ flex: dansTiroir ? '1 1 auto' : '0 0 280px', borderInlineEnd: '1px solid #E4E0D6', background: '#FAF8F4', padding: '24px 16px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 14, overflowY: 'auto' }}>
@@ -183,7 +193,7 @@ export default function AssistantPage() {
                 <span style={{ fontSize: 14, fontWeight: c.id === activeId ? 600 : 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{tr(c.titre)}</span>
                 <span style={{ fontSize: 12, color: '#5E6B67' }}>{c.dossier?.numeroDossier ? <span className="num">{c.dossier.numeroDossier}</span> : tr('بدون ملف')}</span>
               </button>
-              <button type="button" onClick={() => supprimerConv(c.id)} aria-label={tr('حذف المحادثة')} style={{ width: 36, height: 36, border: 0, background: 'transparent', color: '#6B665C', borderRadius: 8, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><Trash2 size={15} aria-hidden /></button>
+              <button type="button" onClick={() => supprimerConv(c.id)} aria-label={tr('حذف المحادثة')} style={{ width: 44, height: 44, border: 0, background: 'transparent', color: '#6B665C', borderRadius: 8, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><Trash2 size={15} aria-hidden /></button>
             </div>
           ))}
         </div>
@@ -200,7 +210,7 @@ export default function AssistantPage() {
   return (
     <div style={{ display: 'flex', alignItems: 'stretch', margin: '-28px -32px -48px', minHeight: 'calc(100vh)', background: '#F5F3EE' }} className="as-wrap">
       <style>{CSS + '@media (max-width: 900px){.as-wrap{margin:-12px -16px -96px !important;min-height:calc(100vh - 140px) !important}}'}</style>
-      {historique(false)}
+      {histOuvert && historique(false)}
       {listOpen && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 50 }} role="dialog" aria-modal="true" aria-label={tr('المحادثات السابقة')}>
           <div onClick={() => setListOpen(false)} style={{ position: 'absolute', inset: 0, background: 'rgba(21,32,30,.45)' }} />
@@ -212,11 +222,23 @@ export default function AssistantPage() {
         <header style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '20px 32px', borderBottom: '1px solid #E4E0D6', background: '#F5F3EE' }} className="as-pad">
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <button type="button" className="as-hist-btn" onClick={() => setListOpen(true)} aria-label={tr('المحادثات السابقة')} style={ROND}><Menu size={18} aria-hidden /></button>
+            <button type="button" className="as-hist-bureau" onClick={basculerHist} aria-expanded={histOuvert} aria-label={histOuvert ? tr('إخفاء المحادثات السابقة') : tr('المحادثات السابقة')} title={histOuvert ? tr('إخفاء المحادثات السابقة') : tr('المحادثات السابقة')} style={ROND}><Menu size={18} aria-hidden /></button>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
               <h1 style={{ margin: 0, fontSize: 22, fontWeight: 600 }}>{tr('المساعد القانوني')}</h1>
               <span style={{ fontSize: 14, color: '#3B4A47' }}>{tr('يجيب من النصوص المغربية ويذكر مصدر كل فقرة.')}</span>
             </div>
           </div>
+          {!dossier && !activeId && (mesDossiers?.length ?? 0) > 0 && (
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 14 }}>
+              <FolderOpen size={16} color="#0E5A4E" aria-hidden />
+              <span className="sr-only">{tr('ربط السؤال بملف')}</span>
+              <select value="" onChange={(e) => { const d = mesDossiers!.find((x) => x.id === e.target.value); if (d) setDossier({ id: d.id, numeroDossier: d.numeroDossier }) }}
+                style={{ fontFamily: 'inherit', fontSize: 14, minHeight: 44, borderRadius: 999, border: '1px solid #8C877C', background: '#FFFFFF', padding: '0 12px', maxWidth: 280 }}>
+                <option value="">{tr('سؤال عام (بدون ملف)')}</option>
+                {mesDossiers!.map((d) => <option key={d.id} value={d.id}>{d.numeroDossier}{d.titreAffaire ? ` — ${d.titreAffaire}` : ''}</option>)}
+              </select>
+            </label>
+          )}
           {dossier && (
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: '#FFFFFF', border: '1px solid #E4E0D6', borderRadius: 999, padding: '0 6px 0 14px', minHeight: 40, fontSize: 14 }}>
               <FolderOpen size={16} color="#0E5A4E" style={{ marginInlineStart: 8 }} aria-hidden />{tr('السياق: ملف')}{' '}<span className="num">{dossier.numeroDossier}</span>
@@ -276,12 +298,13 @@ export default function AssistantPage() {
 
         <div style={{ position: 'sticky', bottom: 0, padding: '16px 32px 24px', background: 'linear-gradient(to top, #F5F3EE 70%, rgba(245,243,238,0))' }} className="as-pad">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10, maxWidth: 860, margin: '0 auto' }}>
-            {!streaming && (
+            {/* Suggestions seulement pour démarrer : elles disparaissent dès la première question (T-08) */}
+            {!streaming && messages.length === 0 && (
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                {suggestions.map((s) => <button key={s} type="button" onClick={() => envoyer(s)} style={{ fontFamily: 'inherit', fontSize: 14, background: '#FFFFFF', color: '#15201E', border: '1px solid #E4E0D6', borderRadius: 999, padding: '0 14px', minHeight: 40, cursor: 'pointer' }}>{s}</button>)}
+                {suggestions.map((s) => <button key={s} type="button" onClick={() => envoyer(s)} style={{ fontFamily: 'inherit', fontSize: 14, background: '#FFFFFF', color: '#15201E', border: '1px solid #E4E0D6', borderRadius: 999, padding: '0 14px', minHeight: 44, cursor: 'pointer' }}>{s}</button>)}
               </div>
             )}
-            <form onSubmit={(e) => { e.preventDefault(); envoyer() }} style={{ display: 'flex', alignItems: 'flex-end', gap: 10, background: '#FFFFFF', border: '1px solid #CFCAC0', borderRadius: 20, padding: 8, boxShadow: '0 1px 0 rgba(8,59,52,.04), 0 14px 30px -18px rgba(8,59,52,.28)' }}>
+            <form onSubmit={(e) => { e.preventDefault(); envoyer() }} style={{ display: 'flex', alignItems: 'flex-end', gap: 10, background: '#FFFFFF', border: '1px solid #8C877C', borderRadius: 20, padding: 8, boxShadow: '0 1px 0 rgba(8,59,52,.04), 0 14px 30px -18px rgba(8,59,52,.28)' }}>
               <label style={{ flex: 1, minWidth: 0, display: 'flex' }}>
                 <span className="sr-only-ar">{tr('سؤالكم')}</span>
                 <textarea ref={zone} rows={2} value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); envoyer() } }}

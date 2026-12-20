@@ -44,6 +44,7 @@ export const deadlineWorker = new Worker(
       const nouvelles = await deadlineService.genererEcheances()
       await deadlineService.mettreAJourStatuts()
       await alertService.alerterNouveauxDelais(nouvelles)
+      await alertService.alerterJugementsEnAttente()
       await alertService.genererAlertesDelaisCritiques()
       // Alertes « صدر حكم » / « جلسة جديدة » : n'étaient jamais créées (job jamais lancé)
       await alertService.traiterNouveauxEvenements()

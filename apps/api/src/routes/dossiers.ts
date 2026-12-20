@@ -6,13 +6,19 @@ import { requireAuth, sansSecretaire, AuthRequest } from '../middleware/auth'
 import { limiter } from '../middleware/securite'
 import { verifierAjoutDossier } from '../middleware/subscription'
 import { scraperQueue, nlpQueue, searchQueue, deadlineQueue, redisConnection, searchResultKey } from '../jobs/queues'
-import { findTribunalCode } from '../services/scraper/mahakimScraper'
+import { findTribunalCode, TRIBUNAUX_COMPLETS } from '../services/scraper/mahakimScraper'
 import { libellesMahakim } from '../services/juridictions/referentiel'
 import { logger } from '../utils/logger'
 import { DeadlineService } from '../services/deadlines/deadlineService'
+import { AlertService } from '../services/alerts/alertService'
+import { actesSuggeres } from '../services/documents/packDossier'
+import { lireProfil } from '../services/facturation/profil'
+import { adversaireDuDossier } from './clients'
+import { procedureParCode } from '../services/juridictions/typeParCode'
 
 const router = Router()
 const deadlineService = new DeadlineService()
+const alertService = new AlertService()
 
 const EvenementInputSchema = z.object({
   texteArabe: z.string().min(1).max(5000),
@@ -41,6 +47,13 @@ const AddDossierSchema = z.object({
   // Copie brute de la fiche mahakim : bornée (100 Ko) pour ne pas gonfler la base
   rawData: z.any().optional().refine((v) => v === undefined || JSON.stringify(v).length <= 100_000, 'Données brutes trop volumineuses'),
   roleClient: z.enum(['DEMANDEUR', 'DEFENDEUR', 'INCONNU']).optional(),
+  // M-04 : dossier saisi à la main (pas encore publié sur mahakim) ; la synchronisation le cherchera ensuite
+  saisieManuelle: z.boolean().optional(),
+  demandeur: z.string().trim().max(140).optional(),
+  defendeur: z.string().trim().max(140).optional(),
+  objet: z.string().trim().max(140).optional(),
+  // Client choisi ou créé dans le même formulaire
+  clientId: z.string().max(40).optional(),
 })
 
 const RechercheSchema = z.object({
@@ -400,7 +413,17 @@ router.post('/', requireAuth, verifierAjoutDossier, async (req: AuthRequest, res
       return
     }
 
-    const { anneeDossier, codeRole, numeroDossier, titreAffaire, typeProcedure, rawData, roleClient } = parse.data
+    const { anneeDossier, codeRole, numeroDossier, rawData, roleClient, saisieManuelle, clientId } = parse.data
+    // Saisie manuelle : titre « المدعي ضد المدعى عليه — الموضوع », comme ceux lus sur mahakim
+    const titreSaisi = parse.data.demandeur
+      ? `${parse.data.demandeur}${parse.data.defendeur ? ` ضد ${parse.data.defendeur}` : ''}${parse.data.objet ? ` — ${parse.data.objet}` : ''}`
+      : undefined
+    const titreAffaire = parse.data.titreAffaire ?? titreSaisi
+    // Type de procédure : choix confirmé par l'avocat, sinon table code → type validée (M-02)
+    const typeProcedure = parse.data.typeProcedure ?? procedureParCode(codeRole)
+    if (clientId && !(await prisma.client.findFirst({ where: { id: clientId, userId: { in: req.equipe! } }, select: { id: true } }))) {
+      res.status(404).json({ error: 'Client non trouvé' }); return
+    }
     const lib = libellesMahakim(codeRole, parse.data.courAppel, parse.data.tribunalPrimaire)
     if (!lib) { res.status(400).json({ error: 'Juridiction incompatible avec le code du dossier' }); return }
     const { courAppel, tribunalPrimaire } = lib
@@ -423,7 +446,7 @@ router.post('/', requireAuth, verifierAjoutDossier, async (req: AuthRequest, res
       select: { id: true, estActif: true },
     })
     if (existing?.estActif) {
-      res.status(409).json({ error: 'Dossier déjà ajouté' })
+      res.status(409).json({ error: 'Dossier déjà ajouté', dossierId: existing.id })
       return
     }
     if (existing) {
@@ -454,6 +477,8 @@ router.post('/', requireAuth, verifierAjoutDossier, async (req: AuthRequest, res
           titreAffaire,
           typeProcedure: typeProcedure ?? TypeProcedure.CIVILE,
           roleClient: roleClient ?? 'INCONNU',
+          saisieManuelle: !!saisieManuelle && !evenements?.length,
+          clientId: clientId ?? null,
           userId: req.userId!,
           cabinetId: req.cabinetId ?? null,
           derniereVerif: evenements ? new Date() : undefined,
@@ -494,7 +519,7 @@ router.post('/', requireAuth, verifierAjoutDossier, async (req: AuthRequest, res
 
     res.status(201).json(dossier)
   } catch (error: any) {
-    if (error?.code === 'P2002') {
+    if (error?.code === 'P2002' || /Unique constraint/i.test(String(error?.message))) {
       res.status(409).json({ error: 'Dossier déjà ajouté' })
     } else {
       logger.error('Erreur création dossier:', error)
@@ -511,6 +536,7 @@ router.get('/:id', requireAuth, async (req: AuthRequest, res: Response): Promise
       echeances: { where: { estComplete: false }, orderBy: { dateLimite: 'asc' } },
       documents: { select: { id: true, titre: true, statut: true, updatedAt: true }, orderBy: { updatedAt: 'desc' }, take: 10 },
       conversations: { select: { id: true, titre: true, updatedAt: true }, orderBy: { updatedAt: 'desc' }, take: 10 },
+      client: { select: { id: true, nom: true, type: true, telephone: true } },
     },
   })
 
@@ -519,12 +545,26 @@ router.get('/:id', requireAuth, async (req: AuthRequest, res: Response): Promise
     return
   }
 
-  res.json(dossier)
+  // Jugement sans date de notification : la date d'un acte « تبليغ » publié APRÈS le jugement est proposée à l'avocat
+  const notificationSuggeree: Record<string, string> = {}
+  for (const j of dossier.evenements.filter((e) => (e.typeEvenement === 'JUGEMENT_RENDU' || e.typeEvenement === 'ORDONNANCE_RENDUE') && !e.dateNotification)) {
+    const n = dossier.evenements
+      .filter((e) => e.typeEvenement === 'NOTIFICATION_PARTIE' && e.datePublicationGreffe >= j.datePublicationGreffe && /حكم|قرار|مقرر|أمر/.test(e.texteArabe))
+      .sort((a, b) => a.datePublicationGreffe.getTime() - b.datePublicationGreffe.getTime())[0]
+    if (n) notificationSuggeree[j.id] = n.datePublicationGreffe.toISOString()
+  }
+  res.json({ ...dossier, notificationSuggeree })
 })
 
 const PatchDossierSchema = z.object({
   roleClient: z.enum(['DEMANDEUR', 'DEFENDEUR', 'INCONNU']).optional(),
   titreAffaire: z.string().max(300).optional(),
+  // M-02 : type de procédure confirmé ou corrigé par l'avocat (il pilote les délais)
+  typeProcedure: z.nativeEnum(TypeProcedure).optional(),
+  // CRM (supprimés par erreur le 30/10 : la fiche client du dossier ne s'enregistrait plus)
+  clientId: z.string().max(40).nullable().optional(),
+  partieAdverse: z.string().trim().max(300).nullable().optional(),
+  honorairesConvenusCentimes: z.number().int().min(0).max(1_000_000_000).nullable().optional(),
 })
 
 // Modifier le rôle du client (recalcule عليكم / على الخصم) ou le titre
@@ -533,7 +573,15 @@ router.patch('/:id', requireAuth, async (req: AuthRequest, res: Response): Promi
   if (!parse.success) { res.status(400).json({ error: parse.error.flatten() }); return }
   const dossier = await prisma.dossier.findFirst({ where: { id: req.params.id, userId: { in: req.equipe! } } })
   if (!dossier) { res.status(404).json({ error: 'Dossier non trouvé' }); return }
+  if (parse.data.clientId && !(await prisma.client.findFirst({ where: { id: parse.data.clientId, userId: { in: req.equipe! } }, select: { id: true } }))) {
+    res.status(404).json({ error: 'Client non trouvé' }); return
+  }
   const updated = await prisma.dossier.update({ where: { id: dossier.id }, data: parse.data })
+  if (parse.data.typeProcedure && parse.data.typeProcedure !== dossier.typeProcedure) {
+    // Procédure corrigée (ex. référé ↔ civil) : les délais encore ouverts sont recalculés depuis leurs actes
+    await prisma.echeance.deleteMany({ where: { dossierId: dossier.id, estComplete: false, evenementId: { not: null } } })
+    await deadlineQueue.add('generate-deadlines', {})
+  }
   if (parse.data.roleClient && parse.data.roleClient !== dossier.roleClient) {
     await deadlineService.recalculerCamps(dossier.id, parse.data.roleClient)
   }
@@ -551,6 +599,35 @@ router.patch('/:id/evenements/:evId/nature', requireAuth, async (req: AuthReques
     res.json({ ok: true })
   } catch (e: any) {
     res.status(404).json({ error: e.message })
+  }
+})
+
+// T-02 : date de NOTIFICATION du jugement (point de départ de l'appel et de l'opposition). null = effacer.
+const NotificationSchema = z.object({ date: z.string().max(40).nullable() })
+router.patch('/:id/evenements/:evId/notification', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
+  const parse = NotificationSchema.safeParse(req.body)
+  if (!parse.success || (parse.data.date && !dateLisible(parse.data.date))) { res.status(400).json({ error: 'Date invalide' }); return }
+  const date = parse.data.date ? new Date(parse.data.date) : null
+  if (date && date.getTime() > Date.now() + 86_400_000) { res.status(400).json({ error: 'Date invalide' }); return }
+  try {
+    const nouvelles = await deadlineService.definirNotification(req.params.evId, req.equipe!, date)
+    await alertService.alerterNouveauxDelais(nouvelles)
+    res.json({ ok: true, delais: nouvelles.length })
+  } catch (e: any) {
+    res.status(e?.status ?? 500).json({ error: e?.message ?? 'Erreur' })
+  }
+})
+
+// T-02 : sens du jugement pour le client (gagné → l'appel est celui de l'adversaire)
+const ResultatSchema = z.object({ resultat: z.enum(['FAVORABLE', 'DEFAVORABLE', 'PARTIEL']).nullable() })
+router.patch('/:id/evenements/:evId/resultat', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
+  const parse = ResultatSchema.safeParse(req.body)
+  if (!parse.success) { res.status(400).json({ error: parse.error.flatten() }); return }
+  try {
+    await deadlineService.definirResultat(req.params.evId, req.equipe!, parse.data.resultat)
+    res.json({ ok: true })
+  } catch (e: any) {
+    res.status(e?.status ?? 500).json({ error: e?.message ?? 'Erreur' })
   }
 })
 
@@ -599,6 +676,53 @@ router.post('/:id/scraper', requireAuth, limiter('sync-dossier', 30, 3600), asyn
   })
 
   res.json({ message: 'Scraping lancé' })
+})
+
+// « تحضير ملف العمل » : toutes les données utiles aux documents du dossier + actes de procédure suggérés.
+// (Route supprimée par erreur le 30/10 : l'onglet « ملف العمل » affichait une fausse erreur réseau — M-12.)
+router.get('/:id/pack', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
+  const d = await prisma.dossier.findFirst({
+    where: { id: req.params.id, userId: { in: req.equipe! } },
+    include: {
+      client: true,
+      evenements: { orderBy: { datePublicationGreffe: 'desc' }, take: 30, select: { texteArabe: true, typeEvenement: true, dateAudience: true, datePublicationGreffe: true, resultat: true, dateNotification: true } },
+      echeances: { where: { estComplete: false, estExpire: false }, orderBy: { dateLimite: 'asc' }, select: { descriptionAr: true, description: true, dateLimite: true, camp: true } },
+      factures: { where: { statut: { not: 'BROUILLON' } }, orderBy: { dateEmission: 'desc' }, select: { id: true, numero: true, type: true, statut: true, dateEmission: true, totalTtcCentimes: true } },
+      reglements: { orderBy: { date: 'desc' }, select: { id: true, montantCentimes: true, date: true, mode: true, reference: true, factureId: true } },
+    },
+  })
+  if (!d) { res.status(404).json({ error: 'Dossier non trouvé' }); return }
+  const [tribunal, avocat, profil] = await Promise.all([
+    prisma.tribunal.findUnique({ where: { code: d.tribunal }, select: { nomAr: true, ville: true } }),
+    prisma.user.findUnique({ where: { id: req.userId! }, select: { nom: true, prenom: true, barreau: true, telephone: true, email: true } }),
+    lireProfil(req.cabinetId ?? req.userId!, req.userId!),
+  ])
+  const [parties, ...reste] = (d.titreAffaire ?? '').split(/\s+[—-]\s+/)
+  const [demandeur, defendeur] = parties.split(/\s+ضد\s+/)
+  const nomClient = d.client?.nom || (d.roleClient === 'DEMANDEUR' ? demandeur?.trim() : d.roleClient === 'DEFENDEUR' ? defendeur?.trim() : '') || ''
+  const nomAdversaire = adversaireDuDossier(d)
+  const jug = d.evenements.find((e) => e.typeEvenement === 'JUGEMENT_RENDU' || e.typeEvenement === 'ORDONNANCE_RENDUE')
+  // Codes créés à l'ajout (TPI_CASA_CIVIL…) absents du référentiel : nom pris dans la liste des cours du scraper
+  const tribunalAr = tribunal?.nomAr
+    ?? TRIBUNAUX_COMPLETS.flatMap((c) => [{ code: c.code, nomAr: c.nomAr }, ...c.tribunauxPrimaires]).find((t) => t.code === d.tribunal)?.nomAr
+    ?? d.tribunal
+  const prochaineAudience = d.evenements.filter((e) => e.dateAudience && e.dateAudience >= new Date()).map((e) => e.dateAudience!).sort((a, b) => a.getTime() - b.getTime())[0] ?? null
+  const objet = reste.join(' — ').trim()
+  const jugement = jug ? { texte: jug.texteArabe, date: jug.datePublicationGreffe, resultat: jug.resultat, notifie: !!jug.dateNotification } : null
+  res.json({
+    dossier: {
+      id: d.id, numeroDossier: d.numeroDossier, tribunal: d.tribunal, tribunalAr, ville: tribunal?.ville ?? null, estCourAppel: d.estCourAppel,
+      typeProcedure: d.typeProcedure, titreAffaire: d.titreAffaire, objet, roleClient: d.roleClient,
+      honorairesConvenusCentimes: d.honorairesConvenusCentimes, createdAt: d.createdAt, prochaineAudience,
+    },
+    client: d.client, nomClient, nomAdversaire, avocat, profil,
+    evenements: d.evenements, echeances: d.echeances, factures: d.factures, reglements: d.reglements,
+    jugement: jugement && { texte: jugement.texte, date: jugement.date },
+    actesIA: actesSuggeres({
+      estCourAppel: d.estCourAppel, typeProcedure: d.typeProcedure, roleClient: d.roleClient, numeroDossier: d.numeroDossier, tribunalAr,
+      nomClient, nomAdversaire, objet, nbEvenements: d.evenements.length, jugement,
+    }),
+  })
 })
 
 router.get('/:id/evenements', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {

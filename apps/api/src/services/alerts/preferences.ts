@@ -1,7 +1,9 @@
 import { z } from 'zod'
+import { fuseauMaroc } from '../../utils/dateMaroc'
 
 // Préférences d'alertes (Paramètres › التنبيهات). Stockées dans User.preferences (JSON).
-const Canaux = z.object({ whatsapp: z.boolean(), app: z.boolean() })
+// M-07 : l'e-mail est un canal à part entière (actif par défaut sur ce qui ouvre ou ferme un délai)
+const Canaux = z.object({ whatsapp: z.boolean(), app: z.boolean(), email: z.boolean() })
 const Heure = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
 
 export const PreferencesSchema = z.object({
@@ -23,11 +25,11 @@ export type CleEvenement = keyof Preferences['matrice']
 
 export const PREFERENCES_DEFAUT: Preferences = {
   matrice: {
-    delai48h: { whatsapp: true, app: true },
-    nouveauDelai: { whatsapp: true, app: true },
-    jugement: { whatsapp: true, app: true },
-    audience: { whatsapp: true, app: true },
-    surveiller: { whatsapp: false, app: true },
+    delai48h: { whatsapp: true, app: true, email: true },
+    nouveauDelai: { whatsapp: true, app: true, email: true },
+    jugement: { whatsapp: true, app: true, email: true },
+    audience: { whatsapp: true, app: true, email: false },
+    surveiller: { whatsapp: false, app: true, email: false },
   },
   digestActif: true,
   digestHeure: '07:00',
@@ -42,16 +44,18 @@ export function lirePreferences(brut: unknown): Preferences {
   const fusion = {
     ...PREFERENCES_DEFAUT,
     ...b,
-    matrice: { ...PREFERENCES_DEFAUT.matrice, ...(b.matrice ?? {}) },
+    // Ligne par ligne : les préférences enregistrées avant l'arrivée de l'e-mail gardent leurs choix
+    matrice: Object.fromEntries(Object.entries(PREFERENCES_DEFAUT.matrice).map(([k, v]) => [k, { ...v, ...((b.matrice as Record<string, object> | undefined)?.[k] ?? {}) }])) as Preferences['matrice'],
   }
-  fusion.matrice.delai48h = { whatsapp: true, app: true } // jamais désactivable
+  // Rappel « عليكم » à 48 h, la veille et le jour même : jamais désactivable, sur tous les canaux (M-07)
+  fusion.matrice.delai48h = { whatsapp: true, app: true, email: true }
   const p = PreferencesSchema.safeParse(fusion)
   return p.success ? p.data : PREFERENCES_DEFAUT
 }
 
 /** Heure courante au Maroc, « HH:MM ». */
 export function heureMaroc(d = new Date()): string {
-  return new Intl.DateTimeFormat('fr-FR', { timeZone: 'Africa/Casablanca', hour: '2-digit', minute: '2-digit', hour12: false }).format(d)
+  return new Intl.DateTimeFormat('fr-FR', { timeZone: fuseauMaroc(d), hour: '2-digit', minute: '2-digit', hour12: false }).format(d)
 }
 
 /** Vrai si l'heure est dans la plage calme (gère la plage qui passe minuit, ex. 21:00 → 07:00). */

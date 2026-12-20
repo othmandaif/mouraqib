@@ -7,10 +7,10 @@
 :root {
   --green: #0E5A4E;          /* marque, structure (menu, en-têtes, liens) */
   /* Orange Action (oct. 2026) : boutons principaux, état appuyé, élément actif du menu, options choisies.
-     Texte blanc sur l'orange plein (choix de la marque ; contraste 2,3, 2,7 au survol, 3,2 à l'appui).
-     Distinct de l'ambre, réservé aux alertes et délais. */
+     Texte ENCRE sur l'orange plein (audit déc. 2026, M-08) : 8,1:1, lisible au soleil et conforme WCAG AA.
+     Le blanc (2,3:1) échouait. Distinct de l'ambre, réservé aux alertes et délais. */
   --mp-action: #F69320;
-  --mp-action-texte: #FFFFFF;
+  --mp-action-texte: #15201E;
   --mp-choix-texte: #15201E; /* option choisie (fond orange clair) : texte encre */
   --mp-choix-fond: #FEF0DC;
   --mp-choix-bord: #C2620C;  /* contraste 3,75 sur blanc : l'état choisi reste visible */
@@ -31,8 +31,8 @@
   --mint: #E3F0EC;
   --line: #E4E0D6;
   --line-soft: #EEEAE1;
-  --field: #CFCAC0;
-  --focus: #CDE5DD;
+  --field: #8C877C;          /* bord des champs : 3,6:1 sur blanc (WCAG 1.4.11) */
+  --focus: #0E5A4E;          /* anneau de focus : vert marque, 2 px + 2 px d'écart, visible sur tous les fonds */
   --shadow: 0 1px 0 rgba(8,59,52,.04), 0 14px 30px -18px rgba(8,59,52,.28);
 
   /* Compat : anciens noms encore lus par quelques composants */
@@ -97,8 +97,26 @@ input, select, textarea, button {
 ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 8px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--dash); }
 
-:focus-visible { outline: none; box-shadow: 0 0 0 4px var(--focus); }
-input:focus-visible, textarea:focus-visible, select:focus-visible { border-color: var(--green) !important; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+input:focus-visible, textarea:focus-visible, select:focus-visible { border-color: var(--green) !important; outline-offset: 0; }
+/* Fond sombre (barre latérale, encarts verts) : anneau clair */
+.mp-sombre :focus-visible, [data-fond="sombre"] :focus-visible { outline-color: #FCD9AE; }
+
+/* Accessible uniquement aux lecteurs d'écran */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* ── Système de champs commun (M-10/M-40) : une seule apparence pour tous les formulaires de l'app ── */
+label.mp-field, .mp-field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; color: var(--ink); min-width: 0; }
+.mp-input { font-family: inherit; font-size: 16px; color: var(--ink); background: #FFFFFF; border: 1px solid var(--field); border-radius: 10px; min-height: 48px; padding: 0 14px; box-sizing: border-box; width: 100%; min-width: 0; }
+textarea.mp-input { padding: 12px 14px; line-height: 1.6; }
+.mp-input:focus-visible { border-color: var(--green); outline: 2px solid var(--focus); outline-offset: 0; }
+.mp-input[aria-invalid="true"] { border-color: var(--red); }
+.mp-aide { font-size: 13px; font-weight: 400; color: var(--muted); }
+.mp-erreur-champ { font-size: 13px; font-weight: 600; color: var(--red-text); }
+
+/* Échelle typographique (M-10) : 13 / 15 / 18 / 24 / 30 */
+.mp-t-petit { font-size: 13px; } .mp-t-corps { font-size: 15px; } .mp-t-h3 { font-size: 18px; font-weight: 600; }
+.mp-t-h2 { font-size: 24px; font-weight: 600; } .mp-t-h1 { font-size: 30px; font-weight: 600; line-height: 1.3; }
 
 .sr-only-ar {
   position: absolute; width: 1px; height: 1px; overflow: hidden;
@@ -134,7 +152,7 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { border-color
 .mp-action { transition: background-color .15s ease, transform .1s ease; }
 .mp-action:hover:not(:disabled) { --mp-action: #E8871E; }
 .mp-action:active:not(:disabled) { --mp-action: #D9771A; transform: translateY(1px); }
-.mp-action:focus-visible { outline: none; box-shadow: 0 0 0 4px #FCD9AE; }
+.mp-action:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 /* Option choisie : puce, segment, onglet, radio, bouton bascule. Liseré intérieur = pas de saut de mise en page. */
 .mp-choix { transition: background-color .15s ease, transform .1s ease; }
 .mp-choix:active:not(:disabled) { transform: translateY(1px); }

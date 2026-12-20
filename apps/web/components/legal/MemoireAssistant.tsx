@@ -1,6 +1,7 @@
 'use client'
 // Paramètres › ذاكرة المساعد : ce que l'assistant a retenu de l'avocat (corrections, préférences, pratique, formules).
 // Rendu dans la page Paramètres (mêmes classes pr-*). Tout est visible, modifiable et supprimable par l'avocat.
+import { confirmer } from '@/components/ui/confirmer'
 import { useState } from 'react'
 import { Brain, Trash2 } from 'lucide-react'
 import { IconeRonde } from '@/components/ui/Visuels'
@@ -86,7 +87,7 @@ export function MemoireAssistant() {
             </div>
           ))}
           <button type="button" className="pr-btn danger" style={{ marginTop: 8 }} disabled={!!occupe}
-            onClick={() => { if (window.confirm(tr('حذف كل ما تعلّمه المساعد؟ لا يمكن التراجع.'))) faire('tout', () => apiFetch('/assistant/memoire', { method: 'DELETE' }), 'حُذفت الذاكرة كاملة.') }}>
+            onClick={async () => { if (await confirmer({ message: tr('حذف كل ما تعلّمه المساعد؟ لا يمكن التراجع.'), action: tr('حذف كل الذاكرة'), danger: true })) faire('tout', () => apiFetch('/assistant/memoire', { method: 'DELETE' }), 'حُذفت الذاكرة كاملة.') }}>
             {tr('حذف كل الذاكرة')}
           </button>
         </div>

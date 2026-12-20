@@ -1,12 +1,32 @@
-// Dates « au Maroc » : un délai court jusqu'à la FIN du dernier jour, heure de Casablanca
-// (UTC+1, UTC+0 pendant Ramadan). Le serveur, lui, tourne en UTC.
+// Dates « au Maroc » : un délai court jusqu'à la FIN du dernier jour, heure de Casablanca.
+// Jusqu'au 20/09/2026 : UTC+1 (UTC+0 pendant Ramadan). Depuis le 20/09/2026 03:00 : UTC+0 permanent
+// (décret marocain, tzdata 2026c). Le serveur, lui, tourne en UTC.
 const TZ = 'Africa/Casablanca'
 const JOUR_MS = 86_400_000
 
-const fmt = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' })
+/** Passage du Maroc à l'heure GMT permanente : 20/09/2026 à 03:00 heure locale (UTC+1) = 02:00 UTC. */
+export const PASSAGE_GMT = Date.UTC(2026, 8, 20, 2, 0, 0)
+
+const fmtCasa = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' })
+const fmtUtc = new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' })
+
+/**
+ * Les images Node anciennes embarquent des données de fuseaux d'avant la décision (Casablanca encore à UTC+1 après
+ * le 20/09/2026) : les heures d'audience et les fins de délai auraient une heure d'écart. On vérifie une fois.
+ */
+const icuAJour = (() => {
+  const p = Object.fromEntries(fmtCasa.formatToParts(new Date(Date.UTC(2026, 9, 22, 10, 0, 0))).map((x) => [x.type, x.value]))
+  return +p.hour === 10
+})()
+
+/** Fuseau à passer à Intl pour afficher l'heure marocaine d'un instant (UTC quand les données du runtime sont périmées). */
+export function fuseauMaroc(d: Date = new Date()): string {
+  return icuAJour || d.getTime() < PASSAGE_GMT ? TZ : 'UTC'
+}
 
 function parts(d: Date) {
-  const p = Object.fromEntries(fmt.formatToParts(d).map((x) => [x.type, x.value]))
+  const f = icuAJour || d.getTime() < PASSAGE_GMT ? fmtCasa : fmtUtc
+  const p = Object.fromEntries(f.formatToParts(d).map((x) => [x.type, x.value]))
   return { y: +p.year, m: +p.month, d: +p.day, h: +p.hour, mi: +p.minute, s: +p.second }
 }
 
@@ -73,7 +93,7 @@ export function instantMaroc(an: number, mois: number, jour: number, heure: numb
   return new Date(approx.getTime() - decalage(premier))
 }
 
-/** Décalage Maroc/UTC (ms) à un instant donné : +1 h la plupart de l'année, 0 pendant Ramadan. */
+/** Décalage Maroc/UTC (ms) à un instant donné : 0 depuis le 20/09/2026 ; avant, +1 h la plupart de l'année et 0 pendant Ramadan. */
 export function decalageMaroc(d: Date): number {
   return decalage(d)
 }

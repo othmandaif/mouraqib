@@ -6,11 +6,11 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { AlertTriangle, Plus, Receipt, Wallet } from 'lucide-react'
 import { useApi } from '@/hooks/useApi'
 import { apiFetch } from '@/lib/api'
-import { useToast } from '@/components/Toast'
+import { useToast, useActionAnnulable } from '@/components/Toast'
 import { EtatVide } from '@/components/ui/Visuels'
 import { Attente, ErreurChargement, SqueletteListe, useEnvoi } from '@/components/ui/Chargement'
 import { BTN, fmtDate } from '@/components/legal/DeadlineCard'
-import { CARTE, H2, INPUT, LABEL, MODE, TYPE_FACTURE, dh, etatFacture, type Facture, type Profil, type Reglement } from '@/lib/facturation'
+import { CARTE, H2, INPUT, LABEL, MODE, TAUX_TVA, TYPE_FACTURE, dh, etatFacture, type Facture, type Profil, type Reglement } from '@/lib/facturation'
 import { t as tr } from '@/lib/langue'
 
 type Onglet = 'factures' | 'reglements' | 'synthese' | 'profil'
@@ -97,15 +97,13 @@ function ListeFactures() {
 }
 
 function ListeReglements() {
-  const { toast } = useToast()
   const [provisions, setProvisions] = useState(false)
   const { data, loading, error, refetch } = useApi<Reglement[]>(`/facturation/reglements${provisions ? '?provisions=1' : ''}`)
-  const { lancer } = useEnvoi()
+  const { masques, differer } = useActionAnnulable()
   if (loading && !data) return <section style={CARTE}><SqueletteListe n={6} label={tr('جارٍ تحميل الأداءات')} /></section>
   if (error && !data) return <ErreurChargement quoi={tr('الأداءات')} onReessayer={refetch} />
-  const supprimer = (id: string) => window.confirm(tr('حذف هذا الأداء؟')) && lancer(id, async () => {
-    try { await apiFetch(`/facturation/reglements/${id}`, { method: 'DELETE' }); toast(tr('حُذف الأداء.'), 'success'); refetch() } catch { toast(tr('تعذّر الحذف.'), 'error') }
-  })
+  // Suppression annulable (M-13) : la ligne disparaît, « تراجع » pendant 5 s, puis la requête part
+  const supprimer = (id: string) => differer([id], tr('حُذف الأداء.'), () => apiFetch(`/facturation/reglements/${id}`, { method: 'DELETE' }), refetch)
   return (
     <>
       <div style={{ display: 'flex', gap: 8 }}>
@@ -115,14 +113,14 @@ function ListeReglements() {
         <div style={{ ...CARTE, padding: 0, overflowX: 'auto' }}>
           <table className="fa-tbl" style={{ width: '100%', minWidth: 680, borderCollapse: 'collapse' }}>
             <thead><tr><th>{tr('التاريخ')}</th><th>{tr('الموكل')}</th><th>{tr('عن')}</th><th>{tr('الطريقة')}</th><th>{tr('المبلغ')}</th><th /></tr></thead>
-            <tbody>{data.map((r) => (
+            <tbody>{data.filter((r) => !masques.has(r.id)).map((r) => (
               <tr key={r.id} style={{ cursor: 'default' }}>
                 <td className="num" style={{ textAlign: 'start' }}>{fmtDate(r.date)}</td>
                 <td>{r.client ? <Link href={`/clients/${r.client.id}`} style={{ color: '#15201E', fontWeight: 600 }}>{r.client.nom}</Link> : '—'}</td>
                 <td>{r.facture?.numero ? <Link href={`/facturation/${r.facture.id}`}>{tr('فاتورة')}{' '}<span className="num">{r.facture.numero}</span></Link> : <>{tr('تسبيق')}{r.dossier ? <> · <span className="num">{r.dossier.numeroDossier}</span></> : ''}</>}</td>
                 <td>{MODE[r.mode]}{r.reference ? <> · <span className="num">{r.reference}</span></> : ''}</td>
                 <td className="num" style={{ textAlign: 'start', fontWeight: 600 }}>{dh(r.montantCentimes, false)}</td>
-                <td><button type="button" onClick={() => supprimer(r.id)} style={{ ...BTN, minHeight: 36, fontSize: 13 }}>{tr('حذف')}</button></td>
+                <td><button type="button" onClick={() => supprimer(r.id)} aria-label={tr('حذف أداء {m}', { m: dh(r.montantCentimes) })} style={{ ...BTN, minHeight: 44, fontSize: 13 }}>{tr('حذف')}</button></td>
               </tr>
             ))}</tbody>
           </table>
@@ -210,6 +208,13 @@ function ProfilCabinet() {
         <label style={LABEL}>{tr('الضريبة المهنية TP')}<input {...champ('taxeProfessionnelle')} className="num" style={INPUT} /></label>
         <label style={LABEL}>RIB<input {...champ('rib')} className="num" style={INPUT} /></label>
         <label style={LABEL}>{tr('البنك')}<input {...champ('banque')} style={INPUT} /></label>
+        <label style={LABEL}>{tr('سعر الرسم على القيمة المضافة المعتاد')}
+          <select value={f.tauxTvaDefaut == null ? '' : String(f.tauxTvaDefaut)} onChange={(e) => setF((x) => ({ ...x, tauxTvaDefaut: e.target.value === '' ? null : Number(e.target.value) }))} style={INPUT}>
+            <option value="">{tr('— يُختار في كل فاتورة —')}</option>
+            {TAUX_TVA.map((x) => <option key={x} value={x}>{x} %</option>)}
+          </select>
+          <span style={{ fontWeight: 400, color: '#5E6B67' }}>{tr('يُملأ تلقائياً في كل فاتورة جديدة، ويمكن تغييره فيها.')}</span>
+        </label>
       </div>
       <label style={LABEL}>{tr('تذييل الفاتورة (اختياري)')}<textarea {...champ('piedPage')} rows={2} style={{ ...INPUT, padding: 10, minHeight: 60 }} /></label>
       <button type="submit" className="mp-action" disabled={cle === 'ok'} style={{ ...BTN, alignSelf: 'flex-start', background: 'var(--mp-action)', color: 'var(--mp-action-texte)', border: 0, minHeight: 48, padding: '0 22px' }}><Attente actif={cle === 'ok'} texte={tr('جارٍ الحفظ…')}>{tr('حفظ')}</Attente></button>

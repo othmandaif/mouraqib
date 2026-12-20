@@ -10,8 +10,8 @@ const CSS = `
 .mp-auth-brand{flex:1 1 520px;background:#083B34;color:#CFE5DD;padding:48px 56px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;gap:40px}
 .mp-auth-main{flex:1 1 480px;display:flex;align-items:center;justify-content:center;padding:48px 24px;box-sizing:border-box}
 .mp-auth label.mp-field{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600}
-.mp-auth .mp-input:focus{border-color:#0E5A4E;box-shadow:0 0 0 4px #CDE5DD}
-.mp-auth .mp-input{font-family:inherit;font-size:16px;color:#15201E;background:#FFFFFF;border:1px solid #CFCAC0;border-radius:10px;min-height:50px;padding:0 14px;box-sizing:border-box;width:100%;outline:none}
+.mp-auth .mp-input:focus-visible{border-color:#0E5A4E;outline:2px solid #0E5A4E;outline-offset:0}
+.mp-auth .mp-input{font-family:inherit;font-size:16px;color:#15201E;background:#FFFFFF;border:1px solid #8C877C;border-radius:10px;min-height:50px;padding:0 14px;box-sizing:border-box;width:100%;outline:none}
 .mp-auth-logo-m{display:none}
 @media (max-width: 760px){.mp-auth-brand{display:none}.mp-auth-main{padding:32px 16px}.mp-auth-logo-m{display:flex}}
 `

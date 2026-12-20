@@ -4,14 +4,16 @@ import jwt from 'jsonwebtoken'
 import { z } from 'zod'
 import { prisma } from '../utils/prisma'
 import { WhatsAppService } from '../services/whatsapp/whatsappService'
-import { requireAuth, AuthRequest, DROITS } from '../middleware/auth'
+import { requireAuth, AuthRequest, DROITS, COOKIE_SESSION, jetonDe } from '../middleware/auth'
 import { limiter } from '../middleware/securite'
 import { redisConnection } from '../jobs/queues'
 import { randomBytes, randomInt } from 'crypto'
 import { emailAutorise, champNom, champTelephone, motDePasseProvisoire } from '../services/auth/comptes'
 import { abonnementDe } from '../services/abonnements/rappelsAbonnement'
 import { OFFRES } from '../services/abonnements/offres'
-import { emailConfigure, envoyerEmail, messageCodeReinitialisation } from '../services/email/emailService'
+import { emailConfigure, envoyerEmail, messageCodeReinitialisation, messageSimple } from '../services/email/emailService'
+import { lienActivation } from '../services/auth/activation'
+import { logger } from '../utils/logger'
 
 const router = Router()
 const whatsapp = new WhatsAppService()
@@ -39,11 +41,37 @@ const LoginSchema = z.object({
   seSouvenir: z.boolean().optional(), // « تذكّروني على هذا الجهاز » : 30 j, sinon 12 h (absent = 7 j, comportement historique)
 })
 
-// Anti-force brute : 5 échecs par e-mail → blocage 15 min
+// Anti-force brute : 5 échecs par (e-mail, IP) → blocage 15 min pour CETTE adresse IP seulement. Avant : par e-mail
+// seul, n'importe qui bloquait un avocat 15 minutes en tapant son adresse. Plafond large par e-mail (toutes IP)
+// contre une attaque répartie.
 const MAX_ECHECS = 5
-const cleEchecs = (email: string) => `login-echec:${email.toLowerCase()}`
+const MAX_ECHECS_EMAIL = 50
+const cleEchecs = (email: string, ip?: string) => `login-echec:${email.toLowerCase()}${ip ? `:${ip}` : ''}`
+// Comparaison factice quand le compte n'existe pas : même temps de réponse (pas d'énumération des comptes)
+const HASH_FACTICE = bcrypt.hashSync('mot-de-passe-factice-malafipro', 12)
 
-router.post('/register', limiter('inscription-ip', 60, 3600), limiter('inscription', 5, 3600, (r) => r.body?.email), async (req: Request, res: Response): Promise<void> => {
+// T-03 : essai immédiat (14 jours) dès l'inscription, sans attendre l'appel du commercial.
+// INSCRIPTION_VALIDATION_MANUELLE=1 rétablit l'ancien parcours (demande à valider depuis /admin).
+export const ESSAI_IMMEDIAT_JOURS = 14
+const validationManuelle = () => process.env.INSCRIPTION_VALIDATION_MANUELLE === '1'
+
+const PROD = process.env.NODE_ENV === 'production'
+/** Cookie de session HttpOnly (M-16) : illisible par le JavaScript de la page. */
+function poserCookie(res: Response, token: string, jours: number) {
+  res.cookie(COOKIE_SESSION, token, { httpOnly: true, secure: PROD, sameSite: 'lax', path: '/', maxAge: Math.round(jours * 86_400_000) })
+}
+function effacerCookie(res: Response) {
+  res.clearCookie(COOKIE_SESSION, { httpOnly: true, secure: PROD, sameSite: 'lax', path: '/' })
+}
+
+/** Ré-authentification (export des données, arrêt de la double vérification, suppression du compte). */
+async function verifierMotDePasse(userId: string, motDePasse: unknown): Promise<boolean> {
+  if (typeof motDePasse !== 'string' || !motDePasse) return false
+  const u = await prisma.user.findUnique({ where: { id: userId }, select: { passwordHash: true } })
+  return !!u && bcrypt.compare(motDePasse, u.passwordHash)
+}
+
+router.post('/register', limiter('inscription-ip', 20, 3600), limiter('inscription', 5, 3600, (r) => r.body?.email), async (req: Request, res: Response): Promise<void> => {
   const parse = RegisterSchema.safeParse(req.body)
   if (!parse.success) {
     res.status(400).json({ error: parse.error.flatten() })
@@ -56,6 +84,9 @@ router.post('/register', limiter('inscription-ip', 60, 3600), limiter('inscripti
 
   const existing = await prisma.user.findUnique({ where: { email } })
   if (existing) {
+    // L'inscription ouvre une session tout de suite : elle ne peut pas répondre « créé » pour une adresse déjà prise.
+    // Message neutre, temps de calcul identique (hachage), débit limité par adresse et par IP.
+    await bcrypt.hash(password, 12)
     res.status(409).json({ error: 'Email déjà utilisé' })
     return
   }
@@ -69,20 +100,32 @@ router.post('/register', limiter('inscription-ip', 60, 3600), limiter('inscripti
   if (inv && !inv.invitant.cabinetId) { res.status(400).json({ error: 'Invitation expirée' }); return }
 
   const passwordHash = await bcrypt.hash(password, 12)
-  // Membre invité par un cabinet client : actif tout de suite.
-  // Inscription depuis le site : DEMANDE en attente ; le commercial appelle l'avocat puis active le compte
-  // (offre, période offerte) depuis le panneau admin. Pas d'abonnement avant l'activation.
-  await prisma.user.create({
-    data: {
-      email, passwordHash, nom, prenom, telephone, barreau, langue: langue ?? 'ar',
-      ...(inv
-        ? { cabinetId: inv.invitant.cabinetId, role: inv.role }
-        : { statut: 'EN_ATTENTE' as const, demande: { ville, structure, nbDossiers, message } }),
-    },
+  // Membre invité par un cabinet client : actif tout de suite, droits du rôle.
+  // Inscription depuis le site : essai de 14 jours ouvert immédiatement (T-03). La demande (ville, structure, nombre de
+  // dossiers) est gardée pour l'appel d'accompagnement du commercial, qui voit le compte dans /admin.
+  const manuel = !inv && validationManuelle()
+  const essai = new Date(Date.now() + ESSAI_IMMEDIAT_JOURS * 86_400_000)
+  const user = await prisma.$transaction(async (tx) => {
+    const u = await tx.user.create({
+      data: {
+        email, passwordHash, nom, prenom, telephone, barreau, langue: langue ?? 'ar',
+        ...(inv
+          ? { cabinetId: inv.invitant.cabinetId, role: inv.role, activeAt: new Date(), ...(inv.role === 'SECRETAIRE' ? { droitsRetires: [...DROITS_RETIRES_SECRETAIRE] } : {}) }
+          : manuel
+            ? { statut: 'EN_ATTENTE' as const, demande: { ville, structure, nbDossiers, message } }
+            : { statut: 'ACTIF' as const, activeAt: new Date(), demande: { ville, structure, nbDossiers, message, essaiImmediat: true } }),
+      },
+    })
+    if (!inv && !manuel) {
+      await tx.abonnement.create({ data: { userId: u.id, plan: 'SOLO', statut: 'ACTIF', maxDossiers: -1, essaiJusquAu: essai, dateFin: essai, note: 'Essai immédiat (inscription en ligne)' } })
+    }
+    return u
   })
   if (inv) await prisma.invitation.update({ where: { id: inv.id }, data: { accepteeAt: new Date() } })
+  if (manuel) { res.status(201).json({ message: 'Compte créé', enAttente: true }); return }
 
-  res.status(201).json({ message: 'Compte créé', enAttente: !inv })
+  // Session ouverte tout de suite : l'avocat arrive sur le parcours de bienvenue
+  res.status(201).json({ message: 'Compte créé', enAttente: false, essaiJusquAu: inv ? null : essai, ...(await ouvrirSession(user, req, res, true)) })
 })
 
 router.post('/login', limiter('connexion-ip', 300, 900), limiter('connexion', 30, 900, (r) => r.body?.email), async (req: Request, res: Response): Promise<void> => {
@@ -94,20 +137,24 @@ router.post('/login', limiter('connexion-ip', 300, 900), limiter('connexion', 30
 
   const { email, password, seSouvenir } = parse.data
 
-  const echecs = Number(await redisConnection.get(cleEchecs(email))) || 0
-  if (echecs >= MAX_ECHECS) {
+  const ip = req.ip ?? 'ip'
+  const [echecsIp, echecsEmail] = (await redisConnection.mget(cleEchecs(email, ip), cleEchecs(email))).map((v) => Number(v) || 0)
+  if (echecsIp >= MAX_ECHECS || echecsEmail >= MAX_ECHECS_EMAIL) {
     res.status(429).json({ error: 'Trop de tentatives, réessayez dans 15 minutes' })
     return
   }
 
   const user = await prisma.user.findUnique({ where: { email } })
-  if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
-    const n = await redisConnection.incr(cleEchecs(email))
-    if (n === 1) await redisConnection.expire(cleEchecs(email), 900)
+  // Toujours une comparaison bcrypt : même temps de réponse que le compte existe ou non
+  const ok = await bcrypt.compare(password, user?.passwordHash ?? HASH_FACTICE)
+  if (!user || !ok) {
+    const [n] = await Promise.all([redisConnection.incr(cleEchecs(email, ip)), redisConnection.incr(cleEchecs(email))])
+    if (n === 1) await redisConnection.expire(cleEchecs(email, ip), 900)
+    await redisConnection.expire(cleEchecs(email), 900)
     res.status(401).json({ error: `Identifiants incorrects (${Math.max(0, MAX_ECHECS - n)} essais restants)` })
     return
   }
-  await redisConnection.del(cleEchecs(email))
+  await redisConnection.del(cleEchecs(email, ip), cleEchecs(email))
   // Vérifié APRÈS le mot de passe : on ne révèle pas l'état d'un compte à qui ne connaît pas le mot de passe
   if (user.statut === 'EN_ATTENTE') { res.status(403).json({ error: "Compte en attente d'activation", statut: user.statut }); return }
   if (user.statut === 'DESACTIVE') { res.status(403).json({ error: 'Compte désactivé', statut: user.statut }); return }
@@ -123,7 +170,29 @@ router.post('/login', limiter('connexion-ip', 300, 900), limiter('connexion', 30
     return
   }
 
-  res.json(await ouvrirSession(user, req, seSouvenir))
+  res.json(await ouvrirSession(user, req, res, seSouvenir))
+})
+
+// M-14 : « renvoyer l'activation » depuis l'écran de connexion. Compte créé par le commercial ou le cabinet et
+// jamais activé : un nouveau lien part par e-mail. Réponse identique dans tous les cas (pas d'énumération).
+router.post('/activation/renvoyer', limiter('activation-renvoi', 3, 3600, (r) => r.body?.email), async (req: Request, res: Response): Promise<void> => {
+  const parse = z.object({ email: z.string().trim().toLowerCase().email() }).safeParse(req.body)
+  if (!parse.success) { res.status(400).json({ error: 'Email invalide' }); return }
+  const u = await prisma.user.findUnique({ where: { email: parse.data.email }, select: { id: true, email: true, prenom: true, langue: true, statut: true, motDePasseChangeAt: true, doitChangerMdp: true } })
+  if (u && u.statut === 'ACTIF' && (u.doitChangerMdp || !u.motDePasseChangeAt) && emailConfigure()) {
+    const lien = await lienActivation(u.id)
+    const fr = u.langue === 'fr'
+    await envoyerEmail({
+      to: u.email,
+      ...messageSimple({
+        langue: u.langue, sujet: fr ? 'Activez votre compte MalafiPro' : 'فعّلوا حسابكم على ملفاتي',
+        titre: fr ? `Bonjour ${u.prenom},` : `مرحباً ${u.prenom}،`,
+        lignes: [fr ? 'Choisissez votre mot de passe pour ouvrir votre compte. Le lien est valable 7 jours.' : 'اختاروا كلمة مروركم لفتح حسابكم. الرابط صالح لمدة 7 أيام.'],
+        bouton: { texte: fr ? 'Activer mon compte' : 'تفعيل الحساب', url: lien },
+      }),
+    })
+  }
+  res.json({ ok: true })
 })
 
 const DeuxFacteursSchema = z.object({ ticket: z.string().min(10), code: z.string().regex(/^\d{6}$/) })
@@ -145,7 +214,7 @@ router.post('/login/2fa', limiter('2fa', 10, 600, (r) => r.body?.ticket), async 
   await redisConnection.del(cle)
   const user = await prisma.user.findUnique({ where: { id: t.userId } })
   if (!user) { res.status(400).json({ error: 'Compte introuvable' }); return }
-  res.json(await ouvrirSession(user, req, t.seSouvenir))
+  res.json(await ouvrirSession(user, req, res, t.seSouvenir))
 })
 
 // « نسيتم كلمة المرور؟ » : code envoyé par e-mail (Resend) et, si le numéro est vérifié, sur WhatsApp.
@@ -193,7 +262,10 @@ router.post('/mot-de-passe/reinitialiser', limiter('reinit', 10, 900, (r) => r.b
   await prisma.user.update({ where: { id: t.userId }, data: { passwordHash: await bcrypt.hash(parse.data.nouveau, 12), motDePasseChangeAt: new Date(), doitChangerMdp: false } })
   await prisma.session.deleteMany({ where: { userId: t.userId } }) // toutes les sessions sont fermées
   const u = await prisma.user.findUnique({ where: { id: t.userId }, select: { email: true } })
-  if (u) await redisConnection.del(cleEchecs(u.email))
+  if (u) {
+    const ips = await redisConnection.keys(`${cleEchecs(u.email)}:*`).catch(() => [] as string[])
+    await redisConnection.del(cleEchecs(u.email), ...ips)
+  }
   res.json({ ok: true })
 })
 
@@ -215,11 +287,15 @@ router.post('/activer', limiter('activation', 30, 900, (r) => r.body?.jeton), as
   if (!userId) { res.status(400).json({ error: 'Lien expiré' }); return }
   await redisConnection.del(cle)
   const user = await prisma.user.update({ where: { id: userId }, data: { passwordHash: await bcrypt.hash(parse.data.motDePasse, 12), motDePasseChangeAt: new Date(), doitChangerMdp: false } })
-  res.json(await ouvrirSession(user, req, true))
+  res.json(await ouvrirSession(user, req, res, true))
 })
 
-async function ouvrirSession(user: { id: string; email: string; nom: string; prenom: string; role: string; doitChangerMdp?: boolean; langue?: string }, req: Request, seSouvenir?: boolean) {
-  const jours = seSouvenir === undefined ? 7 : seSouvenir ? 30 : 0.5
+/**
+ * Ouvre une session : cookie HttpOnly (M-16). Le jeton n'est plus renvoyé au JavaScript de la page.
+ * Durées raccourcies : 14 jours avec « تذكّروني », 12 h sans, 1 jour par défaut (avant : 30 j / 12 h / 7 j).
+ */
+async function ouvrirSession(user: { id: string; email: string; nom: string; prenom: string; role: string; doitChangerMdp?: boolean; langue?: string }, req: Request, res: Response, seSouvenir?: boolean) {
+  const jours = seSouvenir === undefined ? 1 : seSouvenir ? 14 : 0.5
   // Se reconnecter pendant les 30 jours annule une demande de suppression
   await prisma.user.updateMany({ where: { id: user.id, suppressionDemandeeAt: { not: null } }, data: { suppressionDemandeeAt: null } })
   const session = await prisma.session.create({
@@ -238,21 +314,31 @@ async function ouvrirSession(user: { id: string; email: string; nom: string; pre
     { expiresIn: Math.round(jours * 86_400) }
   )
 
+  poserCookie(res, token, jours)
   return {
-    token,
     user: { id: user.id, email: user.email, nom: user.nom, prenom: user.prenom, role: user.role, doitChangerMdp: !!user.doitChangerMdp, langue: user.langue ?? 'ar' },
   }
 }
 
-router.post('/logout', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
-  const header = req.headers.authorization!
-  const token = header.slice(7)
+// Ancien onglet qui garde le jeton dans localStorage : il l'échange une fois contre le cookie HttpOnly, puis l'oublie
+router.post('/cookie', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
+  const session = await prisma.session.findUnique({ where: { id: req.sessionId! }, select: { expiresAt: true } })
+  const jeton = jetonDe(req)
+  if (!session || !jeton) { res.status(401).json({ error: 'Session invalide ou expirée' }); return }
+  poserCookie(res, jeton.token, Math.max(0.01, (session.expiresAt.getTime() - Date.now()) / 86_400_000))
+  res.json({ ok: true })
+})
 
-  try {
-    const payload = jwt.verify(token, process.env.JWT_SECRET!) as { sessionId: string }
-    await prisma.session.delete({ where: { id: payload.sessionId } })
-  } catch {}
-
+router.post('/logout', async (req: Request, res: Response): Promise<void> => {
+  // Sans requireAuth : un cookie expiré doit pouvoir être effacé
+  const jeton = jetonDe(req)
+  if (jeton) {
+    try {
+      const payload = jwt.verify(jeton.token, process.env.JWT_SECRET!) as { sessionId: string }
+      await prisma.session.delete({ where: { id: payload.sessionId } })
+    } catch {}
+  }
+  effacerCookie(res)
   res.json({ message: 'Déconnecté' })
 })
 
@@ -321,14 +407,18 @@ router.delete('/sessions/autres', requireAuth, async (req: AuthRequest, res: Res
 
 router.patch('/deux-facteurs', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
   const actif = req.body?.actif === true
+  // Arrêter la double vérification baisse la sécurité du compte : mot de passe redemandé
+  if (!actif && !(await verifierMotDePasse(req.userId!, req.body?.motDePasse))) { res.status(400).json({ error: 'Mot de passe actuel incorrect' }); return }
   const user = await prisma.user.findUnique({ where: { id: req.userId! }, select: { whatsappVerifie: true } })
   if (actif && !user?.whatsappVerifie) { res.status(400).json({ error: "Confirmez d'abord votre numéro WhatsApp" }); return }
   await prisma.user.update({ where: { id: req.userId! }, data: { deuxFacteurs: actif } })
   res.json({ ok: true, deuxFacteurs: actif })
 })
 
-// Paramètres › تصدير بياناتي : tout ce que l'avocat a saisi ou que nous avons calculé
-router.get('/export', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
+// Paramètres › تصدير بياناتي : tout ce que l'avocat a saisi ou que nous avons calculé.
+// POST + mot de passe : une session volée ne suffit plus pour emporter toutes les données du cabinet.
+router.post('/export', requireAuth, limiter('export', 5, 3600), async (req: AuthRequest, res: Response): Promise<void> => {
+  if (!(await verifierMotDePasse(req.userId!, req.body?.motDePasse))) { res.status(400).json({ error: 'Mot de passe actuel incorrect' }); return }
   const [user, dossiers, documents, conversations, clients, factures, reglements, memoire] = await Promise.all([
     prisma.user.findUnique({ where: { id: req.userId! }, select: { email: true, nom: true, prenom: true, telephone: true, whatsappNumero: true, createdAt: true, preferences: true } }),
     prisma.dossier.findMany({ where: { userId: req.userId! }, include: { evenements: true, echeances: true } }),
@@ -345,8 +435,10 @@ router.get('/export', requireAuth, async (req: AuthRequest, res: Response): Prom
 
 // Paramètres › حذف الحساب : suppression définitive 30 jours plus tard (purge dans le job des délais)
 router.post('/suppression', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
+  if (!(await verifierMotDePasse(req.userId!, req.body?.motDePasse))) { res.status(400).json({ error: 'Mot de passe actuel incorrect' }); return }
   await prisma.user.update({ where: { id: req.userId! }, data: { suppressionDemandeeAt: new Date() } })
   await prisma.session.deleteMany({ where: { userId: req.userId! } })
+  effacerCookie(res)
   res.json({ ok: true })
 })
 
@@ -413,7 +505,10 @@ router.post('/equipe/invitations', requireAuth, async (req: AuthRequest, res: Re
     data: { email: parse.data.email, role: parse.data.role, token: randomBytes(24).toString('hex'), invitantId: me.id },
     select: { id: true, email: true, role: true, token: true, createdAt: true },
   })
-  res.status(201).json(inv)
+  // T-09 : l'invitation part elle-même par e-mail (le lien reste affiché pour un envoi WhatsApp)
+  const lien = `${process.env.WEB_URL ?? ''}/register?invitation=${inv.token}`
+  const envoye = emailConfigure() && await envoyerEmail({ to: inv.email, ...messageInvitation(me.nom, lien, req) })
+  res.status(201).json({ ...inv, lien, emailEnvoye: !!envoye })
 })
 
 router.delete('/equipe/invitations/:id', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
@@ -424,9 +519,23 @@ router.delete('/equipe/invitations/:id', requireAuth, async (req: AuthRequest, r
 const champDroits = z.array(z.enum(DROITS)).max(DROITS.length)
 const MembreSchema = z.object({
   prenom: champNom, nom: champNom, email: z.string().trim().toLowerCase().email(),
-  role: z.enum(['AVOCAT', 'SECRETAIRE']), droitsRetires: champDroits.default([]),
+  role: z.enum(['AVOCAT', 'SECRETAIRE']), droitsRetires: champDroits.optional(),
 })
 const ModifMembreSchema = z.object({ role: z.enum(['AVOCAT', 'SECRETAIRE']).optional(), droitsRetires: champDroits.optional() })
+
+/** T-09 : droits par rôle. Une secrétaire ne reçoit ni la facturation, ni l'IA, ni la suppression de dossiers (modifiable). */
+const DROITS_RETIRES_SECRETAIRE = ['FACTURATION', 'IA', 'SUPPRESSION_DOSSIERS'] as const
+
+function messageInvitation(nomResponsable: string, lien: string, req: AuthRequest) {
+  const fr = req.headers['accept-language']?.startsWith('fr')
+  return messageSimple({
+    langue: fr ? 'fr' : 'ar',
+    sujet: fr ? `Invitation à rejoindre le cabinet de Me ${nomResponsable} sur MalafiPro` : `دعوة للانضمام إلى مكتب ذ. ${nomResponsable} على ملفاتي`,
+    titre: fr ? 'Vous êtes invité(e) sur MalafiPro' : 'تمت دعوتكم إلى ملفاتي',
+    lignes: [fr ? `Me ${nomResponsable} vous invite à suivre les dossiers du cabinet. Choisissez votre mot de passe avec le lien ci-dessous (valable 14 jours).` : `يدعوكم ذ. ${nomResponsable} لمتابعة ملفات المكتب. اختاروا كلمة مروركم من الرابط أدناه (صالح 14 يوماً).`],
+    bouton: { texte: fr ? 'Rejoindre le cabinet' : 'الانضمام إلى المكتب', url: lien },
+  })
+}
 
 /** Responsable du cabinet (ou avocat seul avec une offre cabinet, avant la création du cabinet). */
 async function responsable(req: AuthRequest) {
@@ -453,7 +562,9 @@ router.post('/equipe/membres', requireAuth, async (req: AuthRequest, res: Respon
   if (places.max >= 0 && places.utilisees >= places.max) { res.status(403).json({ error: "Limite d'utilisateurs atteinte" }); return }
   if (!emailAutorise(d.email)) { res.status(400).json({ error: 'Adresse e-mail non acceptée' }); return }
   if (await prisma.user.findUnique({ where: { email: d.email }, select: { id: true } })) { res.status(409).json({ error: 'Email déjà utilisé' }); return }
-  const provisoire = motDePasseProvisoire()
+  // Plus de mot de passe provisoire à transmettre (T-09) : le membre choisit le sien depuis le lien reçu par e-mail
+  const inutilisable = motDePasseProvisoire() + randomBytes(16).toString('hex')
+  const droitsRetires = d.droitsRetires ?? (d.role === 'SECRETAIRE' ? [...DROITS_RETIRES_SECRETAIRE] : [])
   const membre = await prisma.$transaction(async (tx) => {
     let cabinetId = me.cabinetId
     if (!cabinetId) { // premier membre : le cabinet est créé, l'avocat en devient le responsable
@@ -462,14 +573,17 @@ router.post('/equipe/membres', requireAuth, async (req: AuthRequest, res: Respon
     }
     return tx.user.create({
       data: {
-        prenom: d.prenom, nom: d.nom, email: d.email, role: d.role, droitsRetires: d.droitsRetires, cabinetId,
-        statut: 'ACTIF', activeAt: new Date(), passwordHash: await bcrypt.hash(provisoire, 12), doitChangerMdp: true,
+        prenom: d.prenom, nom: d.nom, email: d.email, role: d.role, droitsRetires, cabinetId,
+        statut: 'ACTIF', activeAt: new Date(), passwordHash: await bcrypt.hash(inutilisable, 12), doitChangerMdp: true,
         langue: me.langue, // même langue que le responsable (modifiable ensuite dans ses Paramètres)
       },
       select: { id: true },
     })
   })
-  res.status(201).json({ id: membre.id, motDePasseProvisoire: provisoire })
+  const lien = await lienActivation(membre.id, 14)
+  const envoye = emailConfigure() && await envoyerEmail({ to: d.email, ...messageInvitation(me.nom, lien, req) })
+  if (!envoye) logger.info(`Membre ${membre.id} créé : e-mail d'invitation non envoyé (service e-mail non configuré), lien à partager`)
+  res.status(201).json({ id: membre.id, lienActivation: lien, emailEnvoye: !!envoye, droitsRetires })
 })
 
 router.patch('/equipe/membres/:id', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
@@ -484,11 +598,14 @@ router.patch('/equipe/membres/:id', requireAuth, async (req: AuthRequest, res: R
 router.post('/equipe/membres/:id/reinitialiser-mdp', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
   const ok = await membreDuCabinet(req, req.params.id)
   if (!ok) { res.status(403).json({ error: 'Réservé au responsable du cabinet' }); return }
-  const provisoire = motDePasseProvisoire()
-  await prisma.user.update({ where: { id: ok.m.id }, data: { passwordHash: await bcrypt.hash(provisoire, 12), doitChangerMdp: true } })
+  // Nouveau lien pour choisir son mot de passe (aucun mot de passe en clair ne transite par le responsable)
+  const inutilisable = motDePasseProvisoire() + randomBytes(16).toString('hex')
+  await prisma.user.update({ where: { id: ok.m.id }, data: { passwordHash: await bcrypt.hash(inutilisable, 12), doitChangerMdp: true } })
   await prisma.session.deleteMany({ where: { userId: ok.m.id } })
   await redisConnection.del(`login-echec:${ok.m.email.toLowerCase()}`)
-  res.json({ motDePasseProvisoire: provisoire })
+  const lien = await lienActivation(ok.m.id, 14)
+  const envoye = emailConfigure() && await envoyerEmail({ to: ok.m.email, ...messageInvitation(ok.me.nom, lien, req) })
+  res.json({ lienActivation: lien, emailEnvoye: !!envoye })
 })
 
 // Retrait d'un membre : ses dossiers et rendez-vous passent au responsable (le cabinet ne perd rien),

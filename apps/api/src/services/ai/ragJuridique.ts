@@ -1,6 +1,7 @@
 import { Pool } from 'pg'
 import { askDeepseek } from './deepseek'
 import { logger } from '../../utils/logger'
+import { titreSourcePropre } from './ficheProcedure'
 
 /**
  * RAG juridique bilingue : recherche dans le corpus de lois marocaines
@@ -209,7 +210,7 @@ export function formaterArticles(articles: ArticleJuridique[]): string {
     const ref = a.article ? `المادة ${a.article}` : 'مقتطف'
     // Pas de lien dans le prompt : le modèle les recopiait (ou en inventait) dans sa réponse ;
     // les liens sont donnés par les cartes « المصادر » sous la réponse.
-    return `[مصدر ${i + 1}] ${a.titreLoi ?? '—'} — ${ref}\n${a.text}`
+    return `[مصدر ${i + 1}] ${titreSourcePropre(a.titreLoi) ?? '—'} — ${ref}\n${a.text}`
   })
   return blocs.join('\n\n')
 }

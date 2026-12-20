@@ -126,3 +126,13 @@ describe('classifyWithRules — mentions de greffe arabes', () => {
     })
   })
 })
+
+describe('étapes sans délai (T-04)', () => {
+  it('enregistrement de la requête et désignation du juge : classés d’office', () => {
+    expect(classifyWithRules('تسجيل المقال')?.typeEvenement).toBe('INSCRIPTION_ROLE')
+    expect(classifyWithRules('تعيين القاضي المقرر')?.typeEvenement).toBe('MISE_EN_ETAT')
+  })
+  it('une décision dans le même texte reste une décision', () => {
+    expect(classifyWithRules('بعد الإدلاء بالمذكرة صدر الحكم على المدعى عليه بأدائه')?.typeEvenement).toBe('JUGEMENT_RENDU')
+  })
+})

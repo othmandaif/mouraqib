@@ -11,7 +11,7 @@ Guide complet : [`docs/MARQUE.md`](docs/MARQUE.md).
 
 - **Couleurs** : Vert Malafi `#0E5A4E` (primaire), Vert profond `#083B34` (fonds sombres), **Ambre Signal `#F2A93B` (uniquement alertes, badges, délais proches)**, Encre `#15201E` (texte), Papier `#F5F3EE` (fond), Menthe `#E3F0EC`, Gris ardoise `#5E6B67`, Rouge délai `#C0392B`.
 - **Jamais de texte blanc sur l'ambre** (contraste 2,0) — texte sur ambre = Encre.
-- **Orange Action `#F69320`** (oct. 2026) : bouton principal et élément actif de la barre latérale (classe `.mp-action`, texte **blanc**, gras) ; options choisies (classe `.mp-choix` : fond `#FEF0DC` + liseré `#C2620C`, texte Encre). Le vert reste la structure ; l'ambre reste réservé aux alertes. Variables dans `apps/web/app/globals.css`.
+- **Orange Action `#F69320`** (oct. 2026) : bouton principal et élément actif de la barre latérale (classe `.mp-action`, texte **Encre #15201E**, gras — le blanc échouait le contraste, audit déc. 2026) ; options choisies (classe `.mp-choix` : fond `#FEF0DC` + liseré `#C2620C`, texte Encre). Le vert reste la structure ; l'ambre reste réservé aux alertes. Variables dans `apps/web/app/globals.css`.
 - **Logo** : dossier vert avec étiquette + pastille ambre cochée. Polices : IBM Plex Sans Arabic (UI), Inter (latin, chiffres).
 - **Seuls identifiants techniques encore nommés `mouraqib`** (volontairement) : dépôt GitHub, base Docker `mouraqib_dev` / utilisateur `mouraqib` / conteneur (**ne pas renommer** : données). Tout le reste est `malafipro` : packages `@malafipro/*`, domaine `malafipro.ma`, clé `localStorage('malafipro_token')` (l'ancienne clé `mouraqib_token` est relue puis supprimée par `lib/api.ts`).
 - **Contact commercial (production)** : WhatsApp +212607167594, contact@malafipro.ma.
@@ -89,6 +89,9 @@ Copier `.env.example` → `.env` et remplir :
 - Zod pour valider toutes les entrées API.
 - Chaque service dans `apps/api/src/services/`.
 - Ne jamais logger les données sensibles (numéros de dossier, noms).
+- UI : confirmation = `confirmer()` (`components/ui/confirmer.ts`, jamais `window.confirm`) ; date = `<ChampDate>` (JJ/MM/AAAA, jamais `type="date"` visible) ; nombre + nom = `pluriel()` / `motDossiers()` (`lib/langue.ts`) ; tout texte arabe passe par `t()` avec sa traduction dans `lib/i18n/fr.ts`.
+- Pages légales : `components/pages/legal.ts` ; identité de l'éditeur via `NEXT_PUBLIC_EDITEUR_*` (à renseigner avant la mise en ligne).
+- Après chaque déploiement : `BASE_URL=… EMAIL=… MOT_DE_PASSE=… node deploy/test-fumee.mjs` (ouvre un dossier et les pages admin).
 - Spécification d'origine : `MOURAQIB_BUILD_SPEC.md` (nom de fichier historique, conservé).
 - ⚠️ Windows ignore la casse des noms de fichiers : un import doit avoir exactement la même casse que le fichier, sinon l'API plante sous Linux (Railway/Docker). Pour renommer en changeant seulement la casse : `git mv A.ts tmp.ts` puis `git mv tmp.ts a.ts`. Ne jamais créer deux fichiers qui ne diffèrent que par la casse (ex. `CLAUDE.md` / `claude.md`).
 

@@ -47,7 +47,7 @@ export default function ClientsPage() {
       </header>
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
-        <label style={{ flex: '1 1 280px', display: 'flex', alignItems: 'center', gap: 8, background: '#FFFFFF', border: '1px solid #CFCAC0', borderRadius: 999, padding: '0 14px', minHeight: 46 }}>
+        <label style={{ flex: '1 1 280px', display: 'flex', alignItems: 'center', gap: 8, background: '#FFFFFF', border: '1px solid #8C877C', borderRadius: 999, padding: '0 14px', minHeight: 46 }}>
           <Search size={18} color="#5E6B67" aria-hidden />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('بحث بالاسم، الهاتف، رقم البطاقة أو ICE')} aria-label={tr('بحث')} style={{ flex: 1, border: 0, outline: 'none', fontFamily: 'inherit', fontSize: 15, background: 'transparent', minWidth: 0 }} />
         </label>

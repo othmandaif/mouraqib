@@ -170,3 +170,18 @@ function nettoyerNom(s: string): string {
 function escapeHtml(s: string): string {
   return (s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 }
+
+/** M-17 : vrai fichier .docx (Word) depuis le texte Markdown de l'éditeur d'actes. */
+export async function exporterWordDocx({ titre, contenu, langue = 'AR' }: ExportParams): Promise<void> {
+  const rtl = langue === 'AR' || (langue !== 'FR' && /[\u0600-\u06FF]/.test(contenu + ' ' + titre))
+  const corps = `<h1>${escapeHtml(titre.replace(/\*\*/g, ''))}</h1>` + contenu.split('\n').map((l) => {
+    const h = l.match(/^(#{1,3})\s+(.*)$/)
+    const n = Math.min(h?.[1].length ?? 0, 2) + 1
+    if (h) return `<h${n}>${escapeHtml(h[2].replace(/\*\*/g, ''))}</h${n}>`
+    if (!l.trim()) return ''
+    const html = escapeHtml(l).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/^\s*[-*•]\s+(.*)$/, '• $1')
+    return `<p>${html}</p>`
+  }).join('')
+  const [{ docxDepuisHtml, nomDocx }, { telecharger }] = await Promise.all([import('./docxDepuisHtml'), import('./zip')])
+  telecharger(await docxDepuisHtml(titre, corps, rtl), nomDocx(nettoyerNom(titre)))
+}

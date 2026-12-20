@@ -103,7 +103,7 @@ export default function OnboardingPage() {
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                   {HEURES.map((h) => (
                     <button key={h} type="button" aria-pressed={heure === h} onClick={() => setHeure(h)} className="num mp-choix"
-                      style={{ fontFamily: 'inherit', fontSize: 16, fontWeight: 600, minHeight: 48, minWidth: 84, borderRadius: 999, cursor: 'pointer', ...(heure === h ? { background: '#E3F0EC', color: '#0B4A40', border: '1.5px solid #0E5A4E' } : { background: '#FFFFFF', color: '#3B4A47', border: '1px solid #CFCAC0' }) }}>{h}</button>
+                      style={{ fontFamily: 'inherit', fontSize: 16, fontWeight: 600, minHeight: 48, minWidth: 84, borderRadius: 999, cursor: 'pointer', ...(heure === h ? { background: '#E3F0EC', color: '#0B4A40', border: '1.5px solid #0E5A4E' } : { background: '#FFFFFF', color: '#3B4A47', border: '1px solid #8C877C' }) }}>{h}</button>
                   ))}
                 </div>
               </fieldset>

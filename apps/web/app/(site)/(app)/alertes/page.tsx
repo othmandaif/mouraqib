@@ -17,10 +17,11 @@ interface Alerte {
   id: string; canal: 'IN_APP' | 'WHATSAPP'; typeAlerte: string; message: string; messageAr?: string | null; statut: string; luAt: string | null; createdAt: string
   dossier?: { id: string; numeroDossier: string; tribunal: string; titreAffaire: string | null } | null
   echeance?: { id: string; descriptionAr: string | null; description: string; dateLimite: string; camp: 'AGIR' | 'SURVEILLER'; typeDelai: string } | null
-  evenement?: { id: string; typeEvenement: string | null; natureJugement: string | null; dateAudience: string | null; texteArabe?: string } | null
+  evenement?: { id: string; typeEvenement: string | null; natureJugement: string | null; dateAudience: string | null; texteArabe?: string; dateNotification?: string | null } | null
 }
 type Filtre = 'tous' | 'jugements' | 'delais' | 'audiences' | 'sync'
 type Vue = 'a-traiter' | 'historique'
+type Regroupement = 'jour' | 'dossier'
 const TAILLE = 30 // taille d'une page côté API
 
 const CSS = `
@@ -29,7 +30,7 @@ const CSS = `
 .al{position:relative;display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;background:#FFFFFF;border:1px solid #E4E0D6;border-radius:16px;padding:16px 18px}
 .al.un{box-shadow:inset -4px 0 0 #0E5A4E}
 html[dir=ltr] .al.un{box-shadow:inset 4px 0 0 #0E5A4E}
-.al-btn{display:inline-flex;align-items:center;gap:4px;font-family:inherit;font-size:14px;font-weight:600;background:#FFFFFF;color:#15201E;border:1px solid #CFCAC0;border-radius:999px;padding:0 16px;min-height:44px;box-sizing:border-box;cursor:pointer;text-decoration:none}
+.al-btn{display:inline-flex;align-items:center;gap:4px;font-family:inherit;font-size:14px;font-weight:600;background:#FFFFFF;color:#15201E;border:1px solid #8C877C;border-radius:999px;padding:0 16px;min-height:44px;box-sizing:border-box;cursor:pointer;text-decoration:none}
 .al-btn.p{background:var(--mp-action);color:var(--mp-action-texte);border-color:var(--mp-action)}
 @media (max-width: 760px){.al-ac{align-self:flex-start !important}}
 `
@@ -63,6 +64,7 @@ export default function AlertesPage() {
   const [filtre, setFiltre] = useState<Filtre>('tous')
 
   const famille = (a: Alerte): keyof typeof ICONE => {
+    if (a.message === 'sync:publie') return 'audience' // dossier saisi à la main, enfin publié : bonne nouvelle
     if (a.typeAlerte === 'RAPPORT_SYNC') return 'sync'
     if (a.typeAlerte === 'DIGEST_QUOTIDIEN') return 'digest'
     if (a.echeance) return a.echeance.camp === 'SURVEILLER' ? 'adverse' : 'delai'
@@ -76,11 +78,17 @@ export default function AlertesPage() {
   }
   const liste = (alertes ?? []).filter(filtres[filtre])
   const nonLues = compte?.nonLues ?? 0
+  // Regroupement par jour (défaut) ou par dossier : trois alertes du même dossier se lisent ensemble
+  const [regroupement, setRegroupement] = useState<Regroupement>(() => { try { return localStorage.getItem('mp:alertes-groupe') === 'dossier' ? 'dossier' : 'jour' } catch { return 'jour' } })
+  const changerRegroupement = (r: Regroupement) => { setRegroupement(r); try { localStorage.setItem('mp:alertes-groupe', r) } catch {} }
   const groupes = useMemo(() => {
     const g = new Map<string, Alerte[]>()
-    for (const a of liste) g.set(jourLabel(a.createdAt), [...(g.get(jourLabel(a.createdAt)) ?? []), a])
+    const cleDe = (a: Alerte) => regroupement === 'dossier'
+      ? (a.dossier ? `${a.dossier.titreAffaire?.split(/\s+[—-]\s+/)[0] || tr('ملف')} · ${a.dossier.numeroDossier}` : tr('عام'))
+      : jourLabel(a.createdAt)
+    for (const a of liste) g.set(cleDe(a), [...(g.get(cleDe(a)) ?? []), a])
     return Array.from(g.entries())
-  }, [liste])
+  }, [liste, regroupement])
 
   const marquerLu = (a: Alerte) => {
     if (a.luAt || a.canal !== 'IN_APP') return
@@ -134,13 +142,19 @@ export default function AlertesPage() {
       return {
         titre: tr('إجراء جديد يحتاج مراجعتكم'),
         sous: <>{num}{trib}{at}</>,
-        hint: tr('لم نتمكن من تصنيفه تلقائياً: «{v0}». هل يفتح أجلاً؟', { v0: a.evenement.texteArabe?.slice(0, 90) ?? '' }),
+        hint: tr('لم نتمكن من تصنيفه تلقائياً: «{v0}». هل يفتح أجلاً؟', { v0: a.evenement.texteArabe ?? '' }),
         action: <span style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-          {btn(`${a.id}:JUGEMENT_RENDU`, tr('حكم'), () => fixer('JUGEMENT_RENDU', tr('سُجّل كحكم. ستظهر الآجال خلال دقيقة.')), true)}
-          {btn(`${a.id}:NOTIFICATION_PARTIE`, tr('تبليغ'), () => fixer('NOTIFICATION_PARTIE', tr('سُجّل كتبليغ. سيظهر الأجل خلال دقيقة.')))}
+          {/* Réponse la plus fréquente d'abord ; aucun bouton mis en avant : l'avocat choisit, on ne suggère pas */}
           {btn(`${a.id}:AUTRE`, tr('لا أجل'), () => fixer('AUTRE', tr('سُجّل: لا أجل لهذا الإجراء.')))}
+          {btn(`${a.id}:NOTIFICATION_PARTIE`, tr('تبليغ'), () => fixer('NOTIFICATION_PARTIE', tr('سُجّل كتبليغ. يُقترح تاريخه في الملف.')))}
+          {btn(`${a.id}:JUGEMENT_RENDU`, tr('حكم'), () => fixer('JUGEMENT_RENDU', tr('سُجّل كحكم. سجّلوا تاريخ تبليغه لنحسب الآجال.')))}
         </span>,
       }
+    }
+    if (a.message === 'sync:publie') return {
+      titre: tr('نُشر ملفكم على محاكم'), sous: <>{num}{trib}{at}</>,
+      hint: tr('أكملنا مساره وأطرافه، وتُحسب آجاله تلقائياً من الآن.'),
+      action: a.dossier ? <Link href={`/dossiers/${a.dossier.id}`} className="al-btn">{tr('فتح الملف')}</Link> : null,
     }
     if (f === 'sync') return { titre: tr('تعذّرت مزامنة ملف'), sous: <>{num}{' '}{tr('· محاكم لا يستجيب')}</>, hint: tr('آخر نسخة معروفة من الملف ما زالت معروضة.'), action: btn(`${a.id}:sync`, tr('إعادة المحاولة الآن'), () => resync(a), false, tr('جارٍ الطلب…')) }
     if (f === 'digest') {
@@ -169,19 +183,23 @@ export default function AlertesPage() {
         action: <Link href="/echeances" className={j <= 2 ? 'al-btn p mp-action' : 'al-btn'}>{tr('عرض الأجل')}</Link>,
       }
     }
-    if (f === 'jugement') return {
-      titre: a.evenement?.natureJugement === 'DEFAUT' ? tr('صدر حكم غيابي في ملفكم') : tr('صدر حكم في ملفكم'),
-      sous: <>{num}{trib}{at}</>,
-      hint: a.evenement?.natureJugement ? tr('إذا سُجّل التبليغ، يبدأ الأجل وملفاتي يحسبه تلقائياً.') : tr('حدّدوا طبيعة الحكم (حضوري أو غيابي) لنضبط الآجال.'),
-      action: a.dossier ? <Link href={`/dossiers/${a.dossier.id}`} className="al-btn p mp-action">{tr('فتح الملف')}</Link> : null,
+    if (f === 'jugement') {
+      const enAttente = !a.evenement?.dateNotification
+      return {
+        titre: a.evenement?.natureJugement === 'DEFAUT' ? tr('صدر حكم غيابي في ملفكم') : tr('صدر حكم في ملفكم'),
+        sous: <>{num}{trib}{at}</>,
+        // Le fait, puis l'action : les délais de recours ne courent qu'à partir de la notification
+        hint: enAttente ? tr('آجال الطعن تبدأ من تاريخ التبليغ: سجّلوه عند توصّلكم به ونحسبها فوراً.') : tr('سُجّل التبليغ: الآجال محسوبة في الملف.'),
+        action: a.dossier ? <Link href={`/dossiers/${a.dossier.id}`} className="al-btn">{enAttente ? tr('تسجيل تاريخ التبليغ') : tr('فتح الملف')}</Link> : null,
+      }
     }
     if (f === 'audience') return {
       titre: a.evenement?.dateAudience ? tr('جلسة جديدة مُدرجة') : tr('مستجد في الملف'),
       sous: <>{num}{a.evenement?.dateAudience ? <> · <span className="num">{fmtJM(a.evenement.dateAudience)}</span>{heure(a.evenement.dateAudience) ? <>{' '}{tr('على')}{' '}<span className="num">{heure(a.evenement.dateAudience)}</span></> : null}</> : null}{trib}</>,
-      hint: a.message.slice(0, 120),
+      hint: a.message,
       action: <Link href="/calendrier" className="al-btn">{tr('في الأجندة')}</Link>,
     }
-    return { titre: tr('مستجد في ملفكم'), sous: <>{num}{trib}{at}</>, hint: a.message.slice(0, 140), action: a.dossier ? <Link href={`/dossiers/${a.dossier.id}`} className="al-btn">{tr('فتح الملف')}</Link> : null }
+    return { titre: tr('مستجد في ملفكم'), sous: <>{num}{trib}{at}</>, hint: a.message, action: a.dossier ? <Link href={`/dossiers/${a.dossier.id}`} className="al-btn">{tr('فتح الملف')}</Link> : null }
   }
 
   const p = prefs?.preferences
@@ -193,7 +211,7 @@ export default function AlertesPage() {
           <h1 style={{ margin: 0, fontSize: 30, fontWeight: 600 }}>{tr('التنبيهات')}</h1>
           <p style={{ margin: 0, fontSize: 16, color: '#3B4A47' }}>{tr('كل ما رصده ملفاتي على محاكم، مع ما يجب فعله.')}</p>
         </div>
-        <button type="button" onClick={toutLu} disabled={nonLues === 0 || occupe} aria-busy={cle === 'tout-lu'} style={{ fontFamily: 'inherit', fontSize: 14, fontWeight: 600, background: 'transparent', color: nonLues ? '#0E5A4E' : '#6B665C', border: '1px solid #CFCAC0', borderRadius: 999, padding: '0 16px', minHeight: 44, cursor: nonLues ? 'pointer' : 'default' }}><Attente actif={cle === 'tout-lu'} texte={tr('جارٍ التعليم…')} sombre>{tr('تعليم الكل كمقروء')}</Attente></button>
+        <button type="button" onClick={toutLu} disabled={nonLues === 0 || occupe} aria-busy={cle === 'tout-lu'} style={{ fontFamily: 'inherit', fontSize: 14, fontWeight: 600, background: 'transparent', color: nonLues ? '#0E5A4E' : '#6B665C', border: '1px solid #8C877C', borderRadius: 999, padding: '0 16px', minHeight: 44, cursor: nonLues ? 'pointer' : 'default' }}><Attente actif={cle === 'tout-lu'} texte={tr('جارٍ التعليم…')} sombre>{tr('تعليم الكل كمقروء')}</Attente></button>
       </div>
 
       <div role="tablist" aria-label={tr('تصفية التنبيهات')} style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -201,10 +219,16 @@ export default function AlertesPage() {
           <button key={k} type="button" role="tab" aria-selected={vue === k} onClick={() => setVue(k)} className={`al-chip${vue === k ? ' on' : ''}`}>{l}{k === 'a-traiter' && nonLues > 0 ? <> <span className="num">{nonLues}</span></> : null}</button>
         ))}
       </div>
-      <div role="group" aria-label={tr('نوع التنبيه')} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: -8 }}>
+      <div role="group" aria-label={tr('نوع التنبيه')} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: -8, alignItems: 'center' }}>
         {([['tous', tr('الكل')], ['jugements', tr('أحكام')], ['delais', tr('آجال')], ['audiences', tr('جلسات')], ['sync', tr('المزامنة')]] as [Filtre, string][]).map(([k, l]) => (
-          <button key={k} type="button" aria-pressed={filtre === k} onClick={() => setFiltre(k)} className={`al-chip${filtre === k ? ' on' : ''}`} style={{ minHeight: 36, fontSize: 13, padding: '0 12px' }}>{l}</button>
+          <button key={k} type="button" aria-pressed={filtre === k} onClick={() => setFiltre(k)} className={`al-chip${filtre === k ? ' on' : ''}`} style={{ minHeight: 44, fontSize: 13, padding: '0 12px' }}>{l}</button>
         ))}
+        <span style={{ marginInlineStart: 'auto', display: 'inline-flex', gap: 6, alignItems: 'center', fontSize: 13, color: '#5E6B67' }} role="group" aria-label={tr('ترتيب العرض')}>
+          {tr('ترتيب:')}
+          {([['jour', tr('حسب اليوم')], ['dossier', tr('حسب الملف')]] as [Regroupement, string][]).map(([k, l]) => (
+            <button key={k} type="button" aria-pressed={regroupement === k} onClick={() => changerRegroupement(k)} className={`al-chip${regroupement === k ? ' on' : ''}`} style={{ minHeight: 44, fontSize: 13, padding: '0 12px' }}>{l}</button>
+          ))}
+        </span>
       </div>
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'flex-start' }}>
@@ -250,6 +274,7 @@ export default function AlertesPage() {
             <h2 style={{ margin: '0 0 8px', fontSize: 16, fontWeight: 600 }}>{tr('قنوات التنبيه')}</h2>
             <Canal label={tr('واتساب')}>{prefs?.whatsappVerifie ? <span style={{ color: '#0B4A40', fontWeight: 600 }}><span className="num">{masquer(prefs.whatsappNumero)}</span>{' '}{tr('· مُفعّل')}</span> : <Link href="/parametres/whatsapp" style={{ fontWeight: 600 }}>{tr('غير مُفعّل · تفعيل')}</Link>}</Canal>
             <Canal label={tr('داخل التطبيق')}><span style={{ color: '#0B4A40', fontWeight: 600 }}>{tr('مُفعّل')}</span></Canal>
+            <Canal label={tr('البريد الإلكتروني')}><span style={{ color: '#0B4A40', fontWeight: 600 }}>{tr('مُفعّل للآجال والأحكام')}</span></Canal>
             <Canal label={tr('الملخص اليومي')}>{p ? (p.digestActif ? <span className="num" style={{ fontWeight: 600 }}>{p.digestHeure}</span> : tr('متوقف')) : '—'}</Canal>
             <Canal label={tr('ساعات الهدوء')} last>{p ? <span className="num">{p.calmeDebut} – {p.calmeFin}</span> : '—'}</Canal>
             <Link href="/parametres#notif" style={{ fontSize: 14, fontWeight: 600, display: 'inline-flex', alignItems: 'center', minHeight: 44, textDecoration: 'none' }}>{tr('تعديل الإعدادات')}</Link>

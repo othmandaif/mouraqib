@@ -10,16 +10,15 @@ export const MAJ_LANDING = '2026-10-31'
 type PageConfiance = { ar: string; fr: string; titreAr: string; titreFr: string; publiee: boolean; maj: string }
 
 /**
- * Pages de confiance prévues (À propos, mentions légales, confidentialité, CGU).
- * Elles n'existent pas encore : aucun contenu juridique n'est inventé. Pour en publier une :
- * 1. créer app/<chemin>/page.tsx et app/fr/<chemin>/page.tsx avec le texte validé (metadata : metaPagePublique) ;
- * 2. passer `publiee` à true et renseigner `maj` → elle entre dans le sitemap (avec hreflang) et dans le pied de page.
+ * Pages de confiance (À propos, mentions légales, confidentialité, CGU) : app/(site)/<chemin> et app/fr/<chemin>,
+ * contenu dans components/pages/legal.ts (identifiants de la société : variables NEXT_PUBLIC_EDITEUR_*).
+ * `maj` = date du texte → sitemap (avec hreflang) et pied de page.
  */
 export const PAGES_CONFIANCE: PageConfiance[] = [
-  { ar: '/a-propos', fr: '/fr/a-propos', titreAr: 'من نحن', titreFr: 'À propos', publiee: false, maj: '' },
-  { ar: '/mentions-legales', fr: '/fr/mentions-legales', titreAr: 'الإشعار القانوني', titreFr: 'Mentions légales', publiee: false, maj: '' },
-  { ar: '/confidentialite', fr: '/fr/confidentialite', titreAr: 'سياسة الخصوصية', titreFr: 'Confidentialité', publiee: false, maj: '' },
-  { ar: '/cgu', fr: '/fr/cgu', titreAr: 'شروط الاستعمال', titreFr: 'CGU', publiee: false, maj: '' },
+  { ar: '/a-propos', fr: '/fr/a-propos', titreAr: 'من نحن', titreFr: 'À propos', publiee: true, maj: '2026-12-20' },
+  { ar: '/mentions-legales', fr: '/fr/mentions-legales', titreAr: 'الإشعار القانوني', titreFr: 'Mentions légales', publiee: true, maj: '2026-12-20' },
+  { ar: '/confidentialite', fr: '/fr/confidentialite', titreAr: 'سياسة الخصوصية', titreFr: 'Confidentialité', publiee: true, maj: '2026-12-20' },
+  { ar: '/cgu', fr: '/fr/cgu', titreAr: 'شروط الاستعمال', titreFr: 'CGU', publiee: true, maj: '2026-12-20' },
 ]
 
 export const pagesConfiancePubliees = () => PAGES_CONFIANCE.filter((p) => p.publiee)

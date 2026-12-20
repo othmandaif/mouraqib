@@ -1,5 +1,7 @@
 'use client'
 
+import { ChampDate } from '@/components/ui/ChampDate'
+import { confirmer } from '@/components/ui/confirmer'
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import {
@@ -30,6 +32,7 @@ type Sante = {
   mahakim?: { panneDepuis: string | null; echecsConsecutifs: number; enPause: boolean }
   fileSynchro?: { enAttente: number; parMinute: number; heuresPourVider: number }
   delaisUrgentsSansWhatsapp: { userId: string; nom: string; telephone: string | null; delais: number }[]
+  erreurs?: { derniere24h: number; recentes: { quand: string; source: 'serveur' | 'navigateur'; message: string; ou: string }[] }
 }
 type Plan = 'SOLO' | 'CABINET' | 'SUR_MESURE'
 
@@ -53,9 +56,9 @@ const CSS = `
 /* Textes saisis par les avocats (nom, ville, message…) : un mot très long ne doit jamais élargir la page */
 .ad-racine{min-width:0;overflow-wrap:anywhere}
 .ad-card{background:#FFFFFF;border:1px solid #E4E0D6;border-radius:16px;padding:20px 22px;display:flex;flex-direction:column;gap:14px}
-.ad-in{font-family:inherit;font-size:15px;color:#15201E;background:#FFFFFF;border:1px solid #CFCAC0;border-radius:10px;min-height:46px;padding:0 12px;box-sizing:border-box;width:100%;min-width:0}
+.ad-in{font-family:inherit;font-size:15px;color:#15201E;background:#FFFFFF;border:1px solid #8C877C;border-radius:10px;min-height:46px;padding:0 12px;box-sizing:border-box;width:100%;min-width:0}
 .ad-l{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600}
-.ad-btn{display:inline-flex;align-items:center;gap:6px;font-family:inherit;font-size:14px;font-weight:600;background:#FFFFFF;color:#15201E;border:1px solid #CFCAC0;border-radius:999px;padding:0 14px;min-height:40px;cursor:pointer;text-decoration:none;white-space:nowrap}
+.ad-btn{display:inline-flex;align-items:center;gap:6px;font-family:inherit;font-size:14px;font-weight:600;background:#FFFFFF;color:#15201E;border:1px solid #8C877C;border-radius:999px;padding:0 14px;min-height:40px;cursor:pointer;text-decoration:none;white-space:nowrap}
 .ad-btn.p{background:var(--mp-action);color:var(--mp-action-texte);border-color:var(--mp-action)}
 .ad-tbl{width:100%;border-collapse:collapse;font-size:14px}
 .ad-tbl th{font-size:13px;font-weight:600;color:#5E6B67;text-align:start;padding:10px 12px;border-bottom:1px solid #E4E0D6;white-space:nowrap}
@@ -143,7 +146,7 @@ export default function AdminPage() {
   // Actions de ligne : une à la fois, indicateur sur le bouton cliqué (« <action>:<compte> »)
   const { cle: envoi, occupe, lancer } = useActionLigne()
   const reinitialiserMdp = async (c: Compte) => {
-    if (!window.confirm(tr('إعادة تعيين كلمة مرور ذ. {prenom} {nom}؟ ستُغلق جلساته، وسيُطلب منه اختيار كلمة جديدة عند الدخول.', { prenom: c.prenom, nom: c.nom }))) return
+    if (!(await confirmer({ message: tr('إعادة تعيين كلمة مرور ذ. {prenom} {nom}؟ ستُغلق جلساته، وسيُطلب منه اختيار كلمة جديدة عند الدخول.', { prenom: c.prenom, nom: c.nom }), action: tr('إعادة التعيين') }))) return
     await lancer(`mdp:${c.id}`, async () => { try {
       const r = await apiFetch<{ motDePasseProvisoire: string }>(`/admin/comptes/${c.id}/reinitialiser-mdp`, { method: 'POST' })
       setAcces({ titre: tr('كلمة مرور مؤقتة'), prenom: c.prenom, telephone: c.telephone, email: c.email, mdp: r.motDePasseProvisoire })
@@ -203,7 +206,7 @@ export default function AdminPage() {
                     <IconeRonde Icon={UserRound} taille={44} />
                     <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
                       <strong style={{ fontSize: 17, fontWeight: 600 }}>{tr('ذ.')}{' '}{c.prenom} {c.nom}</strong>
-                      <span dir="ltr" style={{ fontSize: 13, color: '#5E6B67', textAlign: 'start', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.email}</span>
+                      <span dir="ltr" style={{ fontSize: 13, color: '#5E6B67', textAlign: 'start', overflowWrap: 'anywhere' }}>{c.email}</span>
                     </div>
                     <span style={{ fontSize: 12, color: '#5E6B67', whiteSpace: 'nowrap' }}>{depuis(c.createdAt)}</span>
                   </div>
@@ -240,7 +243,7 @@ export default function AdminPage() {
           </div>
           <section className="ad-card">
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
-              <label style={{ flex: '1 1 260px', display: 'flex', alignItems: 'center', gap: 8, border: '1px solid #CFCAC0', borderRadius: 999, padding: '0 14px', maxWidth: 420 }}>
+              <label style={{ flex: '1 1 260px', display: 'flex', alignItems: 'center', gap: 8, border: '1px solid #8C877C', borderRadius: 999, padding: '0 14px', maxWidth: 420 }}>
                 <Search size={18} color="#5E6B67" aria-hidden /><span className="sr-only-ar">{tr('بحث')}</span>
                 <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('اسم، بريد، هاتف، هيئة…')} style={{ flex: 1, border: 0, outline: 0, minHeight: 42, fontFamily: 'inherit', fontSize: 15, background: 'transparent', boxShadow: 'none' }} />
               </label>
@@ -456,7 +459,20 @@ function OngletSante() {
         <Chiffre t={tr('إجراءات في انتظار التصنيف')} v={sante.evenementsEnAttente} alerte={sante.evenementsEnAttente > 0} />
         <Chiffre t={tr('إجراءات يراجعها المحامي')} v={sante.evenementsAVerifier} />
         <Chiffre t={tr('رسائل واتساب فاشلة (24 ساعة)')} v={sante.alertesWhatsappEchouees24h} alerte={sante.alertesWhatsappEchouees24h > 0} />
+        {sante.erreurs && <Chiffre t={tr('أخطاء مسجّلة (24 ساعة)')} v={sante.erreurs.derniere24h} alerte={sante.erreurs.derniere24h > 0} />}
       </div>
+      {sante.erreurs && sante.erreurs.recentes.length > 0 && (
+        <details style={{ background: '#FFFFFF', border: '1px solid #E4E0D6', borderRadius: 12, padding: '10px 14px' }}>
+          <summary style={{ cursor: 'pointer', fontWeight: 600, fontSize: 15, minHeight: 32 }}>{tr('آخر الأخطاء (الخادم والمتصفح)')}{' '}(<span className="num">{sante.erreurs.recentes.length}</span>)</summary>
+          <ul style={{ listStyle: 'none', margin: '8px 0 0', padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {sante.erreurs.recentes.slice(0, 20).map((e, i) => (
+              <li key={i} dir="ltr" style={{ fontSize: 13, color: '#3B4A47', borderTop: i ? '1px solid #EEEAE1' : 0, paddingTop: i ? 8 : 0, overflowWrap: 'anywhere', textAlign: 'start' }}>
+                <span className="num">{new Date(e.quand).toLocaleString('fr-MA')}</span> · <strong>{e.source}</strong> · {e.ou} — {e.message}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       {sante.delaisUrgentsSansWhatsapp.length > 0 && (
         <div role="alert" style={{ background: '#FBF1EF', border: '1px solid #F0C9C2', borderRadius: 12, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
           <strong style={{ color: '#6E1D14', fontSize: 15 }}>{tr('اتصلوا بهؤلاء المحامين: أجل خلال 48 ساعة وواتساب غير مفعّل')}</strong>
@@ -641,7 +657,7 @@ function FormNouveau({ fondateursRestants, onFermer, onCree }: { fondateursResta
           <label className="ad-l">{tr('الاسم الشخصي')}<input className="ad-in" required minLength={2} value={f.prenom} onChange={set('prenom')} /></label>
           <label className="ad-l">{tr('الاسم العائلي')}<input className="ad-in" required minLength={2} value={f.nom} onChange={set('nom')} /></label>
           <label className="ad-l">{tr('البريد الإلكتروني')}<input className="ad-in" type="email" required dir="ltr" value={f.email} onChange={set('email')} /></label>
-          <label className="ad-l">{tr('الهاتف')}<input className="ad-in num" type="tel" required minLength={9} placeholder="06…" value={f.telephone} onChange={set('telephone')} /></label>
+          <label className="ad-l">{tr('الهاتف')}<input className="ad-in num" type="tel" dir="ltr" required minLength={9} placeholder="06…" value={f.telephone} onChange={set('telephone')} /></label>
           <label className="ad-l">{tr('هيئة المحامين')}<input className="ad-in" value={f.barreau} onChange={set('barreau')} placeholder={tr('هيئة الدار البيضاء')} /></label>
           <label className="ad-l">{tr('العرض')}<select className="ad-in" value={f.plan} onChange={set('plan')}>{(Object.keys(OFFRES) as Plan[]).map((p) => <option key={p} value={p}>{OFFRES[p].nom}</option>)}</select></label>
         </div>
@@ -684,8 +700,8 @@ function FormOffre({ compte, onFermer, onOk }: { compte: Compte; onFermer: () =>
         <div className="ad-g">
           <label className="ad-l">{tr('العرض')}<select className="ad-in" value={f.plan} onChange={(e) => setF({ ...f, plan: e.target.value as Plan })}>{(Object.keys(OFFRES) as Plan[]).map((p) => <option key={p} value={p}>{OFFRES[p].nom}</option>)}</select></label>
           <label className="ad-l">{tr('الثمن الشهري (درهم)')}<input className="ad-in num" type="number" min={0} value={f.prix} onChange={(e) => setF({ ...f, prix: e.target.value })} placeholder={tr('ثمن العرض')} /></label>
-          <label className="ad-l">{tr('الفترة المجانية حتى')}<input className="ad-in num" type="date" value={f.essai} onChange={(e) => setF({ ...f, essai: e.target.value })} /></label>
-          <label className="ad-l">{tr('مدفوع حتى')}<input className="ad-in num" type="date" value={f.paye} onChange={(e) => setF({ ...f, paye: e.target.value })} /></label>
+          <label className="ad-l">{tr('الفترة المجانية حتى')}<ChampDate className="ad-in num" value={f.essai} onChange={(v) => setF({ ...f, essai: v })} /></label>
+          <label className="ad-l">{tr('مدفوع حتى')}<ChampDate className="ad-in num" value={f.paye} onChange={(v) => setF({ ...f, paye: v })} /></label>
           <ChampLimite valeur={f.limite} onChange={(v) => setF({ ...f, limite: v })} />
         </div>
         {f.limite && Number(f.limite) < (compte.dossiersCabinet ?? compte.dossiers) && (
@@ -803,7 +819,7 @@ function FormDepense({ onFermer, onOk }: { onFermer: () => void; onOk: () => voi
     <Panneau titre={tr('مصروف جديد')} onFermer={onFermer}>
       <form onSubmit={soumettre} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div className="ad-g">
-          <label className="ad-l">{tr('التاريخ')}<input className="ad-in num" type="date" required value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></label>
+          <label className="ad-l">{tr('التاريخ')}<ChampDate className="ad-in num" required value={f.date} onChange={(v) => setF({ ...f, date: v })} /></label>
           <label className="ad-l">{tr('الصنف')}<select className="ad-in" value={f.categorie} onChange={(e) => setF({ ...f, categorie: e.target.value })}>{Object.entries(CATEGORIES).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
           <label className="ad-l">{tr('البيان')}<input className="ad-in" required minLength={2} value={f.libelle} onChange={(e) => setF({ ...f, libelle: e.target.value })} placeholder={tr('مثال: VPS Contabo — أكتوبر')} /></label>
           <label className="ad-l">{tr('المبلغ (درهم)')}<input className="ad-in num" type="number" min={0.01} step="0.01" required value={f.montant} onChange={(e) => setF({ ...f, montant: e.target.value })} /></label>
@@ -822,7 +838,7 @@ function Identite({ c }: { c: Compte }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
       <strong style={{ fontWeight: 600 }}>{tr('ذ.')}{' '}{c.prenom} {c.nom}</strong>
-      <span dir="ltr" style={{ fontSize: 13, color: '#5E6B67', textAlign: 'start', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.email}</span>
+      <span dir="ltr" style={{ fontSize: 13, color: '#5E6B67', textAlign: 'start', overflowWrap: 'anywhere' }}>{c.email}</span>
       {c.barreau && <span style={{ fontSize: 12, color: '#5E6B67' }}>{c.barreau}</span>}
       {c.doitChangerMdp && <span style={{ alignSelf: 'flex-start', fontSize: 11, fontWeight: 600, background: '#F1EFEA', color: '#4D5B57', borderRadius: 999, padding: '1px 8px' }}>{tr('كلمة مرور مؤقتة لم تُغيَّر')}</span>}
     </div>
@@ -891,7 +907,7 @@ function OngletAdmins() {
   const [acces, setAcces] = useState<Acces | null>(null)
   const { cle: envoi, occupe, lancer } = useActionLigne()
   const reinitialiser = async (a: Admin) => {
-    if (!window.confirm(tr('إعادة تعيين كلمة مرور {prenom} {nom}؟', { prenom: a.prenom, nom: a.nom }))) return
+    if (!(await confirmer({ message: tr('إعادة تعيين كلمة مرور {prenom} {nom}؟', { prenom: a.prenom, nom: a.nom }), action: tr('إعادة التعيين') }))) return
     await lancer(a.id, async () => { try {
       const r = await apiFetch<{ motDePasseProvisoire: string }>(`/admin/comptes/${a.id}/reinitialiser-mdp`, { method: 'POST' })
       setAcces({ titre: tr('كلمة مرور مؤقتة'), prenom: a.prenom, telephone: a.telephone, email: a.email, mdp: r.motDePasseProvisoire })
@@ -944,7 +960,7 @@ function FormAdmin({ onFermer, onCree }: { onFermer: () => void; onCree: (a: Acc
           <label className="ad-l">{tr('الاسم الشخصي')}<input className="ad-in" required minLength={2} value={f.prenom} onChange={(e) => setF({ ...f, prenom: e.target.value })} /></label>
           <label className="ad-l">{tr('الاسم العائلي')}<input className="ad-in" required minLength={2} value={f.nom} onChange={(e) => setF({ ...f, nom: e.target.value })} /></label>
           <label className="ad-l">{tr('البريد الإلكتروني')}<input className="ad-in" type="email" required dir="ltr" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
-          <label className="ad-l">{tr('الهاتف')}{' '}<span style={{ fontWeight: 400, color: '#5E6B67' }}>{tr('(اختياري)')}</span><input className="ad-in num" type="tel" value={f.telephone} onChange={(e) => setF({ ...f, telephone: e.target.value })} placeholder="06…" /></label>
+          <label className="ad-l">{tr('الهاتف')}{' '}<span style={{ fontWeight: 400, color: '#5E6B67' }}>{tr('(اختياري)')}</span><input className="ad-in num" type="tel" dir="ltr" value={f.telephone} onChange={(e) => setF({ ...f, telephone: e.target.value })} placeholder="06…" /></label>
         </div>
         <p style={{ margin: 0, fontSize: 13, color: '#5E6B67', lineHeight: 1.7 }}>{tr('للمشرف نفس صلاحياتكم: الطلبات، الحسابات، المحاسبة وإضافة مشرفين آخرين.')}</p>
         <button type="submit" className="ad-btn p mp-action" style={{ minHeight: 48, justifyContent: 'center' }} disabled={enCours} aria-busy={enCours}>{enCours && <Indicateur taille={16} courant />}{tr('إنشاء الحساب')}</button>

@@ -1,6 +1,6 @@
-import { TypeDelai, NatureJugement, RoleClient, CampDelai, TypeProcedure } from '@prisma/client'
+import { Prisma, TypeDelai, NatureJugement, RoleClient, CampDelai, TypeProcedure, ResultatJugement } from '@prisma/client'
 import { prisma } from '../../utils/prisma'
-import { calculerDelais, campPour, delaiApplicable, TYPES_AVEC_DELAIS } from './delaiRules'
+import { calculerDelais, campPour, delaiApplicable, deduireResultat, exigeNotification, TYPES_AVEC_DELAIS, TYPES_EXIGEANT_NOTIFICATION } from './delaiRules'
 import { logger } from '../../utils/logger'
 import { finDeJourMaroc, finDeDelai, joursCalendaires } from '../../utils/dateMaroc'
 import { redisConnection } from '../../jobs/queues'
@@ -34,39 +34,85 @@ export class DeadlineService {
         typeEvenement: { in: TYPES_AVEC_DELAIS },
         estTraite: true,
         echeancesGenerees: { none: {} },
+        // Jugement / ordonnance : seulement une fois la date de notification connue (T-02)
+        OR: [{ typeEvenement: { notIn: TYPES_EXIGEANT_NOTIFICATION } }, { dateNotification: { not: null } }],
       },
       include: { dossier: true },
     })
 
+    // Sens du jugement pas encore connu : déduit du dispositif (proposé à l'avocat, modifiable sur la fiche)
+    await this.deduireResultats()
+
     logger.info(`Génération des échéances pour ${evenements.length} événements`)
     const creees: string[] = []
-
-    for (const ev of evenements) {
-      if (!ev.typeEvenement) continue
-
-      // Avant : dateAudience (prochaine audience, souvent FUTURE) servait de départ aux recours → limite trop tardive
-      const delais = calculerDelais(ev.typeEvenement, procedurePour(ev.texteArabe, ev.dossier), ev.datePublicationGreffe, ev.dateAudience)
-        .filter((d) => delaiApplicable(d.typeDelai, ev.natureJugement))
-
-      for (const d of delais) {
-        const e = await prisma.echeance.create({
-          data: {
-            dossierId: ev.dossierId,
-            evenementId: ev.id,
-            typeDelai: d.typeDelai,
-            description: d.description,
-            descriptionAr: d.descriptionAr,
-            dateDepart: d.dateDepart,
-            dateLimite: d.dateLimite,
-            estCritique: d.estCritique,
-            estExpire: d.dateLimite < new Date(),
-            camp: campPour(d.typeDelai, ev.dossier.roleClient) as CampDelai,
-          },
-        })
-        creees.push(e.id)
-      }
-    }
+    for (const ev of evenements) creees.push(...(await this.creerPourEvenement(ev)))
     return creees
+  }
+
+  /** Crée les délais d'un événement (départ = notification pour un jugement). Renvoie les identifiants créés. */
+  private async creerPourEvenement(ev: Prisma.EvenementGetPayload<{ include: { dossier: true } }>): Promise<string[]> {
+    if (!ev.typeEvenement) return []
+    // Avant : dateAudience (prochaine audience, souvent FUTURE) servait de départ aux recours → limite trop tardive
+    const delais = calculerDelais(ev.typeEvenement, procedurePour(ev.texteArabe, ev.dossier), ev.datePublicationGreffe, ev.dateAudience, {
+      notification: ev.dateNotification, courAppel: ev.dossier.estCourAppel,
+    }).filter((d) => delaiApplicable(d.typeDelai, ev.natureJugement))
+    const ids: string[] = []
+    for (const d of delais) {
+      const e = await prisma.echeance.create({
+        data: {
+          dossierId: ev.dossierId,
+          evenementId: ev.id,
+          typeDelai: d.typeDelai,
+          description: d.description,
+          descriptionAr: d.descriptionAr,
+          dateDepart: d.dateDepart,
+          dateLimite: d.dateLimite,
+          estCritique: d.estCritique,
+          estExpire: d.dateLimite < new Date(),
+          camp: campPour(d.typeDelai, ev.dossier.roleClient, ev.resultat) as CampDelai,
+        },
+      })
+      ids.push(e.id)
+    }
+    return ids
+  }
+
+  /** Jugements sans sens connu : déduction depuis le texte (une fois). */
+  private async deduireResultats(): Promise<void> {
+    const jugements = await prisma.evenement.findMany({
+      where: { typeEvenement: { in: TYPES_EXIGEANT_NOTIFICATION }, resultat: null, estTraite: true, dossier: { roleClient: { not: 'INCONNU' } } },
+      select: { id: true, texteArabe: true, dossier: { select: { roleClient: true } } },
+      take: 500,
+    })
+    for (const j of jugements) {
+      const r = deduireResultat(j.texteArabe, j.dossier.roleClient)
+      if (r) await prisma.evenement.update({ where: { id: j.id }, data: { resultat: r } })
+    }
+  }
+
+  /**
+   * « تاريخ التبليغ » saisi par l'avocat (ou confirmé depuis l'acte تبليغ de mahakim) : les délais du jugement
+   * sont recalculés depuis cette date. Les délais déjà cochés « faits » sont gardés.
+   */
+  async definirNotification(evenementId: string, userId: Proprietaires, date: Date | null): Promise<string[]> {
+    const ev = await prisma.evenement.findFirst({ where: { id: evenementId, dossier: { userId: proprietaires(userId) } }, include: { dossier: true } })
+    if (!ev) throw Object.assign(new Error('Événement non trouvé'), { status: 404 })
+    if (!exigeNotification(ev.typeEvenement)) throw Object.assign(new Error("Cet acte n'est pas une décision"), { status: 400 })
+    const maj = await prisma.evenement.update({ where: { id: ev.id }, data: { dateNotification: date }, include: { dossier: true } })
+    await prisma.alerte.deleteMany({ where: { echeance: { evenementId: ev.id, estComplete: false } } })
+    await prisma.echeance.deleteMany({ where: { evenementId: ev.id, estComplete: false } })
+    return date ? this.creerPourEvenement(maj) : []
+  }
+
+  /** Sens du jugement choisi par l'avocat : recalcule à qui appartiennent l'appel et le pourvoi. */
+  async definirResultat(evenementId: string, userId: Proprietaires, resultat: ResultatJugement | null): Promise<void> {
+    const ev = await prisma.evenement.findFirst({ where: { id: evenementId, dossier: { userId: proprietaires(userId) } }, include: { dossier: true } })
+    if (!ev) throw Object.assign(new Error('Événement non trouvé'), { status: 404 })
+    await prisma.evenement.update({ where: { id: ev.id }, data: { resultat } })
+    const ouvertes = await prisma.echeance.findMany({ where: { evenementId: ev.id, estComplete: false }, select: { id: true, typeDelai: true } })
+    for (const e of ouvertes) {
+      await prisma.echeance.update({ where: { id: e.id }, data: { camp: campPour(e.typeDelai, ev.dossier.roleClient, resultat) as CampDelai } })
+    }
   }
 
   /**
@@ -108,7 +154,7 @@ export class DeadlineService {
     })
   }
 
-  /** statut : 'actives' (défaut) | 'completees' (faits des 30 derniers jours) | 'expirees' (adversaire expiré récemment) */
+  /** statut : 'actives' (défaut) | 'completees' (faits des 30 derniers jours) | 'expirees' (expirés non faits des 30 derniers jours, des deux camps) */
   async getEcheancesUtilisateur(userId: Proprietaires, statut: 'actives' | 'completees' | 'expirees' = 'actives') {
     if (statut === 'completees') {
       return prisma.echeance.findMany({
@@ -166,9 +212,13 @@ export class DeadlineService {
 
   /** Après changement du rôle du client : recalcule le camp des délais encore ouverts. */
   async recalculerCamps(dossierId: string, roleClient: RoleClient): Promise<void> {
-    const ouvertes = await prisma.echeance.findMany({ where: { dossierId, estComplete: false }, select: { id: true, typeDelai: true } })
+    // Le sens du jugement dépend du rôle : déduit à nouveau depuis le texte
+    const jugements = await prisma.evenement.findMany({ where: { dossierId, typeEvenement: { in: TYPES_EXIGEANT_NOTIFICATION } }, select: { id: true, texteArabe: true } })
+    for (const j of jugements) await prisma.evenement.update({ where: { id: j.id }, data: { resultat: deduireResultat(j.texteArabe, roleClient) } })
+    const ouvertes = await prisma.echeance.findMany({ where: { dossierId, estComplete: false }, select: { id: true, typeDelai: true, evenement: { select: { id: true } } } })
+    const resultats = new Map((await prisma.evenement.findMany({ where: { dossierId, typeEvenement: { in: TYPES_EXIGEANT_NOTIFICATION } }, select: { id: true, resultat: true } })).map((j) => [j.id, j.resultat]))
     for (const e of ouvertes) {
-      await prisma.echeance.update({ where: { id: e.id }, data: { camp: campPour(e.typeDelai, roleClient) as CampDelai } })
+      await prisma.echeance.update({ where: { id: e.id }, data: { camp: campPour(e.typeDelai, roleClient, e.evenement ? resultats.get(e.evenement.id) : null) as CampDelai } })
     }
   }
 
@@ -188,13 +238,16 @@ export class DeadlineService {
     if (!ev.typeEvenement) return
     const existe = await prisma.echeance.findFirst({ where: { evenementId: ev.id, typeDelai: TypeDelai.OPPOSITION } })
     if (existe) return
-    const opp = calculerDelais(ev.typeEvenement, procedurePour(ev.texteArabe, ev.dossier), ev.datePublicationGreffe, ev.dateAudience).find((d) => d.typeDelai === TypeDelai.OPPOSITION)
+    // Sans date de notification, l'opposition reste « en attente de notification » (aucune date inventée)
+    const opp = calculerDelais(ev.typeEvenement, procedurePour(ev.texteArabe, ev.dossier), ev.datePublicationGreffe, ev.dateAudience, {
+      notification: ev.dateNotification, courAppel: ev.dossier.estCourAppel,
+    }).find((d) => d.typeDelai === TypeDelai.OPPOSITION)
     if (!opp) return
     await prisma.echeance.create({
       data: {
         dossierId: ev.dossierId, evenementId: ev.id, typeDelai: opp.typeDelai, description: opp.description,
         descriptionAr: opp.descriptionAr, dateDepart: opp.dateDepart, dateLimite: opp.dateLimite, estCritique: opp.estCritique,
-        estExpire: opp.dateLimite < new Date(), camp: campPour(opp.typeDelai, ev.dossier.roleClient) as CampDelai,
+        estExpire: opp.dateLimite < new Date(), camp: campPour(opp.typeDelai, ev.dossier.roleClient, ev.resultat) as CampDelai,
       },
     })
   }

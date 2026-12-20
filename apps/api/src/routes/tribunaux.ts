@@ -2,6 +2,7 @@ import { Router, Response } from 'express'
 import { prisma } from '../utils/prisma'
 import { requireAuth, AuthRequest } from '../middleware/auth'
 import { juridictionsPour, LIBELLE_TYPE } from '../services/juridictions/referentiel'
+import { procedureParCode } from '../services/juridictions/typeParCode'
 
 const router = Router()
 
@@ -28,7 +29,8 @@ router.get('/juridictions', requireAuth, (req: AuthRequest, res: Response): void
   if (!/^\d{4}$/.test(code)) { res.status(400).json({ error: 'Code dossier invalide (4 chiffres)' }); return }
   const { type, cours } = juridictionsPour(code)
   res.set('Cache-Control', 'private, max-age=3600')
-  res.json({ type, libelle: LIBELLE_TYPE[type], cours })
+  // procedure : type d'affaire PROPOSÉ (à confirmer par l'avocat, M-02)
+  res.json({ type, libelle: LIBELLE_TYPE[type], cours, procedure: procedureParCode(code) })
 })
 
 export default router

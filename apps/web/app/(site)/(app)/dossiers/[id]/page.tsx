@@ -1,5 +1,6 @@
 'use client'
 
+import { ChampDate } from '@/components/ui/ChampDate'
 import { use, useEffect, useState } from 'react'
 import { noterDossierRecent } from '@/components/layout/RechercheGlobale'
 import { IconeRonde, EtatVide } from '@/components/ui/Visuels'
@@ -11,7 +12,9 @@ import { useAuth, aDroit } from '@/hooks/useAuth'
 import { apiFetch } from '@/lib/api'
 import { useTribunaux } from '@/hooks/useTribunaux'
 import { useToast } from '@/components/Toast'
-import { labelProcedure } from '@/lib/labels'
+import { labelProcedure, PROCEDURE_AR } from '@/lib/labels'
+import { JugementCarte } from '@/components/legal/JugementCarte'
+import { BellPlus } from 'lucide-react'
 import { SqueletteFiche, ErreurChargement, useEnvoi, Attente } from '@/components/ui/Chargement'
 import { PackDossier } from '@/components/legal/PackDossier'
 import { ClientDossier } from '@/components/legal/ClientDossier'
@@ -21,7 +24,7 @@ import {
   heure, titreDelai, lireTitre, BTN, JOUR_MS,
 } from '@/components/legal/DeadlineCard'
 
-interface Evenement { id: string; texteArabe: string; typeEvenement?: string | null; natureJugement?: 'CONTRADICTOIRE' | 'DEFAUT' | null; dateAudience?: string | null; datePublicationGreffe: string; estNouvel: boolean }
+interface Evenement { id: string; texteArabe: string; typeEvenement?: string | null; natureJugement?: 'CONTRADICTOIRE' | 'DEFAUT' | null; resultat?: 'FAVORABLE' | 'DEFAVORABLE' | 'PARTIEL' | null; dateNotification?: string | null; dateAudience?: string | null; datePublicationGreffe: string; estNouvel: boolean }
 interface DossierDetail {
   id: string; numeroDossier: string; codeRole: string; tribunal: string; titreAffaire?: string | null; typeProcedure: string
   estActif?: boolean; statutIA?: string; resumeIA?: string | null; analyseAt?: string | null; derniereVerif?: string | null
@@ -30,6 +33,8 @@ interface DossierDetail {
   honorairesConvenusCentimes?: number | null
   partieAdverse?: string | null
   evenements: Evenement[]
+  /** Jugement non notifié → date d'un acte « تبليغ » publié après lui (proposition) */
+  notificationSuggeree?: Record<string, string>
   echeances: (Omit<EcheanceItem, 'dossier'> & { estComplete: boolean })[]
   documents: { id: string; titre: string; statut: string; updatedAt: string }[]
   conversations: { id: string; titre: string; updatedAt: string }[]
@@ -62,11 +67,11 @@ const ilYa = (d: string) => {
 const quandFutur = (d: string) => { const j = joursRestants(d); return j <= 0 ? tr('اليوم') : j === 1 ? tr('غداً') : j === 2 ? tr('بعد يومين') : tr('بعد {j} أيام', { j }) }
 
 /** `attente` : valeur en cours d'envoi (indicateur sur ce bouton, les autres bloqués). */
-function Choix({ options, onPick, attente }: { options: [string, string][]; onPick: (v: string) => void; attente?: string | null }) {
+function Choix({ options, onPick, attente, valeur }: { options: [string, string][]; onPick: (v: string) => void; attente?: string | null; valeur?: string | null }) {
   return (
     <span role="group" style={{ display: 'inline-flex', flexWrap: 'wrap', gap: 8 }}>
       {options.map(([v, l]) => (
-        <button key={v} type="button" onClick={() => onPick(v)} disabled={attente != null} aria-busy={attente === v} style={{ ...BTN, minHeight: 40, fontSize: 14 }}>
+        <button key={v} type="button" aria-pressed={valeur === v} className={valeur === v ? 'mp-choix' : undefined} onClick={() => onPick(v)} disabled={attente != null} aria-busy={attente === v} style={{ ...BTN, minHeight: 44, fontSize: 14 }}>
           <Attente actif={attente === v} texte={tr('جارٍ الحفظ…')} sombre>{l}</Attente>
         </button>
       ))}
@@ -81,7 +86,8 @@ export default function DossierDetailPage({ params }: { params: Promise<{ id: st
   useEffect(() => { if (dossier) noterDossierRecent(id) }, [dossier, id])
   const { tribunalAr } = useTribunaux()
   const [onglet, setOnglet] = useState<Onglet>('apercu')
-  const [editNature, setEditNature] = useState(false)
+  const [rappelOuvert, setRappelOuvert] = useState(false)
+  const [rappel, setRappel] = useState({ titre: '', date: '' })
   const [editRole, setEditRole] = useState(false)
   const { hidden, complete } = useCompleteWithUndo(refetch)
   const { cle, occupe, lancer } = useEnvoi()
@@ -113,16 +119,31 @@ export default function DossierDetailPage({ params }: { params: Promise<{ id: st
   const statut = dossier.statutIA ? STATUT[dossier.statutIA] : undefined
   const dernier = dossier.evenements[0]
   const parties = dossier.rawData?.parties ?? []
+  // Titre « Partie A ضد Partie B » ; le type de procédure (titre mahakim sans parties) passe en sous-titre
+  const estPartieDemande = (q: string) => /مدع[يى]?(?!\s*عليه)|طالب|مستأنف(?!\s*عليه)|ملتمس/.test(q)
+  const pDem = parties.find((p) => estPartieDemande(p.qualite))?.nom
+  const pDef = parties.find((p) => !estPartieDemande(p.qualite))?.nom
+  const [titreA, titreB] = t.defendeur ? [t.demandeur, t.defendeur]
+    : pDem && pDef ? [pDem, pDef]
+    : dossier.client?.nom && dossier.partieAdverse && dossier.roleClient !== 'INCONNU'
+      ? (dossier.roleClient === 'DEMANDEUR' ? [dossier.client.nom, dossier.partieAdverse] : [dossier.partieAdverse, dossier.client.nom])
+      : ['', '']
+  const typeSousTitre = !t.defendeur && t.demandeur ? t.demandeur : ''
 
   // Une action à la fois ; `k` désigne le bouton qui affiche l'attente
   const action = (k: string, fn: () => Promise<unknown>, ok: string) => lancer(k, async () => {
     try { await fn(); toast(ok, 'success'); await refetch() } catch { toast(tr('تعذّر تنفيذ العملية.'), 'error') }
   })
-  const choisirNature = async (nature: 'CONTRADICTOIRE' | 'DEFAUT') => {
-    if (!jugement) return
-    await action(`nature:${nature}`, () => apiFetch(`/dossiers/${id}/evenements/${jugement.id}/nature`, { method: 'PATCH', body: JSON.stringify({ nature }) }),
-      nature === 'DEFAUT' ? tr('سُجّل: حكم غيابي. تم ضبط الآجال.') : tr('سُجّل: حكم حضوري. تم ضبط الآجال.'))
-    setEditNature(false)
+  const changerProcedure = (typeProcedure: string) => action('procedure', () => apiFetch(`/dossiers/${id}`, { method: 'PATCH', body: JSON.stringify({ typeProcedure }) }),
+    tr('سُجّل نوع القضية. أُعيد حساب الآجال.'))
+  const ajouterRappel = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!rappel.titre.trim() || !rappel.date) return
+    const d = new Date(`${rappel.date}T08:00:00`)
+    action('rappel-manuel', async () => {
+      await apiFetch('/alertes/rappels', { method: 'POST', body: JSON.stringify({ dossierId: id, titre: rappel.titre.trim(), date: d.toISOString() }) })
+      setRappel({ titre: '', date: '' }); setRappelOuvert(false)
+    }, tr('سنذكّركم يوم {v0} على الساعة 8:00.', { v0: fmtJM(d) }))
   }
   const choisirRole = async (roleClient: RoleClient) => {
     await action(`role:${roleClient}`, () => apiFetch(`/dossiers/${id}`, { method: 'PATCH', body: JSON.stringify({ roleClient }) }), tr('سُجّل موقع موكلكم. أُعيد تصنيف الآجال.'))
@@ -171,17 +192,26 @@ export default function DossierDetailPage({ params }: { params: Promise<{ id: st
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                 {statut && <span style={{ fontSize: 13, fontWeight: 600, background: statut.bg, color: statut.fg, borderRadius: 999, padding: '4px 12px' }}>{statut.label}</span>}
-                <span style={{ fontSize: 13, fontWeight: 600, background: '#EAF0F5', color: '#22476A', borderRadius: 999, padding: '4px 12px' }}>{labelProcedure(dossier.typeProcedure)}</span>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, background: '#EAF0F5', color: '#22476A', borderRadius: 999, padding: '0 6px 0 12px' }}>
+                  <span className="sr-only">{tr('نوع القضية')}</span>
+                  <select aria-label={tr('نوع القضية (يحدد الآجال)')} value={dossier.typeProcedure} disabled={occupe} onChange={(e) => changerProcedure(e.target.value)}
+                    style={{ fontFamily: 'inherit', fontSize: 13, fontWeight: 600, color: '#22476A', background: 'transparent', border: 0, minHeight: 32, cursor: 'pointer' }}>
+                    {Object.keys(PROCEDURE_AR).map((k) => <option key={k} value={k}>{labelProcedure(k)}</option>)}
+                  </select>
+                </label>
                 {dossier.estActif === false && <span style={{ fontSize: 13, fontWeight: 600, background: '#F1EFEA', color: '#3B4A47', borderRadius: 999, padding: '4px 12px' }}>{tr('مؤرشف')}</span>}
               </div>
-              <h1 style={{ margin: 0, fontSize: 30, fontWeight: 600, lineHeight: 1.3 }}>{t.demandeur ? (t.defendeur ? tr('{demandeur} ضد {defendeur}', { demandeur: t.demandeur, defendeur: t.defendeur }) : t.demandeur) : <span className="num">{dossier.numeroDossier}</span>}</h1>
+              <h1 style={{ margin: 0, fontSize: 30, fontWeight: 600, lineHeight: 1.3 }}>{titreA ? tr('{demandeur} ضد {defendeur}', { demandeur: titreA, defendeur: titreB }) : typeSousTitre || <span className="num">{dossier.numeroDossier}</span>}</h1>
+              {titreA && typeSousTitre && <p style={{ margin: 0, fontSize: 16, fontWeight: 600, color: '#0B4A40' }}>{typeSousTitre}</p>}
               <p style={{ margin: 0, fontSize: 16, color: '#3B4A47', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
                 {t.objet && <span>{t.objet} ·</span>}
                 {dossier.roleClient !== 'INCONNU' && !editRole ? (
                   <>{tr('موكلكم:')}{' '}<strong style={{ color: '#15201E' }}>{client || (dossier.roleClient === 'DEMANDEUR' ? tr('المدعي') : tr('المدعى عليه'))}</strong> ({dossier.roleClient === 'DEMANDEUR' ? tr('مدعٍ') : tr('مدعى عليه')})
                     <button type="button" onClick={() => setEditRole(true)} style={LIEN_EDIT}>{tr('تعديل')}</button></>
                 ) : (
-                  <><strong style={{ color: '#15201E' }}>{tr('موكلكم في هذا الملف:')}</strong><Choix options={[['DEMANDEUR', tr('مدعٍ')], ['DEFENDEUR', tr('مدعى عليه')]]} onPick={(v) => choisirRole(v as RoleClient)} attente={cle?.startsWith('role:') ? cle.slice(5) : null} /></>
+                  <><strong style={{ color: '#15201E' }}>{tr('موكلكم في هذا الملف:')}</strong><Choix options={[['DEMANDEUR', tr('مدعٍ')], ['DEFENDEUR', tr('مدعى عليه')]]} valeur={dossier.roleClient} onPick={(v) => choisirRole(v as RoleClient)} attente={cle?.startsWith('role:') ? cle.slice(5) : null} />
+                    {editRole && <button type="button" onClick={() => setEditRole(false)} style={LIEN_EDIT}>{tr('إلغاء')}</button>}
+                    {editRole && <span style={{ flexBasis: '100%', fontSize: 13, color: '#5E6B67' }}>{tr('تغيير الصفة يعيد تصنيف الآجال: ما كان «عليكم» قد يصبح «على الخصم».')}</span>}</>
                 )}
               </p>
             </div>
@@ -201,14 +231,11 @@ export default function DossierDetailPage({ params }: { params: Promise<{ id: st
           </div>
           <dl style={{ margin: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 16, borderTop: '1px solid #EEEAE1', paddingTop: 18 }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><dt style={{ fontSize: 13, color: '#5E6B67' }}>{tr('المحكمة')}</dt><dd style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>{tribunalAr(dossier.tribunal)}</dd></div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><dt style={{ fontSize: 13, color: '#5E6B67' }}>{tr('آخر إجراء')}</dt><dd style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>{dernier ? <>{dernier.texteArabe.slice(0, 36)}{dernier.texteArabe.length > 36 ? '…' : ''} · <span className="num">{fmtDate(dernier.datePublicationGreffe)}</span></> : '—'}</dd></div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><dt style={{ fontSize: 13, color: '#5E6B67' }}>{tr('آخر إجراء')}</dt><dd style={{ margin: 0, fontSize: 15, fontWeight: 600, overflowWrap: 'anywhere' }}>{dernier ? <>{dernier.texteArabe} · <span className="num">{fmtDate(dernier.datePublicationGreffe)}</span></> : '—'}</dd></div>
             {jugement && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}><dt style={{ fontSize: 13, color: '#5E6B67' }}>{tr('طبيعة الحكم')}</dt>
-                <dd style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                  {jugement.natureJugement && !editNature ? <>
-                    <span style={{ fontSize: 15, fontWeight: 600 }}>{jugement.natureJugement === 'DEFAUT' ? tr('غيابي') : tr('حضوري')}</span>
-                    <button type="button" onClick={() => setEditNature(true)} style={LIEN_EDIT}>{tr('تعديل')}</button>
-                  </> : <Choix options={[['CONTRADICTOIRE', tr('حضوري')], ['DEFAUT', tr('غيابي')]]} onPick={(v) => choisirNature(v as 'CONTRADICTOIRE' | 'DEFAUT')} attente={cle?.startsWith('nature:') ? cle.slice(7) : null} />}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><dt style={{ fontSize: 13, color: '#5E6B67' }}>{tr('التبليغ')}</dt>
+                <dd style={{ margin: 0, fontSize: 15, fontWeight: 600, color: jugement.dateNotification ? '#15201E' : '#7A4E06' }}>
+                  {jugement.dateNotification ? <span className="num">{fmtDate(jugement.dateNotification)}</span> : tr('في انتظار التبليغ')}
                 </dd>
               </div>
             )}
@@ -229,20 +256,33 @@ export default function DossierDetailPage({ params }: { params: Promise<{ id: st
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'flex-start' }}>
         <div style={{ flex: '999 1 520px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 24 }}>
           {(onglet === 'apercu' || onglet === 'delais') && <>
-            {jugement && !jugement.natureJugement && (
-              <section style={{ ...CARD, background: '#FDF1DC', border: '1px solid #F2A93B' }}>
-                <h2 style={{ ...H2, color: '#7A4E06' }}>{tr('صدر حكم: ما طبيعته؟')}</h2>
-                <span style={{ fontSize: 14, color: '#3B4A47', lineHeight: 1.6 }}>{tr('يُسأل مرة واحدة عند صدور الحكم، ثم تُضبط الآجال تلقائياً (أجل التعرّض لا يُفتح إلا ضد الحكم الغيابي).')}</span>
-                <Choix options={[['CONTRADICTOIRE', tr('حضوري')], ['DEFAUT', tr('غيابي')]]} onPick={(v) => choisirNature(v as 'CONTRADICTOIRE' | 'DEFAUT')} attente={cle?.startsWith('nature:') ? cle.slice(7) : null} />
-              </section>
+            {jugement && (
+              <JugementCarte key={`${jugement.id}-${jugement.dateNotification ?? ''}`} dossierId={dossier.id} jugement={jugement}
+                suggestion={dossier.notificationSuggeree?.[jugement.id] ?? null} roleConnu={dossier.roleClient !== 'INCONNU'} onChange={refetch} />
             )}
 
             <section style={CARD}>
-              <h2 style={H2}>{tr('عليكم')}</h2>
+              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                <h2 style={H2}>{tr('عليكم')}</h2>
+                <button type="button" aria-expanded={rappelOuvert} onClick={() => setRappelOuvert((v) => !v)} style={{ ...BTN, gap: 6, fontSize: 14 }}><BellPlus size={16} aria-hidden />{tr('إضافة تذكير')}</button>
+              </div>
+              {rappelOuvert && (
+                <form onSubmit={ajouterRappel} style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'flex-end', background: '#F5F3EE', borderRadius: 14, padding: 14 }}>
+                  <label className="mp-field" style={{ flex: '2 1 220px' }}>{tr('ماذا نذكّركم به؟')}
+                    <input className="mp-input" required maxLength={200} value={rappel.titre} onChange={(e) => setRappel((r) => ({ ...r, titre: e.target.value }))} placeholder={tr('مثلاً: إيداع مذكرة الجواب')} />
+                  </label>
+                  <label className="mp-field" style={{ flex: '1 1 160px' }}>{tr('اليوم')}
+                    <ChampDate className="mp-input num" required min={new Date().toISOString().slice(0, 10)} value={rappel.date} onChange={(v) => setRappel((r) => ({ ...r, date: v }))} />
+                  </label>
+                  <button type="submit" className="mp-action" disabled={occupe} aria-busy={cle === 'rappel-manuel'} style={{ ...BTN, minHeight: 48, background: 'var(--mp-action)', color: 'var(--mp-action-texte)', border: 0 }}>
+                    <Attente actif={cle === 'rappel-manuel'} texte={tr('جارٍ الحفظ…')}>{tr('حفظ التذكير')}</Attente>
+                  </button>
+                </form>
+              )}
               {aAgir.length === 0 ? (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: '#F5F3EE', borderRadius: 14, padding: '14px 16px' }}>
                   <span style={{ flex: 'none', width: 36, height: 36, borderRadius: '50%', background: '#E3F0EC', color: '#0E5A4E', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><Check size={18} aria-hidden /></span>
-                  <span style={{ fontSize: 15, color: '#3B4A47' }}>{tr('لا أجل عليكم في هذا الملف.')}{aSurveiller.length > 0 ? tr(' الطعن بيد الخصم.') : ''}</span>
+                  <span style={{ fontSize: 15, color: '#3B4A47' }}>{jugement && !jugement.dateNotification ? tr('لا أجل محسوب بعد: آجال الطعن تبدأ بتسجيل تاريخ التبليغ أعلاه.') : <>{tr('لا أجل عليكم في هذا الملف.')}{aSurveiller.length > 0 ? tr(' الطعن بيد الخصم.') : ''}</>}</span>
                 </div>
               ) : aAgir.map((e) => <DeadlineCard key={e.id} e={e} tribunalAr={tribunalAr} onComplete={complete} onBasculer={basculer} attente={cle === `camp:${e.id}`} />)}
             </section>

@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { LangueDocument, StatutDocument } from '@prisma/client'
 import { prisma } from '../utils/prisma'
 import { requireAuth, AuthRequest } from '../middleware/auth'
+import { verifierAbonnementIA } from '../middleware/subscription'
 import { limiter } from '../middleware/securite'
 import { genererDocument } from '../services/documents/generateurDocument'
 import { modifierDocument } from '../services/documents/modifierDocument'
@@ -29,6 +30,7 @@ router.get('/types', requireAuth, async (_req: AuthRequest, res: Response): Prom
   res.json(TYPES_ACTES.map((t) => ({
     cle: t.cle,
     titreAr: t.titreAr,
+    titreFr: t.titreFr,
     categorie: t.categorie,
     langue: t.langue,
     variables: t.variables,
@@ -46,7 +48,7 @@ router.get('/modeles', requireAuth, async (req: AuthRequest, res: Response): Pro
 })
 
 /* Modifier un document existant via instruction naturelle (chatbot) */
-router.post('/modifier', requireAuth, limiter('ia-doc', 60, 3600), async (req: AuthRequest, res: Response): Promise<void> => {
+router.post('/modifier', requireAuth, verifierAbonnementIA, limiter('ia-doc', 60, 3600), async (req: AuthRequest, res: Response): Promise<void> => {
   const { contenuActuel, instruction, langue } = req.body ?? {}
   if (!contenuActuel || !instruction || !String(instruction).trim()) {
     res.status(400).json({ error: 'contenuActuel et instruction requis' })
@@ -66,7 +68,7 @@ router.post('/modifier', requireAuth, limiter('ia-doc', 60, 3600), async (req: A
 })
 
 /* Générer un document (mode structuré OU libre). Ne sauvegarde pas encore. */
-router.post('/generer', requireAuth, limiter('ia-doc', 60, 3600), async (req: AuthRequest, res: Response): Promise<void> => {
+router.post('/generer', requireAuth, verifierAbonnementIA, limiter('ia-doc', 60, 3600), async (req: AuthRequest, res: Response): Promise<void> => {
   const { typeActe, promptLibre, variables, dossierId, langue, modeleId } = req.body ?? {}
 
   if (!typeActe && !promptLibre) {
@@ -85,6 +87,7 @@ router.post('/generer', requireAuth, limiter('ia-doc', 60, 3600), async (req: Au
   try {
     const resultat = await genererDocument({
       userId: req.userId!,
+      cabinetId: req.cabinetId ?? null,
       typeActe,
       promptLibre,
       variables,
@@ -200,7 +203,7 @@ router.delete('/:id', requireAuth, async (req: AuthRequest, res: Response): Prom
 /* Importer un modèle .docx : extraction + analyse style + stockage.
    Le fichier est envoyé en multipart/form-data (champ "fichier").
    On lit le buffer via multer (mémoire). */
-router.post('/modeles/importer', requireAuth, limiter('import-docx', 20, 3600), uploadDocx.single('fichier'), async (req: AuthRequest, res: Response): Promise<void> => {
+router.post('/modeles/importer', requireAuth, verifierAbonnementIA, limiter('import-docx', 20, 3600), uploadDocx.single('fichier'), async (req: AuthRequest, res: Response): Promise<void> => {
   const file = (req as any).file
   if (!file || !file.buffer) {
     res.status(400).json({ error: 'Aucun fichier reçu (champ "fichier")' })

@@ -25,3 +25,17 @@ export async function verifierAjoutDossier(req: AuthRequest, res: Response, next
   }
   next()
 }
+
+/**
+ * Fonctions IA (assistant, rédaction d'actes, analyse) : réservées aux comptes dont
+ * l'abonnement ou l'essai est en cours. La consultation (GET) reste toujours possible.
+ */
+export async function verifierAbonnementIA(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
+  if (req.method === 'GET' || req.userRole === 'ADMIN') { next(); return }
+  const a = await abonnementDe(req.userId!)
+  if (!a || etatAbonnement(a).etat === 'EXPIRE') {
+    res.status(403).json({ error: 'Abonnement expiré', code: 'ABONNEMENT_EXPIRE' })
+    return
+  }
+  next()
+}

@@ -4,7 +4,7 @@ import Link from 'next/link'
 import {
   Bell, Plus, Search, Clock, CalendarDays, Phone, Wallet, FolderOpen, WifiOff, PenLine, Users, Sparkles, FileText, Laptop,
   UsersRound, ShieldCheck, Cloud, HardDrive, RefreshCw, Check, X, ArrowLeft, ArrowRight, UserRound, Mail, Globe, Eye,
-  ScanText, Bot, FileType2, AlertTriangle, ListChecks, Landmark, Smartphone, Monitor, RefreshCcw, FileArchive, type LucideIcon,
+  ScanText, Bot, FileType2, AlertTriangle, ListChecks, Landmark, Smartphone, Monitor, RefreshCcw, FileArchive, Menu, type LucideIcon,
 } from 'lucide-react'
 import { ANCRES, BIENTOT, type Contenu } from './contenu'
 import { Apparition, CarteLumiere, Flotte, Tarifs } from './anime'
@@ -48,6 +48,14 @@ export function Landing({ t, restants }: { t: Contenu; restants: number | null }
                 <Globe size={17} aria-hidden /><span className="lp-langue-long">{t.autreLangue.label}</span><span className="lp-langue-court">{t.autreLangue.court}</span>
               </Link>
               <Link href="/login" rel="nofollow" className="lp-connexion"><UserRound size={18} aria-hidden /><span>{t.nav.connexion}</span></Link>
+              {/* B5 : menu du site sur téléphone (sans JavaScript) */}
+              <details className="lp-menu-mob">
+                <summary aria-label={ar ? 'القائمة' : 'Menu'}><Menu size={20} aria-hidden /></summary>
+                <div>
+                  <a href={`#${a.pb}`}>{t.nav.probleme}</a><a href={`#${a.fonctions}`}>{t.nav.fonctions}</a><a href={`#${a.donnees}`}>{t.nav.donnees}</a><a href={`#${a.tarifs}`}>{t.nav.tarifs}</a><a href={`#${a.faq}`}>{t.nav.faq}</a>
+                  <Link href={ar ? '/register' : '/fr/register'}>{t.hero.ctaEssai}</Link>
+                </div>
+              </details>
             </div>
           </nav>
 
@@ -56,11 +64,14 @@ export function Landing({ t, restants }: { t: Contenu; restants: number | null }
               {/* Haut de page affiché dès le HTML, sans animation : il était masqué (opacity 0) jusqu'au chargement du JavaScript,
                   ce qui retardait l'affichage principal (LCP) à 5-7 s sur mobile. Les animations restent sur les sections plus bas. */}
               {/* H1 = ce que fait la page (« برنامج المحامي المغربي » / « logiciel de l'avocat marocain ») ; le slogan reste le grand titre visuel */}
-              <h1 className="lp-pastille-hero" style={{ margin: 0, lineHeight: 'inherit', alignSelf: 'flex-start' }}><span className="lp-point" aria-hidden />{t.hero.badge}</h1>
-              <p className="lp-h1">
-                <span style={{ display: 'block' }}>{t.hero.titre1}</span>
-                <span style={{ display: 'block', color: '#9FE0C6' }}>{t.hero.titre2}</span>
-              </p>
+              {/* B4 : le H1 est le grand titre visible ; il commence par la pastille « ce que fait la page » (mot-clé) */}
+              <h1 className="lp-h1" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 22 }}>
+                <span className="lp-pastille-hero" style={{ lineHeight: 1.4 }}><span className="lp-point" aria-hidden />{t.hero.badge}</span>{' '}
+                <span>
+                  <span style={{ display: 'block' }}>{t.hero.titre1}</span>{' '}
+                  <span style={{ display: 'block', color: '#9FE0C6' }}>{t.hero.titre2}</span>
+                </span>
+              </h1>
               <p className="lp-sous">{t.hero.sousTitre}</p>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
                 <Link href="/register" className="lp-btn action mp-action">{t.hero.ctaEssai}<Fleche size={18} aria-hidden /></Link>

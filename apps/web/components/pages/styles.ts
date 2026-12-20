@@ -34,7 +34,7 @@ export const CSS_PAGE = `
 .pg-lien-carte em{font-style:normal;font-size:14px;font-weight:600;color:#0E5A4E;display:inline-flex;align-items:center;gap:6px;margin-top:4px}
 .pg-hub{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .pg-cta{margin:0}
-@media (max-width:1240px){.pg-nav{display:none}}
+@media (max-width:1240px){.pg-nav{display:none}.lp-menu-mob{display:block}}
 @media (max-width:1080px){.pg-voir,.pg-hub{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:760px){
   .pg-main{padding-top:36px}.pg-article{gap:40px}

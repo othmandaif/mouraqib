@@ -22,6 +22,13 @@ const SCRIPT_LANGUE = `try{var p=decodeURIComponent(location.pathname).replace(/
   + `if(l)localStorage.setItem('malafipro_langue',l);else l=localStorage.getItem('malafipro_langue');`
   + `if(l==='fr'){document.documentElement.lang='fr';document.documentElement.dir='ltr'}}catch(e){}`
 
+// M-24 : messages de validation des formulaires dans la langue de la page (sinon ceux du navigateur, souvent en anglais).
+const SCRIPT_VALIDATION = `(function(){var M={ar:{v:'هذا الحقل مطلوب.',e:'أدخلوا بريداً إلكترونياً صحيحاً، مثل nom@exemple.ma.',c:'يجب أن يحتوي على {n} أحرف على الأقل.',f:'الصيغة غير صحيحة.',n:'أدخلوا رقماً صحيحاً.',r:'القيمة خارج الحدود المسموح بها.'},`
+  + `fr:{v:'Ce champ est obligatoire.',e:'Saisissez une adresse e-mail valide, par ex. nom@exemple.ma.',c:'Au moins {n} caractères.',f:'Format incorrect.',n:'Saisissez un nombre valide.',r:'Valeur hors des limites autorisées.'}};`
+  + `document.addEventListener('invalid',function(ev){var el=ev.target;if(!el||!el.validity||el.dataset.mpMsg==='0')return;var v=el.validity,m=M[document.documentElement.lang==='fr'?'fr':'ar'],t='';`
+  + `if(v.valueMissing)t=m.v;else if(v.typeMismatch&&el.type==='email')t=m.e;else if(v.tooShort)t=m.c.replace('{n}',el.minLength);else if(v.patternMismatch)t=el.title||m.f;else if(v.badInput)t=m.n;else if(v.rangeUnderflow||v.rangeOverflow||v.stepMismatch)t=m.r;`
+  + `if(t&&!v.customError){el.setCustomValidity(t);el.addEventListener('input',function f(){el.setCustomValidity('');el.removeEventListener('input',f)})}},true)})()`
+
 export const metadataRacine: Metadata = {
   metadataBase: new URL(SITE), // URLs absolues pour Open Graph, canonical et sitemap
   title: { default: 'MalafiPro — ملفاتي · متابعة ملفات المحاكم المغربية', template: '%s · MalafiPro — ملفاتي' },
@@ -52,6 +59,7 @@ export function Racine({ lang, children }: { lang: 'ar' | 'fr'; children: React.
     <html lang={lang} dir={lang === 'fr' ? 'ltr' : 'rtl'} className={classesPolices} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: SCRIPT_LANGUE }} />
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_VALIDATION }} />
       </head>
       <body>{children}<EtatConnexion /><TitreTraduit /></body>
     </html>

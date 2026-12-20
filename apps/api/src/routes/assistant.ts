@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { RoleChat } from '@prisma/client'
 import { prisma } from '../utils/prisma'
 import { requireAuth, AuthRequest } from '../middleware/auth'
+import { verifierAbonnementIA } from '../middleware/subscription'
 import { limiter } from '../middleware/securite'
 import { analyserDossierComplet } from '../services/ai/dossierAnalyse'
 import { streamDeepseek, ChatMessage, askDeepseek } from '../services/ai/deepseek'
@@ -13,6 +14,8 @@ import { rechercherArticles, formaterArticles, besoinDeDroit } from '../services
 import { verifierReponse, consigneCorrection } from '../services/ai/guardrailJuridique'
 import { lireMemoire, blocMemoire, apprendre, limiter as limiterMemoire, texteValide } from '../services/ai/memoire'
 import { TypeMemoire } from '@prisma/client'
+import { fuseauMaroc } from '../utils/dateMaroc'
+import { blocReperes, questionSurDelai, titreSourcePropre, REPERES_DELAIS } from '../services/ai/ficheProcedure'
 
 const router = Router()
 
@@ -37,7 +40,7 @@ const langueDe = async (userId: string): Promise<'ar' | 'fr'> => {
 }
 
 /* Brique 4 — Analyse complète d'un dossier */
-router.post('/dossiers/:id/analyser', requireAuth, limiter('ia-analyse', 20, 3600), async (req: AuthRequest, res: Response): Promise<void> => {
+router.post('/dossiers/:id/analyser', requireAuth, verifierAbonnementIA, limiter('ia-analyse', 20, 3600), async (req: AuthRequest, res: Response): Promise<void> => {
   const force = req.body?.force === true
   try {
     const analyse = await analyserDossierComplet(req.params.id, { in: req.equipe! }, force, await langueDe(req.userId!))
@@ -111,7 +114,7 @@ const ChatSchema = z.object({
   conversationId: z.string().max(40).optional().nullable().transform((v) => v ?? undefined),
 })
 const MAX_CHARS_HISTORIQUE = 3000 // par message, pour garder un contexte rapide et peu coûteux
-router.post('/chat', requireAuth, limiter('ia-chat', 20, 60), limiter('ia-chat-jour', 400, 86400), async (req: AuthRequest, res: Response): Promise<void> => {
+router.post('/chat', requireAuth, verifierAbonnementIA, limiter('ia-chat', 20, 60), limiter('ia-chat-jour', 400, 86400), async (req: AuthRequest, res: Response): Promise<void> => {
   const userId = req.userId!
   const parse = ChatSchema.safeParse(req.body)
   if (!parse.success) { res.status(400).json({ error: 'Message vide ou trop long' }); return }
@@ -187,7 +190,7 @@ router.post('/chat', requireAuth, limiter('ia-chat', 20, 60), limiter('ia-chat-j
         // Cartes « المصادر » sous la réponse (dédoublonnées par texte + article)
         const vus = new Set<string>()
         sources = articles
-          .map((a) => ({ titre: a.titreLoi, article: a.article, url: a.pdfUrl }))
+          .map((a) => ({ titre: titreSourcePropre(a.titreLoi), article: a.article, url: a.pdfUrl }))
           .filter((a) => { const k = `${a.titre}|${a.article}`; if (vus.has(k)) return false; vus.add(k); return true })
           .slice(0, 6)
         res.write('data: ' + JSON.stringify({ sources }) + '\n\n')
@@ -198,11 +201,19 @@ router.post('/chat', requireAuth, limiter('ia-chat', 20, 60), limiter('ia-chat-j
     logger.warn('RAG juridique ignoré:', e)
   }
 
+  // T-05 : repères des délais de recours (CPC, loi 53.95) quand la question porte sur un délai ou un dossier lié
+  const surDelai = questionSurDelai(message) || !!(dossierId ?? conv.dossierId)
+  if (surDelai && !sources.length) {
+    sources = REPERES_DELAIS.filter((r) => questionSurDelai(message) ? true : r.article === '134' || r.article === '130')
+      .slice(0, 4).map((r) => ({ titre: r.loi, article: r.article, url: null }))
+    res.write('data: ' + JSON.stringify({ sources }) + '\n\n')
+  }
   const contexte = await contexteP
   const systeme =
     PROMPT_CHAT_SYSTEME +
-    `\n\nتاريخ اليوم: ${new Date().toLocaleDateString('ar-MA', { timeZone: 'Africa/Casablanca', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}. احسب الآجال انطلاقاً منه عند الحاجة، ونبّه إلى أن التاريخ المعتمد هو تاريخ التبليغ الفعلي.` +
+    `\n\nتاريخ اليوم: ${new Date().toLocaleDateString('ar-MA', { timeZone: fuseauMaroc(), weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}. احسب الآجال انطلاقاً منه عند الحاجة، ونبّه إلى أن التاريخ المعتمد هو تاريخ التبليغ الفعلي.` +
     '\n\n=== معطيات محفظة المحامي ===\n' + contexte +
+    (surDelai ? blocReperes() : '') +
     blocDroit +
     '\n\n=== تعليمة أخيرة ===\n' +
     'قبل أن تكتب جوابك، فكّر داخلياً خطوة بخطوة: حدّد الإشكال، افحص كل مصدر متاح وما يثبته، ' +

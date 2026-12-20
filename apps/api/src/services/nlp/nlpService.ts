@@ -1,5 +1,6 @@
 import { prisma } from '../../utils/prisma'
-import { classifyWithRules } from './arabicRulesClassifier'
+import { classifyWithRules, peutOuvrirDelai } from './arabicRulesClassifier'
+import { TypeEvenement } from '@prisma/client'
 import { classifyWithLLM } from './llmClassifier'
 import { logger } from '../../utils/logger'
 
@@ -43,6 +44,11 @@ export class NLPService {
           const llm = await classifyWithLLM(ev.texteArabe)
           // LLM indisponible : on garde la règle trouvée (même peu sûre) plutôt qu'un « AUTRE » sans délai
           result = llm.methode === 'FALLBACK' && result ? result : llm
+        }
+        // Ni règle ni IA, mais rien dans le texte ne peut ouvrir de délai : étape classée d'office,
+        // sans « إجراء يحتاج مراجعتكم » (avant : 4 alertes à classer pour l'enregistrement de la requête, etc.)
+        if (result.methode === 'FALLBACK' && !peutOuvrirDelai(ev.texteArabe)) {
+          result = { typeEvenement: TypeEvenement.AUTRE, sousType: 'SANS_ENJEU', confiance: 0.7, methode: 'REGEX' }
         }
 
         await prisma.evenement.update({

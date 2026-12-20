@@ -107,7 +107,7 @@ export function useCompleteWithUndo(onDone: () => void) {
         toast(tr('تعذّر تسجيل الإنجاز، أعيدوا المحاولة.'), 'error')
       }
     }, TOAST_MS)
-    toast(tr('سُجّل الإيداع: {v0}', { v0: titreDelai(e) }), 'success', {
+    toast(tr('سُجّل الإيداع: {v0} · ملف {v1}', { v0: titreDelai(e), v1: e.dossier.numeroDossier }), 'success', {
       label: tr('تراجع'),
       onClick: () => { clearTimeout(timers.current[e.id]); delete timers.current[e.id]; montrer(e.id) },
     })
@@ -128,7 +128,7 @@ export function useCompleteWithUndo(onDone: () => void) {
 
 export const BTN: React.CSSProperties = {
   display: 'inline-flex', alignItems: 'center', gap: 6, fontFamily: 'inherit', fontSize: 14, fontWeight: 600,
-  background: '#FFFFFF', color: '#15201E', border: '1px solid #CFCAC0', borderRadius: 999, padding: '0 16px',
+  background: '#FFFFFF', color: '#15201E', border: '1px solid #8C877C', borderRadius: 999, padding: '0 16px',
   minHeight: 44, cursor: 'pointer', textDecoration: 'none', boxSizing: 'border-box',
 }
 export const BTN_DARK: React.CSSProperties = { ...BTN, background: '#15201E', color: '#FFFFFF', border: '1px solid #15201E' }

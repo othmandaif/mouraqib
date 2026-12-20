@@ -50,6 +50,7 @@ export default function LoginPage() {
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
   const [loading, setLoading] = useState(false)
+  const [echec, setEchec] = useState(false) // identifiants refusés : proposer le renvoi du lien d'activation
   const { login, verifier2fa } = useAuth()
   const router = useRouter()
   const { t, tx, langue } = useLangue()
@@ -69,11 +70,17 @@ export default function LoginPage() {
     if (u?.doitChangerMdp) { router.push('/mot-de-passe-provisoire'); return } // 1re connexion avec un mot de passe provisoire
     const c = await apiFetch<{ dossiers: number; demandes?: number }>('/dashboard/compteurs').catch(() => null)
     // « demandes » n'est renvoyé qu'au compte admin : il va directement dans son espace
+    // Retour à la page demandée avant la connexion (adresse interne seulement)
+    const suite = new URLSearchParams(window.location.search).get('suite')
+    if (suite && /^\/(?!\/)/.test(suite) && !/^\/(fr\/)?(login|register)/.test(suite)) { router.push(suite); return }
     router.push(c && c.demandes !== undefined ? '/admin' : c?.dossiers === 0 ? '/onboarding' : '/dashboard')
   }
   const tenter = async (fn: () => Promise<void>) => {
     setError(''); setLoading(true)
-    try { await fn() } catch (err: any) { setError(erreurAr(err?.message)) } finally { setLoading(false) }
+    try { await fn() } catch (err: any) {
+      setEchec(/Identifiants incorrects/i.test(err?.message ?? ''))
+      setError(erreurAr(err?.message))
+    } finally { setLoading(false) }
   }
 
   // Messages en arabe à la place des bulles du navigateur (affichées dans sa langue, souvent l'anglais)
@@ -95,6 +102,13 @@ export default function LoginPage() {
     const r = await apiFetch<{ ticket: string }>('/auth/mot-de-passe/oublie', { method: 'POST', body: JSON.stringify({ email }) })
     setTicket(r.ticket); aller('reinit')
   }) }
+  const renvoyerActivation = () => {
+    if (!emailValide(email)) { setError(t('اكتبوا بريداً إلكترونياً صحيحاً.')); return }
+    tenter(async () => {
+      await apiFetch('/auth/activation/renvoyer', { method: 'POST', body: JSON.stringify({ email: email.trim() }) })
+      setEchec(false); setError(''); setInfo(t('إن كان هذا الحساب ينتظر التفعيل، فقد أرسلنا رابط التفعيل إلى بريدكم. تحققوا أيضاً من الرسائل غير المرغوب فيها (Spam).'))
+    })
+  }
   const reinitialiser = (e: React.FormEvent) => { e.preventDefault()
     if (code.length !== 6) { setError(t('اكتبوا الرمز كاملاً: 6 أرقام.')); return }
     if (nouveau.length < 8) { setError(t('كلمة المرور الجديدة يجب أن تتضمن 8 أحرف على الأقل.')); return }
@@ -127,7 +141,7 @@ export default function LoginPage() {
           {entete(t('الدخول'), t('مرحباً بعودتكم إلى ملفاتي.'))}
           {info && !error && <FormAlert tone="success">{info}</FormAlert>}
           <label className="mp-field">{t('البريد الإلكتروني')}
-            <input className="mp-input" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required placeholder="nom@cabinet.ma" dir="ltr" style={aligne} />
+            <input className="mp-input" type="email" autoComplete="email" value={email} onChange={(e) => { setEmail(e.target.value); setEchec(false) }} required placeholder="nom@cabinet.ma" dir="ltr" style={aligne} />
           </label>
           <div className="mp-field" style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 14, fontWeight: 600 }}>
             <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -141,9 +155,15 @@ export default function LoginPage() {
             {t('تذكّروني على هذا الجهاز')}
           </label>
           {error && <FormAlert>{error}</FormAlert>}
+          {echec && (
+            <p style={{ margin: 0, fontSize: 14, color: '#3B4A47', lineHeight: 1.7 }}>
+              {t('أنشأ فريقنا حسابكم ولم تختاروا كلمة المرور بعد؟')}{' '}
+              <button type="button" onClick={renvoyerActivation} style={{ ...LIEN, fontSize: 14, display: 'inline', minHeight: 0, padding: 0, textDecoration: 'underline' }}>{t('أعيدوا إرسال رابط التفعيل')}</button>
+            </p>
+          )}
           <button type="submit" disabled={loading} aria-busy={loading} className="mp-action" style={submitStyle(loading)}>{loading ? <EnCours texte="جارٍ الدخول…" /> : t('الدخول')}</button>
           <p style={{ margin: 0, textAlign: 'center', fontSize: 15, color: '#3B4A47' }}>
-            {t('ليس لديكم حساب؟')} <Link href="/register" style={{ fontWeight: 600, padding: '8px 4px', display: 'inline-block', textDecoration: 'none' }}>{t('أنشئوا حسابكم')}</Link>
+            {t('ليس لديكم حساب؟')} <Link href={langue === 'fr' ? '/fr/register' : '/register'} style={{ fontWeight: 600, padding: '8px 4px', display: 'inline-block', textDecoration: 'none' }}>{t('أنشئوا حسابكم')}</Link>
           </p>
         </form>
       )}

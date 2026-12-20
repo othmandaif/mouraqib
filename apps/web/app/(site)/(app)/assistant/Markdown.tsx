@@ -14,11 +14,14 @@ const C = { ink2: '#3B4A47', goldD: '#0E5A4E', goldSubtle: '#E3F0EC' }
 function rendreInline(texte: string, keyBase: string): React.ReactNode[] {
   const noeuds: React.ReactNode[] = []
   // regex : **gras** | *italique* | `code`
-  const regex = /(\*\*[^*]+\*\*|==[^=]+==|\*[^*]+\*|`[^`]+`)/g
+  const regex = /(\[\[[^\]]+\]\]|\*\*[^*]+\*\*|==[^=]+==|\*[^*]+\*|`[^`]+`)/g
   const morceaux = texte.split(regex)
   morceaux.forEach((m, i) => {
     if (!m) return
-    if (m.startsWith('==') && m.endsWith('==') && m.length > 4) {
+    if (m.startsWith('[[') && m.endsWith(']]') && m.length > 4) {
+      // [[…]] : information manquante à compléter (actes générés) : surlignée en ambre, texte encre
+      noeuds.push(<mark key={`${keyBase}-${i}`} data-manquant="" style={{ background: '#FDEBC8', color: '#15201E', borderBottom: '2px solid #F2A93B', borderRadius: 4, padding: '0 4px' }}>{m.slice(2, -2)}</mark>)
+    } else if (m.startsWith('==') && m.endsWith('==') && m.length > 4) {
       // ==valeur== : champ issu du dossier (aperçu de l'éditeur de documents)
       noeuds.push(<mark key={`${keyBase}-${i}`}>{m.slice(2, -2)}</mark>)
     } else if (m.startsWith('**') && m.endsWith('**')) {

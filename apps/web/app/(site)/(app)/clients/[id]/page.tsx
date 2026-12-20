@@ -1,5 +1,6 @@
 'use client'
 // CRM › fiche client : identité, dossiers liés, journal des échanges, factures et encaissements, solde.
+import { confirmer } from '@/components/ui/confirmer'
 import { use, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -52,8 +53,8 @@ export default function FicheClientPage({ params }: { params: Promise<{ id: stri
     if (!echange.resume.trim()) return
     action('echange', () => apiFetch(`/clients/${id}/interactions`, { method: 'POST', body: JSON.stringify(echange) }), tr('سُجّل في سجل التواصل.')).then(() => setEchange((x) => ({ ...x, resume: '' })))
   }
-  const supprimer = () => {
-    if (!window.confirm(tr('حذف بطاقة الموكل نهائياً؟'))) return
+  const supprimer = async () => {
+    if (!(await confirmer({ message: tr('حذف بطاقة الموكل {nom} نهائياً؟', { nom: c?.nom ?? '' }), action: tr('حذف'), danger: true }))) return
     lancer('suppr', async () => {
       try { await apiFetch(`/clients/${id}`, { method: 'DELETE' }); toast(tr('حُذف الموكل.'), 'success'); router.push('/clients') }
       catch { toast(tr('للموكل فواتير أو أداءات: أرشفوه بدل حذفه.'), 'error') }

@@ -29,7 +29,7 @@ router.get('/', requireAuth, async (req: AuthRequest, res: Response): Promise<vo
     include: {
       dossier: { select: { id: true, numeroDossier: true, tribunal: true, titreAffaire: true } },
       echeance: { select: { id: true, descriptionAr: true, description: true, dateLimite: true, camp: true, typeDelai: true } },
-      evenement: { select: { id: true, typeEvenement: true, natureJugement: true, dateAudience: true, texteArabe: true } },
+      evenement: { select: { id: true, typeEvenement: true, natureJugement: true, dateAudience: true, texteArabe: true, sousType: true, dateNotification: true, resultat: true } },
     },
     orderBy: { createdAt: 'desc' },
     take: vue ? taille : 100, // sans vue : ancien comportement (compatibilité)
@@ -50,6 +50,31 @@ router.patch('/:id/lu', requireAuth, async (req: AuthRequest, res: Response): Pr
 router.post('/lu-tout', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
   const r = await prisma.alerte.updateMany({ where: { userId: req.userId!, luAt: null }, data: { luAt: new Date() } })
   res.json({ ok: true, maj: r.count })
+})
+
+// M-28 : rappel manuel (« ذكّروني ») sur un dossier : un délai « عليكم » libre, rappelé à la date choisie
+// par les canaux habituels (app, WhatsApp, e-mail) et affiché dans Délais et sur la fiche du dossier.
+const RappelSchema = z.object({
+  dossierId: z.string().min(5).max(40),
+  titre: z.string().trim().min(2).max(140),
+  date: z.string().datetime(),
+})
+router.post('/rappels', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
+  const parse = RappelSchema.safeParse(req.body)
+  if (!parse.success) { res.status(400).json({ error: 'Rappel invalide : titre et date requis' }); return }
+  const d = parse.data
+  const dossier = await prisma.dossier.findFirst({ where: { id: d.dossierId, userId: { in: req.equipe! } }, select: { id: true } })
+  if (!dossier) { res.status(404).json({ error: 'Dossier non trouvé' }); return }
+  const date = new Date(d.date)
+  if (date.getTime() < Date.now() - 60_000) { res.status(400).json({ error: 'Date invalide' }); return }
+  const e = await prisma.echeance.create({
+    data: {
+      dossierId: dossier.id, typeDelai: 'AUTRE', description: `Rappel : ${d.titre}`, descriptionAr: `تذكير: ${d.titre}`,
+      dateDepart: new Date(), dateLimite: date, rappelAt: date, camp: 'AGIR',
+    },
+    select: { id: true },
+  })
+  res.status(201).json({ ok: true, id: e.id })
 })
 
 router.get('/preferences', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {

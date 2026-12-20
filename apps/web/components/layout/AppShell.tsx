@@ -14,7 +14,7 @@ import { BarreProgression } from '@/components/layout/BarreProgression'
 import { useRaccourcis, AideRaccourcis } from '@/components/layout/Raccourcis'
 import { InviteInstallation } from '@/components/layout/InviteInstallation'
 import {
-  Home, FolderOpen, Clock, Bell, Calendar, Menu, X, Sparkles, FileText, Archive, SlidersHorizontal, LogOut, Search, Users, Inbox, Wallet, Activity, ShieldCheck,
+  Home, FolderOpen, Clock, Bell, Calendar, Menu, X, Sparkles, FileText, SlidersHorizontal, LogOut, Search, Users, Inbox, Wallet, Activity, ShieldCheck,
   Contact, Receipt, Plus, ChevronRight, ChevronLeft,
 } from 'lucide-react'
 
@@ -30,8 +30,8 @@ const NAV: { section?: string; items: NavItem[] }[] = [
   ] },
   { section: 'الذكاء الاصطناعي', items: [
     { href: '/assistant', label: 'المساعد القانوني', Icon: Sparkles, droit: 'IA' },
-    { href: '/documents', label: 'محرّر الوثائق', Icon: FileText, droit: 'IA' },
-    { href: '/documents/mes', label: 'وثائقي', Icon: Archive, droit: 'IA' },
+    // Une seule entrée « Documents » (M-25) : rédaction et documents enregistrés sont deux onglets de la même page
+    { href: '/documents', label: 'الوثائق', Icon: FileText, droit: 'IA' },
   ] },
   // CRM et facturation : visibles seulement avec le droit correspondant (Paramètres › الفريق)
   { section: 'المكتب', items: [
@@ -65,11 +65,11 @@ const PAGES_ADMIN = ['/admin'] // ni notifications, ni paramètres d'avocat, ni 
 const droitDePage = (p: string) => NAV.flatMap((g) => g.items).find((i) => i.droit && (p === i.href || p.startsWith(i.href + '/')))?.droit
 
 // Barre du bas mobile : 4 destinations + « المزيد » qui ouvre le menu complet.
-const BOTTOM = [
+const BOTTOM: NavItem[] = [
   { href: '/dashboard', label: 'الرئيسية', Icon: Home },
   { href: '/dossiers', label: 'الملفات', Icon: FolderOpen },
   { href: '/echeances', label: 'الآجال', Icon: Clock },
-  { href: '/assistant', label: 'المساعد', Icon: Sparkles, droit: 'IA' },
+  { href: '/alertes', label: 'التنبيهات', Icon: Bell, badge: 'alertes' },
 ]
 
 const CSS = `
@@ -77,7 +77,7 @@ const CSS = `
 /* Barre latérale : vert profond avec une lueur douce en haut ; repliable (icônes seules) */
 .mp-side{flex:0 0 244px;width:244px;background:radial-gradient(130% 55% at 50% -12%,rgba(46,139,110,.38),transparent 62%),linear-gradient(180deg,#083B34 0%,#062E29 100%);color:#CFE5DD;padding:16px 12px 14px;box-sizing:border-box;display:flex;flex-direction:column;gap:12px;position:sticky;top:0;height:100vh;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;transition:flex-basis .28s cubic-bezier(.2,.8,.2,1),width .28s cubic-bezier(.2,.8,.2,1)}
 .mp-side::-webkit-scrollbar{display:none}
-.mp-side.replie{flex-basis:76px;width:76px}
+.mp-side.replie{flex-basis:76px;width:76px;overflow:visible}
 .mp-tete{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:44px}
 .mp-replier{flex:none;width:32px;height:32px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#CFE5DD;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:background .15s,color .15s,transform .15s}
 .mp-replier:hover{background:rgba(255,255,255,.12);color:#FFFFFF}
@@ -92,12 +92,13 @@ const CSS = `
 .mp-nav a:active{transform:scale(.98)}
 .mp-nav a:focus-visible,.mp-replier:focus-visible,.mp-ajout:focus-visible{outline:2px solid #F2A93B;outline-offset:2px}
 .mp-nav a[aria-current="page"]{background:var(--mp-action);color:var(--mp-action-texte);font-weight:600;box-shadow:0 10px 20px -12px rgba(156,82,10,.8)}
-.mp-nav a[aria-current="page"] .mp-pastille{background:rgba(255,255,255,.28);color:#FFFFFF}
+.mp-nav a[aria-current="page"] .mp-pastille{background:rgba(21,32,30,.14);color:#15201E}
 /* Indicateur orange qui glisse d'une rubrique à l'autre (barre fixe) ; le lien actif devient transparent dessus */
 .mp-indic{position:absolute;z-index:0;top:0;inset-inline:0;border-radius:12px;background:var(--mp-action);box-shadow:0 10px 22px -12px rgba(156,82,10,.85);transition:transform .38s cubic-bezier(.2,.8,.2,1),height .2s ease;pointer-events:none}
 .mp-nav.glisse a[aria-current="page"]{background:transparent;box-shadow:none}
 .mp-nav.glisse a[aria-current="page"]:hover{background:transparent}
 .mp-side.replie .mp-nav a{justify-content:center;padding:0}
+.mp-side.replie .mp-nav a[aria-label]:hover::after,.mp-side.replie .mp-nav a[aria-label]:focus-visible::after{content:attr(aria-label);position:absolute;inset-inline-start:calc(100% + 10px);top:50%;transform:translateY(-50%);background:#15201E;color:#FFFFFF;font-size:13px;font-weight:600;padding:6px 10px;border-radius:8px;white-space:nowrap;z-index:50;pointer-events:none}
 .mp-sec{display:block;padding:12px 12px 4px;font-size:11.5px;font-weight:600;letter-spacing:.03em;color:#7FAFA3}
 .mp-sep{height:1px;background:rgba(255,255,255,.12);margin:8px 12px}
 .mp-sep.repli{display:none}
@@ -136,7 +137,7 @@ html[dir=ltr] .mp-tiroir{--depart:-100%}
 .mp-main{flex:1 1 0;min-width:0;padding:16px 32px 48px;box-sizing:border-box}
 .mp-dtop{display:flex;align-items:center;gap:12px;margin-bottom:20px;padding-bottom:14px;border-bottom:1px solid #E4E0D6}
 .mp-dsearch{flex:1;max-width:520px;display:flex;align-items:center;gap:10px;min-height:44px;padding:0 16px;border-radius:999px;background:#FFFFFF;border:1px solid #E4E0D6;color:#5E6B67;font-family:inherit;font-size:14px;cursor:pointer;text-align:start}
-.mp-dsearch:hover{border-color:#CFCAC0}
+.mp-dsearch:hover{border-color:#8C877C}
 .mp-dsearch kbd{margin-inline-start:auto;font-family:var(--font-plex),sans-serif;font-size:12px;color:#5E6B67;background:#F5F3EE;border:1px solid #E4E0D6;border-radius:6px;padding:1px 6px}
 .mp-top,.mp-bnav{display:none}
 @media (max-width: 900px){
@@ -235,7 +236,7 @@ export function AppShell({ children }: AppShellProps) {
 
   const initials = `${(user.prenom?.[0] ?? '')} ${(user.nom?.[0] ?? '')}`.trim() || 'م'
   const isActive = (href: string) =>
-    pathname === href || (href !== '/admin' && pathname.startsWith(href + '/') && !(href === '/documents' && pathname.startsWith('/documents/mes')))
+    pathname === href || (href !== '/admin' && pathname.startsWith(href + '/'))
   const estAdmin = user.role === 'ADMIN'
   const nbCritiques = compteurs?.critiques ?? 0
   const nbNonLues = compteurs?.nonLues ?? 0
@@ -285,8 +286,8 @@ export function AppShell({ children }: AppShellProps) {
         : <span aria-hidden style={{ width: 36, height: 36, borderRadius: '50%', background: '#E3F0EC', color: '#083B34', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 14, flex: 'none' }}>{initials}</span>}
       </Link>
       <div className="mp-qui" style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.3, minWidth: 0, flex: 1 }}>
-        <span style={{ color: '#FFFFFF', fontSize: 14, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{estAdmin ? '' : t('ذ. ')}{user.prenom} {user.nom}</span>
-        <span style={{ fontSize: 12, color: '#9FC9BE', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user.barreau || user.cabinet?.nom || user.email}</span>
+        <span title={`${user.prenom} ${user.nom}`} style={{ color: '#FFFFFF', fontSize: 14, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{estAdmin ? '' : t('ذ. ')}{user.prenom} {user.nom}</span>
+        <span title={user.barreau || user.cabinet?.nom || user.email} style={{ fontSize: 12, color: '#9FC9BE', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user.barreau || user.cabinet?.nom || user.email}</span>
       </div>
       <button onClick={logout} className="mp-sortie" aria-label={t('خروج')} title={t('خروج')} style={{ width: 44, height: 44, borderRadius: 12, border: '1px solid #6E9C90', background: 'transparent', color: '#FFFFFF', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flex: 'none' }}>
         <LogOut size={18} aria-hidden />
@@ -322,7 +323,6 @@ export function AppShell({ children }: AppShellProps) {
             {navLinks(undefined, replie)}
           </nav>
           <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <p className="mp-devise" style={{ margin: 0 }}>{t('تنظيم أفضل..')}<br />{t('لخدمة أكثر فعالية')}</p>
             {userBlock}
           </div>
         </aside>
@@ -342,7 +342,7 @@ export function AppShell({ children }: AppShellProps) {
           <div className="mp-dtop">
             {estAdmin ? <span style={{ fontSize: 14, fontWeight: 600, color: '#0E5A4E', background: '#E3F0EC', borderRadius: 999, padding: '6px 14px' }}>{t('فضاء الإدارة')}</span> : (
               <button type="button" className="mp-dsearch" onClick={() => setRecherche(true)} aria-label={t('بحث سريع (Ctrl K)')}>
-                <Search size={18} strokeWidth={1.8} aria-hidden />{t('ابحث عن ملف، طرف، محكمة…')}<kbd aria-hidden>Ctrl K</kbd>
+                <Search size={18} strokeWidth={1.8} aria-hidden />{t('ابحث عن ملف، موكل، فاتورة…')}<kbd aria-hidden>Ctrl K</kbd>
               </button>
             )}
             {!estAdmin && <Link href="/alertes" className="mp-icon-btn" aria-label={nbNonLues ? t('التنبيهات، {n} غير مقروءة', { n: nbNonLues }) : t('التنبيهات')} style={{ position: 'relative', marginInlineStart: 'auto' }}>
@@ -382,8 +382,11 @@ export function AppShell({ children }: AppShellProps) {
                 {href === '/echeances' && nbCritiques > 0 && (
                   <span aria-hidden style={{ position: 'absolute', top: -2, insetInlineEnd: -4, width: 10, height: 10, borderRadius: '50%', background: '#C0392B', border: '2px solid #FFFFFF' }} />
                 )}
+                {href === '/alertes' && nbNonLues > 0 && (
+                  <span className="num" aria-hidden style={{ position: 'absolute', top: -6, insetInlineEnd: -10, minWidth: 18, height: 18, borderRadius: 999, background: '#C0392B', color: '#FFFFFF', fontSize: 11, fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '0 4px', border: '2px solid #FFFFFF' }}>{nbNonLues}</span>
+                )}
               </span>
-              {t(label)}
+              {href === '/alertes' && nbNonLues > 0 ? <span>{t(label)}<span className="sr-only">{t('، {n} غير مقروءة', { n: nbNonLues })}</span></span> : t(label)}
             </Link>
           ))}
           <button onClick={() => setMenuOpen(true)}><Menu size={22} strokeWidth={1.8} aria-hidden />{t('المزيد')}</button>

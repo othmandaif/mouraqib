@@ -8,11 +8,11 @@ import { FormAlert } from '@/components/auth/AuthSplit'
 import { Attente } from '@/components/ui/Chargement'
 import { useLangue } from '@/lib/langue'
 
-const INPUT: React.CSSProperties = { fontFamily: 'inherit', fontSize: 16, color: '#15201E', background: '#FFFFFF', border: '1px solid #CFCAC0', borderRadius: 10, minHeight: 50, padding: '0 14px', boxSizing: 'border-box', width: '100%', minWidth: 0 }
+const INPUT: React.CSSProperties = { fontFamily: 'inherit', fontSize: 16, color: '#15201E', background: '#FFFFFF', border: '1px solid #8C877C', borderRadius: 10, minHeight: 50, padding: '0 14px', boxSizing: 'border-box', width: '100%', minWidth: 0 }
 const PRIMARY: React.CSSProperties = { fontFamily: 'inherit', fontSize: 16, fontWeight: 600, background: 'var(--mp-action)', color: 'var(--mp-action-texte)', border: 0, borderRadius: 999, minHeight: 52, width: '100%', cursor: 'pointer' }  // + className="mp-action" (survol, appui)
 const OFF: React.CSSProperties = { background: 'var(--mp-choix-fond)', color: '#7A4E06', cursor: 'not-allowed' }
-const CSS = `.wa-otp{width:100%;min-width:0;height:56px;box-sizing:border-box;text-align:center;font-size:24px;font-weight:600;color:#15201E;background:#FFFFFF;border:1.5px solid #CFCAC0;border-radius:12px;padding:0}
-.wa-otp:focus{outline:none;border-color:#0E5A4E;box-shadow:0 0 0 4px #CDE5DD}`
+const CSS = `.wa-otp{width:100%;min-width:0;height:56px;box-sizing:border-box;text-align:center;font-size:24px;font-weight:600;color:#15201E;background:#FFFFFF;border:1.5px solid #8C877C;border-radius:12px;padding:0}
+.wa-otp:focus-visible{outline:2px solid #0E5A4E;outline-offset:0;border-color:#0E5A4E}`
 
 /** Normalise « 06 61 23 45 67 » / « 6612… » / « +2126… » en +2126…  */
 export function normaliserMaroc(v: string) {
@@ -120,7 +120,7 @@ export function VerifWhatsApp({ numeroInitial = '', dejaVerifie = false, onTermi
           <label style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 14, fontWeight: 600 }}>{t('رقم واتساب')}
             <span dir="ltr" style={{ display: 'flex', gap: 8 }}>
               <span className="num" style={{ ...INPUT, width: 'auto', flex: 'none', display: 'inline-flex', alignItems: 'center', background: '#F5F3EE', color: '#3B4A47' }}>+212</span>
-              <input className="num" type="tel" autoComplete="tel-national" inputMode="tel" value={telephone} onChange={(e) => setTelephone(e.target.value)} required placeholder="6 61 23 45 67" style={INPUT} />
+              <input className="num" type="tel" dir="ltr" autoComplete="tel-national" inputMode="tel" value={telephone} onChange={(e) => setTelephone(e.target.value)} required placeholder="6 61 23 45 67" style={INPUT} />
             </span>
             <span style={{ fontSize: 13, fontWeight: 400, color: '#5E6B67' }}>{t('تأكدوا أن هذا الرقم يستعمل واتساب.')}</span>
           </label>

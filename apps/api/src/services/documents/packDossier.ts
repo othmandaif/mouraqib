@@ -2,6 +2,7 @@
 // Les documents administratifs (page de garde, convention, reçu, bordereau, lettre, procuration, note d'honoraires)
 // sont mis en page côté navigateur à partir des mêmes données (apps/web/lib/pack/).
 import { getTypeActe } from './typesActes'
+import { fuseauMaroc } from '../../utils/dateMaroc'
 
 export interface DonneesPack {
   estCourAppel: boolean
@@ -23,7 +24,7 @@ export interface ActeSuggere {
   variables: Record<string, string>
 }
 
-const fmt = (d: Date) => new Intl.DateTimeFormat('fr-MA', { timeZone: 'Africa/Casablanca', day: '2-digit', month: '2-digit', year: 'numeric' }).format(d)
+const fmt = (d: Date) => new Intl.DateTimeFormat('fr-MA', { timeZone: fuseauMaroc(d), day: '2-digit', month: '2-digit', year: 'numeric' }).format(d)
 
 /** Actes utiles à ce stade, du plus urgent au moins urgent. */
 export function actesSuggeres(d: DonneesPack): ActeSuggere[] {

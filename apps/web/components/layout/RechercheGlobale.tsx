@@ -3,13 +3,15 @@
 import { t, tx } from '@/lib/langue'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Search, FolderOpen, Clock, Plus, FileText, Sparkles, CornerDownLeft, History, CalendarDays, AlarmClock } from 'lucide-react'
+import { Search, FolderOpen, Clock, Plus, FileText, Sparkles, CornerDownLeft, History, CalendarDays, AlarmClock, UserRound, Receipt } from 'lucide-react'
 import { apiGet, lireCache } from '@/lib/api'
 import { useTribunaux } from '@/hooks/useTribunaux'
 import { joursRestants, titreDelai, unitJours, numeroCorrespond, type EcheanceItem } from '@/components/legal/DeadlineCard'
 
 type PageListe = { items: DossierRech[] }
 type DossierRech = { id: string; numeroDossier: string; tribunal: string; titreAffaire?: string | null }
+type ClientRech = { id: string; nom: string; telephone?: string | null; ville?: string | null }
+type FactureRech = { id: string; numero: string | null; statut: string; client: { nom: string } }
 type Resultat = { groupe: string; cle: string; Icon: typeof Search; titre: React.ReactNode; sous?: React.ReactNode; aller: () => void; urgent?: boolean }
 
 // Recherche tolérante à l'arabe : sans tachkil, أ/إ/آ → ا, ة → ه, ى → ي
@@ -40,6 +42,8 @@ export function RechercheGlobale({ ouvert, onFermer }: { ouvert: boolean; onFerm
   const [dossiers, setDossiers] = useState<DossierRech[]>([])
   const [recentsD, setRecentsD] = useState<DossierRech[]>([])
   const [trouves, setTrouves] = useState<DossierRech[] | null>(null)
+  const [clients, setClients] = useState<ClientRech[]>([])
+  const [factures, setFactures] = useState<FactureRech[]>([])
   const [echeances, setEcheances] = useState<EcheanceItem[]>(() => lireCache<EcheanceItem[]>('/echeances') ?? [])
   const input = useRef<HTMLInputElement>(null)
   const avant = useRef<HTMLElement | null>(null)
@@ -64,9 +68,12 @@ export function RechercheGlobale({ ouvert, onFermer }: { ouvert: boolean; onFerm
   // Recherche dans les dossiers : côté serveur (mêmes règles : chiffres = code ou numéro, arabe sans tachkil)
   useEffect(() => {
     const t = q.trim()
-    if (!ouvert || !t) { setTrouves(null); return }
+    if (!ouvert || !t) { setTrouves(null); setClients([]); setFactures([]); return }
     const h = setTimeout(() => {
       apiGet<PageListe>(`/dossiers/liste?q=${encodeURIComponent(t)}&taille=6`).then((p) => setTrouves(p.items)).catch(() => {})
+      // Clients et factures aussi (sans droit facturation, l'appel échoue en silence)
+      apiGet<ClientRech[]>(`/clients?q=${encodeURIComponent(t)}`).then((l) => setClients(l.slice(0, 4))).catch(() => setClients([]))
+      apiGet<FactureRech[]>(`/facturation/factures?q=${encodeURIComponent(t)}`).then((l) => setFactures(l.slice(0, 4))).catch(() => setFactures([]))
     }, 200)
     return () => clearTimeout(h)
   }, [q, ouvert])
@@ -96,13 +103,15 @@ export function RechercheGlobale({ ouvert, onFermer }: { ouvert: boolean; onFerm
         const j = joursRestants(x.dateLimite)
         return { groupe: 'آجال عليكم', cle: `e-${x.id}`, Icon: Clock, urgent: j <= 2, titre: titreDelai(x), sous: <>{tx('ملف {n}', { n: <span className="num">{x.dossier.numeroDossier}</span> })} · {j <= 0 ? t('اليوم') : tx('بعد {n} {u}', { n: <span className="num">{j}</span>, u: unitJours(j) })}</>, aller: () => aller('/echeances') }
       })
+    const c = mots.length ? clients.map<Resultat>((x) => ({ groupe: 'الموكلون', cle: `c-${x.id}`, Icon: UserRound, titre: x.nom, sous: [x.telephone, x.ville].filter(Boolean).join(' · ') || undefined, aller: () => aller(`/clients/${x.id}`) })) : []
+    const f = mots.length ? factures.map<Resultat>((x) => ({ groupe: 'الفواتير', cle: `f-${x.id}`, Icon: Receipt, titre: x.numero ? <span className="num">{x.numero}</span> : t('مسودة فاتورة'), sous: x.client.nom, aller: () => aller(`/facturation/${x.id}`) })) : []
     const filtreActions = mots.length ? actions.filter((a) => a.cle === 'a-ia' || correspond(String(a.titre), mots)) : actions
     const raccourcis = filtreActions.filter((a) => a.groupe === 'اختصارات')
     // Un numéro tapé cherche d'abord le dossier ; un mot cherche d'abord dans les délais
     const autres = filtreActions.filter((a) => a.groupe !== 'اختصارات')
-    return numerique ? [...d, ...e, ...autres] : [...raccourcis, ...e, ...d, ...autres]
+    return numerique ? [...d, ...f, ...e, ...autres] : [...raccourcis, ...e, ...d, ...c, ...f, ...autres]
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, dossiers, trouves, echeances, recentsD, tribunalAr])
+  }, [q, dossiers, trouves, clients, factures, echeances, recentsD, tribunalAr])
 
   useEffect(() => { setActif(0) }, [q])
   if (!ouvert) return null
@@ -123,7 +132,7 @@ export function RechercheGlobale({ ouvert, onFermer }: { ouvert: boolean; onFerm
         <label style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 16px', borderBottom: '1px solid #EEEAE1' }}>
           <Search size={20} color="#5E6B67" aria-hidden />
           <span className="sr-only-ar">{t('ابحثوا عن ملف أو أجل أو إجراء')}</span>
-          <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('رقم ملف، اسم طرف، أجل…')} role="combobox" aria-expanded="true" aria-controls="rg-liste" aria-activedescendant={resultats[actif] ? `rg-${resultats[actif].cle}` : undefined}
+          <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('رقم ملف، موكل، فاتورة، أجل…')} role="combobox" aria-expanded="true" aria-controls="rg-liste" aria-activedescendant={resultats[actif] ? `rg-${resultats[actif].cle}` : undefined}
             style={{ flex: 1, minWidth: 0, fontFamily: 'inherit', fontSize: 17, border: 0, outline: 'none', boxShadow: 'none', minHeight: 58, background: 'transparent', color: '#15201E' }} />
           <kbd className="num" style={{ fontSize: 12, border: '1px solid #E4E0D6', borderRadius: 6, padding: '2px 6px', color: '#5E6B67' }}>Esc</kbd>
         </label>
@@ -137,8 +146,8 @@ export function RechercheGlobale({ ouvert, onFermer }: { ouvert: boolean; onFerm
               style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', minHeight: 52, borderRadius: 12, cursor: 'pointer', background: i === actif ? '#E3F0EC' : 'transparent' }}>
               <span style={{ flex: 'none', width: 36, height: 36, borderRadius: 10, background: r.urgent ? '#FBE9E6' : '#F5F3EE', color: r.urgent ? '#9B2C20' : '#0E5A4E', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><r.Icon size={18} aria-hidden /></span>
               <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                <span style={{ fontSize: 15, fontWeight: 600, color: '#15201E', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.titre}</span>
-                {r.sous && <span style={{ fontSize: 13, color: '#5E6B67', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.sous}</span>}
+                <span style={{ fontSize: 15, fontWeight: 600, color: '#15201E', overflowWrap: 'anywhere' }}>{r.titre}</span>
+                {r.sous && <span style={{ fontSize: 13, color: '#5E6B67', overflowWrap: 'anywhere' }}>{r.sous}</span>}
               </span>
               {i === actif && <CornerDownLeft size={16} color="#5E6B67" aria-hidden />}
             </li>

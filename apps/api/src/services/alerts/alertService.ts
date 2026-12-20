@@ -4,7 +4,8 @@ import { WhatsAppService } from '../whatsapp/whatsappService'
 import { redigerMessageEvenement } from '../ai/audienceMessage'
 import { lirePreferences, enHeuresCalmes, heureMaroc, Preferences, CleEvenement } from './preferences'
 import { logger } from '../../utils/logger'
-import { joursCalendaires, dernierJourOuvrable } from '../../utils/dateMaroc'
+import { joursCalendaires, dernierJourOuvrable, fuseauMaroc } from '../../utils/dateMaroc'
+import { emailConfigure, envoyerEmail, messageSimple } from '../email/emailService'
 
 const whatsapp = new WhatsAppService()
 
@@ -39,6 +40,16 @@ async function nomTribunal(code: string): Promise<string> {
   return t?.nomAr ?? code
 }
 
+/** Texte d'alerte d'un jugement dont la notification n'est pas encore connue : ce qui s'est passé + l'action. */
+function texteJugementEnAttente(j: { datePublicationGreffe: Date; resultat: string | null }, numero: string): string {
+  const date = new Intl.DateTimeFormat('fr-MA', { timeZone: fuseauMaroc(j.datePublicationGreffe), day: '2-digit', month: '2-digit', year: 'numeric' }).format(j.datePublicationGreffe)
+  const sens = j.resultat === 'FAVORABLE' ? ' لصالح موكلكم' : j.resultat === 'DEFAVORABLE' ? ' ضد موكلكم' : j.resultat === 'PARTIEL' ? ' لصالح موكلكم جزئياً' : ''
+  const action = j.resultat === 'FAVORABLE'
+    ? 'الخطوة التالية: طلب تبليغ الحكم للخصم ثم الصيغة التنفيذية. سجّلوا تاريخ التبليغ لنراقب أجل طعن الخصم.'
+    : 'سجّلوا تاريخ تبليغ الحكم في الملف: نحسب منه أجل الاستئناف (والتعرض إن كان غيابياً).'
+  return `صدر حكم${sens} بتاريخ ${date} في الملف ${numero}. ${action}`
+}
+
 /**
  * Alertes MalafiPro (design V2) :
  * - chaque alerte existe en IN_APP (page « التنبيهات ») ; WhatsApp en plus selon les préférences ;
@@ -58,23 +69,59 @@ export class AlertService {
     return this.cachePrefs.get(userId)!
   }
 
-  /** Crée l'alerte in-app (déjà « envoyée ») et, si demandé, l'alerte WhatsApp en file. */
+  /**
+   * Crée l'alerte in-app (déjà « envoyée ») et, selon les préférences, l'alerte WhatsApp et l'e-mail en file.
+   * Dédoublonnage (T-04 / M-22) : un même fait (acte ou délai + type + message) n'est créé qu'une fois par canal.
+   */
   private async creer(params: {
     userId: string; dossierId?: string; evenementId?: string; echeanceId?: string
     typeAlerte: TypeAlerte; message: string; messageAr?: string | null; cle: CleEvenement; whatsappOk: boolean
+    /** Clé de dédoublonnage ; par défaut dérivée de l'acte / du délai et du message. */
+    cleDedup?: string
   }): Promise<void> {
     const p = await this.prefs(params.userId)
     if (this.inactifs.has(params.userId)) return // compte désactivé : aucune alerte
     const ligne = p.matrice[params.cle]
+    const cle = params.cleDedup ?? (params.evenementId || params.echeanceId ? `${params.typeAlerte}|${params.evenementId ?? ''}|${params.echeanceId ?? ''}|${params.message}` : undefined)
     const base = {
       userId: params.userId, dossierId: params.dossierId, evenementId: params.evenementId, echeanceId: params.echeanceId,
-      typeAlerte: params.typeAlerte, message: params.message, messageAr: params.messageAr ?? undefined,
+      typeAlerte: params.typeAlerte, message: params.message, messageAr: params.messageAr ?? undefined, cle,
     }
-    if (ligne.app) {
-      await prisma.alerte.create({ data: { ...base, canal: CanalAlerte.IN_APP, statut: StatutAlerte.ENVOYEE, envoyeAt: new Date() } })
-    }
-    if (ligne.whatsapp && params.whatsappOk) {
-      await prisma.alerte.create({ data: { ...base, canal: CanalAlerte.WHATSAPP, statut: StatutAlerte.EN_ATTENTE } })
+    const creerUne = (data: Parameters<typeof prisma.alerte.create>[0]['data']) =>
+      prisma.alerte.create({ data }).catch((e: any) => { if (e?.code !== 'P2002') throw e }) // déjà créée : doublon évité
+    if (ligne.app) await creerUne({ ...base, canal: CanalAlerte.IN_APP, statut: StatutAlerte.ENVOYEE, envoyeAt: new Date() })
+    if (ligne.whatsapp && params.whatsappOk) await creerUne({ ...base, canal: CanalAlerte.WHATSAPP, statut: StatutAlerte.EN_ATTENTE })
+    if (ligne.email && emailConfigure()) await creerUne({ ...base, canal: CanalAlerte.EMAIL, statut: StatutAlerte.EN_ATTENTE })
+  }
+
+  /**
+   * T-02 / T-04 : jugement rendu sans date de notification connue → UNE alerte « ce qu'il s'est passé + quoi faire »,
+   * même pour un jugement déjà publié à l'ajout du dossier (avant : aucune alerte pour le seul vrai événement).
+   */
+  async alerterJugementsEnAttente(): Promise<void> {
+    this.cachePrefs.clear()
+    const depuis = new Date(Date.now() - 365 * JOUR_MS)
+    const jugements = await prisma.evenement.findMany({
+      where: {
+        typeEvenement: { in: ['JUGEMENT_RENDU', 'ORDONNANCE_RENDUE'] }, estTraite: true, dateNotification: null,
+        datePublicationGreffe: { gte: depuis }, dossier: { estActif: true },
+        alertes: { none: { message: 'jugement:attente-notification' } },
+      },
+      include: { dossier: { select: { id: true, numeroDossier: true, user: { select: { id: true, whatsappNumero: true, whatsappVerifie: true } } } } },
+      orderBy: { datePublicationGreffe: 'desc' },
+      take: 500,
+    })
+    const vus = new Set<string>()
+    for (const j of jugements) {
+      if (vus.has(j.dossierId)) continue // le plus récent seulement
+      vus.add(j.dossierId)
+      const u = j.dossier.user
+      await this.creer({
+        userId: u.id, dossierId: j.dossierId, evenementId: j.id, typeAlerte: TypeAlerte.NOUVEL_EVENEMENT,
+        message: 'jugement:attente-notification', messageAr: texteJugementEnAttente(j, j.dossier.numeroDossier),
+        cle: 'jugement', whatsappOk: false, // jugement déjà publié à l'ajout : pas de WhatsApp a posteriori
+        cleDedup: `jugement-attente:${j.id}`,
+      })
     }
   }
 
@@ -85,6 +132,7 @@ export class AlertService {
    */
   async envoyerAlertesEnAttente(): Promise<void> {
     this.cachePrefs.clear()
+    await this.envoyerEmailsEnAttente().catch((e) => logger.error('Envoi des e-mails d\'alerte:', e))
     const debut = Date.now()
     let curseur: string | undefined
     while (Date.now() - debut < 4 * 60_000) {
@@ -92,6 +140,44 @@ export class AlertService {
       if (!lot.length) break
       curseur = lot[lot.length - 1].id
       await this.envoyerLot(lot)
+    }
+  }
+
+  /** M-07 : alertes par e-mail (Resend), dans la langue du compte, avec le lien vers l'action. */
+  private async envoyerEmailsEnAttente(): Promise<void> {
+    if (!emailConfigure()) return
+    const alertes = await prisma.alerte.findMany({
+      where: { canal: CanalAlerte.EMAIL, statut: StatutAlerte.EN_ATTENTE, tentatives: { lt: MAX_TENTATIVES }, user: { statut: 'ACTIF' } },
+      include: {
+        user: { select: { email: true, prenom: true, langue: true } },
+        dossier: { select: { id: true, numeroDossier: true } },
+        echeance: { select: { descriptionAr: true, description: true, dateLimite: true, camp: true } },
+        evenement: { select: { typeEvenement: true, texteArabe: true, dateAudience: true } },
+      },
+      orderBy: { id: 'asc' },
+      take: 200,
+    })
+    const web = process.env.WEB_URL ?? 'https://malafipro.ma'
+    for (const a of alertes) {
+      const fr = a.user.langue === 'fr'
+      const num = a.dossier?.numeroDossier ?? ''
+      const lien = a.dossier ? `${web}/dossiers/${a.dossier.id}` : `${web}/alertes`
+      const fmt = (d: Date) => new Intl.DateTimeFormat(fr ? 'fr-MA' : 'ar-MA', { timeZone: fuseauMaroc(d), weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' }).format(d)
+      let titre: string, lignes: string[]
+      if (a.echeance) {
+        const desc = fr ? a.echeance.description : (a.echeance.descriptionAr ?? a.echeance.description)
+        const j = joursRestants(a.echeance.dateLimite)
+        titre = fr ? `${desc} — dossier ${num}` : `${desc} — الملف ${num}`
+        lignes = fr
+          ? [`Dernier jour : ${fmt(a.echeance.dateLimite)} (${j <= 0 ? "aujourd'hui" : j === 1 ? 'demain' : `dans ${j} jours`}).`, a.echeance.camp === 'SURVEILLER' ? "Délai de la partie adverse : aucune action de votre part, nous surveillons." : 'Action : préparer et déposer l’acte avant cette date.']
+          : [`آخر يوم: ${fmt(a.echeance.dateLimite)} (${j <= 0 ? 'اليوم' : j === 1 ? 'غداً' : `بعد ${j} أيام`}).`, a.echeance.camp === 'SURVEILLER' ? 'أجل الخصم: لا شيء عليكم، نراقبه لكم.' : 'الإجراء: تحضير المقال وإيداعه قبل هذا التاريخ.']
+      } else {
+        titre = fr ? `Nouveau sur mahakim — dossier ${num}` : `مستجد على محاكم — الملف ${num}`
+        lignes = [a.messageAr ?? a.evenement?.texteArabe ?? a.message]
+      }
+      const ok = await envoyerEmail({ to: a.user.email, ...messageSimple({ langue: a.user.langue, sujet: `${titre} · MalafiPro`, titre, lignes, bouton: { texte: fr ? 'Ouvrir le dossier' : 'فتح الملف', url: lien } }) })
+      if (ok) await prisma.alerte.update({ where: { id: a.id }, data: { statut: StatutAlerte.ENVOYEE, envoyeAt: new Date(), tentatives: { increment: 1 } } })
+      else await this.marquerEchec(a.id, 'E-mail refusé')
     }
   }
 
@@ -183,6 +269,16 @@ export class AlertService {
 
     for (const ev of evenements) {
       const user = ev.dossier.user
+      // Jugement sans notification : alerte « fait + action » (la même que alerterJugementsEnAttente, jamais deux)
+      if ((ev.typeEvenement === 'JUGEMENT_RENDU' || ev.typeEvenement === 'ORDONNANCE_RENDUE') && !ev.dateNotification) {
+        await this.creer({
+          userId: user.id, dossierId: ev.dossierId, evenementId: ev.id, typeAlerte: TypeAlerte.NOUVEL_EVENEMENT,
+          message: 'jugement:attente-notification', messageAr: texteJugementEnAttente(ev, ev.dossier.numeroDossier),
+          cle: 'jugement', whatsappOk: !!user.whatsappNumero && user.whatsappVerifie, cleDedup: `jugement-attente:${ev.id}`,
+        })
+        await prisma.evenement.update({ where: { id: ev.id }, data: { estNouvel: false } })
+        continue
+      }
       // Texte rédigé par l'IA pour la page des alertes (le WhatsApp, lui, suit un modèle sans noms).
       const messageAr = await redigerMessageEvenement({
         numeroDossier: ev.dossier.numeroDossier,
@@ -307,7 +403,7 @@ export class AlertService {
   async envoyerDigestQuotidien(): Promise<void> {
     this.cachePrefs.clear()
     const maintenant = new Date()
-    const jourMaroc = new Date(maintenant.toLocaleString('en-US', { timeZone: 'Africa/Casablanca' })).getDay()
+    const jourMaroc = new Date(maintenant.toLocaleString('en-US', { timeZone: fuseauMaroc(maintenant) })).getDay()
     if (jourMaroc === 0 || jourMaroc === 6) return
     const heure = heureMaroc(maintenant).slice(0, 2)
 

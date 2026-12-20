@@ -41,7 +41,7 @@ export function useRaccourcis(actif: boolean) {
 }
 
 const Touche = ({ children }: { children: React.ReactNode }) => (
-  <kbd dir="ltr" style={{ fontFamily: "var(--font-plex),sans-serif", fontSize: 13, fontWeight: 600, minWidth: 26, height: 26, padding: '0 6px', borderRadius: 6, border: '1px solid #CFCAC0', borderBottomWidth: 2, background: '#FFFFFF', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box' }}>{children}</kbd>
+  <kbd dir="ltr" style={{ fontFamily: "var(--font-plex),sans-serif", fontSize: 13, fontWeight: 600, minWidth: 26, height: 26, padding: '0 6px', borderRadius: 6, border: '1px solid #8C877C', borderBottomWidth: 2, background: '#FFFFFF', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box' }}>{children}</kbd>
 )
 
 export function AideRaccourcis({ onFermer }: { onFermer: () => void }) {

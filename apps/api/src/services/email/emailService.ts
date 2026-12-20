@@ -71,3 +71,29 @@ function messageCodeReinitialisationFr(p: string, prenom: string, lisible: strin
 </td></tr></table></td></tr></table></body></html>`,
   }
 }
+
+/**
+ * Message générique (alertes de délais, invitations, avis à l'administrateur) dans la langue du compte.
+ * `lignes` : paragraphes en texte brut (échappés ici) ; `bouton` : lien principal facultatif.
+ */
+export function messageSimple(o: { langue?: string; sujet: string; titre: string; lignes: string[]; bouton?: { texte: string; url: string }; pied?: string }) {
+  const fr = o.langue === 'fr'
+  const dir = fr ? 'ltr' : 'rtl', align = fr ? 'left' : 'right'
+  const corps = o.lignes.map((l) => `<p style="margin:0 0 12px">${echapper(l)}</p>`).join('')
+  const bouton = o.bouton
+    ? `<p style="margin:18px 0 8px;text-align:center"><a href="${echapper(o.bouton.url)}" style="display:inline-block;background:#083B34;color:#FFFFFF;text-decoration:none;font-weight:bold;border-radius:999px;padding:12px 22px">${echapper(o.bouton.texte)}</a></p>`
+    : ''
+  const pied = o.pied ?? (fr ? 'MalafiPro — suivi de vos dossiers sur mahakim.ma. Réglez vos alertes dans Paramètres › Notifications.' : 'ملفاتي — متابعة ملفاتكم على محاكم. عدّلوا التنبيهات من الإعدادات › التنبيهات.')
+  return {
+    subject: o.sujet,
+    text: [o.titre, '', ...o.lignes, ...(o.bouton ? ['', `${o.bouton.texte} : ${o.bouton.url}`] : []), '', pied].join('\n'),
+    html: `<!doctype html><html lang="${fr ? 'fr' : 'ar'}" dir="${dir}"><body style="margin:0;background:#F5F3EE;font-family:${fr ? 'Arial' : 'Tahoma,Arial'},sans-serif;color:#15201E">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F5F3EE;padding:24px 12px"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#FFFFFF;border:1px solid #E4E0D6;border-radius:16px;overflow:hidden">
+<tr><td style="background:#083B34;padding:18px 24px;color:#FFFFFF;font-size:20px;font-weight:bold" dir="ltr" align="${align}">MalafiPro</td></tr>
+<tr><td dir="${dir}" style="padding:24px;text-align:${align};font-size:15px;line-height:1.8">
+<p style="margin:0 0 14px;font-size:18px;font-weight:bold">${echapper(o.titre)}</p>${corps}${bouton}
+<p style="margin:16px 0 0;color:#5E6B67;font-size:12px">${echapper(pied)}</p>
+</td></tr></table></td></tr></table></body></html>`,
+  }
+}

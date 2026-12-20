@@ -1,5 +1,6 @@
 'use client'
 // Encaissement (modale) : sur une facture émise, ou provision (تسبيق) sans facture, imputable plus tard.
+import { ChampDate } from '@/components/ui/ChampDate'
 import { useState } from 'react'
 import { X } from 'lucide-react'
 import { apiFetch } from '@/lib/api'
@@ -75,7 +76,7 @@ export function FormulaireReglement({ clientId, dossiers = [], factures = [], fa
             <input required inputMode="decimal" value={f.montant} onChange={(e) => setF((x) => ({ ...x, montant: e.target.value }))} className="num" style={{ ...INPUT, textAlign: 'start' }} autoFocus />
             {facture && <button type="button" onClick={() => setF((x) => ({ ...x, montant: centimesVersSaisie(facture.resteCentimes) }))} style={{ border: 0, background: 'transparent', color: '#0E5A4E', fontWeight: 600, cursor: 'pointer', padding: 0, textAlign: 'start', fontFamily: 'inherit' }}>{tr('الباقي:')}{' '}{dh(facture.resteCentimes)}</button>}
           </label>
-          <label style={LABEL}>{tr('التاريخ *')}<input required type="date" value={f.date} max={aujourdHui()} onChange={(e) => setF((x) => ({ ...x, date: e.target.value }))} style={INPUT} /></label>
+          <label style={LABEL}>{tr('التاريخ *')}<ChampDate required value={f.date} max={aujourdHui()} onChange={(v) => setF((x) => ({ ...x, date: v }))} style={INPUT} /></label>
         </div>
         <div role="radiogroup" aria-label={tr('طريقة الأداء')} style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
           {(Object.keys(MODE) as ModeReglement[]).map((m) => <button key={m} type="button" role="radio" aria-checked={f.mode === m} className={f.mode === m ? 'mp-choix' : ''} onClick={() => setF((x) => ({ ...x, mode: m }))} style={{ ...BTN, minHeight: 40, fontSize: 13 }}>{MODE[m]}</button>)}

@@ -2,6 +2,7 @@
 // Même structure et mêmes règles que documents.ts : aucune donnée inventée, champ inconnu → « ………… ».
 // Les noms venus de mahakim (tribunal, parties, actes) restent tels quels (en arabe).
 import { dh, MODE, TYPE_FACTURE, totalLigne, type Client, type Facture, type Ligne, type Profil } from '../facturation'
+import { montantEnLettresFr } from '../montantEnLettres'
 import { date, type PackData } from './documents'
 
 const esc = (s: unknown) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -66,7 +67,7 @@ export function conventionHonoraires(p: PackData): string {
 <h2>Article 2 : Étendue de la mission</h2>
 <p>La présente convention couvre ${etape} jusqu'au prononcé de la décision. Les voies de recours et l'exécution n'y sont incluses que par une nouvelle convention écrite ou un avenant.</p>
 <h2>Article 3 : Honoraires</h2>
-<p>Les honoraires de l'Avocat sont fixés à la somme globale de <b>${montant}</b> (en lettres : ……………………………………………), majorée le cas échéant de la TVA au taux en vigueur.</p>
+<p>Les honoraires de l'Avocat sont fixés à la somme globale de <b>${montant}</b> (en lettres : ${d.honorairesConvenusCentimes != null ? montantEnLettresFr(d.honorairesConvenusCentimes) : '……………………………………………'}), majorée le cas échéant de la TVA au taux en vigueur.</p>
 <p>Modalités de paiement : une provision de ………………… DH à la signature de la présente convention, le solde ……………………………………………… .</p>
 <h2>Article 4 : Frais</h2>
 <p>Ne sont pas compris dans les honoraires : les frais de justice et taxes, les honoraires des commissaires de justice, experts et traducteurs, ni les frais de déplacement hors du ressort du tribunal. Ils restent à la charge du Client et sont réglés sur justificatifs.</p>
@@ -103,7 +104,7 @@ ${r ? `<p class="petit" style="text-align:right">Référence : <span dir="ltr">R
 <p>${ou(p.profil.nom)}, avocat${p.profil.barreau ? ` ${barreau(p.profil)}` : ''}, atteste avoir reçu de ${ar(p.client?.nom || p.nomClient)} :</p>
 <table>
 <tr><th style="width:35%">Montant</th><td><b>${r ? dh(r.montantCentimes) : '………………… DH'}</b></td></tr>
-<tr><th>Montant en lettres</th><td>……………………………………………………………</td></tr>
+<tr><th>Montant en lettres</th><td>${r ? montantEnLettresFr(r.montantCentimes) : '……………………………………………………………'}</td></tr>
 <tr><th>Mode de paiement</th><td>${r ? MODE[r.mode] : 'Espèces / chèque / virement'}${r?.reference ? ` — n° ${num(r.reference)}` : ''}</td></tr>
 <tr><th>Date du paiement</th><td>${date(r?.date)}</td></tr>
 <tr><th>Dossier</th><td>${num(p.dossier.numeroDossier)} — ${ar(p.dossier.tribunalAr)}</td></tr>
@@ -150,7 +151,7 @@ ${signatures(`${ou(p.profil.nom)}`, '')}
 <p class="petit">Courrier confidentiel adressé au seul client, couvert par le secret professionnel.</p>`
 }
 
-export function factureHtml(f: Pick<Facture, 'type' | 'numero' | 'statut' | 'dateEmission' | 'dateEcheance' | 'lignes' | 'tauxTva' | 'totalHtCentimes' | 'tvaCentimes' | 'totalTtcCentimes' | 'modePaiement' | 'notes'> & { factureOrigine?: { numero: string | null } | null; dossier?: { numeroDossier: string } | null }, emetteur: Partial<Profil>, client: Partial<Client>): string {
+export function factureHtml(f: Pick<Facture, 'type' | 'numero' | 'statut' | 'dateEmission' | 'dateEcheance' | 'lignes' | 'tauxTva' | 'totalHtCentimes' | 'tvaCentimes' | 'totalTtcCentimes' | 'modePaiement' | 'notes' | 'remiseCentimes' | 'provisionCentimes'> & { factureOrigine?: { numero: string | null } | null; dossier?: { numeroDossier: string } | null }, emetteur: Partial<Profil>, client: Partial<Client>): string {
   const brouillon = f.statut === 'BROUILLON' || !f.numero
   const lignes = (f.lignes as Ligne[]).map((l) => `<tr><td>${esc(l.designation)}</td><td style="text-align:center">${esc(l.quantite)}</td><td>${dh(l.prixUnitaireCentimes, false)}</td><td>${dh(totalLigne(l), false)}</td></tr>`).join('')
   return `${entete(emetteur as Profil, true)}
@@ -162,10 +163,12 @@ ${f.factureOrigine?.numero ? `<p>Annule la facture n° ${esc(f.factureOrigine.nu
 ${f.dossier ? `<tr><th>Dossier</th><td colspan="3"><span dir="ltr">${esc(f.dossier.numeroDossier)}</span></td></tr>` : ''}
 </table>
 <table><tr><th>Désignation</th><th style="width:10%">Qté</th><th style="width:20%">Prix unitaire HT (DH)</th><th style="width:20%">Total HT (DH)</th></tr>${lignes}
+${f.remiseCentimes ? `<tr class="total"><td colspan="3">Remise</td><td>− ${dh(Math.abs(f.remiseCentimes), false)}</td></tr>` : ''}
 <tr class="total"><td colspan="3">Total hors taxes</td><td>${dh(f.totalHtCentimes, false)}</td></tr>
 <tr class="total"><td colspan="3">TVA (${esc(f.tauxTva)} %)</td><td>${dh(f.tvaCentimes, false)}</td></tr>
-<tr class="total"><td colspan="3">Total toutes taxes comprises</td><td>${dh(f.totalTtcCentimes, false)}</td></tr></table>
-<p>Arrêté${f.type === 'FACTURE' ? 'e la présente facture' : f.type === 'AVOIR' ? ' le présent avoir' : 'e la présente note'} à la somme de : ${dh(f.totalTtcCentimes)} (en lettres : ……………………………………………).</p>
+<tr class="total"><td colspan="3">Total toutes taxes comprises</td><td>${dh(f.totalTtcCentimes, false)}</td></tr>
+${f.provisionCentimes ? `<tr class="total"><td colspan="3">Provision déjà versée</td><td>− ${dh(f.provisionCentimes, false)}</td></tr><tr class="total"><td colspan="3">Reste à payer</td><td>${dh(Math.max(0, f.totalTtcCentimes - f.provisionCentimes), false)}</td></tr>` : ''}</table>
+<p>Arrêté${f.type === 'FACTURE' ? 'e la présente facture' : f.type === 'AVOIR' ? ' le présent avoir' : 'e la présente note'} à la somme de : ${dh(f.totalTtcCentimes)} (en lettres : ${montantEnLettresFr(f.totalTtcCentimes)}).</p>
 ${f.modePaiement ? `<p>Mode de paiement : ${esc(f.modePaiement)}</p>` : ''}
 ${emetteur.rib ? `<p>Compte bancaire (RIB) : ${esc(emetteur.rib)}${emetteur.banque ? ` — ${esc(emetteur.banque)}` : ''}</p>` : ''}
 ${f.notes ? `<p class="petit">${esc(f.notes)}</p>` : ''}

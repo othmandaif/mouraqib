@@ -5,6 +5,7 @@ import routes from './routes'
 import { prisma } from './utils/prisma'
 import { entetesSecurite, verifierEnvironnement } from './middleware/securite'
 import { startScheduler } from './jobs/scheduler'
+import { noterErreur } from './services/surveillance'
 
 // Rôle du processus (montée en charge) :
 //  - 'all' (défaut) : API + workers dans un seul service, comme avant ;
@@ -79,6 +80,7 @@ app.use((err: any, req: express.Request, res: express.Response, next: express.Ne
   if (err?.type === 'entity.too.large') { res.status(413).json({ error: 'Contenu trop volumineux' }); return }
   if (err?.type === 'entity.parse.failed') { res.status(400).json({ error: 'JSON invalide' }); return }
   logger.error('Erreur non gérée:', err)
+  void noterErreur('serveur', String(err?.message ?? err), `${req.method} ${req.path.replace(/\/[a-z0-9]{20,}(?=\/|$)/gi, '/:id')}`)
   // Pas de détail technique vers le navigateur en production
   res.status(500).json({ error: 'Erreur interne du serveur', ...(PROD ? {} : { message: err?.message }) })
 })

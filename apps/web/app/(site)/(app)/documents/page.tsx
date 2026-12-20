@@ -4,8 +4,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ChevronRight, Sparkles, Upload, Undo2, Heading, Bold, List, Plus, Eye, Pencil, Check, X } from 'lucide-react'
-import { apiFetch, getToken } from '@/lib/api'
-import { exporterWordHtml } from '@/lib/exportDocument'
+import { apiFetch, authHeaders } from '@/lib/api'
+import { exporterWordDocx } from '@/lib/exportDocument'
+import { confirmer } from '@/components/ui/confirmer'
 import { useTribunaux } from '@/hooks/useTribunaux'
 import { useToast } from '@/components/Toast'
 import { joursRestants, tone, fmtDate, fmtJM, lireTitre, RoleClient } from '@/components/legal/DeadlineCard'
@@ -38,14 +39,14 @@ const CSS = `
 .ed-ai:hover{background:#0B4A40}
 .ed-fl{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:14px;padding:8px 0;border-bottom:1px solid #EEEAE1}
 .ed-fl input{font-family:inherit;font-size:14px;font-weight:600;border:1px solid transparent;border-radius:8px;padding:4px 8px;background:transparent;text-align:end;min-width:0;width:55%;color:#15201E}
-.ed-fl input:hover,.ed-fl input:focus{border-color:#CFCAC0;background:#FFFFFF}
+.ed-fl input:hover,.ed-fl input:focus{border-color:#8C877C;background:#FFFFFF}
 .ed-page mark{background:#E3F0EC;color:#0B4A40;border-bottom:1.5px dashed #0E5A4E;border-radius:4px;padding:0 4px}
-.ed-in{font-family:inherit;font-size:15px;color:#15201E;background:#FFFFFF;border:1px solid #CFCAC0;border-radius:10px;min-height:46px;padding:0 12px;box-sizing:border-box;width:100%}
+.ed-in{font-family:inherit;font-size:15px;color:#15201E;background:#FFFFFF;border:1px solid #8C877C;border-radius:10px;min-height:46px;padding:0 12px;box-sizing:border-box;width:100%}
 textarea.ed-in{padding:10px 12px;line-height:1.7;resize:vertical}
 @media print{body *{visibility:hidden}.ed-page,.ed-page *{visibility:visible}.ed-page{position:absolute;inset:0;border:0 !important;box-shadow:none !important}}
-@media (max-width: 760px){.ed-page{padding:24px 18px !important}}
+@media (max-width: 760px){.ed-page{padding:24px 18px !important}.ed-wrap>header{padding:12px 16px !important}.ed-corps{padding:16px !important}}
 `
-const BTN: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 6, fontFamily: 'inherit', fontSize: 14, fontWeight: 600, background: '#FFFFFF', color: '#15201E', border: '1px solid #CFCAC0', borderRadius: 999, padding: '0 16px', minHeight: 44, cursor: 'pointer', textDecoration: 'none' }
+const BTN: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 6, fontFamily: 'inherit', fontSize: 14, fontWeight: 600, background: '#FFFFFF', color: '#15201E', border: '1px solid #8C877C', borderRadius: 999, padding: '0 16px', minHeight: 44, cursor: 'pointer', textDecoration: 'none' }
 const BTN_P: React.CSSProperties = { ...BTN, background: 'var(--mp-action)', color: 'var(--mp-action-texte)', border: 0 }  // + className="mp-action" (survol, appui)
 
 export default function DocumentsPage() {
@@ -208,7 +209,12 @@ export default function DocumentsPage() {
   const refuser = () => { setProposition(null); setApercu(false) }
 
   const { cle: envoi, lancer } = useEnvoi()
-  const finaliser = () => lancer('statut', async () => {
+  const finaliser = async () => {
+    // M-05/M-06 : pas de version finale avec des informations manquantes sans le dire
+    if (doc && doc.statut !== 'FINALISE' && manquants.length && !(await confirmer({ message: tr('يبقى {n} من المعلومات الناقصة بين [[ ]]. اعتماد الصيغة النهائية رغم ذلك؟', { n: manquants.length }), action: tr('اعتماد رغم ذلك') }))) return
+    finaliserConfirme()
+  }
+  const finaliserConfirme = () => lancer('statut', async () => {
     if (!doc) return
     const statut = doc.statut === 'FINALISE' ? 'BROUILLON' : 'FINALISE'
     try {
@@ -222,12 +228,18 @@ export default function DocumentsPage() {
     setImporting(true)
     try {
       const fd = new FormData(); fd.append('fichier', f); if (typeChoisi) fd.append('typeActe', typeChoisi)
-      const r = await fetch('/api/documents/modeles/importer', { method: 'POST', headers: { Authorization: `Bearer ${getToken() ?? ''}` }, body: fd })
+      const r = await fetch('/api/documents/modeles/importer', { method: 'POST', headers: authHeaders(), body: fd })
       toast(r.ok ? tr('استُورد النموذج. سيُستعمل أسلوبه في التوليد.') : tr('تعذّر استيراد الملف (Word فقط، 5 ميغا كحد أقصى).'), r.ok ? 'success' : 'error')
       if (r.ok) apiFetch<{ id: string; titre: string }[]>('/documents/modeles/importes').then(setModeles).catch(() => {})
     } catch { toast(tr('تعذّر الاتصال.'), 'error') } finally { setImporting(false) }
   }
 
+  // Informations manquantes laissées par la génération : [[…]] (dans l'ordre du texte, sans doublon)
+  const manquants = useMemo(() => [...new Set((doc?.contenu.match(/\[\[[^\]]+\]\]/g) ?? []))], [doc?.contenu])
+  const allerAuManquant = (m: string) => {
+    if (apercu) setApercu(false)
+    setTimeout(() => { const z = zone.current; if (!z) return; const i = z.value.indexOf(m); if (i < 0) return; z.focus(); z.setSelectionRange(i, i + m.length) }, 0)
+  }
   const valeursSurlignees = champs.map((c) => c.valeur).filter((v) => v && v.length > 2)
   const surligner = (texte: string) => {
     // Rendu « aperçu » : les valeurs du dossier sont surlignées comme des champs
@@ -343,14 +355,14 @@ export default function DocumentsPage() {
         {delaiAgir && jDelai !== null && (
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, background: tone(jDelai).bg, color: tone(jDelai).fg, borderRadius: 999, padding: '4px 12px' }}>{tr('آخر أجل للإيداع')}{' '}<span className="num">{fmtJM(delaiAgir.dateLimite)}</span></span>
         )}
-        <button type="button" onClick={() => exporterWordHtml({ titre: doc.titre, contenu: doc.contenu, langue })} style={BTN}>{tr('تصدير Word')}</button>
+        <button type="button" onClick={async () => { if (manquants.length && !(await confirmer({ message: tr('يبقى {n} من المعلومات الناقصة بين [[ ]] في الوثيقة. تصديرها على حالها؟', { n: manquants.length }), action: tr('تصدير على حالها') }))) return; exporterWordDocx({ titre: doc.titre, contenu: doc.contenu, langue }).catch(() => toast(tr('تعذّر إنشاء ملف Word.'), 'error')) }} style={BTN}>{tr('تصدير Word')}</button>
         <button type="button" onClick={() => { setApercu(true); setTimeout(() => window.print(), 50) }} style={BTN}>PDF</button>
         <button type="button" className={doc.statut === 'FINALISE' ? undefined : 'mp-action'} onClick={finaliser} disabled={envoi === 'statut'} aria-busy={envoi === 'statut'} style={doc.statut === 'FINALISE' ? BTN : BTN_P}>
           <Attente actif={envoi === 'statut'} texte={tr('جارٍ الحفظ…')} sombre={doc.statut === 'FINALISE'}>{doc.statut === 'FINALISE' ? <><Check size={16} aria-hidden />{tr('صيغة نهائية · تعديل')}</> : tr('اعتماد الصيغة النهائية')}</Attente>
         </button>
       </header>
 
-      <div style={{ flex: 1, display: 'flex', flexWrap: 'wrap', gap: 24, padding: '24px 32px 48px', alignItems: 'flex-start' }}>
+      <div className="ed-corps" style={{ flex: 1, display: 'flex', flexWrap: 'wrap', gap: 24, padding: '24px 32px 48px', alignItems: 'flex-start', minWidth: 0, maxWidth: '100%', boxSizing: 'border-box' }}>
         <div style={{ flex: '999 1 560px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
           {proposition && (
             <div role="status" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, background: '#15201E', color: '#FFFFFF', borderRadius: 14, padding: '8px 8px 8px 16px', maxWidth: 760, width: '100%', boxSizing: 'border-box', alignSelf: 'center' }}>
@@ -360,7 +372,7 @@ export default function DocumentsPage() {
               <button type="button" onClick={accepter} style={{ ...BTN, background: '#FFFFFF', border: 0, minHeight: 40 }}><Check size={16} aria-hidden />{tr('قبول')}</button>
             </div>
           )}
-          <div role="toolbar" aria-label={tr('تنسيق النص')} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 4, background: '#FFFFFF', border: '1px solid #E4E0D6', borderRadius: 14, padding: 4, alignSelf: 'center', position: 'relative' }}>
+          <div role="toolbar" aria-label={tr('تنسيق النص')} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 4, background: '#FFFFFF', border: '1px solid #E4E0D6', borderRadius: 14, padding: 4, alignSelf: 'center', position: 'relative', maxWidth: '100%', boxSizing: 'border-box' }}>
             <button type="button" aria-label={tr('تراجع')} className="ed-tb" onClick={() => { zone.current?.focus(); document.execCommand('undo') }} disabled={apercu}><Undo2 size={18} aria-hidden /></button>
             <span style={{ width: 1, height: 24, background: '#E4E0D6' }} />
             <button type="button" className="ed-tb" style={{ width: 'auto', padding: '0 12px', fontSize: 14 }} onClick={() => prefixerLigne('## ')} disabled={apercu}><Heading size={16} aria-hidden style={{ marginInlineEnd: 4 }} />{tr('عنوان')}</button>
@@ -376,6 +388,14 @@ export default function DocumentsPage() {
             )}
           </div>
 
+          {manquants.length > 0 && (
+            <div role="status" style={{ display: 'flex', flexDirection: 'column', gap: 8, background: '#FEF6E7', border: '1px solid #F2A93B', borderRadius: 14, padding: '12px 16px', maxWidth: 760, width: '100%', boxSizing: 'border-box', alignSelf: 'center' }}>
+              <strong style={{ fontSize: 14, color: '#15201E' }}>{manquants.length === 1 ? tr('معلومة واحدة ناقصة يجب إكمالها') : tr('{n} معلومات ناقصة يجب إكمالها', { n: manquants.length })}</strong>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                {manquants.map((m) => <button key={m} type="button" onClick={() => allerAuManquant(m)} style={{ fontFamily: 'inherit', fontSize: 13, fontWeight: 600, background: '#FFFFFF', color: '#15201E', border: '1px solid #C2620C', borderRadius: 999, padding: '0 12px', minHeight: 36, cursor: 'pointer' }}>{m.slice(2, -2)}</button>)}
+              </div>
+            </div>
+          )}
           <article className="ed-page" aria-label={tr('نص الوثيقة')} style={{ background: '#FFFFFF', border: '1px solid #E4E0D6', borderRadius: 6, boxShadow: '0 1px 0 rgba(8,59,52,.04), 0 14px 30px -18px rgba(8,59,52,.28)', padding: '56px 64px', fontSize: 16, lineHeight: 2, color: '#15201E', maxWidth: 760, width: '100%', boxSizing: 'border-box', alignSelf: 'center', minHeight: 640 }} dir={langue === 'FR' ? 'ltr' : 'rtl'}>
             {apercu ? <Markdown texte={surligner(contenuAffiche)} /> : (
               <textarea ref={zone} aria-label={tr('نص الوثيقة')} value={doc.contenu} onChange={(e) => majContenu(e.target.value)}

@@ -7,7 +7,7 @@ import { fmtDate } from '@/components/legal/DeadlineCard'
 import { t as tr } from '@/lib/langue'
 
 const CARTE: React.CSSProperties = { background: '#FFFFFF', border: '1px solid #E4E0D6', borderRadius: 16, padding: '22px 24px', display: 'flex', flexDirection: 'column', gap: 14 }
-const BTN: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 8, fontFamily: 'inherit', fontSize: 15, fontWeight: 600, borderRadius: 999, padding: '0 18px', minHeight: 48, textDecoration: 'none', border: '1px solid #CFCAC0', background: '#FFFFFF', color: '#15201E' }
+const BTN: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 8, fontFamily: 'inherit', fontSize: 15, fontWeight: 600, borderRadius: 999, padding: '0 18px', minHeight: 48, textDecoration: 'none', border: '1px solid #8C877C', background: '#FFFFFF', color: '#15201E' }
 const ETAT: Record<string, { texte: string; bg: string; fg: string }> = {
   ESSAI: { texte: tr('فترة مجانية'), bg: '#E3F0EC', fg: '#0B4A40' },
   PAYE: { texte: tr('مُفعّل'), bg: '#E3F0EC', fg: '#0B4A40' },

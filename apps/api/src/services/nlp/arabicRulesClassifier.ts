@@ -39,6 +39,12 @@ const PATTERNS: Array<{
   // Sans elles, un jugement non reconnu partait au LLM et, en cas d'échec, finissait en AUTRE → aucun délai.
   { pattern: /(^|\s|—\s*)(الحكم|حكم) (ب|على|في|برفض|بعدم|بقبول|بإلغاء|بتأييد)|حكمت المحكمة|قررت المحكمة|بتت المحكمة|قرار (استئنافي|نهائي)|القرار ب/i, type: TypeEvenement.JUGEMENT_RENDU, confiance: 0.86 },
 
+  // ── Étapes sans délai, très fréquentes sur mahakim (T-04) : classées d'office, jamais « à vérifier » ───
+  { pattern: /تسجيل (المقال|الملف|الدعوى|الطلب|العريضة)|افتتاح (الملف|الدعوى)|إيداع المقال|أداء الرسوم|الرسوم القضائية/i, type: TypeEvenement.INSCRIPTION_ROLE, sousType: 'ETAPE_ADMINISTRATIVE', confiance: 0.9 },
+  { pattern: /تعيين (القاضي|المستشار|الهيئة)|القاضي المقرر|المستشار المقرر|إحالة على (القاضي|المستشار)|توزيع الملف/i, type: TypeEvenement.MISE_EN_ETAT, sousType: 'ETAPE_ADMINISTRATIVE', confiance: 0.9 },
+  { pattern: /(أول|الأولى) جلسة|جلسة أولى|الجلسة الأولى|تعيين (جلسة|تاريخ الجلسة)|حدد(ت)? (جلسة|تاريخ)|استدعاء الأطراف|توجيه الاستدعاء/i, type: TypeEvenement.INSCRIPTION_ROLE, sousType: 'AUDIENCE', confiance: 0.88 },
+  { pattern: /مذكرة|مستنتجات|جواب|تعقيب|إدلاء ب|الإدلاء/i, type: TypeEvenement.MISE_EN_ETAT, sousType: 'ECHANGE_MEMOIRES', confiance: 0.82 },
+
   // ── Inscriptions ─────────────────────────────────────────────────────────
   { pattern: /إدراج|أُدرج|تسجيل.*الجلسة|إدراج في الجدول/i,              type: TypeEvenement.INSCRIPTION_ROLE,   confiance: 0.88 },
   { pattern: /وضع في حالة.*استعداد|mise en état/i,                       type: TypeEvenement.MISE_EN_ETAT,        confiance: 0.85 },
@@ -53,8 +59,16 @@ const PATTERNS: Array<{
   { pattern: /تنازل|تخلٍّ.*عن|سحب.*الدعوى|تخلى/i,                       type: TypeEvenement.DESISTEMENT,        confiance: 0.88 },
 ]
 
+const ETAPES_SANS_DELAI = new Set(['ETAPE_ADMINISTRATIVE', 'AUDIENCE', 'ECHANGE_MEMOIRES'])
+
+/** Le texte peut-il ouvrir un délai (décision, notification, recours) ? Sinon, aucune question à l'avocat. */
+export const peutOuvrirDelai = (t: string) => /حكم|قرار|أمر|قضت|قضى|صدر|تبليغ|إعلام|طعن|استئناف|نقض|تعرض|تنفيذ/.test(t)
+
 export function classifyWithRules(texteArabe: string): ClassificationResult | null {
+  const decision = peutOuvrirDelai(texteArabe)
   for (const { pattern, type, sousType, confiance } of PATTERNS) {
+    // Une étape « sans enjeu » ne doit jamais masquer une décision ou une notification dans le même texte
+    if (decision && sousType && ETAPES_SANS_DELAI.has(sousType)) continue
     if (pattern.test(texteArabe)) {
       return { typeEvenement: type, sousType, confiance, methode: 'REGEX' }
     }

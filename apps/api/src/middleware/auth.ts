@@ -22,15 +22,44 @@ export interface AuthRequest extends Request {
 export const DROITS = ['SUPPRESSION_DOSSIERS', 'CRM', 'FACTURATION', 'IA'] as const
 export type Droit = (typeof DROITS)[number]
 
+/**
+ * M-16 : la session voyage dans un cookie HttpOnly (illisible par le JavaScript de la page, donc par une faille XSS).
+ * L'en-tête « Authorization: Bearer » reste accepté (anciens onglets, outils). Cookie + écriture : l'en-tête
+ * X-Requested-With est exigé (un autre site ne peut pas l'envoyer sans passer le contrôle CORS) : pas de CSRF.
+ */
+export const COOKIE_SESSION = 'malafipro_session'
+
+export function lireCookie(req: Request, nom: string): string | undefined {
+  const brut = req.headers.cookie
+  if (!brut) return undefined
+  for (const part of brut.split(';')) {
+    const i = part.indexOf('=')
+    if (i > 0 && part.slice(0, i).trim() === nom) return decodeURIComponent(part.slice(i + 1).trim())
+  }
+  return undefined
+}
+
+/** Jeton de la requête : en-tête Bearer d'abord, sinon cookie de session. */
+export function jetonDe(req: Request): { token: string; viaCookie: boolean } | null {
+  const header = req.headers.authorization
+  if (header?.startsWith('Bearer ') && header.length > 20) return { token: header.slice(7), viaCookie: false }
+  const c = lireCookie(req, COOKIE_SESSION)
+  return c ? { token: c, viaCookie: true } : null
+}
+
 export async function requireAuth(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
   if (req.userId) { next(); return } // déjà authentifié par le routeur parent (contrôle des droits) : pas de 2e lecture
-  const header = req.headers.authorization
-  if (!header?.startsWith('Bearer ')) {
+  const jeton = jetonDe(req)
+  if (!jeton) {
     res.status(401).json({ error: 'Token manquant' })
     return
   }
+  if (jeton.viaCookie && !['GET', 'HEAD', 'OPTIONS'].includes(req.method) && req.headers['x-requested-with'] !== 'malafipro') {
+    res.status(403).json({ error: 'Requête refusée' })
+    return
+  }
 
-  const token = header.slice(7)
+  const token = jeton.token
 
   try {
     const payload = jwt.verify(token, process.env.JWT_SECRET!) as { userId: string; sessionId: string }

@@ -1,5 +1,7 @@
 'use client'
 // Facture : création (/facturation/nouvelle?client=&dossier=), édition du brouillon, émission, impression, encaissement, annulation par avoir.
+import { ChampDate } from '@/components/ui/ChampDate'
+import { confirmer } from '@/components/ui/confirmer'
 import { Suspense, use, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -11,9 +13,11 @@ import { Attente, ErreurChargement, SqueletteFiche, useEnvoi } from '@/component
 import { BTN, fmtDate } from '@/components/legal/DeadlineCard'
 import { FormulaireReglement } from '@/components/legal/FormulaireReglement'
 import { CARTE, H2, INPUT, LABEL, MODE, TAUX_TVA, TYPE_FACTURE, centimesVersSaisie, dh, etatFacture, totaux, versCentimes, type Client, type Facture, type Profil, type TypeFacture } from '@/lib/facturation'
-import { documentWord, factureHtml } from '@/lib/pack/documents'
+import { documentWord, estLatin, factureHtml } from '@/lib/pack/documents'
+import { docxDepuisHtml, nomDocx } from '@/lib/docxDepuisHtml'
 import { telecharger } from '@/lib/zip'
-import { t as tr } from '@/lib/langue'
+import { t as tr, langueCourante } from '@/lib/langue'
+import { montantEnLettresAr, montantEnLettresFr } from '@/lib/montantEnLettres'
 
 interface LigneSaisie { designation: string; quantite: string; prix: string }
 const ERREURS: Record<string, string> = {
@@ -52,6 +56,10 @@ function Editeur({ facture, onChange }: { facture?: Facture; onChange?: () => vo
   const [modePaiement, setModePaiement] = useState(facture?.modePaiement ?? '')
   const [notes, setNotes] = useState(facture?.notes ?? '')
   const [dateEmission, setDateEmission] = useState(aujourdHui())
+  const [remise, setRemise] = useState(facture?.remiseCentimes ? centimesVersSaisie(facture.remiseCentimes) : '')
+  const [provision, setProvision] = useState(facture?.provisionCentimes ? centimesVersSaisie(facture.provisionCentimes) : '')
+  // Numéro que prendra la facture à l'émission (aperçu, réservé seulement à l'émission)
+  const { data: prochain } = useApi<{ numero: string }>('/facturation/prochain-numero')
   const { data: clients } = useApi<{ id: string; nom: string; type: string }[]>('/clients')
   // ICE et IF du cabinet manquants : prévenu avant d'émettre, avec le lien vers « معلومات المكتب »
   const { data: profilCabinet } = useApi<Profil>('/facturation/profil')
@@ -61,13 +69,22 @@ function Editeur({ facture, onChange }: { facture?: Facture; onChange?: () => vo
   // Un dossier choisi sans client (lien depuis la fiche dossier) : pas de pré-remplissage ici, le client est demandé
   useEffect(() => { if (fiche && dossierId && !fiche.dossiers.some((d) => d.id === dossierId)) setDossierId('') }, [fiche, dossierId])
   useEffect(() => { if (!facture && fiche?.type === 'SOCIETE') setType('FACTURE') }, [fiche, facture])
+  // Taux réglé une fois dans « معلومات المكتب » : pré-rempli sur toute nouvelle facture (M-21)
+  useEffect(() => { if (!facture && taux === '' && profilCabinet?.tauxTvaDefaut != null) setTaux(String(profilCabinet.tauxTvaDefaut)) }, [profilCabinet, facture, taux])
+  // Provision déjà reçue sur ce dossier : proposée (non imposée)
+  const { data: provisionsDossier } = useApi<{ montantCentimes: number }[]>(dossierId && !facture ? `/facturation/reglements?dossierId=${dossierId}&provisions=1` : null, [dossierId])
+  const provisionProposee = (provisionsDossier ?? []).reduce((s, r) => s + r.montantCentimes, 0)
 
   const lues = lignes.map((l) => ({ designation: l.designation.trim(), quantite: Number(l.quantite.replace(',', '.')), prixUnitaireCentimes: versCentimes(l.prix) ?? NaN }))
   const valides = lues.every((l) => l.designation && l.quantite > 0 && Number.isFinite(l.prixUnitaireCentimes))
-  const t = totaux(valides ? lues : [], Number(taux) || 0)
-  const pret = !!clientId && taux !== '' && valides
+  const remiseC = versCentimes(remise) ?? 0
+  const provisionC = versCentimes(provision) ?? 0
+  const t = totaux(valides ? lues : [], Number(taux) || 0, remiseC)
+  const pret = !!clientId && taux !== '' && valides && remiseC >= 0 && provisionC >= 0
+  // Société sans ICE (15 chiffres) : l'émission est bloquée d'avance, avec le lien pour le compléter
+  const iceManquant = fiche?.type === 'SOCIETE' && !/^\d{15}$/.test(fiche.ice ?? '')
 
-  const corps = () => ({ type, clientId, dossierId: dossierId || null, lignes: lues, tauxTva: Number(taux), dateEcheance: echeance ? new Date(`${echeance}T12:00:00`).toISOString() : null, modePaiement: modePaiement || null, notes: notes || null })
+  const corps = () => ({ type, clientId, dossierId: dossierId || null, lignes: lues, tauxTva: Number(taux), remiseCentimes: remiseC, provisionCentimes: provisionC, dateEcheance: echeance ? new Date(`${echeance}T12:00:00`).toISOString() : null, modePaiement: modePaiement || null, notes: notes || null })
   const sauver = async (): Promise<string> => {
     if (facture) { await apiFetch(`/facturation/factures/${facture.id}`, { method: 'PATCH', body: JSON.stringify(corps()) }); return facture.id }
     const r = await apiFetch<{ id: string }>('/facturation/factures', { method: 'POST', body: JSON.stringify(corps()) })
@@ -76,8 +93,8 @@ function Editeur({ facture, onChange }: { facture?: Facture; onChange?: () => vo
   const enregistrer = () => lancer('sauver', async () => {
     try { const fid = await sauver(); toast(tr('حُفظت المسودة.'), 'success'); if (!facture) router.replace(`/facturation/${fid}`); else onChange?.() } catch { toast(tr('تعذّر الحفظ. تحقّقوا من الحقول.'), 'error') }
   })
-  const emettre = () => {
-    if (!window.confirm(tr('بعد الإصدار يُعطى للفاتورة رقم نهائي ولا يمكن تعديلها أو حذفها (الإلغاء يتم بفاتورة مضادة). متابعة؟'))) return
+  const emettre = async () => {
+    if (!(await confirmer({ message: tr('بعد الإصدار يُعطى للفاتورة رقم نهائي ولا يمكن تعديلها أو حذفها (الإلغاء يتم بفاتورة مضادة). متابعة؟'), action: tr('إصدار الفاتورة') }))) return
     lancer('emettre', async () => {
       try {
         const fid = await sauver()
@@ -93,7 +110,7 @@ function Editeur({ facture, onChange }: { facture?: Facture; onChange?: () => vo
       }
     })
   }
-  const supprimer = () => facture && window.confirm(tr('حذف المسودة؟')) && lancer('suppr', async () => {
+  const supprimer = async () => facture && (await confirmer({ message: tr('حذف مسودة الفاتورة؟'), action: tr('حذف'), danger: true })) && lancer('suppr', async () => {
     try { await apiFetch(`/facturation/factures/${facture.id}`, { method: 'DELETE' }); router.push('/facturation') } catch { toast(tr('تعذّر الحذف.'), 'error') }
   })
   const majLigne = (i: number, k: keyof LigneSaisie, v: string) => setLignes((ls) => ls.map((l, j) => (j === i ? { ...l, [k]: v } : l)))
@@ -147,28 +164,38 @@ function Editeur({ facture, onChange }: { facture?: Facture; onChange?: () => vo
           </div>
         ))}
         <button type="button" onClick={() => setLignes((ls) => [...ls, { designation: '', quantite: '1', prix: '' }])} style={{ ...BTN, alignSelf: 'flex-start', gap: 4 }}><Plus size={16} aria-hidden />{tr('سطر')}</button>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
+          <label style={LABEL}>{tr('خصم على المجموع (درهم)')}<input value={remise} onChange={(e) => setRemise(e.target.value)} inputMode="decimal" className="num" placeholder="0" style={{ ...INPUT, textAlign: 'start' }} /></label>
+          <label style={LABEL}>{tr('تسبيق سبق أداؤه (درهم)')}<input value={provision} onChange={(e) => setProvision(e.target.value)} inputMode="decimal" className="num" placeholder="0" style={{ ...INPUT, textAlign: 'start' }} />
+            {provisionProposee > 0 && !provision && <button type="button" onClick={() => setProvision(centimesVersSaisie(provisionProposee))} style={{ ...BTN, minHeight: 36, fontSize: 13, alignSelf: 'flex-start' }}>{tr('خصم التسبيقات المسجّلة:')}{' '}<span className="num">{dh(provisionProposee)}</span></button>}
+          </label>
+        </div>
         <dl style={{ margin: 0, alignSelf: 'flex-end', minWidth: 260, display: 'grid', gridTemplateColumns: '1fr auto', gap: '6px 18px', fontSize: 15 }}>
+          {remiseC > 0 && <><dt>{tr('المجموع قبل الخصم')}</dt><dd className="num" style={{ margin: 0 }}>{dh(t.brut)}</dd><dt>{tr('الخصم على المجموع')}</dt><dd className="num" style={{ margin: 0 }}>− {dh(t.brut - t.ht)}</dd></>}
           <dt>{tr('المجموع دون رسوم')}</dt><dd className="num" style={{ margin: 0 }}>{dh(t.ht)}</dd>
           <dt>{tr('الرسم (')}{taux || '—'} %)</dt><dd className="num" style={{ margin: 0 }}>{dh(t.tva)}</dd>
           <dt style={{ fontWeight: 700 }}>{tr('المجموع مع الرسوم')}</dt><dd className="num" style={{ margin: 0, fontWeight: 700 }}>{dh(t.ttc)}</dd>
+          {provisionC > 0 && <><dt>{tr('تسبيق مؤدى')}</dt><dd className="num" style={{ margin: 0 }}>− {dh(provisionC)}</dd><dt style={{ fontWeight: 700 }}>{tr('الباقي للأداء')}</dt><dd className="num" style={{ margin: 0, fontWeight: 700 }}>{dh(Math.max(0, t.ttc - provisionC))}</dd></>}
         </dl>
+        {t.ttc > 0 && <p style={{ margin: 0, fontSize: 14, color: '#3B4A47', lineHeight: 1.7 }}>{tr('بالحروف:')}{' '}<strong style={{ fontWeight: 600 }}>{langueCourante() === 'fr' ? montantEnLettresFr(t.ttc) : montantEnLettresAr(t.ttc)}</strong></p>}
       </section>
 
       <section style={CARTE}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
-          <label style={LABEL}>{tr('أجل الأداء')}<input type="date" value={echeance} onChange={(e) => setEcheance(e.target.value)} style={INPUT} /></label>
+          <label style={LABEL}>{tr('أجل الأداء')}<ChampDate value={echeance} onChange={setEcheance} style={INPUT} /></label>
           <label style={LABEL}>{tr('طريقة الأداء المذكورة')}<input value={modePaiement} onChange={(e) => setModePaiement(e.target.value)} placeholder={tr('تحويل بنكي / شيك')} style={INPUT} /></label>
-          <label style={LABEL}>{tr('تاريخ الإصدار')}<input type="date" value={dateEmission} max={aujourdHui()} onChange={(e) => setDateEmission(e.target.value)} style={INPUT} /></label>
+          <label style={LABEL}>{tr('تاريخ الإصدار')}<ChampDate value={dateEmission} max={aujourdHui()} onChange={setDateEmission} style={INPUT} /></label>
         </div>
         <label style={LABEL}>{tr('ملاحظة على الفاتورة')}<textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} style={{ ...INPUT, padding: 10, minHeight: 60 }} /></label>
       </section>
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-        <button type="button" className="mp-action" onClick={emettre} disabled={!pret || occupe} style={{ ...BTN, background: 'var(--mp-action)', color: 'var(--mp-action-texte)', border: 0, gap: 8, minHeight: 48, padding: '0 22px' }}><Attente actif={cle === 'emettre'} texte={tr('جارٍ الإصدار…')}><Send size={18} aria-hidden />{tr('إصدار وترقيم')}</Attente></button>
+        <button type="button" className="mp-action" onClick={emettre} disabled={!pret || iceManquant || occupe} style={{ ...BTN, background: 'var(--mp-action)', color: 'var(--mp-action-texte)', border: 0, gap: 8, minHeight: 48, padding: '0 22px' }}><Attente actif={cle === 'emettre'} texte={tr('جارٍ الإصدار…')}><Send size={18} aria-hidden />{tr('إصدار وترقيم')}{prochain?.numero ? <>{' · '}<span className="num">{prochain.numero}</span></> : null}</Attente></button>
         <button type="button" onClick={enregistrer} disabled={!pret || occupe} style={{ ...BTN, minHeight: 48 }}><Attente actif={cle === 'sauver'} texte={tr('جارٍ الحفظ…')} sombre>{tr('حفظ كمسودة')}</Attente></button>
         {facture && <button type="button" onClick={supprimer} disabled={occupe} style={{ ...BTN, minHeight: 48, color: '#9B2C20', borderColor: '#F0C9C2', gap: 6 }}><Trash2 size={16} aria-hidden />{tr('حذف')}</button>}
       </div>
       {!pret && <span style={{ fontSize: 13, color: '#5E6B67' }}>{tr('للحفظ: اختاروا الموكل وسعر الرسم، واملؤوا كل سطر.')}</span>}
+      {pret && prochain?.numero && <span style={{ fontSize: 13, color: '#5E6B67' }}>{tr('عند الإصدار تأخذ الرقم')}{' '}<span className="num">{prochain.numero}</span>{' '}{tr('(إن لم تُصدر فاتورة أخرى قبلها). المسودة تبقى بلا رقم.')}</span>}
     </div>
   )
 }
@@ -209,7 +236,7 @@ function Emise({ f, onChange }: { f: Facture; onChange: () => void }) {
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           <button type="button" onClick={() => cadre.current?.contentWindow?.print()} style={{ ...BTN, gap: 6 }}><Printer size={16} aria-hidden />{tr('طباعة / PDF')}</button>
-          <button type="button" onClick={() => telecharger(new Blob(['﻿', html], { type: 'application/msword' }), `${titre}.doc`)} style={{ ...BTN, gap: 6 }}><Download size={16} aria-hidden />Word</button>
+          <button type="button" onClick={async () => { const corps = factureHtml(f, f.emetteur ?? {}, f.destinataire ?? { nom: f.client.nom }); telecharger(await docxDepuisHtml(titre, corps, !estLatin(corps)), nomDocx(titre)) }} style={{ ...BTN, gap: 6 }}><Download size={16} aria-hidden />Word (.docx)</button>
           {f.statut === 'EMISE' && f.type !== 'AVOIR' && <>
             {f.resteCentimes > 0 && <button type="button" className="mp-action" onClick={() => setReglement(true)} style={{ ...BTN, gap: 6, background: 'var(--mp-action)', color: 'var(--mp-action-texte)', border: 0 }}><Wallet size={16} aria-hidden />{tr('تسجيل أداء')}</button>}
             <button type="button" onClick={annuler} disabled={occupe} style={{ ...BTN, gap: 6, color: '#9B2C20', borderColor: '#F0C9C2' }}><Attente actif={cle === 'annuler'} texte="…" sombre><Ban size={16} aria-hidden />{tr('إلغاء بفاتورة مضادة')}</Attente></button>

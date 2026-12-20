@@ -3,12 +3,13 @@
 // Aucune donnée inventée : un champ inconnu devient « ………… » à compléter à la main.
 import { dh, MODE, TYPE_FACTURE, totalLigne, type Client, type Facture, type Ligne, type ModeReglement, type Profil } from '../facturation'
 import { langueCourante } from '../langue'
+import { montantEnLettresAr } from '../montantEnLettres'
 import * as FR from './documentsFr'
 
 // Compte en français (Paramètres) : les documents sont rédigés en français (documentsFr.ts)
 const fr = () => langueCourante() === 'fr'
 // Sens du document d'après son texte : plus de lettres latines qu'arabes → gauche à droite
-const estLatin = (html: string) => { const t = html.replace(/<[^>]*>/g, ''); return (t.match(/[A-Za-zÀ-ÿ]/g)?.length ?? 0) > (t.match(/[\u0600-\u06FF]/g)?.length ?? 0) }
+export const estLatin = (html: string) => { const t = html.replace(/<[^>]*>/g, ''); return (t.match(/[A-Za-zÀ-ÿ]/g)?.length ?? 0) > (t.match(/[\u0600-\u06FF]/g)?.length ?? 0) }
 
 export interface PackData {
   dossier: {
@@ -127,7 +128,7 @@ export function conventionHonoraires(p: PackData): string {
 <h2>البند الثاني: نطاق المهمة</h2>
 <p>تشمل هذه الاتفاقية ${etape} إلى غاية صدور الحكم فيها. ولا تشمل مراحل الطعن والتنفيذ إلا باتفاق مكتوب جديد أو بملحق لهذه الاتفاقية.</p>
 <h2>البند الثالث: الأتعاب</h2>
-<p>حُددت أتعاب المحامي في مبلغ إجمالي قدره <b>${montant}</b> (المبلغ بالحروف: ……………………………………………)، ${'يُضاف إليه عند الاقتضاء الرسم على القيمة المضافة بالسعر الجاري به العمل'}.</p>
+<p>حُددت أتعاب المحامي في مبلغ إجمالي قدره <b>${montant}</b> (المبلغ بالحروف: ${d.honorairesConvenusCentimes != null ? montantEnLettresAr(d.honorairesConvenusCentimes) : '……………………………………………'})، ${'يُضاف إليه عند الاقتضاء الرسم على القيمة المضافة بالسعر الجاري به العمل'}.</p>
 <p>تُؤدى الأتعاب كما يلي: تسبيق قدره ………………… درهم عند توقيع هذه الاتفاقية، والباقي …………………………………………… .</p>
 <h2>البند الرابع: المصاريف</h2>
 <p>لا تدخل في الأتعاب المصاريف القضائية والرسوم، وأتعاب المفوضين القضائيين والخبراء والتراجمة، ومصاريف التنقل خارج دائرة المحكمة. وتبقى على عاتق الموكل وتُؤدى بناءً على مبررات.</p>
@@ -168,7 +169,7 @@ ${r ? `<p class="petit" style="text-align:left">المرجع: <span dir="ltr">R-
 <p>يشهد ${ou(p.profil.nom)}، المحامي ${p.profil.barreau ? `ب${esc(p.profil.barreau)}` : ''}، أنه تسلّم من ${ou(p.client?.nom || p.nomClient)}:</p>
 <table>
 <tr><th style="width:35%">المبلغ</th><td><b>${r ? dh(r.montantCentimes) : '………………… درهم'}</b></td></tr>
-<tr><th>المبلغ بالحروف</th><td>……………………………………………………………</td></tr>
+<tr><th>المبلغ بالحروف</th><td>${r ? montantEnLettresAr(r.montantCentimes) : '……………………………………………………………'}</td></tr>
 <tr><th>طريقة الأداء</th><td>${r ? MODE[r.mode] : 'نقداً / شيك / تحويل'}${r?.reference ? ` — رقم ${num(r.reference)}` : ''}</td></tr>
 <tr><th>تاريخ الأداء</th><td>${date(r?.date)}</td></tr>
 <tr><th>الملف</th><td>${num(p.dossier.numeroDossier)} — ${ou(p.dossier.tribunalAr)}</td></tr>
@@ -220,7 +221,7 @@ ${signatures(`${ou(p.profil.nom)}`, '')}
 }
 
 // ─── Facture / note d'honoraires ─────────────────────────────────────────────
-export function factureHtml(f: Pick<Facture, 'type' | 'numero' | 'statut' | 'dateEmission' | 'dateEcheance' | 'lignes' | 'tauxTva' | 'totalHtCentimes' | 'tvaCentimes' | 'totalTtcCentimes' | 'modePaiement' | 'notes'> & { factureOrigine?: { numero: string | null } | null; dossier?: { numeroDossier: string } | null }, emetteur: Partial<Profil>, client: Partial<Client>): string {
+export function factureHtml(f: Pick<Facture, 'type' | 'numero' | 'statut' | 'dateEmission' | 'dateEcheance' | 'lignes' | 'tauxTva' | 'totalHtCentimes' | 'tvaCentimes' | 'totalTtcCentimes' | 'modePaiement' | 'notes' | 'remiseCentimes' | 'provisionCentimes'> & { factureOrigine?: { numero: string | null } | null; dossier?: { numeroDossier: string } | null }, emetteur: Partial<Profil>, client: Partial<Client>): string {
   if (fr()) return FR.factureHtml(f, emetteur, client)
   const brouillon = f.statut === 'BROUILLON' || !f.numero
   const lignes = (f.lignes as Ligne[]).map((l) => `<tr><td>${esc(l.designation)}</td><td style="text-align:center"><span dir="ltr">${esc(l.quantite)}</span></td><td><span dir="ltr">${dh(l.prixUnitaireCentimes, false)}</span></td><td><span dir="ltr">${dh(totalLigne(l), false)}</span></td></tr>`).join('')
@@ -233,10 +234,12 @@ ${f.factureOrigine?.numero ? `<p>تلغي الفاتورة رقم <span dir="ltr
 ${f.dossier ? `<tr><th>الملف</th><td colspan="3"><span dir="ltr">${esc(f.dossier.numeroDossier)}</span></td></tr>` : ''}
 </table>
 <table><tr><th>البيان</th><th style="width:10%">الكمية</th><th style="width:20%">الثمن دون رسوم (درهم)</th><th style="width:20%">المجموع دون رسوم (درهم)</th></tr>${lignes}
+${f.remiseCentimes ? `<tr class="total"><td colspan="3">الخصم على المجموع</td><td><span dir="ltr">− ${dh(Math.abs(f.remiseCentimes), false)}</span></td></tr>` : ''}
 <tr class="total"><td colspan="3">المجموع دون احتساب الرسوم</td><td><span dir="ltr">${dh(f.totalHtCentimes, false)}</span></td></tr>
 <tr class="total"><td colspan="3">الرسم على القيمة المضافة (<span dir="ltr">${esc(f.tauxTva)}%</span>)</td><td><span dir="ltr">${dh(f.tvaCentimes, false)}</span></td></tr>
-<tr class="total"><td colspan="3">المجموع مع احتساب الرسوم</td><td><span dir="ltr">${dh(f.totalTtcCentimes, false)}</span></td></tr></table>
-<p>حُصرت هذه ${f.type === 'FACTURE' ? 'الفاتورة' : f.type === 'AVOIR' ? 'الفاتورة المضادة' : 'المذكرة'} في مبلغ: ${dh(f.totalTtcCentimes)} (بالحروف: ……………………………………………).</p>
+<tr class="total"><td colspan="3">المجموع مع احتساب الرسوم</td><td><span dir="ltr">${dh(f.totalTtcCentimes, false)}</span></td></tr>
+${f.provisionCentimes ? `<tr class="total"><td colspan="3">تسبيق سبق أداؤه</td><td><span dir="ltr">− ${dh(f.provisionCentimes, false)}</span></td></tr><tr class="total"><td colspan="3">الباقي للأداء</td><td><span dir="ltr">${dh(Math.max(0, f.totalTtcCentimes - f.provisionCentimes), false)}</span></td></tr>` : ''}</table>
+<p>حُصرت هذه ${f.type === 'FACTURE' ? 'الفاتورة' : f.type === 'AVOIR' ? 'الفاتورة المضادة' : 'المذكرة'} في مبلغ: ${dh(f.totalTtcCentimes)} (بالحروف: ${montantEnLettresAr(f.totalTtcCentimes)}).</p>
 ${f.modePaiement ? `<p>طريقة الأداء: ${esc(f.modePaiement)}</p>` : ''}
 ${emetteur.rib ? `<p>الحساب البنكي (RIB): <span dir="ltr">${esc(emetteur.rib)}</span>${emetteur.banque ? ` — ${esc(emetteur.banque)}` : ''}</p>` : ''}
 ${f.notes ? `<p class="petit">${esc(f.notes)}</p>` : ''}

@@ -32,6 +32,8 @@ export async function construireContextePortefeuille(
       statutIA: true,
       resumeIA: true,
       partieAdverse: true,
+      roleClient: true,
+      updatedAt: true,
       echeances: {
         where: { estComplete: false, estExpire: false },
         orderBy: { dateLimite: 'asc' },
@@ -54,7 +56,7 @@ export async function construireContextePortefeuille(
     const nbCrit = d.echeances.filter((e) => e.estCritique).length
     const dernier = d.evenements[0]
     const dernierTxt = dernier ? `${fmt(dernier.datePublicationGreffe)}: ${dernier.texteArabe}` : 'لا جديد'
-    return `• ${d.numeroDossier} | ${d.tribunal} | الحالة: ${STATUT_AR[d.statutIA] || 'غير محددة'} | آجال غير منجزة: ${d.echeances.length} (حرجة: ${nbCrit}) | آخر إجراء: ${dernierTxt}`
+    return `• ${d.numeroDossier} | ${d.tribunal} | الحالة: ${STATUT_AR[d.statutIA] || 'غير محددة'} | آجال غير منجزة: ${d.echeances.length} (حرجة: ${nbCrit}) | آخر إجراء: ${dernierTxt}${d.resumeIA ? ` | ملخص: ${d.resumeIA.slice(0, 200)}` : ''}`
   })
 
   // ── 2) Détection des dossiers à zoomer ──
@@ -75,14 +77,20 @@ export async function construireContextePortefeuille(
     if (d.titreAffaire && d.titreAffaire.length > 4 && q.includes(d.titreAffaire.toLowerCase())) cibles.add(d.id)
   }
 
-  // ── 3) Zoom détaillé sur les dossiers ciblés (max 3 pour limiter les tokens) ──
+  // « لخّص آخر المستجدات في ملفاتي » / « résumer mes dossiers » : les dossiers qui ont bougé le plus récemment (T-05)
+  if (!cibles.size && /مستجد|ملفاتي|ملفات|لخص|لخّص|ملخص|résum|mes dossiers|nouveaut/i.test(q)) {
+    const recents = [...dossiers].sort((a, b) => (b.evenements[0]?.datePublicationGreffe?.getTime() ?? 0) - (a.evenements[0]?.datePublicationGreffe?.getTime() ?? 0))
+    for (const d of recents.slice(0, 5)) cibles.add(d.id)
+  }
+
+  // ── 3) Zoom détaillé sur les dossiers ciblés (max 5 pour limiter les tokens) ──
   let zoom = ''
-  const ciblesArr = Array.from(cibles).slice(0, 3)
+  const ciblesArr = Array.from(cibles).slice(0, 5)
   if (ciblesArr.length > 0) {
     const details = await prisma.dossier.findMany({
       where: { id: { in: ciblesArr }, userId },
       select: {
-        numeroDossier: true, tribunal: true, titreAffaire: true, statutIA: true, resumeIA: true,
+        numeroDossier: true, tribunal: true, titreAffaire: true, statutIA: true, resumeIA: true, roleClient: true, typeProcedure: true,
         rawData: true,
         echeances: {
           where: { estComplete: false },
@@ -92,14 +100,20 @@ export async function construireContextePortefeuille(
         evenements: {
           orderBy: { datePublicationGreffe: 'desc' },
           take: 15,
-          select: { texteArabe: true, datePublicationGreffe: true, dateAudience: true },
+          select: { texteArabe: true, datePublicationGreffe: true, dateAudience: true, typeEvenement: true, dateNotification: true, resultat: true },
         },
       },
     })
+    const ROLE: Record<string, string> = { DEMANDEUR: 'مدعٍ', DEFENDEUR: 'مدعى عليه', INCONNU: 'غير محدد' }
+    const RES: Record<string, string> = { FAVORABLE: 'لصالح الموكل', DEFAVORABLE: 'ضد الموكل', PARTIEL: 'جزئي' }
 
     const blocs = details.map((d) => {
       const evts = d.evenements
-        .map((e) => `   - ${fmt(e.datePublicationGreffe)}${e.dateAudience ? ` (جلسة: ${fmt(e.dateAudience)})` : ''}: ${e.texteArabe}`)
+        .map((e) => {
+          const decision = e.typeEvenement === 'JUGEMENT_RENDU' || e.typeEvenement === 'ORDONNANCE_RENDUE'
+          const etat = decision ? ` [حكم${e.resultat ? ` ${RES[e.resultat]}` : ''} — ${e.dateNotification ? `بُلّغ في ${fmt(e.dateNotification)}` : 'آجال في انتظار التبليغ'}]` : ''
+          return `   - ${fmt(e.datePublicationGreffe)}${e.dateAudience ? ` (جلسة: ${fmt(e.dateAudience)})` : ''}: ${e.texteArabe}${etat}`
+        })
         .join('\n')
       const ech = d.echeances.length
         ? d.echeances.map((e) => `   - ${e.description || e.typeDelai} — ${fmt(e.dateLimite)}${e.estCritique ? ' [حرج]' : ''}${e.estExpire ? ' [منصرم]' : ''}`).join('\n')
@@ -109,7 +123,7 @@ export async function construireContextePortefeuille(
         ? raw.parties.map((p: any) => `${p.qualite}: ${p.nom}`).join(' / ')
         : 'غير متوفرة'
       return `■ تفاصيل الملف ${d.numeroDossier} (${d.tribunal})
-الموضوع: ${d.titreAffaire || 'غير محدّد'} | الحالة: ${STATUT_AR[d.statutIA] || 'غير محددة'}
+الموضوع: ${d.titreAffaire || 'غير محدّد'} | الحالة: ${STATUT_AR[d.statutIA] || 'غير محددة'} | صفة الموكل: ${ROLE[d.roleClient] ?? 'غير محدد'} | النوع: ${d.typeProcedure}
 الأطراف: ${parties}
 الآجال:
 ${ech}

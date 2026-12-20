@@ -6,6 +6,7 @@ import { joursCalendaires } from '../../utils/dateMaroc'
 import { AlertService } from '../alerts/alertService'
 import { etatMahakim } from '../scraper/santeMahakim'
 import { scraperQueue } from '../../jobs/queues'
+import { lireErreurs, type ErreurNotee } from '../surveillance'
 
 const H = 3_600_000
 const alertService = new AlertService()
@@ -34,6 +35,8 @@ export interface RapportSante {
   evenementsAVerifier: number
   alertesWhatsappEchouees24h: number
   delaisUrgentsSansWhatsapp: { userId: string; nom: string; telephone: string | null; delais: number }[]
+  /** Erreurs serveur et navigateur des dernières 24 h (surveillance.ts). */
+  erreurs: { derniere24h: number; recentes: ErreurNotee[] }
 }
 
 /**
@@ -117,6 +120,7 @@ export async function controleSecurite(agir = true): Promise<RapportSante> {
     evenementsAVerifier,
     alertesWhatsappEchouees24h,
     delaisUrgentsSansWhatsapp: [...parAvocat.values()],
+    erreurs: await lireErreurs(),
   }
   if (agir && !rapport.ok) logger.warn(`Contrôle de sécurité : ${JSON.stringify({ ...rapport, delaisUrgentsSansWhatsapp: parAvocat.size })}`)
   return rapport

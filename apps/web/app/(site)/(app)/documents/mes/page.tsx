@@ -4,8 +4,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Plus, Search, Upload, MoreHorizontal, Trash2, FileText } from 'lucide-react'
 import { useApi } from '@/hooks/useApi'
-import { apiFetch, getToken } from '@/lib/api'
-import { exporterWordHtml } from '@/lib/exportDocument'
+import { apiFetch, authHeaders } from '@/lib/api'
+import { exporterWordDocx } from '@/lib/exportDocument'
 import { useToast, useActionAnnulable } from '@/components/Toast'
 import { EcheanceItem, joursRestants, fmtJM } from '@/components/legal/DeadlineCard'
 import { SqueletteListe, ErreurChargement } from '@/components/ui/Chargement'
@@ -37,7 +37,7 @@ const CSS = `
 .md-st{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;border-radius:999px;padding:3px 10px;white-space:nowrap}
 @media (max-width: 760px){.md-hm{display:none}.md-td,.md-th{padding:10px 8px !important}}
 `
-const BTN: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 8, fontFamily: 'inherit', fontSize: 15, fontWeight: 600, background: '#FFFFFF', color: '#15201E', border: '1px solid #CFCAC0', borderRadius: 999, padding: '0 18px', minHeight: 46, cursor: 'pointer', textDecoration: 'none' }
+const BTN: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 8, fontFamily: 'inherit', fontSize: 15, fontWeight: 600, background: '#FFFFFF', color: '#15201E', border: '1px solid #8C877C', borderRadius: 999, padding: '0 18px', minHeight: 46, cursor: 'pointer', textDecoration: 'none' }
 
 export default function MesDocumentsPage() {
   const { toast } = useToast()
@@ -74,7 +74,7 @@ export default function MesDocumentsPage() {
     setImporting(true)
     try {
       const fd = new FormData(); fd.append('fichier', f)
-      const r = await fetch('/api/documents/modeles/importer', { method: 'POST', headers: { Authorization: `Bearer ${getToken() ?? ''}` }, body: fd })
+      const r = await fetch('/api/documents/modeles/importer', { method: 'POST', headers: authHeaders(), body: fd })
       toast(r.ok ? tr('استُورد النموذج وأُضيف إلى نماذج مكتبكم.') : tr('تعذّر استيراد الملف (Word فقط، 5 ميغا كحد أقصى).'), r.ok ? 'success' : 'error')
       if (r.ok) refetchModeles()
     } catch { toast(tr('تعذّر الاتصال.'), 'error') } finally { setImporting(false) }
@@ -89,7 +89,7 @@ export default function MesDocumentsPage() {
   }
   const exporter = async (d: DocItem) => {
     const full = await apiFetch<{ titre: string; contenu: string; langue: 'AR' | 'FR' }>(`/documents/${d.id}`).catch(() => null)
-    if (full) exporterWordHtml({ titre: full.titre, contenu: full.contenu, langue: full.langue })
+    if (full) await exporterWordDocx({ titre: full.titre, contenu: full.contenu, langue: full.langue })
   }
   const supprimerModele = (m: Modele) => differer([m.id], tr('حُذف النموذج «{titre}».', { titre: m.titre }), () => apiFetch(`/documents/modeles/${m.id}`, { method: 'DELETE' }), refetchModeles)
 

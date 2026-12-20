@@ -1,6 +1,7 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { ChampDate } from '@/components/ui/ChampDate'
+import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import {
   ChevronLeft, ChevronRight, Plus, X, CalendarDays, CalendarRange, List, Scale, Clock, Eye, CalendarCheck, CheckCircle2, Lightbulb, ListChecks,
@@ -70,10 +71,10 @@ const CSS = `
 .cal-d.today{background:#F1F8F5}
 .cal-d.today b{background:#0E5A4E;color:#FFFFFF}
 .cal-d.sel::after{content:'';position:absolute;inset:3px;border:2px solid var(--mp-choix-bord);border-radius:12px;pointer-events:none}
-.cal-d:focus-visible{outline:none;box-shadow:inset 0 0 0 3px #CDE5DD}
+.cal-d:focus-visible{outline:2px solid #0E5A4E;outline-offset:-2px}
 .ev-wrap{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
-.ev{max-width:100%;box-sizing:border-box;display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;line-height:1.3;border-radius:8px;padding:4px 8px;text-decoration:none;overflow:hidden;white-space:nowrap}
-.ev span{overflow:hidden;text-overflow:ellipsis}
+.ev{max-width:100%;box-sizing:border-box;display:inline-flex;align-items:flex-start;gap:5px;font-size:12px;font-weight:600;line-height:1.3;border-radius:8px;padding:4px 8px;text-decoration:none;overflow:hidden}
+.ev span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .ev svg{flex:none}
 .ev-h{font-size:11px;color:#5E6B67}
 .ev.aud{background:#EAF0F5;color:#22476A}
@@ -97,14 +98,16 @@ const CSS = `
 @media (max-width: 760px){.cal-grid{display:none !important}.cal-mob{display:flex !important}.cal-illus{display:none !important}.cal-leg{display:none}}
 @media (prefers-reduced-motion: reduce){.cal-d{transition:none}}
 `
-const BTN: React.CSSProperties = { fontFamily: 'inherit', fontSize: 14, fontWeight: 600, background: '#FFFFFF', color: '#15201E', border: '1px solid #CFCAC0', borderRadius: 999, padding: '0 16px', minHeight: 44, cursor: 'pointer', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }
+const BTN: React.CSSProperties = { fontFamily: 'inherit', fontSize: 14, fontWeight: 600, background: '#FFFFFF', color: '#15201E', border: '1px solid #8C877C', borderRadius: 999, padding: '0 16px', minHeight: 44, cursor: 'pointer', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }
 const ROND: React.CSSProperties = { width: 40, height: 40, borderRadius: '50%', border: '1px solid #E4E0D6', background: '#FFFFFF', color: '#15201E', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }
 
 export default function CalendrierPage() {
   const { toast } = useToast()
   const { tribunalAr } = useTribunaux()
   const now = new Date()
+  // Sur téléphone, la grille du mois est illisible : la liste est la vue par défaut
   const [vue, setVue] = useState<Vue>('mois')
+  useEffect(() => { if (window.matchMedia('(max-width: 760px)').matches) setVue('liste') }, [])
   const [annee, setAnnee] = useState(now.getFullYear())
   const [mois, setMois] = useState(now.getMonth())
   const [jourSel, setJourSel] = useState<Date>(new Date(now.getFullYear(), now.getMonth(), now.getDate()))
@@ -235,7 +238,7 @@ export default function CalendrierPage() {
       {form && (
         <form onSubmit={ajouterRdv} style={{ background: '#FFFFFF', border: '1px solid #E4E0D6', borderRadius: 16, padding: 20, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12, alignItems: 'end' }}>
           <label style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 14, fontWeight: 600, gridColumn: '1 / -1' }}>{tr('الموعد')}<input name="titre" required minLength={2} placeholder={tr('مثال: موعد مع موكل')} style={INPUT} /></label>
-          <label style={LBL}>{tr('التاريخ')}<input name="date" type="date" required defaultValue={`${jourSel.getFullYear()}-${String(jourSel.getMonth() + 1).padStart(2, '0')}-${String(jourSel.getDate()).padStart(2, '0')}`} style={INPUT} /></label>
+          <label style={LBL}>{tr('التاريخ')}<ChampDate name="date" required defaultValue={`${jourSel.getFullYear()}-${String(jourSel.getMonth() + 1).padStart(2, '0')}-${String(jourSel.getDate()).padStart(2, '0')}`} style={INPUT} /></label>
           <label style={LBL}>{tr('الساعة')}<input name="heure" type="time" defaultValue="09:00" style={INPUT} /></label>
           <label style={LBL}>{tr('المكان')}{' '}<span style={{ fontWeight: 400, color: '#5E6B67' }}>{tr('(اختياري)')}</span><input name="lieu" style={INPUT} /></label>
           <label style={LBL}>{tr('الملف')}{' '}<span style={{ fontWeight: 400, color: '#5E6B67' }}>{tr('(اختياري)')}</span>
@@ -406,8 +409,8 @@ export default function CalendrierPage() {
                   <li key={x.id} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                     <span className={cls} aria-hidden style={{ padding: 6, flex: 'none' }}><Icon size={14} strokeWidth={2} /></span>
                     <Link href={x.dossierId ? `/dossiers/${x.dossierId}` : '#'} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', textDecoration: 'none', color: '#15201E' }}>
-                      <span style={{ fontSize: 14, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.texte}</span>
-                      {x.sous && <span style={{ fontSize: 12, color: '#5E6B67', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.sous}</span>}
+                      <span style={{ fontSize: 14, fontWeight: 600 }}>{x.texte}</span>
+                      {x.sous && <span style={{ fontSize: 12, color: '#5E6B67' }}>{x.sous}</span>}
                     </Link>
                     {hItem(x) && <span className="num" style={{ fontSize: 13, color: '#3B4A47', flex: 'none' }}>{hItem(x)}</span>}
                   </li>
@@ -431,5 +434,5 @@ export default function CalendrierPage() {
   )
 }
 
-const INPUT: React.CSSProperties = { fontSize: 15, color: '#15201E', background: '#FFFFFF', border: '1px solid #CFCAC0', borderRadius: 10, minHeight: 46, padding: '0 12px', boxSizing: 'border-box', width: '100%' }
+const INPUT: React.CSSProperties = { fontSize: 15, color: '#15201E', background: '#FFFFFF', border: '1px solid #8C877C', borderRadius: 10, minHeight: 46, padding: '0 12px', boxSizing: 'border-box', width: '100%' }
 const LBL: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 6, fontSize: 14, fontWeight: 600 }

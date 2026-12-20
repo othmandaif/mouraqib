@@ -17,12 +17,16 @@ export interface Ligne { designation: string; quantite: number; prixUnitaireCent
 export interface Profil {
   existe: boolean; nom: string; barreau?: string | null; adresse?: string | null; ville?: string | null; telephone?: string | null; email?: string | null
   ice?: string | null; identifiantFiscal?: string | null; taxeProfessionnelle?: string | null; rib?: string | null; banque?: string | null; piedPage?: string | null
+  /** Taux de TVA réglé une fois, pré-rempli sur chaque facture */
+  tauxTvaDefaut?: number | null
 }
 export interface Reglement { id: string; montantCentimes: number; date: string; mode: ModeReglement; reference?: string | null; note?: string | null; factureId?: string | null; facture?: { id?: string; numero: string | null } | null; client?: { id: string; nom: string }; dossier?: { id: string; numeroDossier: string } | null }
 export interface Facture {
   id: string; type: TypeFacture; statut: StatutFacture; numero: string | null; clientId: string; dossierId: string | null
   dateEmission: string | null; dateEcheance: string | null; lignes: Ligne[]; tauxTva: number
   totalHtCentimes: number; tvaCentimes: number; totalTtcCentimes: number; modePaiement?: string | null; notes?: string | null
+  /** Remise sur le HT ; provision déjà reçue, déduite du reste à payer affiché */
+  remiseCentimes?: number; provisionCentimes?: number; resteAPayerCentimes?: number
   emetteur?: Partial<Profil> | null; destinataire?: Partial<Client> | null
   client: { id: string; nom: string; type: TypeClient }; dossier: { id: string; numeroDossier: string } | null
   reglements: Reglement[]; regleCentimes: number; resteCentimes: number; etatPaiement: EtatPaiement | null
@@ -60,14 +64,16 @@ export function versCentimes(v: string): number | null {
 export const centimesVersSaisie = (c: number | null | undefined) => (c == null ? '' : (c / 100).toFixed(2).replace(/\.00$/, '').replace('.', ','))
 
 export const totalLigne = (l: Ligne) => Math.round(l.quantite * l.prixUnitaireCentimes)
-export function totaux(lignes: Ligne[], taux: number) {
-  const ht = lignes.reduce((s, l) => s + totalLigne(l), 0)
+/** Même calcul que l'API : remise sur le HT (jamais au-delà), TVA arrondie une fois sur le HT net. */
+export function totaux(lignes: Ligne[], taux: number, remise = 0) {
+  const brut = lignes.reduce((s, l) => s + totalLigne(l), 0)
+  const ht = brut - Math.min(Math.max(0, remise), Math.max(0, brut))
   const tva = Math.round((ht * taux) / 100)
-  return { ht, tva, ttc: ht + tva }
+  return { brut, ht, tva, ttc: ht + tva }
 }
 
 /** Champs de formulaire communs (tokens V2). */
-export const INPUT: CSSProperties = { fontFamily: 'inherit', fontSize: 15, color: '#15201E', background: '#FFFFFF', border: '1px solid #CFCAC0', borderRadius: 10, minHeight: 46, padding: '0 12px', boxSizing: 'border-box', width: '100%', minWidth: 0 }
+export const INPUT: CSSProperties = { fontFamily: 'inherit', fontSize: 15, color: '#15201E', background: '#FFFFFF', border: '1px solid #8C877C', borderRadius: 10, minHeight: 46, padding: '0 12px', boxSizing: 'border-box', width: '100%', minWidth: 0 }
 export const LABEL: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 6, fontSize: 13, fontWeight: 600, color: '#3B4A47', minWidth: 0 }
 export const CARTE: CSSProperties = { background: '#FFFFFF', border: '1px solid #E4E0D6', borderRadius: 16, padding: 22, display: 'flex', flexDirection: 'column', gap: 14 }
 export const H2: CSSProperties = { margin: 0, fontSize: 18, fontWeight: 600 }

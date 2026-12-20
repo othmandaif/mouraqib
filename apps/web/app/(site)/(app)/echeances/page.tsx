@@ -15,7 +15,7 @@ import {
   DeadlineCard, WatchRow, EcheanceItem, EyeIcon, joursRestants, useCompleteWithUndo, fmtJM, heure, titreDelai, adversaire, lireTitre,
 } from '@/components/legal/DeadlineCard'
 
-type Onglet = 'agir' | 'surveiller' | 'faits'
+type Onglet = 'agir' | 'surveiller' | 'faits' | 'expires'
 const SEG: React.CSSProperties = { fontFamily: 'inherit', fontSize: 15, fontWeight: 600, background: 'transparent', color: '#3B4A47', border: 0, borderRadius: 999, padding: '0 18px', minHeight: 42, cursor: 'pointer' }
 const SEG_ON: React.CSSProperties = { ...SEG, background: '#FFFFFF', color: '#15201E', boxShadow: '0 1px 2px rgba(8,59,52,.12)' }
 const nomCourt = (e: EcheanceItem) => lireTitre(e.dossier.titreAffaire).demandeur.split(' ').slice(0, 2).join(' ') || e.dossier.numeroDossier
@@ -26,9 +26,9 @@ export default function EcheancesPage() {
   const [onglet, setOnglet] = useState<Onglet>('agir')
   const { data: actives, loading, error, refetch } = useApi<EcheanceItem[]>('/echeances')
   const { data: faits, refetch: refetchFaits } = useApi<EcheanceItem[]>('/echeances?statut=completees')
-  const { data: expirees } = useApi<EcheanceItem[]>('/echeances?statut=expirees')
+  const { data: expirees, refetch: refetchExpirees } = useApi<EcheanceItem[]>('/echeances?statut=expirees')
   const { data: sync } = useApi<{ derniereVerif: string | null }>('/dossiers/sync-statut')
-  const toutRafraichir = () => { refetch(); refetchFaits() }
+  const toutRafraichir = () => { refetch(); refetchFaits(); refetchExpirees() }
   const { hidden, complete, rouvrir } = useCompleteWithUndo(toutRafraichir)
   const { cle, lancer } = useEnvoi()
 
@@ -36,6 +36,8 @@ export default function EcheancesPage() {
   const aAgir = items.filter((e) => e.camp !== 'SURVEILLER')
   const aSurveiller = items.filter((e) => e.camp === 'SURVEILLER')
   const advExpires = (expirees ?? []).filter((e) => e.camp === 'SURVEILLER')
+  // Délais à notre charge dépassés sans être marqués faits : jamais cachés
+  const nosExpires = (expirees ?? []).filter((e) => e.camp !== 'SURVEILLER' && !hidden.has(e.id))
   const groupes = [
     { k: 'h48', titre: <>{tr('خلال')}{' '}<span className="num">48</span>{' '}{tr('ساعة')}</>, couleur: '#9B2C20', l: aAgir.filter((e) => joursRestants(e.dateLimite) <= 2) },
     { k: 'sem', titre: tr('هذا الأسبوع'), couleur: '#7A4E06', l: aAgir.filter((e) => { const j = joursRestants(e.dateLimite); return j > 2 && j <= 7 }) },
@@ -81,6 +83,7 @@ export default function EcheancesPage() {
         <button type="button" role="tab" className="mp-choix" aria-selected={onglet === 'agir'} onClick={() => setOnglet('agir')} style={onglet === 'agir' ? SEG_ON : SEG}>{tr('عليكم')}{' '}<Nombre v={actives ? aAgir.length : null} /></button>
         <button type="button" role="tab" className="mp-choix" aria-selected={onglet === 'surveiller'} onClick={() => setOnglet('surveiller')} style={onglet === 'surveiller' ? SEG_ON : SEG}>{tr('على الخصم')}{' '}<Nombre v={actives ? aSurveiller.length : null} /></button>
         <button type="button" role="tab" className="mp-choix" aria-selected={onglet === 'faits'} onClick={() => setOnglet('faits')} style={onglet === 'faits' ? SEG_ON : SEG}>{tr('منجزة')}{' '}<Nombre v={faits?.length} /></button>
+        <button type="button" role="tab" className="mp-choix" aria-selected={onglet === 'expires'} onClick={() => setOnglet('expires')} style={{ ...(onglet === 'expires' ? SEG_ON : SEG), ...(nosExpires.length > 0 ? { color: '#9B2C20' } : {}) }}>{tr('فاتت')}{' '}<Nombre v={expirees ? nosExpires.length : null} /></button>
       </div>
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'flex-start' }}>
@@ -136,7 +139,16 @@ export default function EcheancesPage() {
                 ))}
               </section>
             )}
-          </> : (
+          </> : onglet === 'expires' ? (
+            nosExpires.length === 0
+              ? <div style={{ background: '#FFFFFF', border: '1px solid #E4E0D6', borderRadius: 16 }}><EtatVide Icon={Check} texte={tr('لا أجل فات عليكم دون تسجيل إنجازه.')} /></div>
+              : <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  <p role="alert" style={{ margin: 0, background: '#FBEAE7', border: '1px solid #E8B4AC', color: '#7A2318', borderRadius: 12, padding: '12px 16px', fontSize: 14, lineHeight: 1.7 }}>
+                    {tr('هذه الآجال انتهت ولم تُسجَّل كمنجزة. إن كنتم قد أودعتم الإجراء فعلاً، اضغطوا «تم الإيداع»؛ وإلا فتحققوا فوراً من إمكانية رفع السقوط أو سلوك طريق آخر.')}
+                  </p>
+                  {nosExpires.map((e) => <DeadlineCard key={e.id} e={e} tribunalAr={tribunalAr} onComplete={complete} onBasculer={basculer} attente={cle === e.id} />)}
+                </section>
+          ) : (
             (faits ?? []).length === 0
               ? <div style={{ background: '#FFFFFF', border: '1px solid #E4E0D6', borderRadius: 16 }}><EtatVide Icon={Check} texte={tr('لا آجال منجزة خلال الثلاثين يوماً الماضية.')} /></div>
               : <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>{(faits ?? []).map((e) => <Fait key={e.id} e={e} />)}</section>

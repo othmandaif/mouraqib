@@ -6,7 +6,7 @@ describe('préférences d’alertes', () => {
   it('complète les champs manquants et verrouille le délai 48 h', () => {
     const p = lirePreferences({ matrice: { delai48h: { whatsapp: false, app: false } }, digestHeure: '08:30' })
     expect(p.digestHeure).toBe('08:30')
-    expect(p.matrice.delai48h).toEqual({ whatsapp: true, app: true })
+    expect(p.matrice.delai48h).toEqual({ whatsapp: true, app: true, email: true })
     expect(p.matrice.surveiller).toEqual(PREFERENCES_DEFAUT.matrice.surveiller)
   })
   it('rejette une valeur invalide → défaut', () => {
@@ -14,8 +14,8 @@ describe('préférences d’alertes', () => {
   })
   it('gère une plage calme qui passe minuit', () => {
     const p = { ...PREFERENCES_DEFAUT, calmeDebut: '21:00', calmeFin: '07:00' }
-    expect(enHeuresCalmes(p, new Date('2026-10-21T22:30:00Z'))).toBe(true)  // 23:30 au Maroc
-    expect(enHeuresCalmes(p, new Date('2026-10-21T11:00:00Z'))).toBe(false) // 12:00 au Maroc
+    expect(enHeuresCalmes(p, new Date('2026-10-21T22:30:00Z'))).toBe(true)  // 22:30 au Maroc (GMT depuis le 20/09/2026)
+    expect(enHeuresCalmes(p, new Date('2026-10-21T11:00:00Z'))).toBe(false) // 11:00 au Maroc
   })
   it('n’expose que la fin du numéro', () => {
     expect(numeroCourt('2026/1801/77')).toBe('…/1801/77')

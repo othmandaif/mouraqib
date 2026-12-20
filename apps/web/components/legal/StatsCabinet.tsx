@@ -88,11 +88,11 @@ export function StatsCabinet({ tribunauxLabels }: { tribunauxLabels: Record<stri
               <path d="M195 110 A90 90 0 0 0 15 110" fill="none" stroke="#0E5A4E" strokeWidth="16" strokeLinecap="round" strokeDasharray={`${((gauge / 100) * L).toFixed(1)} ${L.toFixed(1)}`} />
             </svg>
             <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', paddingTop: 22 }}>
-              <span className="num" style={{ fontSize: 30, fontWeight: 600 }}>{gauge}%</span>
+              <span className="num" style={{ fontSize: 30, fontWeight: 600 }}>{ov?.delais.total ? `${gauge}%` : '—'}</span>
               <span style={{ fontSize: 12, color: '#5E6B67' }}>{tr('آجال منجزة')}</span>
             </div>
           </div>
-          <Ligne label={tr('آجال متأخرة غير منجزة')} v={`${ov?.delais.expiresPct ?? 0}%`} />
+          <Ligne label={tr('آجال متأخرة غير منجزة')} v={ov?.delais.total ? `${ov.delais.expiresPct}%` : '—'} />
           <Ligne label={tr('آجال حرجة حالياً')} v={ov?.kpi.delaisCritiques ?? 0} />
         </div>
 

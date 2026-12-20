@@ -259,7 +259,7 @@ export function EtapesAttente({ etapes, lent }: { etapes: { texte: string; des: 
                   <span style={{ width: 20, height: 20, borderRadius: '50%', background: '#0E5A4E', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
                   </span>
-                ) : active ? <Indicateur taille={20} /> : <span style={{ width: 10, height: 10, borderRadius: '50%', border: '2px solid #CFCAC0' }} />}
+                ) : active ? <Indicateur taille={20} /> : <span style={{ width: 10, height: 10, borderRadius: '50%', border: '2px solid #8C877C' }} />}
               </span>
               {t(e.texte)}
             </li>

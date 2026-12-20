@@ -20,9 +20,14 @@ export function totalLigne(l: LigneFacture): number {
   return Math.round(l.quantite * l.prixUnitaireCentimes)
 }
 
-/** HT = somme des lignes arrondies ; TVA arrondie une seule fois sur le total HT. */
-export function calculerTotaux(lignes: LigneFacture[], tauxTva: number): Totaux {
-  const totalHtCentimes = lignes.reduce((s, l) => s + totalLigne(l), 0)
+/**
+ * HT = somme des lignes arrondies, moins la remise (jamais au-delà du total) ;
+ * TVA arrondie une seule fois sur le HT net.
+ */
+export function calculerTotaux(lignes: LigneFacture[], tauxTva: number, remiseCentimes = 0): Totaux {
+  const brut = lignes.reduce((s, l) => s + totalLigne(l), 0)
+  const remise = brut >= 0 ? Math.min(Math.max(0, remiseCentimes), brut) : Math.max(Math.min(0, remiseCentimes), brut)
+  const totalHtCentimes = brut - remise
   const tvaCentimes = Math.round((totalHtCentimes * tauxTva) / 100)
   return { totalHtCentimes, tvaCentimes, totalTtcCentimes: totalHtCentimes + tvaCentimes }
 }
@@ -35,6 +40,11 @@ export function formaterNumero(annee: number, rang: number): string {
 /** Lignes d'un avoir : mêmes lignes, prix négatifs. */
 export function lignesAvoir(lignes: LigneFacture[]): LigneFacture[] {
   return lignes.map((l) => ({ ...l, prixUnitaireCentimes: -l.prixUnitaireCentimes }))
+}
+
+/** Reste à payer affiché sur la facture : TTC moins la provision déjà reçue (jamais négatif). */
+export function resteAPayer(totalTtcCentimes: number, provisionCentimes: number): number {
+  return Math.max(0, totalTtcCentimes - Math.max(0, provisionCentimes))
 }
 
 export type EtatPaiement = 'NON_PAYEE' | 'PARTIELLE' | 'PAYEE'

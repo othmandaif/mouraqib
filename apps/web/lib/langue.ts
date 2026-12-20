@@ -69,3 +69,15 @@ export function useLangue() {
     changerLangue,
   }
 }
+
+/**
+ * M-29 : accord du nom avec le nombre, en arabe et en français.
+ * Arabe : 1 → singulier, 2 → duel, 3-10 → pluriel, 11 et plus → singulier accusatif (« ملفاً »).
+ * Français : 0 ou 1 → singulier, sinon pluriel.
+ */
+export function pluriel(n: number, ar: { un: string; deux: string; pl: string; acc: string }, fr: { un: string; pl: string }): string {
+  if (langueCourante() === 'fr') return n <= 1 ? fr.un : fr.pl
+  const r = n % 100
+  return n === 1 ? ar.un : n === 2 ? ar.deux : r >= 3 && r <= 10 ? ar.pl : ar.acc
+}
+export const motDossiers = (n: number) => pluriel(n, { un: 'ملف', deux: 'ملفان', pl: 'ملفات', acc: 'ملفاً' }, { un: 'dossier', pl: 'dossiers' })

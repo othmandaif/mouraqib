@@ -6,7 +6,8 @@ export const CSS = `
 .lp h3{color:inherit}
 .lp[lang=fr] h1,.lp[lang=fr] h2,.lp[lang=fr] h3{font-family:var(--font-plex),var(--font-plex-ar),sans-serif}
 .lp .num{font-family:var(--font-plex),sans-serif;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
-.lp a:focus-visible,.lp button:focus-visible,.lp summary:focus-visible{outline:none;box-shadow:0 0 0 4px #CDE5DD;border-radius:12px}
+.lp a:focus-visible,.lp button:focus-visible,.lp summary:focus-visible,.lp input:focus-visible{outline:2px solid #0E5A4E;outline-offset:2px;border-radius:12px}
+.lp-hero a:focus-visible,.lp-hero button:focus-visible,.lp-hero summary:focus-visible,.lp-pied a:focus-visible,.lp-fin a:focus-visible{outline-color:#9FE0C6}
 .lp-wrap{max-width:1180px;margin:0 auto;width:100%}
 .lp-sec{padding-left:24px;padding-right:24px}
 .lp-bloc{padding-top:88px;padding-bottom:88px;scroll-margin-top:16px}
@@ -36,6 +37,13 @@ export const CSS = `
 .lp-nav{display:flex;gap:22px}
 .lp-nav a{color:#CFE5DD;font-size:15px;font-weight:500;min-height:44px;display:inline-flex;align-items:center}
 .lp-nav a:hover{color:#FFFFFF}
+.lp-menu-mob{display:none;position:relative}
+.lp-menu-mob>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.25);color:#FFFFFF}
+.lp-menu-mob>summary::-webkit-details-marker{display:none}
+.lp-menu-mob>summary:focus-visible{outline:2px solid #9FE0C6;outline-offset:2px}
+.lp-menu-mob[open]>div{position:absolute;inset-inline-end:0;top:52px;z-index:50;min-width:240px;display:flex;flex-direction:column;background:#083B34;border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:8px;box-shadow:0 20px 40px -16px rgba(0,0,0,.5)}
+.lp-menu-mob a{color:#E3F0EC;font-size:16px;min-height:44px;display:flex;align-items:center;padding:0 12px;border-radius:10px}
+.lp-menu-mob a:hover,.lp-menu-mob a:focus-visible{background:rgba(255,255,255,.08);color:#FFFFFF}
 .lp-langue,.lp-connexion{display:inline-flex;align-items:center;gap:8px;font-size:15px;font-weight:600;color:#FFFFFF;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:0 14px;min-height:44px}
 .lp-langue:hover,.lp-connexion:hover{background:rgba(255,255,255,.1)}
 .lp-langue-court{display:none}
@@ -219,6 +227,7 @@ export const CSS = `
   .lp-prix.pop{transform:none}
   .lp-bento{grid-template-columns:repeat(2,minmax(0,1fr))}
   .lp-nav{display:none}
+  .lp-menu-mob{display:block}
 }
 @media (max-width:760px){
   .lp-sec{padding-left:16px !important;padding-right:16px !important}

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { apiFetch, setToken } from '@/lib/api'
+import { apiFetch, marquerConnecte } from '@/lib/api'
 import { erreurAr } from '@/lib/erreurs'
 import { AuthSplit, PasswordInput, FormAlert, submitStyle } from '@/components/auth/AuthSplit'
 import { EnCours } from '@/components/ui/Chargement'
@@ -29,8 +29,8 @@ export default function ActiverPage() {
     e.preventDefault()
     setErreur(''); setLoading(true)
     try {
-      const r = await apiFetch<{ token: string; user?: { role: string } }>('/auth/activer', { method: 'POST', body: JSON.stringify({ jeton, motDePasse: mdp }) })
-      setToken(r.token)
+      const r = await apiFetch<{ user?: { role: string } }>('/auth/activer', { method: 'POST', body: JSON.stringify({ jeton, motDePasse: mdp }) })
+      marquerConnecte()
       router.push(r.user?.role === 'ADMIN' ? '/admin' : '/onboarding') // nouvel administrateur : directement son espace
     } catch (err: any) { setErreur(erreurAr(err?.message)) } finally { setLoading(false) }
   }

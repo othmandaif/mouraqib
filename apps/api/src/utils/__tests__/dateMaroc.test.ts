@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { finDeDelai, joursCalendaires, dernierJourOuvrable, estJourNonOuvrable, finDeJourMaroc, instantMaroc } from '../dateMaroc'
+import { finDeDelai, joursCalendaires, dernierJourOuvrable, estJourNonOuvrable, finDeJourMaroc, instantMaroc, decalageMaroc, fuseauMaroc } from '../dateMaroc'
 
 describe('dateMaroc', () => {
   it("le délai court jusqu'à 23:59:59 heure du Maroc du dernier jour (UTC+1)", () => {
@@ -12,10 +12,18 @@ describe('dateMaroc', () => {
     expect(fin.toISOString()).toBe('2024-03-20T23:59:59.000Z')
   })
 
-  it('un jugement publié tard le soir compte sur le jour marocain', () => {
-    // 23:30 UTC le 9 = 00:30 le 10 au Maroc → départ le 10
+  it('un jugement publié tard le soir compte sur le jour marocain (avant le passage à GMT)', () => {
+    // 23:30 UTC le 9 = 00:30 le 10 au Maroc (UTC+1) → départ le 10
+    const fin = finDeDelai(new Date('2026-06-09T23:30:00Z'), 10)
+    expect(fin.toISOString()).toBe('2026-06-20T22:59:59.000Z')
+  })
+
+  it('depuis le 20/09/2026, le Maroc est à GMT toute l’année', () => {
+    // 23:30 UTC le 9 = 23:30 le 9 au Maroc → départ le 9, fin le 19 à 23:59:59 UTC
     const fin = finDeDelai(new Date('2026-10-09T23:30:00Z'), 10)
-    expect(fin.toISOString()).toBe('2026-10-20T22:59:59.000Z')
+    expect(fin.toISOString()).toBe('2026-10-19T23:59:59.000Z')
+    expect(decalageMaroc(new Date('2026-12-20T12:00:00Z'))).toBe(0)
+    expect(fuseauMaroc(new Date('2026-06-01T00:00:00Z'))).toBe('Africa/Casablanca')
   })
 
   it("le dernier jour n'est pas « expiré » le matin même", () => {
@@ -38,7 +46,11 @@ describe('dateMaroc', () => {
     expect(joursCalendaires(d, new Date('2026-10-23T08:00:00Z'))).toBe(0) // vendredi 23
   })
 
-  it("heure d'audience lue sur mahakim : 10:30 au Maroc = 09:30 UTC (pas de décalage d'1 h)", () => {
-    expect(instantMaroc(2026, 10, 22, 10, 30).toISOString()).toBe('2026-10-22T09:30:00.000Z')
+  it("heure d'audience lue sur mahakim : 10:30 au Maroc = 09:30 UTC avant le passage à GMT", () => {
+    expect(instantMaroc(2026, 6, 22, 10, 30).toISOString()).toBe('2026-06-22T09:30:00.000Z')
+  })
+
+  it("heure d'audience lue sur mahakim : 10:30 au Maroc = 10:30 UTC depuis le passage à GMT", () => {
+    expect(instantMaroc(2026, 10, 22, 10, 30).toISOString()).toBe('2026-10-22T10:30:00.000Z')
   })
 })

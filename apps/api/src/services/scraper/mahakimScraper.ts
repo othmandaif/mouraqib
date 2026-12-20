@@ -582,7 +582,23 @@ export class MahakimScraper {
     let total = 0
     for (const id of ids) {
       total += await this.sauvegarderNouveaux(id, data.evenements)
-      await prisma.dossier.update({ where: { id }, data: { derniereVerif: new Date() } })
+      const avant = await prisma.dossier.findUnique({ where: { id }, select: { saisieManuelle: true, titreAffaire: true, userId: true, numeroDossier: true } })
+      await prisma.dossier.update({
+        where: { id },
+        data: {
+          derniereVerif: new Date(),
+          // Dossier saisi à la main (M-04) : maintenant publié sur mahakim, le suivi devient automatique
+          ...(avant?.saisieManuelle ? { saisieManuelle: false, ...(data.titreAffaire && !avant.titreAffaire ? { titreAffaire: data.titreAffaire } : {}) } : {}),
+        },
+      })
+      if (avant?.saisieManuelle) {
+        await prisma.alerte.create({
+          data: {
+            userId: avant.userId, dossierId: id, canal: 'IN_APP', typeAlerte: 'RAPPORT_SYNC', message: 'sync:publie', statut: 'ENVOYEE', envoyeAt: new Date(),
+            messageAr: `الملف ${avant.numeroDossier} صار منشوراً على محاكم: المتابعة التلقائية بدأت.`, cle: `publie:${id}`,
+          },
+        }).catch(() => {}) // déjà signalé
+      }
     }
     return total
   }

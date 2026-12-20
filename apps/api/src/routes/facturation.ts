@@ -6,8 +6,8 @@ import { z } from 'zod'
 import { Prisma } from '@prisma/client'
 import { prisma } from '../utils/prisma'
 import { requireAuth, sansSecretaire, AuthRequest } from '../middleware/auth'
-import { TAUX_TVA, calculerTotaux, etatPaiement, formaterNumero, lignesAvoir, type LigneFacture } from '../services/facturation/calculs'
-import { finDeJourMaroc } from '../utils/dateMaroc'
+import { TAUX_TVA, calculerTotaux, resteAPayer, etatPaiement, formaterNumero, lignesAvoir, type LigneFacture } from '../services/facturation/calculs'
+import { finDeJourMaroc, fuseauMaroc } from '../utils/dateMaroc'
 import { lireProfil } from '../services/facturation/profil'
 
 const router = Router()
@@ -24,6 +24,7 @@ const ProfilSchema = z.object({
   email: z.preprocess(vide, z.string().trim().email().max(200).nullable().optional()),
   ice: z.preprocess(vide, z.string().trim().regex(/^\d{15}$/, 'ICE : 15 رقماً').nullable().optional()),
   identifiantFiscal: texte(20), taxeProfessionnelle: texte(20), rib: texte(40), banque: texte(80), piedPage: texte(1000),
+  tauxTvaDefaut: z.number().refine((t) => (TAUX_TVA as readonly number[]).includes(t), 'Taux de TVA non prévu').nullable().optional(),
 })
 
 router.get('/profil', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
@@ -49,7 +50,10 @@ const FactureSchema = z.object({
   clientId: z.string().min(1).max(40),
   dossierId: z.string().max(40).nullable().optional(),
   lignes: z.array(LigneSchema).min(1).max(50),
-  tauxTva: z.number().refine((t) => (TAUX_TVA as readonly number[]).includes(t), 'Taux de TVA non prévu'),
+  // Absent : taux réglé une fois dans le profil du cabinet (sinon 0)
+  tauxTva: z.number().refine((t) => (TAUX_TVA as readonly number[]).includes(t), 'Taux de TVA non prévu').optional(),
+  remiseCentimes: z.number().int().min(0).max(1_000_000_000).optional(),
+  provisionCentimes: z.number().int().min(0).max(1_000_000_000).optional(),
   dateEcheance: z.string().datetime({ offset: true }).nullable().optional(),
   modePaiement: texte(120),
   notes: texte(2000),
@@ -66,7 +70,7 @@ const INCLURE = {
 type FactureAvecRelations = Prisma.FactureGetPayload<{ include: typeof INCLURE }>
 function presenter(f: FactureAvecRelations) {
   const regle = f.reglements.reduce((s, r) => s + r.montantCentimes, 0)
-  return { ...f, regleCentimes: regle, resteCentimes: f.totalTtcCentimes - regle, etatPaiement: f.statut === 'BROUILLON' ? null : etatPaiement(f.totalTtcCentimes, regle) }
+  return { ...f, regleCentimes: regle, resteAPayerCentimes: resteAPayer(f.totalTtcCentimes, f.provisionCentimes), resteCentimes: f.totalTtcCentimes - regle, etatPaiement: f.statut === 'BROUILLON' ? null : etatPaiement(f.totalTtcCentimes, regle) }
 }
 
 /** Facture visible par l'équipe. */
@@ -94,7 +98,10 @@ router.get('/factures', requireAuth, async (req: AuthRequest, res: Response): Pr
     const a = Number(annee)
     where.OR = [{ dateEmission: { gte: new Date(Date.UTC(a, 0, 1)), lt: new Date(Date.UTC(a + 1, 0, 1)) } }, { statut: 'BROUILLON' }]
   }
-  const factures = await prisma.facture.findMany({ where, include: INCLURE, orderBy: [{ statut: 'asc' }, { dateEmission: 'desc' }, { createdAt: 'desc' }], take: 1000 })
+  // Recherche globale (Ctrl K) : numéro de facture ou nom du client
+  const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 100) : ''
+  if (q) where.AND = [{ OR: [{ numero: { contains: q, mode: 'insensitive' } }, { client: { nom: { contains: q, mode: 'insensitive' } } }] }]
+  const factures = await prisma.facture.findMany({ where, include: INCLURE, orderBy: [{ statut: 'asc' }, { dateEmission: 'desc' }, { createdAt: 'desc' }], take: q ? 6 : 1000 })
   res.json(factures.map(presenter))
 })
 
@@ -104,15 +111,23 @@ router.post('/factures', requireAuth, async (req: AuthRequest, res: Response): P
   const d = parse.data
   const err = await verifierLiens(req, d.clientId, d.dossierId)
   if (err) { res.status(404).json({ error: err }); return }
+  const tauxTva = d.tauxTva ?? (await prisma.profilFacturation.findUnique({ where: { espace: espaceDe(req) }, select: { tauxTvaDefaut: true } }))?.tauxTvaDefaut ?? 0
   const f = await prisma.facture.create({
     data: {
-      ...d, dossierId: d.dossierId ?? null, dateEcheance: d.dateEcheance ? new Date(d.dateEcheance) : null,
-      lignes: d.lignes as unknown as Prisma.InputJsonValue, ...calculerTotaux(d.lignes, d.tauxTva),
+      ...d, tauxTva, dossierId: d.dossierId ?? null, dateEcheance: d.dateEcheance ? new Date(d.dateEcheance) : null,
+      lignes: d.lignes as unknown as Prisma.InputJsonValue, ...calculerTotaux(d.lignes, tauxTva, d.remiseCentimes ?? 0),
       espace: espaceDe(req), userId: req.userId!, cabinetId: req.cabinetId ?? null,
     },
     include: INCLURE,
   })
   res.status(201).json(presenter(f))
+})
+
+/** Numéro que recevra la prochaine facture émise (aperçu : il n'est réservé qu'à l'émission). */
+router.get('/prochain-numero', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
+  const annee = anneeMaroc(new Date())
+  const seq = await prisma.sequenceFacture.findUnique({ where: { espace_annee: { espace: espaceDe(req), annee } } })
+  res.json({ numero: formaterNumero(annee, (seq?.dernier ?? 0) + 1), annee })
 })
 
 router.get('/factures/:id', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
@@ -138,12 +153,13 @@ router.patch('/factures/:id', requireAuth, async (req: AuthRequest, res: Respons
   if (err) { res.status(404).json({ error: err }); return }
   const lignes = (d.lignes ?? f.lignes) as unknown as LigneFacture[]
   const tauxTva = d.tauxTva ?? f.tauxTva
+  const remise = d.remiseCentimes ?? f.remiseCentimes
   const maj = await prisma.facture.update({
     where: { id: f.id },
     data: {
       ...d, clientId, dossierId,
       ...(d.dateEcheance !== undefined ? { dateEcheance: d.dateEcheance ? new Date(d.dateEcheance) : null } : {}),
-      lignes: lignes as unknown as Prisma.InputJsonValue, ...calculerTotaux(lignes, tauxTva),
+      lignes: lignes as unknown as Prisma.InputJsonValue, ...calculerTotaux(lignes, tauxTva, remise),
     },
     include: INCLURE,
   })
@@ -166,7 +182,7 @@ async function prochainNumero(tx: Prisma.TransactionClient, espace: string, anne
 }
 
 /** « 2026-10-25 » au Maroc (comparaison de jours sans souci de fuseau). */
-const jourMaroc = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Casablanca', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d)
+const jourMaroc = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: fuseauMaroc(d), year: 'numeric', month: '2-digit', day: '2-digit' }).format(d)
 const anneeMaroc = (d: Date) => Number(jourMaroc(d).slice(0, 4))
 
 const EmissionSchema = z.object({ dateEmission: z.string().datetime({ offset: true }).optional() })
@@ -182,7 +198,8 @@ router.post('/factures/:id/emettre', requireAuth, async (req: AuthRequest, res: 
   if (!profil?.ice || !profil.identifiantFiscal) { res.status(422).json({ error: 'PROFIL_INCOMPLET', message: 'Complétez ICE et identifiant fiscal du cabinet avant d’émettre.' }); return }
   const client = await prisma.client.findUnique({ where: { id: f.clientId } })
   if (!client) { res.status(404).json({ error: 'Client non trouvé' }); return }
-  if (client.type === 'SOCIETE' && !client.ice) { res.status(422).json({ error: 'ICE_CLIENT', message: 'ICE du client (société) obligatoire sur la facture.' }); return }
+  if (client.type === 'SOCIETE' && !/^\d{15}$/.test(client.ice ?? '')) { res.status(422).json({ error: 'ICE_CLIENT', message: 'ICE du client (société, 15 chiffres) obligatoire sur la facture.' }); return }
+  if (f.provisionCentimes > f.totalTtcCentimes) { res.status(422).json({ error: 'PROVISION', message: 'La provision déduite dépasse le total.' }); return }
   if (f.totalTtcCentimes <= 0) { res.status(422).json({ error: 'MONTANT_NUL', message: 'Montant nul.' }); return }
 
   const dateEmission = parse.data.dateEmission ? new Date(parse.data.dateEmission) : new Date()
@@ -234,7 +251,7 @@ router.post('/factures/:id/annuler', requireAuth, sansSecretaire, async (req: Au
       data: {
         espace, userId: req.userId!, cabinetId: req.cabinetId ?? null, type: 'AVOIR', statut: 'EMISE', numero,
         clientId: f.clientId, dossierId: f.dossierId, factureOrigineId: f.id, dateEmission: maintenant, emiseAt: maintenant,
-        lignes: lignes as unknown as Prisma.InputJsonValue, tauxTva: f.tauxTva, ...calculerTotaux(lignes, f.tauxTva),
+        lignes: lignes as unknown as Prisma.InputJsonValue, tauxTva: f.tauxTva, remiseCentimes: -f.remiseCentimes, ...calculerTotaux(lignes, f.tauxTva, -f.remiseCentimes),
         emetteur: f.emetteur ?? Prisma.JsonNull, destinataire: f.destinataire ?? Prisma.JsonNull,
         notes: `فاتورة مضادة للفاتورة رقم ${f.numero}${motif ? ` — ${motif}` : ''}`,
       },

@@ -12,7 +12,8 @@ import { Attente, ErreurChargement, SqueletteListe } from '@/components/ui/Charg
 import { BTN } from '@/components/legal/DeadlineCard'
 import { CARTE, H2, dh } from '@/lib/facturation'
 import { creerZip, telecharger } from '@/lib/zip'
-import { documentWord, documentsAdministratifs, nomFichier, texteVersHtml, type PackData } from '@/lib/pack/documents'
+import { documentWord, estLatin, documentsAdministratifs, nomFichier, texteVersHtml, type PackData } from '@/lib/pack/documents'
+import { docxDepuisHtml, nomDocx } from '@/lib/docxDepuisHtml'
 import { t as tr, langueCourante } from '@/lib/langue'
 
 type EtatIA = { statut: 'attente' | 'cours' | 'pret' | 'erreur'; contenu?: string; documentId?: string }
@@ -33,7 +34,8 @@ export function PackDossier({ dossierId }: { dossierId: string }) {
   if (!p) return <ErreurChargement quoi={tr('ملف العمل')} onReessayer={refetch} />
 
   const basculer = (cle: string) => setChoisis((s) => { const n = new Set(s); if (n.has(cle)) n.delete(cle); else n.add(cle); return n })
-  const telechargerUn = (titre: string, html: string) => telecharger(new Blob(['﻿', documentWord(titre, html)], { type: 'application/msword' }), nomFichier(titre, p.dossier.numeroDossier))
+  // Vrai .docx (M-17) : s'ouvre proprement dans Word, Google Docs et Pages
+  const telechargerUn = async (titre: string, html: string) => telecharger(await docxDepuisHtml(titre, html, !estLatin(html)), nomDocx(nomFichier(titre, p.dossier.numeroDossier)))
 
   /** Génère un acte par l'IA puis l'enregistre dans « وثائقي » (lié au dossier). */
   const generer = async (a: PackData['actesIA'][number]) => {
@@ -54,10 +56,11 @@ export function PackDossier({ dossierId }: { dossierId: string }) {
     toast(echecs ? tr('تعذّر توليد {echecs} من الوثائق. أعيدوا المحاولة.', { echecs }) : tr('وُلّدت كل الوثائق وحُفظت في «وثائقي».'), echecs ? 'error' : 'success')
   }
 
-  const toutTelecharger = () => {
+  const toutTelecharger = async () => {
+    const versDocx = async (titre: string, html: string) => new Uint8Array(await (await docxDepuisHtml(titre, html, !estLatin(html))).arrayBuffer())
     const fichiers = [
-      ...admins.filter((d) => choisis.has(d.cle)).map((d, i) => ({ nom: `${String(i + 1).padStart(2, '0')} ${nomFichier(d.titre, p.dossier.numeroDossier)}`, contenu: '﻿' + documentWord(d.titre, d.html()) })),
-      ...p.actesIA.filter((a) => ia[a.typeActe]?.statut === 'pret').map((a) => ({ nom: `IA ${nomFichier(tr(a.titreAr), p.dossier.numeroDossier)}`, contenu: '﻿' + documentWord(tr(a.titreAr), texteVersHtml(tr(a.titreAr), ia[a.typeActe].contenu!)) })),
+      ...(await Promise.all(admins.filter((d) => choisis.has(d.cle)).map(async (d, i) => ({ nom: nomDocx(`${String(i + 1).padStart(2, '0')} ${nomFichier(d.titre, p.dossier.numeroDossier)}`), contenu: await versDocx(d.titre, d.html()) })))),
+      ...(await Promise.all(p.actesIA.filter((a) => ia[a.typeActe]?.statut === 'pret').map(async (a) => ({ nom: nomDocx(`IA ${nomFichier(tr(a.titreAr), p.dossier.numeroDossier)}`), contenu: await versDocx(tr(a.titreAr), texteVersHtml(tr(a.titreAr), ia[a.typeActe].contenu!)) })))),
     ]
     if (!fichiers.length) { toast(tr('اختاروا وثيقة واحدة على الأقل.'), 'error'); return }
     telecharger(creerZip(fichiers), tr('ملف العمل - {v0}.zip', { v0: p.dossier.numeroDossier.replace(/\//g, '-') }))

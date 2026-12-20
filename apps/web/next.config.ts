@@ -12,12 +12,22 @@ const SECURITE = [
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
   { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=()' },
-  { key: 'Content-Security-Policy', value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'" },
+  // M-16 : CSP complète en production (scripts et connexions limités au site ; 'unsafe-inline' requis par les scripts
+  // de langue et les styles en ligne). En développement, React a besoin d'eval : on garde la version minimale.
+  { key: 'Content-Security-Policy', value: process.env.NODE_ENV === 'production'
+    ? "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; frame-src 'self' blob:; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"
+    : "frame-ancestors 'none'; base-uri 'self'; object-src 'none'" },
   ...(process.env.NODE_ENV === 'production' ? [{ key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' }] : []),
 ]
 
+// Identifiant de la version déployée. Next l'ajoute aux fichiers JavaScript et le compare à chaque navigation :
+// un onglet ouvert avant un déploiement se recharge au lieu de réclamer des fichiers qui n'existent plus
+// (« This page couldn't load » sur /dossiers/[id] et /admin/[onglet] après le déploiement du 20/12).
+const VERSION = process.env.NEXT_PUBLIC_VERSION || process.env.RAILWAY_DEPLOYMENT_ID || process.env.RAILWAY_GIT_COMMIT_SHA || process.env.SOURCE_COMMIT || undefined
+
 const nextConfig: NextConfig = {
   output: 'standalone', // requis par le Dockerfile (image légère : node server.js)
+  ...(VERSION ? { deploymentId: VERSION.slice(0, 32) } : {}),
   poweredByHeader: false,
   compress: true,
   // Le proxy /api coupait à 30 s : génération d'actes et synchronisation peuvent durer plus longtemps

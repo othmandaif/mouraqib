@@ -13,6 +13,7 @@ import tribunauxRouter from './tribunaux'
 import documentsRouter from './documents'
 import clientsRouter from './clients'
 import facturationRouter from './facturation'
+import erreursClientRouter from './erreursClient'
 import { requireAuth, exigerDroit } from '../middleware/auth'
 
 const router = Router()
@@ -28,6 +29,7 @@ router.use('/webhooks', webhooksRouter)
 router.use('/admin', adminRouter)
 router.use('/assistant', requireAuth, exigerDroit('IA'), assistantRouter)
 router.use('/tribunaux', tribunauxRouter)
+router.use('/erreurs-client', erreursClientRouter)
 router.use('/documents', requireAuth, exigerDroit('IA'), documentsRouter)
 // Droits accordés par le responsable du cabinet
 router.use('/clients', requireAuth, exigerDroit('CRM'), clientsRouter)

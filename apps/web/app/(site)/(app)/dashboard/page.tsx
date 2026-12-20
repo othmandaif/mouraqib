@@ -4,8 +4,7 @@ import { useMemo } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Check, FileText, Plus, Send, FolderOpen, Scale, BellRing, FileClock, ChevronLeft, CalendarDays, Newspaper, Sparkles, CalendarRange } from 'lucide-react'
-import { IconeRonde, IllusCalendrier, IllusBouclier, EtatVide } from '@/components/ui/Visuels'
-import type { AbonnementCourant } from '@/lib/abonnement'
+import { IconeRonde, IllusCalendrier, EtatVide } from '@/components/ui/Visuels'
 import { useApi } from '@/hooks/useApi'
 import { useAuth } from '@/hooks/useAuth'
 import { useTribunaux } from '@/hooks/useTribunaux'
@@ -15,7 +14,7 @@ import {
 } from '@/components/legal/DeadlineCard'
 import { StatsCabinet } from '@/components/legal/StatsCabinet'
 import { SquelettePage, ErreurChargement } from '@/components/ui/Chargement'
-import { t as tr } from '@/lib/langue'
+import { t as tr, motDossiers } from '@/lib/langue'
 
 interface Overview { kpi: { dossiersActifs: number; nouveauxCeMois: number; audiencesSemaine: number; alertesNonLues: number; dossiersNonLus: number; dossiersDormants: number } }
 interface Dossier { id: string; numeroDossier: string; tribunal: string; titreAffaire?: string | null; updatedAt: string; dernierEvenement?: { texteArabe: string; datePublicationGreffe: string | null } | null }
@@ -28,6 +27,12 @@ const BLEU = '#22476A' // audiences (maquette)
 const JOURS_COURTS = [tr('أحد'), tr('إثنين'), tr('ثلاثاء'), tr('أربعاء'), tr('خميس'), tr('جمعة'), tr('سبت')]
 const salut = () => (new Date().getHours() < 12 ? tr('صباح الخير') : tr('مساء الخير'))
 const minutesDepuis = (d: string) => Math.max(0, Math.round((Date.now() - new Date(d).getTime()) / 60000))
+// Résumé d'une ligne d'un acte du greffe : première phrase, coupée proprement (texte complet au survol et sur la fiche)
+const resumeActe = (t: string) => {
+  const propre = t.replace(/\s+/g, ' ').trim()
+  const phrase = propre.split(/(?<=[.؛:])\s/)[0]
+  return phrase.length <= 90 ? phrase : `${phrase.slice(0, 90).replace(/\s+\S*$/, '')}…`
+}
 const debutJour = (d = new Date()) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x }
 
 const CSS = `
@@ -51,7 +56,6 @@ export default function DashboardPage() {
   const { data: alertes } = useApi<Alerte[]>('/alertes?vue=a-traiter&taille=100')
   const { data: sync } = useApi<Sync>('/dossiers/sync-statut')
   const { hidden, complete } = useCompleteWithUndo(refetch)
-  const { data: abo } = useApi<AbonnementCourant>(user && user.role !== 'ADMIN' ? '/abonnements/current' : null)
 
 
   const tous = (echeances ?? []).filter((e) => !hidden.has(e.id))
@@ -87,7 +91,7 @@ export default function DashboardPage() {
   const kpis = [
     { Icon: FolderOpen, ton: 'menthe' as const, href: '/dossiers', label: tr('ملفات قيد المتابعة'), value: ov?.kpi.dossiersActifs, note: <><span className="num">+{ov?.kpi.nouveauxCeMois ?? 0}</span>{' '}{tr('هذا الشهر')}</> },
     { Icon: Scale, ton: 'vert' as const, href: '/calendrier', label: tr('جلسات هذا الأسبوع'), value: semaine ? audiencesSemaine.length : undefined, note: audiencesSemaine[0] ? <>{tr('الأقرب')}{' '}{jourSemaine(audiencesSemaine[0].date)} <span className="num">{heure(audiencesSemaine[0].date) || fmtJM(audiencesSemaine[0].date)}</span></> : tr('لا جلسة قادمة') },
-    { Icon: BellRing, ton: 'bleu' as const, href: '/alertes', label: tr('مستجدات غير مقروءة'), value: ov?.kpi.alertesNonLues, note: <>{tr('في')}{' '}<span className="num">{ov?.kpi.dossiersNonLus ?? 0}</span>{' '}{tr('ملفات')}</> },
+    { Icon: BellRing, ton: 'bleu' as const, href: '/alertes', label: tr('مستجدات غير مقروءة'), value: ov?.kpi.alertesNonLues, note: <>{tr('في')}{' '}<span className="num">{ov?.kpi.dossiersNonLus ?? 0}</span>{' '}{motDossiers(ov?.kpi.dossiersNonLus ?? 0)}</> },
     { Icon: FileClock, ton: 'ardoise' as const, href: '/dossiers', label: tr('ملفات بلا حركة'), value: ov?.kpi.dossiersDormants, note: <>{tr('منذ أكثر من')}{' '}<span className="num">90</span>{' '}{tr('يوماً')}</> },
   ]
 
@@ -97,7 +101,7 @@ export default function DashboardPage() {
 
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <h1 style={{ margin: 0, fontSize: 30, fontWeight: 600, lineHeight: 1.3 }}>{salut()}{tr('، الأستاذ')}{' '}{user?.nom}</h1>
+          <h1 style={{ margin: 0, fontSize: 30, fontWeight: 600, lineHeight: 1.3 }}>{salut()}{tr('، الأستاذ')}{' '}<bdi>{user?.nom}</bdi></h1>
           <p style={{ margin: 0, fontSize: 16, color: '#3B4A47', lineHeight: 1.6 }}>
             {loadingEch ? tr('جارٍ تحميل آجالكم…') : <>
               {sous7 > 0 ? <><span className="num">{sous7}</span> {sous7 === 1 ? tr('أجل') : tr('آجال')}{' '}{tr('عليكم هذا الأسبوع')}</> : tr('لا أجل عاجل عليكم هذا الأسبوع')}
@@ -128,7 +132,7 @@ export default function DashboardPage() {
               <span style={{ fontSize: 15, color: '#CFE5DD', lineHeight: 1.6 }}>
                 <span className="num">{first.dossier.numeroDossier}</span>{first.dossier.titreAffaire ? ` · ${first.dossier.titreAffaire}` : ` · ${tribunalAr(first.dossier.tribunal)}`}{roleTexte(first.dossier.roleClient) ? ` · ${roleTexte(first.dossier.roleClient)}` : ''}
               </span>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 6 }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px 24px', marginTop: 6 }}>
                 <Link href={lienRediger(first)} style={{ ...BTN, gap: 8, fontSize: 15, background: '#F5F3EE', color: '#083B34', border: 0, padding: '0 18px' }}><FileText size={18} aria-hidden />{tr('تحرير المقال')}</Link>
                 <button type="button" onClick={() => complete(first)} style={{ ...BTN, gap: 8, fontSize: 15, background: 'transparent', color: '#FFFFFF', border: '1px solid #6E9C90', padding: '0 18px' }}><Check size={18} aria-hidden />{tr('تم الإيداع')}</button>
               </div>
@@ -215,7 +219,7 @@ export default function DashboardPage() {
                       const halo = joursRestants(e.dateLimite) <= 2 ? '#F7DCD8' : '#FBE3BC'
                       return [
                         <Link key={`l${e.id}`} href={e.dossier.id ? `/dossiers/${e.dossier.id}` : '/echeances'} style={{ gridColumn: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', borderTop: '1px solid #EEEAE1', padding: '10px 0', textDecoration: 'none', color: watch ? '#4D5B57' : '#15201E' }}>
-                          <strong style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{watch ? tr('{v0} الخصم', { v0: titreDelai(e).split(' - ')[0] }) : titreDelai(e).split(' - ')[0]}</strong>
+                          <strong title={titreDelai(e)} style={{ fontWeight: 600, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{watch ? tr('{v0} الخصم', { v0: titreDelai(e).split(' - ')[0] }) : titreDelai(e).split(' - ')[0]}</strong>
                           <span className="num" style={{ fontSize: 12, color: watch ? '#4D5B57' : '#5E6B67', textAlign: 'start' }}>{e.dossier.numeroDossier}</span>
                         </Link>,
                         <div key={`b${e.id}`} style={{ gridColumn: `2 / span ${c + 1}`, display: 'flex', alignItems: 'center', borderTop: '1px solid #EEEAE1', padding: '10px 6px' }}>
@@ -272,9 +276,9 @@ export default function DashboardPage() {
               const nouveau = nonLus.has(d.id)
               return (
                 <Link key={d.id} className="mp-news" href={`/dossiers/${d.id}`} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: '6px 14px', padding: i === derniers.length - 1 ? '14px 22px 18px' : '14px 22px', borderTop: '1px solid #EEEAE1', color: '#15201E', textDecoration: 'none', borderRadius: i === derniers.length - 1 ? '0 0 16px 16px' : 0 }}>
-                  <span aria-hidden style={{ flex: 'none', width: 10, height: 10, borderRadius: '50%', background: nouveau ? '#0E5A4E' : '#CFCAC0', marginTop: 8 }} />
+                  <span aria-hidden style={{ flex: 'none', width: 10, height: 10, borderRadius: '50%', background: nouveau ? '#0E5A4E' : '#8C877C', marginTop: 8 }} />
                   <div style={{ flex: '1 1 240px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
-                    {nouveau ? <strong style={{ fontSize: 15, fontWeight: 600 }}>{d.dernierEvenement!.texteArabe}</strong> : <span style={{ fontSize: 15 }}>{d.dernierEvenement!.texteArabe}</span>}
+                    <span title={d.dernierEvenement!.texteArabe} style={{ fontSize: 15, fontWeight: nouveau ? 600 : 400 }}>{resumeActe(d.dernierEvenement!.texteArabe)}</span>
                     <span style={{ fontSize: 13, color: '#5E6B67' }}>{d.titreAffaire || tr('ملف')} · {tribunalAr(d.tribunal)}</span>
                   </div>
                   <span style={{ display: 'flex', gap: 12, alignItems: 'center', fontSize: 13, color: '#5E6B67' }}>
@@ -349,21 +353,11 @@ export default function DashboardPage() {
             <span style={{ fontSize: 13, color: '#23443C' }}>{tr('يذكر القانون والفصل مع كل جواب.')}</span>
           </form>
 
-          {abo?.abonnement?.etat === 'ESSAI' && !abo.abonnement.estFondateur && (
-            <section style={{ position: 'relative', overflow: 'hidden', background: 'linear-gradient(135deg,#0E5A4E,#083B34)', color: '#E3F0EC', borderRadius: 16, padding: 20, display: 'flex', gap: 12, alignItems: 'center' }}>
-              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <span style={{ alignSelf: 'flex-start', fontSize: 12, fontWeight: 600, background: 'rgba(255,255,255,.12)', borderRadius: 999, padding: '3px 10px' }}>{tr('فترة مجانية')}</span>
-                <strong style={{ fontSize: 17, fontWeight: 600, color: '#FFFFFF' }}>{tr('كونوا من الأعضاء المؤسسين')}</strong>
-                <span style={{ fontSize: 13, lineHeight: 1.6 }}>{tr('سعر ثابت مدى الحياة ومرافقة شخصية.')}</span>
-                <Link href="/abonnement" style={{ alignSelf: 'flex-start', fontSize: 14, fontWeight: 600, background: '#FFFFFF', color: '#083B34', borderRadius: 999, padding: '0 16px', minHeight: 40, display: 'inline-flex', alignItems: 'center', gap: 4 }}>{tr('اعرفوا أكثر')}{' '}<ChevronLeft size={16} aria-hidden /></Link>
-              </div>
-              <IllusBouclier taille={96} />
-            </section>
-          )}
         </div>
       </div>
 
-      <StatsCabinet tribunauxLabels={tribunauxLabels} />
+      {/* Statistiques utiles seulement à partir de 5 dossiers (sinon des 0 % et des graphiques vides) */}
+      {(ov?.kpi.dossiersActifs ?? 0) >= 5 && <StatsCabinet tribunauxLabels={tribunauxLabels} />}
     </div>
   )
 }

@@ -14,6 +14,7 @@ export interface VariableActe {
 export interface TypeActe {
   cle: string
   titreAr: string
+  titreFr: string
   categorie: CategorieActe
   langue: 'AR' | 'FR'
   variables: VariableActe[]
@@ -38,6 +39,7 @@ export const TYPES_ACTES: TypeActe[] = [
   {
     cle: 'BAIL_HABITATION',
     titreAr: 'عقد كراء سكني',
+    titreFr: 'Bail d\'habitation',
     categorie: 'CONTRAT',
     langue: 'AR',
     variables: [
@@ -53,6 +55,7 @@ export const TYPES_ACTES: TypeActe[] = [
   {
     cle: 'BAIL_COMMERCIAL',
     titreAr: 'عقد كراء تجاري',
+    titreFr: 'Bail commercial',
     categorie: 'CONTRAT',
     langue: 'AR',
     variables: [
@@ -68,6 +71,7 @@ export const TYPES_ACTES: TypeActe[] = [
   {
     cle: 'CDI',
     titreAr: 'عقد عمل غير محدد المدة',
+    titreFr: 'Contrat de travail à durée indéterminée',
     categorie: 'CONTRAT',
     langue: 'AR',
     variables: [
@@ -85,6 +89,7 @@ export const TYPES_ACTES: TypeActe[] = [
   {
     cle: 'CDD',
     titreAr: 'عقد عمل محدد المدة',
+    titreFr: 'Contrat de travail à durée déterminée',
     categorie: 'CONTRAT',
     langue: 'AR',
     variables: [
@@ -102,6 +107,7 @@ export const TYPES_ACTES: TypeActe[] = [
   {
     cle: 'VENTE_IMMOBILIERE',
     titreAr: 'عقد بيع عقار',
+    titreFr: 'Acte de vente immobilière',
     categorie: 'CONTRAT',
     langue: 'AR',
     variables: [
@@ -116,6 +122,7 @@ export const TYPES_ACTES: TypeActe[] = [
   {
     cle: 'VENTE_FONDS_COMMERCE',
     titreAr: 'عقد بيع أصل تجاري',
+    titreFr: 'Cession de fonds de commerce',
     categorie: 'CONTRAT',
     langue: 'AR',
     variables: [...PARTIES, V('designation_fonds', 'تعيين الأصل التجاري', 'textarea'), V('prix', 'ثمن البيع (درهم)', 'number')],
@@ -124,6 +131,7 @@ export const TYPES_ACTES: TypeActe[] = [
   {
     cle: 'NDA',
     titreAr: 'اتفاقية عدم إفشاء (سرية)',
+    titreFr: 'Accord de confidentialité',
     categorie: 'CONTRAT',
     langue: 'AR',
     variables: [...PARTIES, V('objet', 'موضوع السرية', 'textarea'), V('duree', 'مدة الالتزام بالسرية')],
@@ -132,6 +140,7 @@ export const TYPES_ACTES: TypeActe[] = [
   {
     cle: 'RECONNAISSANCE_DETTE',
     titreAr: 'إقرار بدين',
+    titreFr: 'Reconnaissance de dette',
     categorie: 'CONTRAT',
     langue: 'AR',
     variables: [
@@ -146,6 +155,7 @@ export const TYPES_ACTES: TypeActe[] = [
   {
     cle: 'PROCURATION',
     titreAr: 'وكالة',
+    titreFr: 'Procuration',
     categorie: 'CONTRAT',
     langue: 'AR',
     variables: [
@@ -162,6 +172,7 @@ export const TYPES_ACTES: TypeActe[] = [
   {
     cle: 'STATUTS_SARL',
     titreAr: 'النظام الأساسي لشركة ذات مسؤولية محدودة',
+    titreFr: 'Statuts de SARL',
     categorie: 'SOCIETE',
     langue: 'AR',
     variables: [
@@ -177,6 +188,7 @@ export const TYPES_ACTES: TypeActe[] = [
   {
     cle: 'PV_AG',
     titreAr: 'محضر جمع عام',
+    titreFr: 'Procès-verbal d\'assemblée générale',
     categorie: 'SOCIETE',
     langue: 'AR',
     variables: [V('denomination', 'تسمية الشركة'), V('date_ag', 'تاريخ الجمع العام', 'date'), V('ordre_du_jour', 'جدول الأعمال', 'textarea'), V('resolutions', 'القرارات', 'textarea')],
@@ -187,6 +199,7 @@ export const TYPES_ACTES: TypeActe[] = [
   {
     cle: 'REQUETE_INTRODUCTIVE',
     titreAr: 'مقال افتتاحي للدعوى',
+    titreFr: 'Requête introductive d\'instance',
     categorie: 'REQUETE',
     langue: 'AR',
     variables: [
@@ -202,6 +215,7 @@ export const TYPES_ACTES: TypeActe[] = [
   {
     cle: 'MEMOIRE_DEFENSE',
     titreAr: 'مذكرة جوابية',
+    titreFr: 'Mémoire en réponse',
     categorie: 'REQUETE',
     langue: 'AR',
     variables: [
@@ -215,6 +229,7 @@ export const TYPES_ACTES: TypeActe[] = [
   {
     cle: 'REQUETE_APPEL',
     titreAr: 'مقال استئنافي',
+    titreFr: 'Requête d\'appel',
     categorie: 'REQUETE',
     langue: 'AR',
     variables: [
@@ -228,6 +243,7 @@ export const TYPES_ACTES: TypeActe[] = [
   {
     cle: 'REFERE',
     titreAr: 'مقال استعجالي',
+    titreFr: 'Requête en référé',
     categorie: 'REQUETE',
     langue: 'AR',
     variables: [V('demandeur', 'الطالب'), V('defendeur', 'المطلوب ضده'), V('urgence', 'عنصر الاستعجال', 'textarea'), V('demande', 'الطلب', 'textarea')],
@@ -237,6 +253,7 @@ export const TYPES_ACTES: TypeActe[] = [
   {
     cle: 'MEMOIRE_TAAQIB',
     titreAr: 'مذكرة تعقيبية',
+    titreFr: 'Mémoire en réplique',
     categorie: 'REQUETE',
     langue: 'AR',
     variables: [
@@ -251,6 +268,7 @@ export const TYPES_ACTES: TypeActe[] = [
   {
     cle: 'REQUETE_CASSATION',
     titreAr: 'مقال الطعن بالنقض',
+    titreFr: 'Requête en cassation',
     categorie: 'REQUETE',
     langue: 'AR',
     variables: [
@@ -264,6 +282,7 @@ export const TYPES_ACTES: TypeActe[] = [
   {
     cle: 'DEMANDE_NOTIFICATION',
     titreAr: 'طلب تبليغ حكم',
+    titreFr: 'Demande de notification d\'un jugement',
     categorie: 'REQUETE',
     langue: 'AR',
     variables: [
@@ -277,6 +296,7 @@ export const TYPES_ACTES: TypeActe[] = [
   {
     cle: 'DEMANDE_COPIE_EXECUTOIRE',
     titreAr: 'طلب الحصول على نسخة تنفيذية',
+    titreFr: 'Demande de copie exécutoire',
     categorie: 'REQUETE',
     langue: 'AR',
     variables: [V('demandeur', 'الطالب'), V('jugement', 'الحكم أو القرار (العدد والتاريخ)'), V('tribunal', 'المحكمة')],
@@ -285,6 +305,7 @@ export const TYPES_ACTES: TypeActe[] = [
   {
     cle: 'DEMANDE_EXECUTION',
     titreAr: 'طلب تنفيذ حكم',
+    titreFr: 'Demande d\'exécution d\'un jugement',
     categorie: 'REQUETE',
     langue: 'AR',
     variables: [
@@ -301,6 +322,7 @@ export const TYPES_ACTES: TypeActe[] = [
   {
     cle: 'MISE_EN_DEMEURE',
     titreAr: 'إنذار',
+    titreFr: 'Mise en demeure',
     categorie: 'CORRESPONDANCE',
     langue: 'AR',
     variables: [
@@ -315,6 +337,7 @@ export const TYPES_ACTES: TypeActe[] = [
   {
     cle: 'LETTRE_RESILIATION',
     titreAr: 'رسالة فسخ عقد',
+    titreFr: 'Lettre de résiliation de contrat',
     categorie: 'CORRESPONDANCE',
     langue: 'AR',
     variables: [V('expediteur', 'المُرسِل'), V('destinataire', 'المُرسَل إليه'), V('contrat', 'العقد المعني'), V('motif', 'سبب الفسخ', 'textarea'), V('date_effet', 'تاريخ سريان الفسخ', 'date')],
@@ -323,6 +346,7 @@ export const TYPES_ACTES: TypeActe[] = [
   {
     cle: 'LETTRE_LICENCIEMENT',
     titreAr: 'رسالة إنهاء عقد الشغل',
+    titreFr: 'Lettre de licenciement',
     categorie: 'CORRESPONDANCE',
     langue: 'AR',
     variables: [V('employeur', 'المشغّل'), V('salarie', 'الأجير'), V('motif', 'سبب الإنهاء', 'textarea'), V('date_effet', 'تاريخ الإنهاء', 'date')],

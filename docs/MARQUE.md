@@ -27,7 +27,7 @@ Vos dossiers sont identifiés, surveillés et à jour : l'app vous signale ce qu
 | Rôle | Nom | HEX | RGB | Usage |
 |---|---|---|---|---|
 | Primaire | Vert Malafi | `#0E5A4E` | 14 90 78 | Logo, structure (menu actif, en-têtes), liens |
-| Action | Orange Action | `#F69320` | 246 147 32 | Bouton principal de chaque écran, état appuyé, élément actif du menu ; texte **blanc** |
+| Action | Orange Action | `#F69320` | 246 147 32 | Bouton principal de chaque écran, état appuyé, élément actif du menu ; texte **Encre `#15201E`** (8,1:1 — audit déc. 2026 ; le blanc à 2,3:1 échouait WCAG) |
 | Choix | Orange clair + liseré | `#FEF0DC` / `#C2620C` | — | Option choisie : puce, onglet, segment, radio, case cochée, filtre appliqué |
 | Sombre | Vert profond | `#083B34` | 8 59 52 | Fonds sombres, hero, barre latérale |
 | Accent | Ambre Signal | `#F2A93B` | 242 169 59 | **Uniquement** pour les alertes, les badges et les délais proches |

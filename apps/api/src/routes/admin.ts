@@ -12,6 +12,7 @@ import { Prisma } from '@prisma/client'
 import { logger } from '../utils/logger'
 import { controleSecurite } from '../services/deadlines/controleSecurite'
 import { motDePasseProvisoire, champNom, champTelephone, emailAutorise } from '../services/auth/comptes'
+import { lienActivation } from '../services/auth/activation'
 
 const router = Router()
 const nlpService = new NLPService()
@@ -103,11 +104,6 @@ router.post('/users/:id/plan', async (req: AuthRequest, res: Response): Promise<
 
 const PLANS = ['SOLO', 'CABINET', 'SUR_MESURE'] as const
 
-async function lienActivation(userId: string): Promise<string> {
-  const jeton = randomBytes(24).toString('hex')
-  await redisConnection.set(`activation:${jeton}`, userId, 'EX', 7 * 86_400)
-  return `${process.env.WEB_URL ?? ''}/activer?jeton=${jeton}`
-}
 
 // Santé de la chaîne des délais (workers, synchronisation, alertes, avocats à appeler)
 router.get('/sante', async (_req: AuthRequest, res: Response): Promise<void> => {

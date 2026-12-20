@@ -4,15 +4,15 @@ import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { CheckCircle2, MessageCircle } from 'lucide-react'
-import { apiFetch } from '@/lib/api'
+import { apiFetch, marquerConnecte } from '@/lib/api'
 import { erreurAr } from '@/lib/erreurs'
-import { useAuth } from '@/hooks/useAuth'
 import { normaliserMaroc } from '@/components/legal/VerifWhatsApp'
 import { AuthSplit, PasswordInput, FormAlert, submitStyle } from '@/components/auth/AuthSplit'
 import { EnCours } from '@/components/ui/Chargement'
 import { useLangue } from '@/lib/langue'
 
-const ETAPES = ['املؤوا طلب التسجيل', 'نتصل بكم لتقديم الخدمة واختيار العرض', 'نفعّل حسابكم وتبدأ المتابعة']
+// Inscription en 4 champs, essai ouvert tout de suite (T-03) : le reste (barreau, ville…) se complète dans le parcours de bienvenue
+const ETAPES = ['أنشئوا حسابكم في دقيقة', 'أضيفوا ملفكم الأول برقمه', 'تصلكم الآجال والتنبيهات على واتساب']
 
 // Indicateur simple : longueur + variété de caractères (0 → 4).
 function force(p: string) {
@@ -22,7 +22,7 @@ const FORCE_AR = ['', 'ضعيفة', 'مقبولة', 'جيدة', 'قوية']
 const CONTACT_TEL = process.env.NEXT_PUBLIC_CONTACT_TEL || '+212607167594'
 
 export default function RegisterPage() {
-  const [form, setForm] = useState({ email: '', password: '', nom: '', prenom: '', telephone: '', barreau: '', ville: '', structure: '', nbDossiers: '', message: '' })
+  const [form, setForm] = useState({ email: '', password: '', nomComplet: '', telephone: '' })
   const [envoye, setEnvoye] = useState(false)
   const [error, setError] = useState('')
   // Erreur rattachée au champ concerné (affichée dessous, focus dessus) plutôt qu'en bas du formulaire
@@ -31,7 +31,6 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false)
   const [invitation, setInvitation] = useState('')
   const [accepte, setAccepte] = useState(false)
-  const { login } = useAuth()
   const router = useRouter()
   const { t, tx, langue } = useLangue()
 
@@ -44,7 +43,8 @@ export default function RegisterPage() {
     e.preventDefault()
     setError(''); setErreurEmail('')
     // Contrôles en arabe (les bulles du navigateur s'affichent dans sa langue)
-    const manque = form.prenom.trim().length < 2 || form.nom.trim().length < 2 ? t('اكتبوا الاسم الشخصي والعائلي.')
+    const mots = form.nomComplet.trim().split(/\s+/).filter(Boolean)
+    const manque = mots.length < 2 || mots.some((m) => m.length < 2) ? t('اكتبوا الاسم الشخصي والعائلي، مثلاً: سعيد العلوي.')
       : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()) ? t('اكتبوا بريداً إلكترونياً صحيحاً.')
       // 10 chiffres marocains (06 61 23 45 67), ou sans le 0 après +212 : même règle que l'API
       : !/^\+212[5-8]\d{8}$/.test(normaliserMaroc(form.telephone)) ? t('اكتبوا رقم هاتف صحيحاً من 10 أرقام، مثلاً 06 61 23 45 67.')
@@ -53,14 +53,13 @@ export default function RegisterPage() {
     if (manque) { setError(manque); return }
     setLoading(true)
     try {
-      // Champs vides non envoyés (l'API attend des valeurs précises pour la structure et le nombre de dossiers)
-      const extras = Object.fromEntries(Object.entries({ barreau: form.barreau, ville: form.ville, structure: form.structure, nbDossiers: form.nbDossiers, message: form.message }).filter(([, v]) => v.trim()))
-      const body = { email: form.email, password: form.password, nom: form.nom, prenom: form.prenom, telephone: normaliserMaroc(form.telephone), langue, ...extras, ...(invitation ? { invitation } : {}) }
-      const r = await apiFetch<{ enAttente?: boolean }>('/auth/register', { method: 'POST', body: JSON.stringify(body) })
+      // Premier mot = prénom, le reste = nom de famille (modifiable ensuite dans Paramètres)
+      const body = { email: form.email.trim(), password: form.password, prenom: mots[0], nom: mots.slice(1).join(' '), telephone: normaliserMaroc(form.telephone), langue, ...(invitation ? { invitation } : {}) }
+      const r = await apiFetch<{ enAttente?: boolean; user?: unknown }>('/auth/register', { method: 'POST', body: JSON.stringify(body) })
       if (r.enAttente) { setEnvoye(true); window.scrollTo({ top: 0 }); return }
-      // Membre invité par un cabinet : compte actif, connexion directe puis parcours de bienvenue
-      const s = await login(form.email, form.password, true).catch(() => null)
-      router.push(s && !('ticket' in s) ? '/onboarding' : '/login?registered=1')
+      // Compte ouvert et session déjà posée (cookie) : directement le parcours de bienvenue
+      marquerConnecte()
+      router.push('/onboarding')
     } catch (err: any) {
       const msg = erreurAr(err?.message)
       if (/Email|e-mail/i.test(err?.message ?? '')) { setErreurEmail(msg); champEmail.current?.focus() } else setError(msg)
@@ -73,7 +72,7 @@ export default function RegisterPage() {
 
   return (
     <AuthSplit aside={<>
-      <p style={{ margin: 0, fontSize: 38, fontWeight: 600, lineHeight: 1.35, color: '#FFFFFF' }}>{t(invitation ? 'دقيقتان، ثم يعمل ملفاتي من أجلكم.' : 'اطلبوا حسابكم، ونتكفل بالباقي.')}</p>
+      <p style={{ margin: 0, fontSize: 38, fontWeight: 600, lineHeight: 1.35, color: '#FFFFFF' }}>{t(invitation ? 'دقيقتان، ثم يعمل ملفاتي من أجلكم.' : '14 يوماً مجاناً، دون بطاقة بنكية.')}</p>
       <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 14, fontSize: 16 }}>
         {ETAPES.map((e, i) => (
           <li key={e} style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
@@ -85,7 +84,7 @@ export default function RegisterPage() {
       {envoye ? (
         <div role="status" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 16 }}>
           <span aria-hidden style={{ width: 56, height: 56, borderRadius: '50%', background: '#0E5A4E', color: '#FFFFFF', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><CheckCircle2 size={30} /></span>
-          <h1 style={{ margin: 0, fontSize: 30, fontWeight: 600 }}>{t('شكراً ذ. {prenom}، وصلنا طلبكم.', { prenom: form.prenom })}</h1>
+          <h1 style={{ margin: 0, fontSize: 30, fontWeight: 600 }}>{t('شكراً ذ. {prenom}، وصلنا طلبكم.', { prenom: form.nomComplet.trim().split(/\s+/)[0] ?? '' })}</h1>
           <p style={{ margin: 0, fontSize: 16, color: '#3B4A47', lineHeight: 1.8 }}>
             {tx('سنتصل بكم على الرقم {tel} خلال يوم عمل لتقديم الخدمة وتفعيل حسابكم.', { tel: <span className="num" dir="ltr">{normaliserMaroc(form.telephone)}</span> })}{' '}
             {t('بعد التفعيل، تدخلون بالبريد وكلمة المرور اللذين اخترتموهما.')}
@@ -98,14 +97,11 @@ export default function RegisterPage() {
       ) : (
       <form onSubmit={handleSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <h1 style={{ margin: 0, fontSize: 32, fontWeight: 600 }}>{t(invitation ? 'إنشاء حساب' : 'طلب التسجيل')}</h1>
-          <p style={{ margin: 0, fontSize: 16, color: '#3B4A47', lineHeight: 1.7 }}>{t(invitation ? 'للمحامين وأعضاء المكاتب.' : 'املؤوا الاستمارة: نتصل بكم خلال يوم عمل لتقديم الخدمة وتفعيل حسابكم.')}</p>
+          <h1 style={{ margin: 0, fontSize: 32, fontWeight: 600 }}>{t(invitation ? 'إنشاء حساب' : 'جرّبوا ملفاتي مجاناً')}</h1>
+          <p style={{ margin: 0, fontSize: 16, color: '#3B4A47', lineHeight: 1.7 }}>{t(invitation ? 'للمحامين وأعضاء المكاتب.' : 'أربع معلومات فقط، وتدخلون فوراً. التجربة 14 يوماً كاملة، دون بطاقة بنكية.')}</p>
         </div>
         {invitation && <FormAlert tone="success">{t('تمت دعوتكم للانضمام إلى مكتب على ملفاتي. أنشئوا حسابكم بالبريد الذي وصلته الدعوة.')}</FormAlert>}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 12 }}>
-          <label className="mp-field">{t('الاسم الشخصي')}<input className="mp-input" autoComplete="given-name" value={form.prenom} onChange={set('prenom')} required minLength={2} maxLength={80} /></label>
-          <label className="mp-field">{t('الاسم العائلي')}<input className="mp-input" autoComplete="family-name" value={form.nom} onChange={set('nom')} required minLength={2} maxLength={80} /></label>
-        </div>
+        <label className="mp-field">{t('الاسم الكامل')}<input className="mp-input" autoComplete="name" value={form.nomComplet} onChange={set('nomComplet')} required minLength={5} maxLength={160} placeholder={t('مثلاً: سعيد العلوي')} /></label>
         <label className="mp-field">{t('البريد الإلكتروني')}
           <input ref={champEmail} className="mp-input" type="email" autoComplete="email" value={form.email} onChange={(e) => { setErreurEmail(''); set('email')(e) }} required dir="ltr"
             aria-invalid={!!erreurEmail} aria-describedby={erreurEmail ? 'err-email' : undefined} style={{ textAlign: langue === 'ar' ? 'right' : 'left', ...(erreurEmail ? { borderColor: '#C0392B' } : {}) }} />
@@ -114,8 +110,8 @@ export default function RegisterPage() {
         </label>
         <label className="mp-field">{t('رقم الهاتف (واتساب)')}
           <span dir="ltr" style={{ display: 'flex', gap: 8 }}>
-            <span className="num" style={{ flex: 'none', display: 'inline-flex', alignItems: 'center', padding: '0 14px', border: '1px solid #CFCAC0', borderRadius: 10, background: '#F5F3EE', fontSize: 15, fontWeight: 400 }}>+212</span>
-            <input className="mp-input num" type="tel" inputMode="tel" autoComplete="tel-national" value={form.telephone} onChange={set('telephone')} required maxLength={16} placeholder="06 61 23 45 67" />
+            <span className="num" style={{ flex: 'none', display: 'inline-flex', alignItems: 'center', padding: '0 14px', border: '1px solid #8C877C', borderRadius: 10, background: '#F5F3EE', fontSize: 15, fontWeight: 400 }}>+212</span>
+            <input className="mp-input num" type="tel" dir="ltr" inputMode="tel" autoComplete="tel-national" value={form.telephone} onChange={set('telephone')} required maxLength={16} placeholder="06 61 23 45 67" />
           </span>
           <span style={{ fontSize: 13, fontWeight: 400, color: '#5E6B67' }}>{t('سنرسل رمز تحقق على واتساب قبل أي تنبيه.')}</span>
         </label>
@@ -126,35 +122,18 @@ export default function RegisterPage() {
           </span>
           <span id="pw-hint" style={{ fontSize: 13, fontWeight: 400, color: f >= 3 ? '#0B4A40' : '#3B4A47' }}>{form.password ? <>{t(FORCE_AR[f] || 'ضعيفة')} · </> : null}{tx('{a} أحرف على الأقل، و{b} مستحسنة', { a: <span className="num">8</span>, b: <span className="num">12</span> })}</span>
         </label>
-        {!invitation && (
-          <>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 12 }}>
-              <label className="mp-field">{t('هيئة المحامين')}<input className="mp-input" value={form.barreau} onChange={set('barreau')} maxLength={120} placeholder={t('هيئة الدار البيضاء')} /></label>
-              <label className="mp-field">{t('المدينة')}<input className="mp-input" value={form.ville} onChange={set('ville')} maxLength={80} autoComplete="address-level2" /></label>
-              <label className="mp-field">{t('الهيكلة')}
-                <select className="mp-input" value={form.structure} onChange={set('structure')}>
-                  <option value="">{t('اختاروا…')}</option><option value="SEUL">{t('محامٍ بمفرده')}</option><option value="CABINET">{t('مكتب (عدة محامين)')}</option>
-                </select>
-              </label>
-              <label className="mp-field">{t('عدد الملفات تقريباً')}
-                <select className="mp-input" value={form.nbDossiers} onChange={set('nbDossiers')}>
-                  <option value="">{t('اختاروا…')}</option><option value="MOINS_50">{t('أقل من 50')}</option><option value="50_200">{t('من 50 إلى 200')}</option><option value="200_500">{t('من 200 إلى 500')}</option><option value="PLUS_500">{t('أكثر من 500')}</option>
-                </select>
-              </label>
-            </div>
-            <label className="mp-field"><span>{t('رسالة')} <span style={{ fontWeight: 400, color: '#5E6B67' }}>{t('(اختياري)')}</span></span>
-              <textarea className="mp-input" rows={3} maxLength={1000} value={form.message} onChange={set('message')} placeholder={t('مثال: أفضّل الاتصال بعد الساعة 17:00')} style={{ padding: 12, minHeight: 84, resize: 'vertical' }} />
-            </label>
-          </>
-        )}
         <label style={{ display: 'flex', alignItems: 'flex-start', gap: 10, fontSize: 14, lineHeight: 1.7, color: '#3B4A47' }}>
           <input type="checkbox" required checked={accepte} onChange={(e) => setAccepte(e.target.checked)} style={{ flex: 'none', width: 22, height: 22, marginTop: 3, accentColor: '#0E5A4E' }} />
-          <span>{tx('أوافق على شروط الاستعمال وسياسة الخصوصية، بما فيها معالجة المعطيات وفق القانون {loi}.', { loi: <span className="num">09.08</span> })}</span>
+          <span>{tx('أوافق على {cgu} و{conf}، بما فيها معالجة المعطيات وفق القانون {loi}.', {
+            cgu: <a href={langue === 'fr' ? '/fr/cgu' : '/cgu'} target="_blank" rel="noopener" style={{ fontWeight: 600 }}>{t('شروط الاستعمال')}</a>,
+            conf: <a href={langue === 'fr' ? '/fr/confidentialite' : '/confidentialite'} target="_blank" rel="noopener" style={{ fontWeight: 600 }}>{t('سياسة الخصوصية')}</a>,
+            loi: <span className="num">09.08</span>,
+          })}</span>
         </label>
         {error && <FormAlert>{error}</FormAlert>}
-        <button type="submit" disabled={loading} aria-busy={loading} className="mp-action" style={submitStyle(loading)}>{loading ? <EnCours texte="جارٍ الإرسال…" /> : t(invitation ? 'إنشاء الحساب' : 'إرسال الطلب')}</button>
+        <button type="submit" disabled={loading} aria-busy={loading} className="mp-action" style={submitStyle(loading)}>{loading ? <EnCours texte="جارٍ الإرسال…" /> : t(invitation ? 'إنشاء الحساب' : 'إنشاء الحساب والدخول')}</button>
         <p style={{ margin: 0, textAlign: 'center', fontSize: 15, color: '#3B4A47' }}>
-          {t('لديكم حساب؟')} <Link href="/login" style={{ fontWeight: 600, padding: '8px 4px', display: 'inline-block', textDecoration: 'none' }}>{t('الدخول')}</Link>
+          {t('لديكم حساب؟')} <Link href={langue === 'fr' ? '/fr/login' : '/login'} style={{ fontWeight: 600, padding: '8px 4px', display: 'inline-block', textDecoration: 'none' }}>{t('الدخول')}</Link>
         </p>
       </form>
       )}

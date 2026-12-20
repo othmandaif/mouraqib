@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { apiFetch, apiGet, lireCache, setToken, clearToken, getToken } from '@/lib/api'
+import { apiFetch, apiGet, lireCache, marquerConnecte, marquerDeconnecte, estConnecte } from '@/lib/api'
 import { changerLangue, langueCourante, type Langue } from '@/lib/langue'
 
 export interface User {
@@ -38,7 +38,7 @@ function suivreLangue(u: User | null | undefined, recharger: boolean) {
 /** Le compte a-t-il ce droit ? (absent = ancienne réponse de l'API : tout est permis, l'API contrôle de toute façon) */
 export const aDroit = (user: User | null | undefined, droit: string) => !user?.droits || user.droits.includes(droit)
 
-type LoginResult = { token: string; user: User } | { deuxFacteurs: true; ticket: string }
+type LoginResult = { user: User } | { deuxFacteurs: true; ticket: string }
 
 export function useAuth() {
   // Plusieurs composants appellent useAuth : /auth/me est partagé (une requête) et mis en cache
@@ -48,8 +48,8 @@ export function useAuth() {
   const refresh = useCallback(() => apiGet<User>('/auth/me').then((u) => { suivreLangue(u, true); setUser(u) }), [])
 
   useEffect(() => {
-    const token = getToken()
-    if (!token) { setLoading(false); return }
+    // Visiteur jamais connecté sur cet appareil : pas d'appel /auth/me (pas de 401 en boucle)
+    if (!estConnecte()) { setLoading(false); return }
     // Coupure réseau ou serveur indisponible : on ne déconnecte jamais (un jeton invalide = 401, géré par
     // apiFetch). On réessaie au retour du réseau ou toutes les 10 s ; l'utilisateur en cache reste affiché.
     let fini = false
@@ -74,18 +74,18 @@ export function useAuth() {
       body: JSON.stringify({ email, password, seSouvenir }),
     })
     if ('deuxFacteurs' in data) return data
-    setToken(data.token)
+    marquerConnecte()
     suivreLangue(data.user, false) // la page suivante s'affiche déjà dans la langue du compte
     setUser(data.user)
     return data.user
   }
 
   const verifier2fa = async (ticket: string, code: string) => {
-    const data = await apiFetch<{ token: string; user: User }>('/auth/login/2fa', {
+    const data = await apiFetch<{ user: User }>('/auth/login/2fa', {
       method: 'POST',
       body: JSON.stringify({ ticket, code }),
     })
-    setToken(data.token)
+    marquerConnecte()
     suivreLangue(data.user, false)
     setUser(data.user)
     return data.user
@@ -93,9 +93,9 @@ export function useAuth() {
 
   const logout = async () => {
     await apiFetch('/auth/logout', { method: 'POST' }).catch(() => {})
-    clearToken()
+    marquerDeconnecte()
     setUser(null)
-    window.location.href = '/login'
+    window.location.href = window.location.pathname.startsWith('/fr') ? '/fr/login' : '/login'
   }
 
   return { user, loading, login, verifier2fa, logout, refresh }

@@ -26,7 +26,8 @@ export function metaLanding(lang: 'ar' | 'fr'): Metadata {
   return {
     title: { absolute: m.titre },
     description: m.description,
-    alternates: { canonical: m.url, languages: { 'ar-MA': '/', 'fr-MA': '/fr', 'x-default': '/' } },
+    // I11 : racine en adresse absolue avec « / » final, identique au sitemap (Next retirait le slash d'un chemin relatif)
+    alternates: { canonical: m.url === '/' ? `${SITE}/` : m.url, languages: { 'ar-MA': `${SITE}/`, 'fr-MA': '/fr', 'x-default': `${SITE}/` } },
     openGraph: {
       type: 'website', locale: m.locale, alternateLocale: [m.autre], url: m.url, siteName: 'MalafiPro — ملفاتي',
       title: m.titre, description: m.description,
@@ -38,7 +39,7 @@ export function metaLanding(lang: 'ar' | 'fr'): Metadata {
 
 export function jsonLd(t: Contenu) {
   const m = META[t.lang]
-  // Prix mensuels publics (PRIX = copie de l'API) ; unitCode MON = par mois
+  // Prix mensuels affichés (PRIX = copie de l'API) ; unitCode MON = par mois
   const offre = (nom: string, prix: number) => ({
     '@type': 'Offer', name: nom, price: prix, priceCurrency: 'MAD', url: `${SITE}${m.url}`, availability: 'https://schema.org/InStock',
     priceSpecification: { '@type': 'UnitPriceSpecification', price: prix, priceCurrency: 'MAD', unitCode: 'MON' },
@@ -60,7 +61,8 @@ export function jsonLd(t: Contenu) {
         // Application web (navigateur, ordinateur et mobile) ; l'application PC hors ligne n'est pas encore livrée
         operatingSystem: 'Web', inLanguage: t.lang, url: `${SITE}${m.url}`, image: `${SITE}/og-malafipro.jpg`, description: m.description,
         featureList: livrees.map((c) => c.titre), publisher: { '@id': `${SITE}/#organisation` },
-        offers: [offre(t.tarifs.offres[0].nom, PRIX.solo.mois), offre(t.tarifs.offres[1].nom, PRIX.cabinet.mois)],
+        // Même prix que celui affiché en tête de la page (prix fondateurs en cours, I2)
+        offers: [offre(t.tarifs.offres[0].nom, PRIX.solo.fondateur), offre(t.tarifs.offres[1].nom, PRIX.cabinet.fondateur)],
       },
       { '@type': 'FAQPage', inLanguage: t.lang, mainEntity: t.faq.items.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.r } })) },
     ],

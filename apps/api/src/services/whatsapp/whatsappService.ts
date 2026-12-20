@@ -1,13 +1,14 @@
 import axios from 'axios'
 import { logger } from '../../utils/logger'
 import { numeroCourt } from '../alerts/preferences'
+import { fuseauMaroc } from '../../utils/dateMaroc'
 
 const META_API_URL = 'https://graph.facebook.com/v19.0'
 const APP_URL = process.env.WEB_URL || 'https://app.malafipro.ma'
 
 const JOURS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']
-const jj = (d: Date) => d.toLocaleDateString('fr-MA', { day: '2-digit', month: '2-digit', timeZone: 'Africa/Casablanca' })
-const jour = (d: Date) => JOURS[new Date(d.toLocaleString('en-US', { timeZone: 'Africa/Casablanca' })).getDay()]
+const jj = (d: Date) => d.toLocaleDateString('fr-MA', { day: '2-digit', month: '2-digit', timeZone: fuseauMaroc(d) })
+const jour = (d: Date) => JOURS[new Date(d.toLocaleString('en-US', { timeZone: fuseauMaroc(d) })).getDay()]
 const dureeAr = (j: number) => (j <= 0 ? 'اليوم' : j === 1 ? 'غداً' : j === 2 ? 'بعد يومين' : j <= 10 ? `بعد ${j} أيام` : `بعد ${j} يوماً`)
 
 /**
@@ -67,12 +68,13 @@ export class WhatsAppService {
     let msg: string
     let modele: Modele
     if (params.typeEvenement === 'JUGEMENT_RENDU' || params.typeEvenement === 'ORDONNANCE_RENDUE') {
-      msg = `*صدر حكم في ملفكم*\nملف ${num} · ${params.tribunal}\nحدّدوا طبيعة الحكم لنحسب الآجال.`
+      // Une alerte = un fait + une action (T-04) : plus de « حدّدوا طبيعة الحكم » qui fait classer l'avocat
+      msg = `*صدر حكم في ملفكم*\nملف ${num} · ${params.tribunal}\nآجال الطعن تبدأ من تاريخ التبليغ: سجّلوه في الملف ونحسبها لكم.`
       modele = { nom: MODELES.jugement, params: [num, params.tribunal] }
     } else if (params.dateAudience) {
       // 00:00 UTC = date sans heure
       const avecHeure = params.dateAudience.getUTCHours() !== 0 || params.dateAudience.getUTCMinutes() !== 0
-      const h = params.dateAudience.toLocaleTimeString('fr-MA', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Casablanca' })
+      const h = params.dateAudience.toLocaleTimeString('fr-MA', { hour: '2-digit', minute: '2-digit', timeZone: fuseauMaroc(params.dateAudience) })
       const quand = `${jour(params.dateAudience)} ${jj(params.dateAudience)}${avecHeure ? ` · ${h}` : ''}`
       msg = `*جلسة ${quand}*\n${params.tribunal}\nملف ${num}`
       modele = { nom: MODELES.audience, params: [quand, params.tribunal, num] }
@@ -80,7 +82,7 @@ export class WhatsAppService {
       msg = `*مستجد في ملفكم*\nملف ${num} · ${params.tribunal}\nالتفاصيل في التطبيق.`
       modele = { nom: MODELES.evenement, params: [num, params.tribunal] }
     }
-    return this.envoyer(params.telephone, `${msg}\n\n${APP_URL}/dossiers`, modele)
+    return this.envoyer(params.telephone, `${msg}\n\n${APP_URL}/alertes`, modele)
   }
 
   async envoyerDigestQuotidien(params: {

@@ -2,7 +2,10 @@
 import { heure } from '@/components/legal/DeadlineCard'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Check } from 'lucide-react'
+import { Check, Search } from 'lucide-react'
+import Link from 'next/link'
+import { useAuth, aDroit } from '@/hooks/useAuth'
+import { labelProcedure, PROCEDURE_AR } from '@/lib/labels'
 import { apiFetch, rechercherDossier, SearchResultPayload } from '@/lib/api'
 import { useApi } from '@/hooks/useApi'
 import { erreurAr } from '@/lib/erreurs'
@@ -16,14 +19,25 @@ import { Attente, EtapesAttente } from '@/components/ui/Chargement'
 import { t as tr } from '@/lib/langue'
 
 const CSS = `
-.mp-add input,.mp-add select{font-family:inherit;font-size:16px;color:#15201E;background:#FFFFFF;border:1px solid #CFCAC0;border-radius:10px;min-height:48px;padding:0 14px;box-sizing:border-box;width:100%;outline:none}
-.mp-add input:focus-visible,.mp-add select:focus-visible{border-color:#0E5A4E;box-shadow:0 0 0 4px #CDE5DD}
+.mp-add input,.mp-add select{font-family:inherit;font-size:16px;color:#15201E;background:#FFFFFF;border:1px solid #8C877C;border-radius:10px;min-height:48px;padding:0 14px;box-sizing:border-box;width:100%;outline:none}
+.mp-add input:focus-visible,.mp-add select:focus-visible{border-color:#0E5A4E;outline:2px solid #0E5A4E;outline-offset:0}
 .mp-add label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600}
 `
-type Juridictions = { type: string; libelle: string; cours: { nom: string; tribunaux: string[] | null }[] }
+type Juridictions = { type: string; libelle: string; procedure?: string; cours: { nom: string; tribunaux: string[] | null }[] }
+
+/** « 2026/1201/845 », « 2026-1201-845 », « ٢٠٢٦/١٢٠١/٨٤٥ » ou « 845/1201/2026 » → { annee, code, numero } */
+export function lireNumeroComplet(v: string): { annee: string; code: string; numero: string } | null {
+  const t = v.replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x0660)).replace(/[۰-۹]/g, (c) => String(c.charCodeAt(0) - 0x06F0))
+  const m = t.match(/\d+/g)
+  if (!m || m.length !== 3) return null
+  let [a, b, c] = m
+  if (c.length === 4 && a.length !== 4) [a, c] = [c, a] // saisi à l'envers (numéro/code/année)
+  if (!/^(19|20)\d{2}$/.test(a) || !/^\d{4}$/.test(b) || !/^\d{1,8}$/.test(c)) return null
+  return { annee: a, code: b, numero: c }
+}
 
 const BTN_P: React.CSSProperties = { fontFamily: 'inherit', fontSize: 16, fontWeight: 600, background: 'var(--mp-action)', color: 'var(--mp-action-texte)', border: 0, borderRadius: 999, padding: '0 26px', minHeight: 50, cursor: 'pointer' }  // + className="mp-action" (survol, appui)
-const BTN_S: React.CSSProperties = { fontFamily: 'inherit', fontSize: 15, fontWeight: 600, background: '#FFFFFF', color: '#15201E', border: '1px solid #CFCAC0', borderRadius: 999, padding: '0 20px', minHeight: 48, cursor: 'pointer' }
+const BTN_S: React.CSSProperties = { fontFamily: 'inherit', fontSize: 15, fontWeight: 600, background: '#FFFFFF', color: '#15201E', border: '1px solid #8C877C', borderRadius: 999, padding: '0 20px', minHeight: 48, cursor: 'pointer' }
 
 /**
  * Ajout d'un dossier (maquette « أضيفوا أول ملف ») : numéro en 3 champs, cour d'appel,
@@ -39,6 +53,16 @@ export function AjoutDossier({ titre = tr('أضيفوا ملفاً'), sousTitre 
   const [tribunalPrimaire, setTribunalPrimaire] = useState('')
   const [role, setRole] = useState<RoleClient>('INCONNU')
   const [titreAffaire, setTitreAffaire] = useState('')
+  // Numéro en un seul champ (M-01) : collé tel qu'il apparaît sur mahakim
+  const [numeroComplet, setNumeroComplet] = useState('')
+  const [typeProcedure, setTypeProcedure] = useState('')
+  const [rechercheTribunal, setRechercheTribunal] = useState('')
+  const [clientId, setClientId] = useState('')
+  const [manuel, setManuel] = useState(false)
+  const [parties, setParties] = useState({ demandeur: '', defendeur: '', objet: '' })
+  const [existant, setExistant] = useState<string | null>(null)
+  const { user } = useAuth()
+  const { data: clients } = useApi<{ id: string; nom: string }[]>(aDroit(user, 'CRM') ? '/clients' : null, [])
   const [searching, setSearching] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [erreur, setErreur] = useState('')
@@ -47,6 +71,10 @@ export function AjoutDossier({ titre = tr('أضيفوا ملفاً'), sousTitre 
 
   useEffect(() => () => abort.current?.abort(), [])
   // Juridictions proposées par mahakim POUR CE CODE (8xxx → commerce, 7xxx → administratif, 2xxx → pénal…)
+  useEffect(() => {
+    const n = lireNumeroComplet(numeroComplet)
+    if (n) { setAnnee(n.annee); setCodeRole(n.code); setNumero(n.numero) } else { setCodeRole(''); setNumero('') }
+  }, [numeroComplet])
   const codeComplet = /^\d{4}$/.test(codeRole)
   const { data: jur, loading: chargeJur } = useApi<Juridictions>(codeComplet ? `/tribunaux/juridictions?code=${codeRole}` : null, [codeRole])
   const ca = useMemo(() => jur?.cours.find((c) => c.nom === courAppel), [jur, courAppel])
@@ -54,6 +82,19 @@ export function AjoutDossier({ titre = tr('أضيفوا ملفاً'), sousTitre 
   useEffect(() => {
     if (jur && courAppel && !jur.cours.some((c) => c.nom === courAppel)) { setCourAppel(''); setTribunalPrimaire('') }
   }, [jur, courAppel])
+  // Type d'affaire proposé d'après le code, à confirmer (il fixe les délais : 15 j en commercial, 30 j en civil…)
+  useEffect(() => { if (jur?.procedure) setTypeProcedure(jur.procedure) }, [jur?.procedure])
+  // Recherche d'une juridiction dans TOUTES les cours (M-03) : on tape « سلا » et on trouve le tribunal et sa cour
+  const choixTribunaux = useMemo(() => (jur?.cours ?? []).flatMap((c) => [
+    { cour: c.nom, tribunal: '', libelle: c.nom },
+    ...(c.tribunaux ?? []).map((t) => ({ cour: c.nom, tribunal: t, libelle: `${t} — ${c.nom.replace(/^محكمة ال[اإ]ستئناف\s*/, 'استئنافية ')}` })),
+  ]), [jur])
+  const sansAccents = (x: string) => x.replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
+  const trouves = useMemo(() => {
+    const q = sansAccents(rechercheTribunal.trim())
+    if (q.length < 2) return []
+    return choixTribunaux.filter((x) => sansAccents(x.libelle).includes(q)).slice(0, 8)
+  }, [rechercheTribunal, choixTribunaux])
   const nomTribunaux = jur?.type === 'commerce' ? tr('المحكمة التجارية') : jur?.type === 'administratif' ? tr('المحكمة الإدارية') : tr('المحكمة الابتدائية')
   const peutChercher = /^\d{4}$/.test(annee) && !!codeRole && !!numero && !!courAppel
 
@@ -84,30 +125,40 @@ export function AjoutDossier({ titre = tr('أضيفوا ملفاً'), sousTitre 
   }
 
   const ajouter = async () => {
-    if (!resultat?.trouve) return
-    setErreur('')
+    if (!resultat?.trouve && !manuel) return
+    if (manuel && (!parties.demandeur.trim() || !parties.defendeur.trim())) { setErreur(tr('اكتبوا اسم المدعي واسم المدعى عليه.')); return }
+    setErreur(''); setExistant(null)
     setSubmitting(true)
     try {
+      const commun = {
+        anneeDossier: annee, codeRole, numeroDossier: numero, courAppel,
+        tribunalPrimaire: tribunalPrimaire || undefined,
+        roleClient: role,
+        typeProcedure: typeProcedure || undefined,
+        clientId: clientId || undefined,
+      }
       const d = await apiFetch<{ id: string }>('/dossiers', {
         method: 'POST',
-        body: JSON.stringify({
-          anneeDossier: annee, codeRole, numeroDossier: numero, courAppel,
-          tribunalPrimaire: tribunalPrimaire || undefined,
-          titreAffaire: titreAffaire || undefined,
-          roleClient: role,
-          evenements: resultat.evenements,
-          rawData: { infosCarte: resultat.infosCarte, parties: resultat.parties, expertises: resultat.expertises, recours: resultat.recours, dossiersLies: resultat.dossiersLies },
-        }),
+        body: JSON.stringify(manuel
+          ? { ...commun, saisieManuelle: true, demandeur: parties.demandeur.trim(), defendeur: parties.defendeur.trim(), objet: parties.objet.trim() || undefined, evenements: [] }
+          : {
+            ...commun,
+            titreAffaire: titreAffaire || undefined,
+            evenements: resultat!.evenements,
+            rawData: { infosCarte: resultat!.infosCarte, parties: resultat!.parties, expertises: resultat!.expertises, recours: resultat!.recours, dossiersLies: resultat!.dossiersLies },
+          }),
       })
       onAjoute(d.id)
     } catch (err: any) {
-      setErreur(erreurAr(err.message))
+      // Dossier déjà suivi : lien direct plutôt qu'une impasse (le formulaire reste rempli)
+      if (err?.status === 409 && err?.data?.dossierId) { setExistant(err.data.dossierId); setErreur(tr('هذا الملف مضاف من قبل في حسابكم.')) }
+      else setErreur(erreurAr(err.message))
     } finally {
       setSubmitting(false)
     }
   }
 
-  const recommencer = () => { abort.current?.abort(); setResultat(null); setSearching(false) }
+  const recommencer = () => { abort.current?.abort(); setResultat(null); setSearching(false); setManuel(false); setExistant(null) }
   const chiffres = (v: string, max: number) => v.replace(/\D/g, '').slice(0, max)
   const num = `${annee}/${codeRole}/${numero}`
 
@@ -119,7 +170,9 @@ export function AjoutDossier({ titre = tr('أضيفوا ملفاً'), sousTitre 
         <p style={{ margin: 0, fontSize: 16, color: '#3B4A47', lineHeight: 1.7 }}>{sousTitre}</p>
       </div>
 
-      {erreur && <div role="alert" style={{ background: '#FBF1EF', border: '1px solid #F0C9C2', borderRadius: 12, padding: '12px 14px', fontSize: 14, color: '#6E1D14' }}>{erreur}</div>}
+      {erreur && <div role="alert" style={{ background: '#FBF1EF', border: '1px solid #F0C9C2', borderRadius: 12, padding: '12px 14px', fontSize: 14, color: '#6E1D14', display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
+        {erreur}{existant && <Link href={`/dossiers/${existant}`} style={{ fontWeight: 700, color: '#6E1D14' }}>{tr('فتح الملف')}</Link>}
+      </div>}
 
       {searching ? (
         <div role="status" style={{ display: 'flex', flexDirection: 'column', gap: 14, alignItems: 'flex-start' }}>
@@ -143,6 +196,23 @@ export function AjoutDossier({ titre = tr('أضيفوا ملفاً'), sousTitre 
             <span style={{ fontSize: 16, fontWeight: 600, color: '#0B4A40' }}>{tr('تم العثور على الملف')}{' '}<span className="num">{num}</span></span>
           </div>
           <label>{tr('موضوع القضية')}<input value={titreAffaire} onChange={(e) => setTitreAffaire(e.target.value)} placeholder={tr('مثال: شركة س ضد شركة ص — أداء')} /></label>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14 }}>
+            <label>{tr('نوع القضية (يحدد الآجال)')}
+              <select value={typeProcedure} onChange={(e) => setTypeProcedure(e.target.value)}>
+                {Object.keys(PROCEDURE_AR).map((k) => <option key={k} value={k}>{labelProcedure(k)}</option>)}
+              </select>
+              <span style={{ fontSize: 13, fontWeight: 400, color: '#5E6B67' }}>{jur?.procedure ? tr('اقترحناه حسب رمز الملف: تأكدوا منه.') : tr('تأكدوا منه: أجل الاستئناف يختلف حسب نوع القضية.')}</span>
+            </label>
+            {clients && clients.length > 0 && (
+              <label><span>{tr('الموكل')} <span style={{ fontWeight: 400, color: '#5E6B67' }}>{tr('(اختياري)')}</span></span>
+                <select value={clientId} onChange={(e) => setClientId(e.target.value)}>
+                  <option value="">{tr('بدون ربط الآن')}</option>
+                  {clients.map((c) => <option key={c.id} value={c.id}>{c.nom}</option>)}
+                </select>
+              </label>
+            )}
+          </div>
+
           {resultat.infosCarte && Object.keys(resultat.infosCarte).length > 0 && (
             <InfoGrid title={tr('بطاقة الملف')} columns={3} items={Object.entries(resultat.infosCarte).map(([label, value]) => ({ label, value: value || '—', arabic: true }))} />
           )}
@@ -160,6 +230,37 @@ export function AjoutDossier({ titre = tr('أضيفوا ملفاً'), sousTitre 
             <button type="button" onClick={recommencer} disabled={submitting} style={BTN_S}>{tr('بحث جديد')}</button>
           </div>
         </div>
+      ) : manuel ? (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+          <div style={{ background: '#F5F3EE', borderRadius: 14, padding: '14px 16px', fontSize: 14, color: '#3B4A47', lineHeight: 1.7 }}>
+            {tr('إضافة يدوية للملف')}{' '}<span className="num">{num}</span>{'. '}{tr('نبحث عنه على محاكم تلقائياً كل بضع ساعات، ونكمل مساره وآجاله فور نشره، ونبلغكم.')}
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14 }}>
+            <label>{tr('المدعي')}<input value={parties.demandeur} maxLength={140} onChange={(e) => setParties((p) => ({ ...p, demandeur: e.target.value }))} required /></label>
+            <label>{tr('المدعى عليه')}<input value={parties.defendeur} maxLength={140} onChange={(e) => setParties((p) => ({ ...p, defendeur: e.target.value }))} required /></label>
+            <label><span>{tr('الموضوع')} <span style={{ fontWeight: 400, color: '#5E6B67' }}>{tr('(اختياري)')}</span></span><input value={parties.objet} maxLength={140} placeholder={tr('مثال: أداء')} onChange={(e) => setParties((p) => ({ ...p, objet: e.target.value }))} /></label>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14 }}>
+            <label>{tr('نوع القضية (يحدد الآجال)')}
+              <select value={typeProcedure} onChange={(e) => setTypeProcedure(e.target.value)}>
+                {Object.keys(PROCEDURE_AR).map((k) => <option key={k} value={k}>{labelProcedure(k)}</option>)}
+              </select>
+              <span style={{ fontSize: 13, fontWeight: 400, color: '#5E6B67' }}>{jur?.procedure ? tr('اقترحناه حسب رمز الملف: تأكدوا منه.') : tr('تأكدوا منه: أجل الاستئناف يختلف حسب نوع القضية.')}</span>
+            </label>
+            {clients && clients.length > 0 && (
+              <label><span>{tr('الموكل')} <span style={{ fontWeight: 400, color: '#5E6B67' }}>{tr('(اختياري)')}</span></span>
+                <select value={clientId} onChange={(e) => setClientId(e.target.value)}>
+                  <option value="">{tr('بدون ربط الآن')}</option>
+                  {clients.map((c) => <option key={c.id} value={c.id}>{c.nom}</option>)}
+                </select>
+              </label>
+            )}
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, borderTop: '1px solid #EEEAE1', paddingTop: 18 }}>
+            <button className="mp-action" type="button" onClick={ajouter} disabled={submitting} aria-busy={submitting} style={BTN_P}><Attente actif={submitting} texte={tr('جارٍ الإضافة…')}>{tr('إضافة الملف')}</Attente></button>
+            <button type="button" onClick={() => setManuel(false)} disabled={submitting} style={BTN_S}>{tr('رجوع')}</button>
+          </div>
+        </div>
       ) : (
         <form onSubmit={chercher} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
           {resultat && !resultat.trouve && (
@@ -170,19 +271,46 @@ export function AjoutDossier({ titre = tr('أضيفوا ملفاً'), sousTitre 
                 : resultat.erreur
                 ? tr('بوابة محاكم لا تستجيب حالياً. أعيدوا المحاولة بعد دقائق، رقم الملف ليس هو المشكل.')
                 : tr('لم نجد هذا الملف على محاكم. تحققوا من السنة والرمز والرقم والمحكمة، ثم أعيدوا المحاولة.')}
+              {resultat.cause !== 'juridiction' && (
+                <div style={{ marginTop: 10, display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
+                  <span>{tr('ملف جديد لم يُنشر بعد على البوابة؟')}</span>
+                  <button type="button" onClick={() => { setErreur(''); setManuel(true) }} style={{ ...BTN_S, minHeight: 44 }}>{tr('أضيفوه يدوياً ونتابعه')}</button>
+                </div>
+              )}
             </div>
           )}
           <fieldset style={{ border: 0, margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
             <legend style={{ fontSize: 14, fontWeight: 600, marginBottom: 8 }}>{tr('رقم الملف')}</legend>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10 }}>
-              <label>{tr('السنة')}<input inputMode="numeric" className="num" value={annee} onChange={(e) => setAnnee(chiffres(e.target.value, 4))} style={{ textAlign: 'center' }} /></label>
-              <label>{tr('الرمز')}<input inputMode="numeric" className="num" value={codeRole} placeholder="1201" onChange={(e) => setCodeRole(chiffres(e.target.value, 4))} style={{ textAlign: 'center' }} /></label>
-              <label>{tr('الرقم')}<input inputMode="numeric" className="num" value={numero} placeholder="845" onChange={(e) => setNumero(chiffres(e.target.value, 8))} style={{ textAlign: 'center' }} /></label>
-            </div>
+            <input inputMode="text" className="num" dir="ltr" autoComplete="off" aria-label={tr('رقم الملف: السنة/الرمز/الرقم')} value={numeroComplet}
+              placeholder="2026/1201/845" onChange={(e) => setNumeroComplet(e.target.value.slice(0, 24))} style={{ textAlign: 'center', fontSize: 18, letterSpacing: '.04em' }}
+              aria-invalid={!!numeroComplet && !codeRole} />
+            {numeroComplet && !codeRole && <span role="alert" style={{ fontSize: 13, fontWeight: 600, color: '#9B2C20' }}>{tr('اكتبوا الرقم كاملاً بثلاثة أجزاء: السنة/الرمز/الرقم، مثلاً 2026/1201/845.')}</span>}
             <span style={{ fontSize: 13, color: '#5E6B67' }}>
-              {jur ? <>{tr('نوع الملف حسب الرمز:')}{' '}<strong style={{ color: '#15201E' }}>{jur.libelle}</strong></> : <>{tr('مثال:')}{' '}<span className="num">2026/1201/845</span></>}
+              {jur ? <>{tr('نوع الملف حسب الرمز:')}{' '}<strong style={{ color: '#15201E' }}>{jur.libelle}</strong></> : <>{tr('السنة/الرمز/الرقم، كما يظهر على بوابة محاكم أو على الاستدعاء.')}</>}
             </span>
           </fieldset>
+
+          {jur && (
+            <div style={{ position: 'relative' }}>
+              <label>{tr('ابحثوا عن المحكمة بالمدينة')}
+                <span style={{ position: 'relative', display: 'block' }}>
+                  <Search size={18} aria-hidden style={{ position: 'absolute', insetInlineStart: 14, top: 15, color: '#5E6B67' }} />
+                  <input type="search" value={rechercheTribunal} onChange={(e) => setRechercheTribunal(e.target.value)} placeholder={tr('مثلاً: سلا، أكادير، الدار البيضاء')}
+                    aria-controls="mp-trib-res" aria-expanded={trouves.length > 0} style={{ paddingInlineStart: 42 }} />
+                </span>
+              </label>
+              {trouves.length > 0 && (
+                <ul id="mp-trib-res" role="listbox" aria-label={tr('المحاكم المطابقة')} style={{ listStyle: 'none', margin: '6px 0 0', padding: 6, background: '#FFFFFF', border: '1px solid #E4E0D6', borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 2, boxShadow: '0 14px 30px -18px rgba(8,59,52,.28)' }}>
+                  {trouves.map((x) => (
+                    <li key={x.libelle} role="option" aria-selected={courAppel === x.cour && tribunalPrimaire === x.tribunal}>
+                      <button type="button" onClick={() => { setCourAppel(x.cour); setTribunalPrimaire(x.tribunal); setRechercheTribunal('') }}
+                        style={{ fontFamily: 'inherit', fontSize: 15, textAlign: 'start', width: '100%', minHeight: 44, padding: '8px 12px', border: 0, borderRadius: 8, background: 'transparent', color: '#15201E', cursor: 'pointer' }}>{x.libelle}</button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14 }}>
             <label>{tr('محكمة الاستئناف')}
@@ -204,7 +332,7 @@ export function AjoutDossier({ titre = tr('أضيفوا ملفاً'), sousTitre 
             <div role="radiogroup" aria-label={tr('موكلكم في هذا الملف')} style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
               {(['DEMANDEUR', 'DEFENDEUR'] as const).map((r) => (
                 <button key={r} type="button" role="radio" className="mp-choix" aria-checked={role === r} onClick={() => setRole(r)}
-                  style={{ fontFamily: 'inherit', fontSize: 15, fontWeight: 600, borderRadius: 12, padding: '0 18px', minHeight: 48, cursor: 'pointer', ...(role === r ? { background: '#E3F0EC', color: '#0B4A40', border: '1.5px solid #0E5A4E' } : { background: '#FFFFFF', color: '#15201E', border: '1px solid #CFCAC0' }) }}>
+                  style={{ fontFamily: 'inherit', fontSize: 15, fontWeight: 600, borderRadius: 12, padding: '0 18px', minHeight: 48, cursor: 'pointer', ...(role === r ? { background: '#E3F0EC', color: '#0B4A40', border: '1.5px solid #0E5A4E' } : { background: '#FFFFFF', color: '#15201E', border: '1px solid #8C877C' }) }}>
                   {r === 'DEMANDEUR' ? tr('مدعٍ') : tr('مدعى عليه')}
                 </button>
               ))}
@@ -215,6 +343,8 @@ export function AjoutDossier({ titre = tr('أضيفوا ملفاً'), sousTitre 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', borderTop: '1px solid #EEEAE1', paddingTop: 22 }}>
             {/* Toujours cliquable : un champ manquant est expliqué au clic (un bouton grisé ne dit pas pourquoi) */}
             <button className="mp-action" type="submit" disabled={searching} style={BTN_P}>{tr('البحث في محاكم')}</button>
+            {/* M-04 : un dossier pas encore publié peut entrer tout de suite, sans attendre l'échec d'une recherche */}
+            <button type="button" disabled={searching} onClick={() => { if (!peutChercher) { setErreur(tr('اكتبوا رقم الملف واختاروا المحكمة أولاً.')); return } setErreur(''); setManuel(true) }} style={BTN_S}>{tr('إضافة يدوية دون بحث')}</button>
             {onAnnuler && <button type="button" onClick={onAnnuler} style={BTN_S}>{tr('إلغاء')}</button>}
             <span style={{ fontSize: 13, color: '#5E6B67' }}>{tr('نقرأ المعطيات العمومية للملف فقط، دون حسابكم على البوابة.')}</span>
           </div>

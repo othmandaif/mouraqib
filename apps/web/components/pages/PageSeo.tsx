@@ -1,7 +1,7 @@
 // Page « fonction » (suivi mahakim, alertes, clients, facturation, assistant, actes, tarifs), en arabe ou en français.
 // Composant serveur : aucun JavaScript client, FAQ en <details>. Contenu : ./contenu.ts · SEO : ./seo.ts.
 import Link from 'next/link'
-import { AlertTriangle, ArrowLeft, ArrowRight, Check, Globe, Plus, ShieldCheck, UserRound } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, Globe, Menu, Plus, ShieldCheck, UserRound } from 'lucide-react'
 import { AR, FR, type Langue } from '@/components/landing/contenu'
 import { Logo, WA, EMAIL, TEL, lienWa } from '@/components/landing/commun'
 import { CSS } from '@/components/landing/styles'
@@ -57,6 +57,13 @@ export function PageSeo({ id, lang, restants = null }: { id: PageId; lang: Langu
                 <Globe size={17} aria-hidden /><span className="lp-langue-long">{t.autreLangue.label}</span><span className="lp-langue-court">{t.autreLangue.court}</span>
               </Link>
               <Link href="/login" rel="nofollow" className="lp-connexion"><UserRound size={18} aria-hidden /><span>{t.nav.connexion}</span></Link>
+              <details className="lp-menu-mob">
+                <summary aria-label={ui.menu}><Menu size={20} aria-hidden /></summary>
+                <div>
+                  {PAGES_FONCTIONS.map((x) => <Link key={x.id} href={cheminPage(x.id, lang)} aria-current={x.id === id ? 'page' : undefined}>{PAGES[x.id][lang].nav}</Link>)}
+                  <Link href={cheminHub(lang)}>{UI_GUIDES[lang].guidesLien}</Link>
+                </div>
+              </details>
             </div>
           </nav>
 

@@ -13,7 +13,7 @@ import { labelProcedure } from '@/lib/labels'
 import { AjoutDossier } from '@/components/legal/AjoutDossier'
 import { joursRestants, tone, fmtJM, jourSemaine, heure, titreDelai, JOUR_MS } from '@/components/legal/DeadlineCard'
 import { SqueletteListe, Nombre, ErreurChargement, useEnvoi, Attente } from '@/components/ui/Chargement'
-import { t as tr } from '@/lib/langue'
+import { t as tr, motDossiers } from '@/lib/langue'
 
 interface Dossier {
   id: string
@@ -34,7 +34,7 @@ const TAILLE = 50
 const DELAI_COURT: Record<string, string> = { APPEL: tr('استئناف'), OPPOSITION: tr('تعرّض'), CASSATION: tr('نقض'), TIERCE_OPPOSITION: tr('تعرّض الغير'), REQUETE_CIVILE: tr('إعادة النظر'), EXECUTION_JUGEMENT: tr('تنفيذ'), EXPERTISE: tr('خبرة'), NOTIFICATION_JUGEMENT: tr('تبليغ'), AUTRE: tr('أجل') }
 
 const CSS = `
-.ds-champ:focus-within{border-color:#0E5A4E !important;box-shadow:0 0 0 3px #CDE5DD}
+.ds-champ:focus-within{border-color:#0E5A4E !important;outline:2px solid #0E5A4E}
 .ds-fab{display:none}
 @media (max-width: 900px){.ds-fab{display:inline-flex;position:fixed;inset-inline-end:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:45;width:56px;height:56px;border-radius:50%;border:0;background:var(--mp-action);color:var(--mp-action-texte);align-items:center;justify-content:center;box-shadow:0 12px 24px -10px rgba(156,82,10,.6);cursor:pointer}}
 .mp-tbl th{font-size:13px;font-weight:600;color:#5E6B67;text-align:start;padding:12px 14px;border-bottom:1px solid #E4E0D6;white-space:nowrap}
@@ -225,7 +225,7 @@ export default function DossiersPage() {
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           <h1 style={{ margin: 0, fontSize: 30, fontWeight: 600 }}>{tr('الملفات')}</h1>
-          <span style={{ fontSize: 15, color: '#3B4A47' }}><Nombre v={compteurs?.tous} />{' '}{tr('ملفاً قيد المتابعة · مرتبة حسب')}{' '}{tri === 'urgence' ? tr('الاستعجال') : tr('آخر مستجد')}</span>
+          <span style={{ fontSize: 15, color: '#3B4A47' }}><Nombre v={compteurs?.tous} />{' '}{motDossiers(compteurs?.tous ?? 0)}{' '}{tr('قيد المتابعة · مرتبة حسب')}{' '}{tri === 'urgence' ? tr('الاستعجال') : tr('آخر مستجد')}</span>
         </div>
         <button className="mp-action" type="button" onClick={() => setAjout(true)} style={{ ...CHIP_ON, gap: 8, fontSize: 15, background: 'var(--mp-action)', color: 'var(--mp-action-texte)', padding: '0 20px', minHeight: 46 }}><Plus size={18} aria-hidden />{tr('إضافة ملف')}</button>
       </div>

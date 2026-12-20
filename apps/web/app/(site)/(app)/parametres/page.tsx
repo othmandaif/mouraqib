@@ -1,9 +1,10 @@
 'use client'
 
+import { confirmer } from '@/components/ui/confirmer'
 import { useEffect, useState } from 'react'
 import { IconeRonde } from '@/components/ui/Visuels'
 import { UserRound, Bell, RefreshCw, Users, ShieldCheck, Database, Languages } from 'lucide-react'
-import { useLangue, type Langue, t as tr } from '@/lib/langue'
+import { useLangue, type Langue, t as tr, motDossiers } from '@/lib/langue'
 import Link from 'next/link'
 import { Lock, X } from 'lucide-react'
 import { useAuth, aDroit } from '@/hooks/useAuth'
@@ -16,13 +17,15 @@ import { useEnvoi, Attente } from '@/components/ui/Chargement'
 import type { Preferences } from '@/components/legal/preferences'
 
 const BARREAUX = ['هيئة الدار البيضاء', 'هيئة الرباط', 'هيئة مراكش', 'هيئة فاس', 'هيئة طنجة', 'هيئة أكادير', 'هيئة مكناس', 'هيئة وجدة', 'هيئة تطوان', 'هيئة القنيطرة', 'هيئة الجديدة', 'هيئة سطات', 'هيئة بني ملال', 'هيئة آسفي', 'هيئة خريبكة', 'هيئة تازة', 'هيئة الناظور', 'هيئة الحسيمة', 'هيئة العيون', 'هيئة ورزازات', 'هيئة الرشيدية', 'هيئة كلميم']
-const LIGNES: { k: keyof Preferences['matrice']; label: React.ReactNode; verrou?: boolean }[] = [
-  { k: 'delai48h', label: <>{tr('أجل عليكم خلال')}{' '}<span className="num">48</span>{' '}{tr('ساعة')}</>, verrou: true },
-  { k: 'nouveauDelai', label: tr('بداية أجل جديد') },
-  { k: 'jugement', label: tr('صدور حكم أو قرار') },
-  { k: 'audience', label: tr('جلسة جديدة أو تأجيل') },
-  { k: 'surveiller', label: tr('آجال الخصم (مراقبة)') },
+// `texte` : libellé en clair pour les lecteurs d'écran (« واتساب، بداية أجل جديد »)
+const LIGNES: { k: keyof Preferences['matrice']; label: React.ReactNode; texte: string; verrou?: boolean }[] = [
+  { k: 'delai48h', label: <>{tr('أجل عليكم خلال')}{' '}<span className="num">48</span>{' '}{tr('ساعة')}</>, texte: tr('أجل عليكم خلال 48 ساعة'), verrou: true },
+  { k: 'nouveauDelai', label: tr('بداية أجل جديد'), texte: tr('بداية أجل جديد') },
+  { k: 'jugement', label: tr('صدور حكم أو قرار'), texte: tr('صدور حكم أو قرار') },
+  { k: 'audience', label: tr('جلسة جديدة أو تأجيل'), texte: tr('جلسة جديدة أو تأجيل') },
+  { k: 'surveiller', label: tr('آجال الخصم (مراقبة)'), texte: tr('آجال الخصم (مراقبة)') },
 ]
+const CANAUX: ['whatsapp' | 'app' | 'email', string][] = [['whatsapp', tr('واتساب')], ['app', tr('داخل التطبيق')], ['email', tr('البريد')]]
 const RAPPELS: [number, React.ReactNode][] = [[7, <><span className="num">7</span>{' '}{tr('أيام')}</>], [3, <><span className="num">3</span>{' '}{tr('أيام')}</>], [1, tr('يوم واحد')], [0, tr('صباح اليوم الأخير')], [14, <><span className="num">14</span>{' '}{tr('يوماً')}</>]]
 const CALME: [string, string][] = [['20:00', '07:00'], ['21:00', '07:00'], ['22:00', '07:00'], ['22:00', '06:00'], ['23:00', '07:00'], ['00:00', '00:00']]
 const HEURES = Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, '0')}:00`)
@@ -32,6 +35,7 @@ const ROLE_AR: Record<string, string> = { ASSOCIE_GERANT: tr('مسؤول الم�
 
 const CSS = `
 .pr-admin #notif,.pr-admin #mah,.pr-admin #team,.pr-admin #data{display:none}
+.pr-big{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-family:inherit;font-size:16px;font-weight:700;background:var(--mp-action);color:var(--mp-action-texte);border:0;border-radius:999px;padding:0 22px;min-height:50px;text-decoration:none;cursor:pointer}
 .pr-sub a{display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;color:#3B4A47;font-size:15px;text-decoration:none}
 .pr-sub a:hover{background:#EEEAE1;color:#15201E}
 .pr-sub a[aria-current]{background:#FFFFFF;color:#0B4A40;font-weight:600;box-shadow:inset -3px 0 0 #0E5A4E}
@@ -40,9 +44,9 @@ html[dir=ltr] .pr-sub a[aria-current]{box-shadow:inset 3px 0 0 #0E5A4E}
 .pr-card h2{margin:0;font-size:19px;font-weight:600}
 .pr-g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
 .pr-card label.pr-l{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600}
-.pr-in{font-family:inherit;font-size:15px;color:#15201E;background:#FFFFFF;border:1px solid #CFCAC0;border-radius:10px;min-height:48px;padding:0 12px;box-sizing:border-box;width:100%;min-width:0}
+.pr-in{font-family:inherit;font-size:15px;color:#15201E;background:#FFFFFF;border:1px solid #8C877C;border-radius:10px;min-height:48px;padding:0 12px;box-sizing:border-box;width:100%;min-width:0}
 .pr-in[readonly]{background:#F5F3EE;color:#3B4A47}
-.pr-btn{display:inline-flex;align-items:center;gap:6px;font-family:inherit;font-size:14px;font-weight:600;background:#FFFFFF;color:#15201E;border:1px solid #CFCAC0;border-radius:999px;padding:0 16px;min-height:44px;cursor:pointer;text-decoration:none}
+.pr-btn{display:inline-flex;align-items:center;gap:6px;font-family:inherit;font-size:14px;font-weight:600;background:#FFFFFF;color:#15201E;border:1px solid #8C877C;border-radius:999px;padding:0 16px;min-height:44px;cursor:pointer;text-decoration:none}
 .pr-btn.p{background:var(--mp-action);color:var(--mp-action-texte);border-color:var(--mp-action)}
 .pr-btn.danger{color:#9B2C20;border-color:#E3B1A9}
 .pr-ok{font-size:13px;font-weight:600;color:#0B4A40;background:#E3F0EC;border-radius:999px;padding:3px 10px;white-space:nowrap}
@@ -57,7 +61,7 @@ html[dir=ltr] .pr-sub a[aria-current]{box-shadow:inset 3px 0 0 #0E5A4E}
 .pr-sw[aria-checked="true"]{background-color:var(--mp-action)}
 .pr-sw[aria-checked="true"]::after{inset-inline-start:auto;inset-inline-end:3px}
 .pr-sw:disabled{opacity:.55;cursor:not-allowed}
-.pr-chip{font-family:inherit;font-size:14px;font-weight:600;background:#FFFFFF;color:#3B4A47;border:1px solid #CFCAC0;border-radius:999px;padding:0 14px;min-height:44px;cursor:pointer}
+.pr-chip{font-family:inherit;font-size:14px;font-weight:600;background:#FFFFFF;color:#3B4A47;border:1px solid #8C877C;border-radius:999px;padding:0 14px;min-height:44px;cursor:pointer}
 .pr-chip[aria-pressed="true"]{background:var(--mp-choix-fond);color:var(--mp-choix-texte);border-color:var(--mp-choix-bord);box-shadow:inset 0 0 0 1px var(--mp-choix-bord)}
 .pr-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #EEEAE1}
 .pr-row:last-child{border-bottom:0}
@@ -65,7 +69,7 @@ html[dir=ltr] .pr-sub a[aria-current]{box-shadow:inset 3px 0 0 #0E5A4E}
 .pr-row strong{font-size:15px;font-weight:600}
 .pr-row>div span{font-size:13px;color:#5E6B67}
 .pr-av{flex:none;width:40px;height:40px;border-radius:50%;background:#E3F0EC;color:#083B34;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
-@media (max-width: 760px){.pr-sub{display:none !important}.pr-card{padding:18px 14px !important}.pr-mx th,.pr-mx td{padding:4px 2px !important}.pr-sw{border-width:8px 2px !important}}
+@media (max-width: 760px){.pr-sub{flex:1 1 100% !important;position:static !important;flex-direction:row !important;overflow-x:auto;gap:6px !important;padding-bottom:4px}.pr-sub a{white-space:nowrap;border:1px solid #E4E0D6;background:#FFFFFF}.pr-card{padding:18px 14px !important}.pr-mx th,.pr-mx td{padding:4px 2px !important}.pr-sw{border-width:8px 2px !important}}
 `
 
 export default function ParametresPage() {
@@ -82,7 +86,11 @@ export default function ParametresPage() {
   const [profil, setProfil] = useState({ nom: '', prenom: '', barreau: '' })
   const [invite, setInvite] = useState({ prenom: '', nom: '', email: '', role: 'AVOCAT', droitsRetires: [] as string[] })
   // Accès d'un membre créé ou réinitialisé : affiché une fois, à transmettre au membre
-  const [acces, setAcces] = useState<{ nom: string; email: string; mdp: string } | null>(null)
+  const [acces, setAcces] = useState<{ nom: string; email: string; lien: string; emailEnvoye: boolean } | null>(null)
+  // Ré-authentification (export, arrêt de la double vérification, suppression) : mot de passe demandé dans une fenêtre
+  const [reauth, setReauth] = useState<{ titre: string; texte: string; resoudre: (mdp: string | null) => void } | null>(null)
+  const [reauthMdp, setReauthMdp] = useState('')
+  const demanderMotDePasse = (titre: string, texte: string) => new Promise<string | null>((resoudre) => { setReauthMdp(''); setReauth({ titre, texte, resoudre }) })
   const [mdp, setMdp] = useState({ actuel: '', nouveau: '' })
   const [apercu, setApercu] = useState(false)
   const [formInvite, setFormInvite] = useState(false)
@@ -92,7 +100,7 @@ export default function ParametresPage() {
   useEffect(() => { if (user) setProfil({ nom: user.nom, prenom: user.prenom, barreau: user.barreau ?? '' }) }, [user])
   useEffect(() => {
     const h = window.location.hash.slice(1)
-    if (h) { setSection(h); document.getElementById(h)?.scrollIntoView() }
+    if (h) setSection(h)
   }, [])
 
   const modifie = !!prefs && JSON.stringify(prefs) !== prefsOrigine
@@ -118,14 +126,14 @@ export default function ParametresPage() {
   // Réglage du compte : enregistré sur le serveur (tous les appareils), puis rechargement dans la nouvelle langue
   const choisirLangue = (l: Langue) => { if (l !== langue) run(async () => { await apiFetch('/auth/me', { method: 'PATCH', body: JSON.stringify({ langue: l }) }); changerLangue(l); window.location.reload() }, l === 'fr' ? 'Langue enregistrée.' : tr('حُفظت اللغة.'), 'langue') }
   const enregistrerProfil = () => run(async () => { await apiFetch('/auth/me', { method: 'PATCH', body: JSON.stringify(profil) }); await refresh() }, tr('حُفظ الملف الشخصي.'), 'profil')
-  const setCanal = (k: keyof Preferences['matrice'], c: 'whatsapp' | 'app') => prefs && setPrefs({ ...prefs, matrice: { ...prefs.matrice, [k]: { ...prefs.matrice[k], [c]: !prefs.matrice[k][c] } } })
+  const setCanal = (k: keyof Preferences['matrice'], c: 'whatsapp' | 'app' | 'email') => prefs && setPrefs({ ...prefs, matrice: { ...prefs.matrice, [k]: { ...prefs.matrice[k], [c]: !prefs.matrice[k][c] } } })
   const basculerRappel = (n: number) => prefs && setPrefs({ ...prefs, rappels: prefs.rappels.includes(n) ? prefs.rappels.filter((x) => x !== n) : [...prefs.rappels, n].sort((a, b) => b - a) })
 
   const inviter = async (e: React.FormEvent) => {
     e.preventDefault()
-    let mdp = ''
-    if (await run(async () => { mdp = (await apiFetch<{ motDePasseProvisoire: string }>('/auth/equipe/membres', { method: 'POST', body: JSON.stringify(invite) })).motDePasseProvisoire }, tr('أُنشئ حساب العضو.'), 'invite')) {
-      setAcces({ nom: `${invite.prenom} ${invite.nom}`, email: invite.email, mdp })
+    let r = { lienActivation: '', emailEnvoye: false }
+    if (await run(async () => { r = await apiFetch<{ lienActivation: string; emailEnvoye: boolean }>('/auth/equipe/membres', { method: 'POST', body: JSON.stringify(invite) }) }, tr('أُنشئ حساب العضو.'), 'invite')) {
+      setAcces({ nom: `${invite.prenom} ${invite.nom}`, email: invite.email, lien: r.lienActivation, emailEnvoye: r.emailEnvoye })
       setInvite({ prenom: '', nom: '', email: '', role: 'AVOCAT', droitsRetires: [] }); setFormInvite(false); refetchEquipe()
     }
   }
@@ -134,14 +142,14 @@ export default function ParametresPage() {
     const nouv = retires.includes(d) ? retires.filter((x) => x !== d) : [...retires, d]
     run(async () => { await apiFetch(`/auth/equipe/membres/${m.id}`, { method: 'PATCH', body: JSON.stringify({ droitsRetires: nouv }) }); await refetchEquipe() }, tr('حُفظت الصلاحيات.'), `droit:${m.id}:${d}`)
   }
-  const reinitialiserMembre = (m: { id: string; prenom: string; nom: string; email: string }) => {
-    if (!window.confirm(tr('إنشاء كلمة مرور مؤقتة جديدة لـ {prenom} {nom}؟ ستُغلق جلساته الحالية.', { prenom: m.prenom, nom: m.nom }))) return
-    let mdp = ''
-    run(async () => { mdp = (await apiFetch<{ motDePasseProvisoire: string }>(`/auth/equipe/membres/${m.id}/reinitialiser-mdp`, { method: 'POST' })).motDePasseProvisoire }, tr('أُنشئت كلمة مرور مؤقتة.'), `mdp:${m.id}`)
-      .then((ok) => { if (ok) setAcces({ nom: `${m.prenom} ${m.nom}`, email: m.email, mdp }) })
+  const reinitialiserMembre = async (m: { id: string; prenom: string; nom: string; email: string }) => {
+    if (!(await confirmer({ message: tr('إرسال رابط جديد لـ {prenom} {nom} ليختار كلمة مرور جديدة؟ ستُغلق جلساته الحالية.', { prenom: m.prenom, nom: m.nom }), action: tr('إرسال الرابط') }))) return
+    let r = { lienActivation: '', emailEnvoye: false }
+    run(async () => { r = await apiFetch<{ lienActivation: string; emailEnvoye: boolean }>(`/auth/equipe/membres/${m.id}/reinitialiser-mdp`, { method: 'POST' }) }, tr('أُنشئ رابط جديد.'), `mdp:${m.id}`)
+      .then((ok) => { if (ok) setAcces({ nom: `${m.prenom} ${m.nom}`, email: m.email, lien: r.lienActivation, emailEnvoye: r.emailEnvoye }) })
   }
-  const retirerMembre = (m: { id: string; prenom: string; nom: string }) => {
-    if (!window.confirm(tr('حذف حساب {prenom} {nom}؟ تنتقل ملفاته ومواعيده إليكم، ويُغلق دخوله فوراً.', { prenom: m.prenom, nom: m.nom }))) return
+  const retirerMembre = async (m: { id: string; prenom: string; nom: string }) => {
+    if (!(await confirmer({ message: tr('حذف حساب {prenom} {nom}؟ تنتقل ملفاته ومواعيده إليكم، ويُغلق دخوله فوراً.', { prenom: m.prenom, nom: m.nom }), action: tr('حذف الحساب'), danger: true }))) return
     run(async () => { await apiFetch(`/auth/equipe/membres/${m.id}`, { method: 'DELETE' }); await refetchEquipe() }, tr('حُذف العضو، وانتقلت ملفاته إليكم.'), `del:${m.id}`)
   }
 
@@ -150,19 +158,24 @@ export default function ParametresPage() {
     e.preventDefault()
     if (await run(() => apiFetch('/auth/mot-de-passe', { method: 'POST', body: JSON.stringify(mdp) }), tr('غُيّرت كلمة المرور، وأُغلقت الجلسات الأخرى.'), 'mdp')) { setMdp({ actuel: '', nouveau: '' }); setFormMdp(false); refetchSessions(); refresh() }
   }
-  const exporter = () => lancer('export', async () => {
+  const exporter = async () => {
+    const motDePasse = await demanderMotDePasse(tr('تصدير بياناتي'), tr('لحماية بيانات مكتبكم، أكّدوا كلمة المرور قبل التصدير.'))
+    if (!motDePasse) return
+    lancer('export', async () => {
     try {
-      const data = await apiFetch<unknown>('/auth/export')
+      const data = await apiFetch<unknown>('/auth/export', { method: 'POST', body: JSON.stringify({ motDePasse }) })
       const a = document.createElement('a')
       a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
       a.download = `malafipro-export-${new Date().toISOString().slice(0, 10)}.json`
       a.click(); URL.revokeObjectURL(a.href)
-    } catch { toast(tr('تعذّر تصدير البيانات.'), 'error') }
+    } catch (e: any) { toast(/Mot de passe/.test(e?.message ?? '') ? tr('كلمة المرور غير صحيحة.') : tr('تعذّر تصدير البيانات.'), 'error') }
   })
+  }
   const supprimerCompte = async () => {
-    if (!window.confirm(tr('سيُحذف حسابكم وكل بياناته نهائياً بعد 30 يوماً. يمكنكم الإلغاء بتسجيل الدخول قبل ذلك. متابعة؟'))) return
+    const motDePasse = await demanderMotDePasse(tr('حذف الحساب'), tr('سيُحذف حسابكم وكل بياناته نهائياً بعد 30 يوماً. يمكنكم الإلغاء بتسجيل الدخول قبل ذلك. أكّدوا بكلمة المرور.'))
+    if (!motDePasse) return
     // Déconnexion seulement si la demande est enregistrée (sinon l'avocat croirait son compte supprimé)
-    if (await run(() => apiFetch('/auth/suppression', { method: 'POST' }), tr('سُجّل طلب حذف الحساب.'), 'suppression')) logout()
+    if (await run(() => apiFetch('/auth/suppression', { method: 'POST', body: JSON.stringify({ motDePasse }) }), tr('سُجّل طلب حذف الحساب.'), 'suppression')) logout()
   }
   const ilYa = (d: string) => { const m = Math.max(0, Math.round((Date.now() - new Date(d).getTime()) / 60000)); return m < 60 ? <>{tr('قبل')}{' '}<span className="num">{m}</span>{' '}{tr('دقيقة')}</> : <>{tr('قبل')}{' '}<span className="num">{Math.round(m / 60)}</span>{' '}{tr('ساعة')}</> }
   const dans = (d: string) => { const m = Math.max(0, Math.round((new Date(d).getTime() - Date.now()) / 60000)); return <>{tr('بعد')}{' '}<span className="num">{Math.floor(m / 60)}</span>{' '}{tr('ساعات و')}<span className="num">{m % 60}</span>{' '}{tr('دقيقة')}</> }
@@ -174,7 +187,11 @@ export default function ParametresPage() {
 
   const admin = user?.role === 'ADMIN' // compte de gestion : seulement le compte et la sécurité
   const NAV: [string, string][] = ([['acc', tr('الحساب')], ['lang', tr('اللغة')], ['notif', tr('التنبيهات')], ['mem', tr('ذاكرة المساعد')], ['mah', tr('الربط بمحاكم')], ['team', tr('الفريق')], ['sec', tr('الأمان')], ['data', tr('البيانات والخصوصية')]] as [string, string][])
-    .filter(([id]) => (!admin || id === 'acc' || id === 'lang' || id === 'sec') && (id !== 'mem' || aDroit(user, 'IA')))
+    .filter(([id]) => (!admin || id === 'acc' || id === 'lang' || id === 'sec') && (id !== 'mem' || aDroit(user, 'IA'))
+      // M-41 : pas d'onglet « Équipe » tant que l'offre ne le permet pas (on ne montre pas une fonction inutilisable)
+      && (id !== 'team' || !equipe || !!equipe.places || (equipe.membres?.length ?? 0) > 1))
+  // Onglets (M-09) : une seule section affichée à la fois ; sur mobile, la liste des sections défile en haut (M-37)
+  const actif = NAV.some(([id]) => id === section) ? section : (NAV[0]?.[0] ?? 'acc')
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
@@ -186,10 +203,11 @@ export default function ParametresPage() {
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 28, alignItems: 'flex-start' }}>
         <nav className="pr-sub" aria-label={tr('أقسام الإعدادات')} style={{ flex: '0 0 220px', position: 'sticky', top: 24, display: 'flex', flexDirection: 'column', gap: 2 }}>
-          {NAV.map(([id, l]) => <a key={id} href={`#${id}`} aria-current={section === id ? 'true' : undefined} onClick={() => setSection(id)}>{t(l)}</a>)}
+          {NAV.map(([id, l]) => <a key={id} href={`#${id}`} aria-current={actif === id ? 'true' : undefined} onClick={(e) => { e.preventDefault(); setSection(id); history.replaceState(null, '', `#${id}`) }}>{t(l)}</a>)}
         </nav>
 
-        <div className={admin ? 'pr-admin' : undefined} style={{ flex: '1 1 560px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 20, maxWidth: 860 }}>
+        <style>{`.pr-contenu > section[id]:not(#${actif}){display:none}`}</style>
+        <div className={`pr-contenu${admin ? ' pr-admin' : ''}`} style={{ flex: '1 1 560px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 20, maxWidth: 860 }}>
           <section id="acc" className="pr-card">
             <h2 style={{ display: 'flex', alignItems: 'center', gap: 10 }}><IconeRonde Icon={UserRound} taille={40} />{tr('الحساب')}</h2>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'center' }}>
@@ -213,11 +231,16 @@ export default function ParametresPage() {
               <label className="pr-l" style={{ gridColumn: '1 / -1' }}>{tr('الهاتف (واتساب)')}
                 <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                   <input className="pr-in num" readOnly value={prefsData?.whatsappNumero ?? user?.telephone ?? ''} style={{ textAlign: 'start' }} />
-                  {prefsData?.whatsappVerifie ? <span className="pr-ok">{tr('تم التحقق')}</span> : <Link href="/parametres/whatsapp" className="pr-warn" style={{ textDecoration: 'none' }}>{tr('تأكيد الرقم')}</Link>}
+                  {prefsData?.whatsappVerifie ? <span className="pr-ok">{tr('تم التحقق')}</span> : null}
                 </span>
               </label>
             </div>
-            {profilModifie && <div><button type="button" className="pr-btn p mp-action" onClick={enregistrerProfil} disabled={occupe} aria-busy={cle === 'profil'}>{att('profil', tr('حفظ الملف الشخصي'), undefined, false)}</button></div>}
+            {prefsData && !prefsData.whatsappVerifie && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 14, background: '#FDF1DC', border: '1px solid #F2A93B', borderRadius: 14, padding: '14px 16px' }}>
+                <span style={{ flex: '1 1 240px', fontSize: 14, color: '#5C3A04', lineHeight: 1.6 }}>{tr('رقم واتساب غير مؤكد: لن تصلكم تنبيهات الآجال على هاتفكم قبل تأكيده.')}</span>
+                <Link href="/parametres/whatsapp" className="pr-big mp-action">{tr('تأكيد رقم واتساب')}</Link>
+              </div>
+            )}
             <div className="pr-row" style={{ borderTop: '1px solid #EEEAE1', borderBottom: 0, paddingBottom: 0 }}>
               <div><strong>{tr('الاشتراك')}</strong><span>{tr('العرض، مدة الصلاحية والتواصل مع مستشارنا.')}</span></div>
               <Link href="/abonnement" className="pr-btn">{tr('اشتراكي')}</Link>
@@ -228,9 +251,9 @@ export default function ParametresPage() {
             <h2 style={{ display: 'flex', alignItems: 'center', gap: 10 }}><IconeRonde Icon={Languages} taille={40} />{t('اللغة')}</h2>
             <p style={{ margin: 0, fontSize: 14, color: '#3B4A47', lineHeight: 1.6 }}>{t('لغة الواجهة والوثائق وأجوبة المساعد. تُحفظ في حسابكم وتُطبَّق على كل أجهزتكم. نصوص محاكم (الإجراءات، المحاكم، الأطراف) تبقى بالعربية.')}</p>
             <div role="radiogroup" aria-label={t('لغة الواجهة')} style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-              {([['ar', 'العربية'], ['fr', 'Français']] as [Langue, string][]).map(([l, nom]) => (
-                <button key={l} type="button" role="radio" aria-checked={langue === l} aria-pressed={langue === l} lang={l} className="pr-chip" disabled={occupe} onClick={() => choisirLangue(l)}>
-                  {cle === 'langue' && langue !== l ? att('langue', nom, tr('جارٍ الحفظ…'), false) : nom}
+              {([['ar', 'العربية', t('العربية')], ['fr', 'Français', t('الفرنسية')]] as [Langue, string, string][]).map(([l, nom, traduit]) => (
+                <button key={l} type="button" role="radio" aria-checked={langue === l} aria-pressed={langue === l} className="pr-chip" disabled={occupe} onClick={() => choisirLangue(l)}>
+                  {cle === 'langue' && langue !== l ? att('langue', nom, tr('جارٍ الحفظ…'), false) : <><span lang={l}>{nom}</span>{traduit !== nom ? <span style={{ fontWeight: 400, color: '#5E6B67' }}>{' · '}{traduit}</span> : null}</>}
                 </button>
               ))}
             </div>
@@ -241,13 +264,13 @@ export default function ParametresPage() {
             <p style={{ margin: 0, fontSize: 14, color: '#3B4A47', lineHeight: 1.6 }}>{tr('اختاروا ما يصلكم وأين. الآجال القريبة تصل دائماً على واتساب.')}</p>
             {prefs && <>
               <table className="pr-mx">
-                <thead><tr><th scope="col" style={{ textAlign: 'start' }}>{tr('الحدث')}</th><th scope="col">{tr('واتساب')}</th><th scope="col">{tr('داخل التطبيق')}</th></tr></thead>
+                <thead><tr><th scope="col" style={{ textAlign: 'start' }}>{tr('الحدث')}</th>{CANAUX.map(([c, l]) => <th key={c} scope="col">{l}</th>)}</tr></thead>
                 <tbody>
                   {LIGNES.map((l) => (
                     <tr key={l.k}>
                       <th scope="row">{l.label}</th>
-                      {(['whatsapp', 'app'] as const).map((c) => (
-                        <td key={c}><button type="button" className="pr-sw" role="switch" aria-checked={prefs.matrice[l.k][c]} disabled={l.verrou} aria-label={`${c === 'whatsapp' ? tr('واتساب') : tr('داخل التطبيق')}${l.verrou ? tr('، دائماً مفعّل') : ''}`} onClick={() => setCanal(l.k, c)} /></td>
+                      {CANAUX.map(([c, nomCanal]) => (
+                        <td key={c}><button type="button" className="pr-sw" role="switch" aria-checked={!!prefs.matrice[l.k][c]} disabled={l.verrou} aria-label={`${nomCanal}، ${l.texte}${l.verrou ? tr('، دائماً مفعّل') : ''}`} onClick={() => setCanal(l.k, c)} /></td>
                       ))}
                     </tr>
                   ))}
@@ -282,7 +305,7 @@ export default function ParametresPage() {
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, alignItems: 'center', background: '#E3F0EC', borderRadius: 12, padding: '14px 16px' }}>
               <span style={{ width: 10, height: 10, borderRadius: '50%', background: sync?.derniereVerif ? '#2E8B6E' : '#8C877C' }} />
               <div style={{ flex: '1 1 220px', display: 'flex', flexDirection: 'column', gap: 2 }}>
-                <strong style={{ fontSize: 15, fontWeight: 600, color: '#0B4A40' }}>{sync?.derniereVerif ? tr('متصل') : tr('في انتظار أول مزامنة')} · <span className="num">{sync?.actifs ?? 0}</span>{' '}{tr('ملفاً تحت المتابعة')}</strong>
+                <strong style={{ fontSize: 15, fontWeight: 600, color: '#0B4A40' }}>{sync?.derniereVerif ? tr('متصل') : tr('في انتظار أول مزامنة')} · <span className="num">{sync?.actifs ?? 0}</span>{' '}{motDossiers(sync?.actifs ?? 0)}{' '}{tr('تحت المتابعة')}</strong>
                 {sync?.derniereVerif && <span style={{ fontSize: 13, color: '#23443C' }}>{tr('آخر مزامنة')}{' '}{ilYa(sync.derniereVerif)}{sync.prochaineVerif && new Date(sync.prochaineVerif).getTime() > Date.now() ? <>{' '}{tr('· التالية')}{' '}{dans(sync.prochaineVerif)}</> : null}</span>}
               </div>
               <button type="button" className="pr-btn" disabled={occupe} aria-busy={cle === 'sync'} onClick={() => run(async () => { await apiFetch('/dossiers/scraper-lot', { method: 'POST', body: JSON.stringify({}) }); await refetchSync() }, tr('بدأت المزامنة لكل الملفات.'), 'sync')}>{att('sync', tr('مزامنة الآن'), tr('جارٍ الطلب…'))}</button>
@@ -305,16 +328,16 @@ export default function ParametresPage() {
               <div role="dialog" aria-modal="true" aria-labelledby="acces-titre" style={{ position: 'fixed', inset: 0, zIndex: 90, background: 'rgba(21,32,30,.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10, background: '#FFFFFF', borderRadius: 18, padding: 22, width: 'min(480px, 100%)', boxShadow: '0 30px 60px -20px rgba(8,59,52,.45)' }}>
                 <strong id="acces-titre" style={{ fontSize: 17 }}>{tr('دخول')}{' '}{acces.nom}</strong>
-                <span style={{ fontSize: 14, color: '#3B4A47', lineHeight: 1.7 }}>{tr('أرسلوا له هذه المعلومات. سيُطلب منه اختيار كلمة مرور جديدة عند أول دخول. لن تظهر كلمة المرور هذه مرة أخرى.')}</span>
+                <span style={{ fontSize: 14, color: '#3B4A47', lineHeight: 1.7 }}>{acces.emailEnvoye
+                  ? tr('أرسلنا إليه رابطاً على بريده ليختار كلمة مروره بنفسه. يمكنكم أيضاً إرسال الرابط على واتساب.')
+                  : tr('أرسلوا إليه هذا الرابط ليختار كلمة مروره بنفسه (صالح 14 يوماً). لا تمرّ أي كلمة مرور عبركم.')}</span>
                 <dl style={{ margin: 0, display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '6px 12px', background: '#F1F8F5', border: '1px solid #CDE5DD', borderRadius: 12, padding: 14, fontSize: 14 }}>
-                  <dt style={{ color: '#5E6B67' }}>{tr('الرابط')}</dt><dd dir="ltr" style={{ margin: 0, textAlign: 'start' }}>{window.location.origin}/login</dd>
                   <dt style={{ color: '#5E6B67' }}>{tr('البريد الإلكتروني')}</dt><dd dir="ltr" style={{ margin: 0, textAlign: 'start' }}>{acces.email}</dd>
-                  <dt style={{ color: '#5E6B67' }}>{tr('كلمة المرور المؤقتة')}</dt><dd dir="ltr" className="num" style={{ margin: 0, textAlign: 'start', fontSize: 20, fontWeight: 700, letterSpacing: '.08em', color: '#0B4A40' }}>{acces.mdp}</dd>
+                  <dt style={{ color: '#5E6B67' }}>{tr('رابط التفعيل')}</dt><dd dir="ltr" style={{ margin: 0, textAlign: 'start', overflowWrap: 'anywhere', fontSize: 13 }}>{acces.lien}</dd>
                 </dl>
-                <span style={{ fontSize: 13, color: '#7A4E06' }}>{tr('لن تظهر كلمة المرور مرة أخرى. إن ضاعت: زر «كلمة مرور مؤقتة» أمام اسم العضو يُنشئ واحدة جديدة.')}</span>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  <button type="button" className="pr-btn" onClick={async () => { await navigator.clipboard?.writeText(`${window.location.origin}/login\n${acces.email}\n${acces.mdp}`).catch(() => {}); toast(tr('نُسخت معلومات الدخول.'), 'success') }}>{tr('نسخ معلومات الدخول')}</button>
-                  <a className="pr-btn" target="_blank" rel="noopener noreferrer" href={`https://wa.me/?text=${encodeURIComponent(tr('مرحباً، هذه معلومات دخولك إلى ملفاتي:\nالرابط: {url}\nالبريد: {email}\nكلمة المرور المؤقتة: {mdp}\nسيُطلب منك اختيار كلمة مرور جديدة عند أول دخول.', { url: `${window.location.origin}/login`, email: acces.email, mdp: acces.mdp }))}`}>{tr('إرسال عبر واتساب')}</a>
+                  <button type="button" className="pr-btn" onClick={async () => { await navigator.clipboard?.writeText(acces.lien).catch(() => {}); toast(tr('نُسخ الرابط.'), 'success') }}>{tr('نسخ الرابط')}</button>
+                  <a className="pr-btn" target="_blank" rel="noopener noreferrer" href={`https://wa.me/?text=${encodeURIComponent(tr('مرحباً، أضفتك إلى مكتبنا على ملفاتي. اختر كلمة مرورك من هذا الرابط (صالح 14 يوماً):\n{url}', { url: acces.lien }))}`}>{tr('إرسال عبر واتساب')}</a>
                   <button type="button" className="pr-btn p mp-action" onClick={() => setAcces(null)}>{tr('تم')}</button>
                 </div>
               </div>
@@ -329,7 +352,7 @@ export default function ParametresPage() {
                   <div style={{ flex: '1 1 200px', display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
                     <strong style={{ fontSize: 15, fontWeight: 600 }}>{m.prenom} {m.nom}</strong>
                     <span dir="ltr" style={{ fontSize: 13, color: '#5E6B67', textAlign: 'start' }}>{m.email}</span>
-                    {gerable && m.doitChangerMdp && <span style={{ fontSize: 12, color: '#7A4E06' }}>{tr('لم يغيّر كلمة المرور المؤقتة بعد')}</span>}
+                    {gerable && m.doitChangerMdp && <span style={{ fontSize: 12, color: '#7A4E06' }}>{tr('لم يفعّل حسابه بعد')}</span>}
                   </div>
                   {gerable ? (
                     <select aria-label={tr('دور {prenom} {nom}', { prenom: m.prenom, nom: m.nom })} aria-busy={cle === `role:${m.id}`} disabled={occupe} className="pr-in" style={{ width: 'auto', minHeight: 44 }} value={m.role} onChange={(e) => run(async () => { await apiFetch(`/auth/equipe/membres/${m.id}`, { method: 'PATCH', body: JSON.stringify({ role: e.target.value }) }); await refetchEquipe() }, tr('غُيّر الدور.'), `role:${m.id}`)}>
@@ -344,7 +367,7 @@ export default function ParametresPage() {
                       <button key={d} type="button" className="pr-chip mp-choix" aria-pressed={!(m.droitsRetires ?? []).includes(d)} disabled={occupe} aria-busy={cle === `droit:${m.id}:${d}`} onClick={() => basculerDroit(m, d)}>{l}</button>
                     ))}
                     <span style={{ flex: 1 }} />
-                    <button type="button" className="pr-btn" disabled={occupe} aria-busy={cle === `mdp:${m.id}`} onClick={() => reinitialiserMembre(m)}>{att(`mdp:${m.id}`, tr('كلمة مرور مؤقتة'), tr('جارٍ الإنشاء…'))}</button>
+                    <button type="button" className="pr-btn" disabled={occupe} aria-busy={cle === `mdp:${m.id}`} onClick={() => reinitialiserMembre(m)}>{att(`mdp:${m.id}`, tr('رابط كلمة مرور جديدة'), tr('جارٍ الإنشاء…'))}</button>
                     <button type="button" className="pr-btn danger" disabled={occupe} aria-busy={cle === `del:${m.id}`} onClick={() => retirerMembre(m)}>{att(`del:${m.id}`, tr('حذف'), tr('جارٍ الحذف…'))}</button>
                   </div>
                 )}
@@ -360,7 +383,7 @@ export default function ParametresPage() {
               </div>
             ))}
             {formInvite && equipe?.peutInviter && <form onSubmit={inviter} style={{ display: 'flex', flexDirection: 'column', gap: 12, background: '#F5F3EE', borderRadius: 12, padding: 14 }}>
-              <span style={{ fontSize: 14, color: '#3B4A47', lineHeight: 1.7 }}>{tr('يُنشأ الحساب فوراً بكلمة مرور مؤقتة تظهر لكم لترسلوها للعضو. يرى العضو ملفات المكتب حسب الصلاحيات التي تختارونها.')}</span>
+              <span style={{ fontSize: 14, color: '#3B4A47', lineHeight: 1.7 }}>{tr('يُنشأ الحساب فوراً ويصل العضو رابط ليختار كلمة مروره. يرى ملفات المكتب حسب الصلاحيات التي تختارونها.')}</span>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
                 <label className="pr-l" style={{ flex: '1 1 160px' }}>{tr('الاسم الشخصي')}<input autoFocus required minLength={2} className="pr-in" value={invite.prenom} onChange={(e) => setInvite({ ...invite, prenom: e.target.value })} /></label>
                 <label className="pr-l" style={{ flex: '1 1 160px' }}>{tr('الاسم العائلي')}<input required minLength={2} className="pr-in" value={invite.nom} onChange={(e) => setInvite({ ...invite, nom: e.target.value })} /></label>
@@ -387,7 +410,12 @@ export default function ParametresPage() {
             <div className="pr-row">
               <div><strong>{tr('التحقق بخطوتين')}</strong><span>{tr('رمز على واتساب عند كل دخول.')}{!prefsData?.whatsappVerifie ? tr(' يتطلب تأكيد رقم واتساب.') : ''}</span></div>
               <button type="button" className="pr-sw" role="switch" aria-checked={!!user?.deuxFacteurs} aria-label={tr('التحقق بخطوتين')} disabled={!prefsData?.whatsappVerifie || occupe} aria-busy={cle === '2fa'}
-                onClick={() => run(async () => { await apiFetch('/auth/deux-facteurs', { method: 'PATCH', body: JSON.stringify({ actif: !user?.deuxFacteurs }) }); await refresh() }, user?.deuxFacteurs ? tr('أُوقف التحقق بخطوتين.') : tr('فُعّل التحقق بخطوتين.'), '2fa')} />
+                onClick={async () => {
+                  const actif = !user?.deuxFacteurs
+                  const motDePasse = actif ? undefined : await demanderMotDePasse(tr('إيقاف التحقق بخطوتين'), tr('إيقافه يُضعف حماية حسابكم. أكّدوا بكلمة المرور.'))
+                  if (!actif && !motDePasse) return
+                  run(async () => { await apiFetch('/auth/deux-facteurs', { method: 'PATCH', body: JSON.stringify({ actif, motDePasse }) }); await refresh() }, actif ? tr('فُعّل التحقق بخطوتين.') : tr('أُوقف التحقق بخطوتين.'), '2fa')
+                }} />
             </div>
             <div className="pr-row">
               <div><strong>{tr('كلمة المرور')}</strong><span>{mois === null ? '' : mois < 1 ? tr('غُيّرت هذا الشهر.') : <>{tr('غُيّرت قبل')}{' '}<span className="num">{mois}</span> {mois === 1 ? tr('شهر') : mois === 2 ? tr('شهرين') : tr('أشهر')}.</>}</span></div>
@@ -413,16 +441,29 @@ export default function ParametresPage() {
             <div className="pr-row"><div><strong style={{ color: '#9B2C20' }}>{tr('حذف الحساب')}</strong><span>{tr('يُحذف كل شيء نهائياً بعد')}{' '}<span className="num">30</span>{' '}{tr('يوماً.')}</span></div><button type="button" className="pr-btn danger" onClick={supprimerCompte} disabled={occupe} aria-busy={cle === 'suppression'}>{att('suppression', tr('حذف الحساب'), tr('جارٍ الإرسال…'))}</button></div>
           </section>
 
-          {modifie && (
+          {(modifie || profilModifie) && (
             <div role="status" style={{ position: 'sticky', bottom: 16, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, background: '#15201E', color: '#FFFFFF', borderRadius: 14, padding: '10px 10px 10px 18px', boxShadow: '0 20px 40px -20px rgba(0,0,0,.6)', zIndex: 5 }}>
-              <span style={{ flex: '1 1 200px', fontSize: 14, paddingInlineStart: 8 }}>{tr('لديكم تغييرات غير محفوظة في التنبيهات.')}</span>
-              <button type="button" onClick={() => setPrefs(JSON.parse(prefsOrigine))} style={{ fontFamily: 'inherit', fontSize: 14, fontWeight: 600, background: 'transparent', color: '#FFFFFF', border: '1px solid #5E6B67', borderRadius: 999, padding: '0 16px', minHeight: 44, cursor: 'pointer' }}>{tr('إلغاء')}</button>
-              <button type="button" onClick={enregistrerPrefs} disabled={occupe} aria-busy={cle === 'prefs'} style={{ fontFamily: 'inherit', fontSize: 14, fontWeight: 600, background: '#FFFFFF', color: '#15201E', border: 0, borderRadius: 999, padding: '0 18px', minHeight: 44, cursor: 'pointer' }}>{att('prefs', tr('حفظ'))}</button>
+              <span style={{ flex: '1 1 200px', fontSize: 14, paddingInlineStart: 8 }}>{tr('لديكم تغييرات غير محفوظة.')}</span>
+              <button type="button" onClick={() => { if (modifie) setPrefs(JSON.parse(prefsOrigine)); if (user) setProfil({ nom: user.nom, prenom: user.prenom, barreau: user.barreau ?? '' }) }} style={{ fontFamily: 'inherit', fontSize: 14, fontWeight: 600, background: 'transparent', color: '#FFFFFF', border: '1px solid #5E6B67', borderRadius: 999, padding: '0 16px', minHeight: 44, cursor: 'pointer' }}>{tr('إلغاء')}</button>
+              <button type="button" onClick={async () => { if (profilModifie) await enregistrerProfil(); if (modifie) await enregistrerPrefs() }} disabled={occupe} aria-busy={cle === 'prefs' || cle === 'profil'} style={{ fontFamily: 'inherit', fontSize: 14, fontWeight: 600, background: '#FFFFFF', color: '#15201E', border: 0, borderRadius: 999, padding: '0 18px', minHeight: 44, cursor: 'pointer' }}><Attente actif={cle === 'prefs' || cle === 'profil'} texte={tr('جارٍ الحفظ…')} sombre>{tr('حفظ')}</Attente></button>
             </div>
           )}
         </div>
       </div>
 
+      {reauth && (
+        <div role="dialog" aria-modal="true" aria-labelledby="reauth-titre" style={{ position: 'fixed', inset: 0, zIndex: 95, background: 'rgba(21,32,30,.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+          <form onSubmit={(e) => { e.preventDefault(); if (reauthMdp) { reauth.resoudre(reauthMdp); setReauth(null) } }} style={{ display: 'flex', flexDirection: 'column', gap: 14, background: '#FFFFFF', borderRadius: 18, padding: 22, width: 'min(440px, 100%)' }}>
+            <strong id="reauth-titre" style={{ fontSize: 18 }}>{reauth.titre}</strong>
+            <span style={{ fontSize: 14, color: '#3B4A47', lineHeight: 1.7 }}>{reauth.texte}</span>
+            <label className="pr-l">{tr('كلمة المرور')}<input className="pr-in" type="password" autoComplete="current-password" autoFocus required value={reauthMdp} onChange={(e) => setReauthMdp(e.target.value)} /></label>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <button type="submit" className="pr-btn p mp-action" style={{ minHeight: 48 }} disabled={!reauthMdp}>{tr('تأكيد')}</button>
+              <button type="button" className="pr-btn" style={{ minHeight: 48 }} onClick={() => { reauth.resoudre(null); setReauth(null) }}>{tr('إلغاء')}</button>
+            </div>
+          </form>
+        </div>
+      )}
       {apercu && (
         <div role="dialog" aria-modal="true" aria-label={tr('معاينة رسائل واتساب')} style={{ position: 'fixed', inset: 0, zIndex: 60, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
           <div onClick={() => setApercu(false)} style={{ position: 'absolute', inset: 0, background: 'rgba(21,32,30,.45)' }} />
