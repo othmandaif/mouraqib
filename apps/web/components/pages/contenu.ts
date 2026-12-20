@@ -649,4 +649,145 @@ export const PAGES: Record<PageId, Record<Langue, Page>> = {
       voir: ['assistant', 'facturation', 'clients'],
     },
   },
+  // ───────────────────────────── Tarifs ─────────────────────────────
+  // Page dédiée aux prix (recherches « prix logiciel avocat Maroc », « أسعار برنامج المحامي »). Le tableau des offres est le
+  // composant Tarifs de la landing (mêmes prix : PRIX). Aucun prix HT/TTC ni engagement qui ne figure pas déjà sur la landing.
+  tarifs: {
+    fr: {
+      nav: 'Tarifs',
+      resume: `Solo ${PRIX.solo.mois} DH/mois, Cabinet ${PRIX.cabinet.mois} DH/mois jusqu’à ${PRIX.cabinet.utilisateurs} utilisateurs, installation locale sur devis.`,
+      titre: 'Prix logiciel avocat au Maroc : tarifs 2026 | MalafiPro',
+      description: `Combien coûte un logiciel pour avocat au Maroc ? MalafiPro : Solo ${PRIX.solo.mois} DH/mois, Cabinet ${PRIX.cabinet.mois} DH/mois, toutes les fonctions incluses. Essai ${PRIX.essaiJours} jours.`,
+      h1: 'Tarifs MalafiPro : le prix d’un logiciel pour avocat au Maroc',
+      pastille: 'Tarifs 2026',
+      lead: `Un seul logiciel, toutes les fonctions incluses dans chaque offre. Le prix dépend seulement du nombre d’utilisateurs et de l’accompagnement. Essai gratuit ${PRIX.essaiJours} jours, sans carte bancaire.`,
+      blocs: [
+        {
+          h2: 'Ce que comprend chaque offre',
+          intro: 'Aucune fonction n’est réservée à une offre plus chère.',
+          puces: [
+            'Suivi automatique de vos dossiers sur le portail mahakim',
+            'Délais « à vous » et « à l’adversaire », agenda des audiences',
+            'Alertes WhatsApp avec heures calmes',
+            'Fiches clients, dossiers liés et historique des échanges',
+            'Factures numérotées, règlements, provisions et impayés',
+            'Assistant juridique IA en arabe, avec les textes cités',
+            '23 types d’actes préparés depuis le dossier, exportés en Word',
+          ],
+        },
+        {
+          h2: 'Comment se calcule le prix',
+          cartes: [
+            { h3: `Solo · ${PRIX.solo.mois} DH par mois`, texte: 'Pour l’avocat qui exerce seul : un utilisateur, dossiers illimités, support sur WhatsApp.' },
+            { h3: `Cabinet · ${PRIX.cabinet.mois} DH par mois`, texte: `Jusqu’à ${PRIX.cabinet.utilisateurs} utilisateurs (avocats et secrétariat), rôles et droits par membre, aide pour ajouter vos premiers dossiers.` },
+            { h3: 'Cabinet+ ou installation locale · sur devis', texte: 'Utilisateurs sans limite, installation sur les serveurs de votre cabinet, reprise de vos anciennes données, formation sur place.' },
+            { h3: `Paiement annuel · ${PRIX.moisPayesParAn} mois payés sur 12`, texte: 'Payez l’année d’un coup et deux mois vous sont offerts.' },
+          ],
+        },
+        {
+          h2: `Prix membres fondateurs : ${PRIX.placesFondateurs} places`,
+          intro: `Les ${PRIX.placesFondateurs} premiers cabinets paient ${PRIX.solo.fondateur} DH par mois en Solo et ${PRIX.cabinet.fondateur} DH par mois en Cabinet, après ${PRIX.essaiFondateurJours} jours offerts. Ce prix reste bloqué à vie. Le tableau ci-dessus affiche le nombre de places restantes.`,
+        },
+        {
+          h2: 'Essai, paiement et résiliation',
+          puces: [
+            `${PRIX.essaiJours} jours d’essai gratuit, sans carte bancaire`,
+            'Pas de paiement en ligne : après votre inscription, un conseiller vous appelle et active votre compte',
+            'Paiement par virement ou par chèque',
+            'Sans engagement : vous arrêtez quand vous voulez',
+            'Vos données vous appartiennent : export complet à tout moment',
+          ],
+        },
+        {
+          h2: 'Dans le cloud ou sur le serveur de votre cabinet',
+          intro: 'Les offres Solo et Cabinet fonctionnent dans le cloud : depuis le navigateur, sur ordinateur et sur mobile, sans installation. Si votre cabinet veut garder ses données chez lui, l’offre sur devis installe MalafiPro sur vos propres serveurs.',
+        },
+      ],
+      limites: {
+        h2: 'À savoir avant de choisir',
+        puces: [
+          'L’application PC hors ligne n’est pas encore disponible ; elle sera incluse dans les offres à sa sortie.',
+          `Le prix fondateur est réservé aux ${PRIX.placesFondateurs} premiers cabinets.`,
+          'Les délais calculés sont une aide : leur vérification reste celle de l’avocat.',
+        ],
+      },
+      faq: [
+        { q: 'Combien coûte un logiciel de gestion de cabinet d’avocat au Maroc ?', r: `Chez MalafiPro : ${PRIX.solo.mois} DH par mois pour un avocat seul et ${PRIX.cabinet.mois} DH par mois pour un cabinet jusqu’à ${PRIX.cabinet.utilisateurs} utilisateurs, toutes fonctions incluses. Les ${PRIX.placesFondateurs} premiers cabinets paient ${PRIX.solo.fondateur} et ${PRIX.cabinet.fondateur} DH par mois, à vie.` },
+        { q: 'L’essai gratuit m’engage-t-il ?', r: `Non. L’essai dure ${PRIX.essaiJours} jours, sans carte bancaire. À la fin, vous choisissez de continuer ou non.` },
+        { q: 'Comment payer ?', r: 'Par virement ou par chèque. Il n’y a pas de paiement par carte sur le site.' },
+        { q: 'Y a-t-il une réduction à l’année ?', r: `Oui : en paiement annuel, vous payez ${PRIX.moisPayesParAn} mois au lieu de 12.` },
+        { q: 'Peut-on installer MalafiPro sur le serveur du cabinet ?', r: 'Oui, avec l’offre sur devis. Écrivez-nous sur WhatsApp pour recevoir une proposition.' },
+        { q: 'Que se passe-t-il pour mes données si j’arrête ?', r: 'Vous pouvez exporter toutes vos données à tout moment, avant comme après la fin de l’abonnement.' },
+      ],
+      voir: ['suivi', 'alertes', 'assistant'],
+    },
+    ar: {
+      nav: 'الأسعار',
+      resume: `فردي ${PRIX.solo.mois} درهماً في الشهر، مكتب ${PRIX.cabinet.mois} درهماً حتى ${PRIX.cabinet.utilisateurs} مستعملين، والتثبيت المحلي حسب الطلب.`,
+      titre: 'أسعار برنامج المحامي بالمغرب 2026 | ملفاتي',
+      description: `كم ثمن برنامج تسيير مكتب المحاماة بالمغرب؟ ملفاتي: فردي ${PRIX.solo.mois} درهماً ومكتب ${PRIX.cabinet.mois} درهماً في الشهر، كل المزايا مشمولة. تجربة مجانية ${PRIX.essaiJours} يوماً.`,
+      h1: 'أسعار ملفاتي: ثمن برنامج المحامي بالمغرب',
+      pastille: 'أسعار 2026',
+      lead: `برنامج واحد، وكل المزايا مشمولة في كل العروض. يتغير الثمن فقط حسب عدد المستعملين والمرافقة. تجربة مجانية ${PRIX.essaiJours} يوماً بدون بطاقة بنكية.`,
+      blocs: [
+        {
+          h2: 'ما يشمله كل عرض',
+          intro: 'لا توجد مزية محجوزة لعرض أغلى.',
+          puces: [
+            'تتبع ملفاتكم تلقائياً على بوابة محاكم',
+            'آجال «عليكم» و«على الخصم»، وأجندة الجلسات',
+            'تنبيهات واتساب بساعات هدوء تختارونها',
+            'بطاقة لكل موكل بملفاته وسجل التواصل معه',
+            'فواتير مرقمة، أداءات، تسبيقات، والباقي للأداء',
+            'مساعد قانوني بالذكاء الاصطناعي بالعربية مع الإحالة على النصوص',
+            '23 نوعاً من الوثائق من معطيات الملف، بصيغة Word',
+          ],
+        },
+        {
+          h2: 'كيف يُحسب الثمن',
+          cartes: [
+            { h3: `فردي · ${PRIX.solo.mois} درهماً في الشهر`, texte: 'للمحامي المستقل: مستعمل واحد، ملفات غير محدودة، ودعم على واتساب.' },
+            { h3: `مكتب · ${PRIX.cabinet.mois} درهماً في الشهر`, texte: `حتى ${PRIX.cabinet.utilisateurs} مستعملين (محامون وكتابة)، أدوار وصلاحيات لكل عضو، ومساعدة في إضافة ملفاتكم الأولى.` },
+            { h3: 'مكتب+ أو تثبيت محلي · حسب الطلب', texte: 'مستعملون بلا حد، تثبيت على خوادم مكتبكم، نقل بياناتكم القديمة، وتكوين الفريق في المكتب.' },
+            { h3: `الأداء السنوي · ${PRIX.moisPayesParAn} أشهر بدل 12`, texte: 'تؤدّون السنة دفعة واحدة ويُهدى لكم شهران.' },
+          ],
+        },
+        {
+          h2: `سعر الأعضاء المؤسسين: ${PRIX.placesFondateurs} مقعداً`,
+          intro: `أول ${PRIX.placesFondateurs} مكتباً يؤدّون ${PRIX.solo.fondateur} درهماً في الشهر للعرض الفردي و${PRIX.cabinet.fondateur} درهماً لعرض المكتب، بعد ${PRIX.essaiFondateurJours} يوماً مجاناً، وهذا السعر ثابت مدى الحياة. الجدول أعلاه يعرض عدد المقاعد المتبقية.`,
+        },
+        {
+          h2: 'التجربة والأداء والتوقف',
+          puces: [
+            `${PRIX.essaiJours} يوماً تجربة مجانية بدون بطاقة بنكية`,
+            'لا أداء عبر الإنترنت: بعد تسجيلكم يتصل بكم مستشار ويفعّل حسابكم',
+            'الأداء بالتحويل أو بالشيك',
+            'بدون التزام: توقفون متى شئتم',
+            'بياناتكم ملككم: تصدّرونها كاملة في أي وقت',
+          ],
+        },
+        {
+          h2: 'في السحابة أو على خادم مكتبكم',
+          intro: 'العرضان الفردي والمكتب يشتغلان في السحابة: من المتصفح على الحاسوب والهاتف، بدون تثبيت. وإذا أراد مكتبكم أن تبقى بياناته عنده، فالعرض حسب الطلب يثبّت ملفاتي على خوادمكم.',
+        },
+      ],
+      limites: {
+        h2: 'قبل أن تختاروا',
+        puces: [
+          'تطبيق الحاسوب بدون إنترنت غير متوفر بعد، وسيكون مشمولاً في العروض عند صدوره.',
+          `سعر المؤسسين خاص بأول ${PRIX.placesFondateurs} مكتباً.`,
+          'الآجال المحسوبة أداة مساعدة، والتحقق منها يبقى على عاتق المحامي.',
+        ],
+      },
+      faq: [
+        { q: 'كم ثمن برنامج تسيير مكتب المحاماة بالمغرب؟', r: `في ملفاتي: ${PRIX.solo.mois} درهماً في الشهر للمحامي المستقل و${PRIX.cabinet.mois} درهماً في الشهر لمكتب حتى ${PRIX.cabinet.utilisateurs} مستعملين، وكل المزايا مشمولة. أول ${PRIX.placesFondateurs} مكتباً يؤدّون ${PRIX.solo.fondateur} و${PRIX.cabinet.fondateur} درهماً في الشهر مدى الحياة.` },
+        { q: 'هل تُلزمني التجربة المجانية بشيء؟', r: `لا. التجربة ${PRIX.essaiJours} يوماً بدون بطاقة بنكية، وفي نهايتها تختارون الاستمرار أو التوقف.` },
+        { q: 'كيف أؤدي؟', r: 'بالتحويل البنكي أو بالشيك. لا يوجد أداء بالبطاقة على الموقع.' },
+        { q: 'هل هناك تخفيض عند الأداء السنوي؟', r: `نعم: تؤدّون ${PRIX.moisPayesParAn} أشهر بدل 12.` },
+        { q: 'هل يمكن تثبيت ملفاتي على خادم المكتب؟', r: 'نعم، مع العرض حسب الطلب. راسلونا على واتساب لتتوصلوا بعرض سعر.' },
+        { q: 'ماذا يقع لبياناتي إذا توقفت؟', r: 'يمكنكم تصدير كل بياناتكم في أي وقت، قبل نهاية الاشتراك وبعدها.' },
+      ],
+      voir: ['suivi', 'alertes', 'assistant'],
+    },
+  },
 }

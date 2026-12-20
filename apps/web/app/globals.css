@@ -45,7 +45,7 @@
 }
 
 html, body {
-  font-family: 'IBM Plex Sans Arabic', 'IBM Plex Sans', sans-serif;
+  font-family: var(--font-plex-ar), var(--font-plex), sans-serif;
 }
 
 body {
@@ -59,7 +59,7 @@ body {
 }
 
 h1, h2, h3, h4, h5, h6 {
-  font-family: 'IBM Plex Sans Arabic', 'IBM Plex Sans', sans-serif;
+  font-family: var(--font-plex-ar), var(--font-plex), sans-serif;
   color: var(--ink);
   font-weight: 600;
   line-height: 1.35;
@@ -70,12 +70,12 @@ a:hover { color: var(--green-deep); }
 
 /* Compat : les anciennes classes pointent vers la police de l'UI */
 .font-display, .font-sans, .font-arabic {
-  font-family: 'IBM Plex Sans Arabic', 'IBM Plex Sans', sans-serif !important;
+  font-family: var(--font-plex-ar), var(--font-plex), sans-serif !important;
 }
 
 /* Règle unique pour tout nombre, date, heure ou numéro de dossier en contexte arabe */
 .num {
-  font-family: 'IBM Plex Sans', sans-serif;
+  font-family: var(--font-plex), sans-serif;
   font-variant-numeric: tabular-nums;
   direction: ltr;
   unicode-bidi: isolate;
@@ -89,7 +89,7 @@ a:hover { color: var(--green-deep); }
 [dir="ltr"] { unicode-bidi: isolate; }
 
 input, select, textarea, button {
-  font-family: 'IBM Plex Sans Arabic', 'IBM Plex Sans', sans-serif;
+  font-family: var(--font-plex-ar), var(--font-plex), sans-serif;
   letter-spacing: 0;
 }
 

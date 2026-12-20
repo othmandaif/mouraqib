@@ -137,7 +137,7 @@ html[dir=ltr] .mp-tiroir{--depart:-100%}
 .mp-dtop{display:flex;align-items:center;gap:12px;margin-bottom:20px;padding-bottom:14px;border-bottom:1px solid #E4E0D6}
 .mp-dsearch{flex:1;max-width:520px;display:flex;align-items:center;gap:10px;min-height:44px;padding:0 16px;border-radius:999px;background:#FFFFFF;border:1px solid #E4E0D6;color:#5E6B67;font-family:inherit;font-size:14px;cursor:pointer;text-align:start}
 .mp-dsearch:hover{border-color:#CFCAC0}
-.mp-dsearch kbd{margin-inline-start:auto;font-family:'IBM Plex Sans',sans-serif;font-size:12px;color:#5E6B67;background:#F5F3EE;border:1px solid #E4E0D6;border-radius:6px;padding:1px 6px}
+.mp-dsearch kbd{margin-inline-start:auto;font-family:var(--font-plex),sans-serif;font-size:12px;color:#5E6B67;background:#F5F3EE;border:1px solid #E4E0D6;border-radius:6px;padding:1px 6px}
 .mp-top,.mp-bnav{display:none}
 @media (max-width: 900px){
   .mp-side,.mp-dtop{display:none}
@@ -299,7 +299,7 @@ export function AppShell({ children }: AppShellProps) {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={dark ? '/brand/logo-symbol-white.svg' : '/brand/malafipro-symbol.svg'} alt="" width={34} height={34} />
       <span className="mp-marque-txt" style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.15 }}>
-        <span dir="ltr" style={{ fontFamily: "'IBM Plex Sans',sans-serif", fontSize: 18, fontWeight: 600, color: dark ? '#FFFFFF' : '#15201E' }}>Malafi<span style={{ fontWeight: 400 }}>Pro</span></span>
+        <span dir="ltr" style={{ fontFamily: "var(--font-plex),sans-serif", fontSize: 18, fontWeight: 600, color: dark ? '#FFFFFF' : '#15201E' }}>Malafi<span style={{ fontWeight: 400 }}>Pro</span></span>
       </span>
     </Link>
   )

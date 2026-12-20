@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next'
 import { MAJ_LANDING, SITE, pagesConfiancePubliees } from '@/lib/pagesPubliques'
 import { entreesSitemap } from '@/components/pages/seo'
 import { entreesSitemapGuides } from '@/components/guides/seo'
+import { entreesSitemapJuridictions } from '@/components/juridictions/seo'
 
 // Pages indexables uniquement (/register est en noindex : absente du sitemap).
 // lastmod = date réelle de modification du contenu (lib/pagesPubliques.ts), pas la date du build.
@@ -13,6 +14,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${SITE}/fr`, lastModified: MAJ_LANDING, changeFrequency: 'weekly', priority: 0.9, alternates: landing },
     ...entreesSitemap(),
     ...entreesSitemapGuides(),
+    ...entreesSitemapJuridictions(),
     ...pagesConfiancePubliees().flatMap((p) => [
       { url: `${SITE}${p.ar}`, lastModified: p.maj, changeFrequency: 'yearly' as const, priority: 0.3, alternates: langues(p.ar, p.fr) },
       { url: `${SITE}${p.fr}`, lastModified: p.maj, changeFrequency: 'yearly' as const, priority: 0.3, alternates: langues(p.ar, p.fr) },

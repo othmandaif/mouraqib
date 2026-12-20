@@ -7,7 +7,7 @@ import {
   ScanText, Bot, FileType2, AlertTriangle, ListChecks, Landmark, Smartphone, Monitor, RefreshCcw, FileArchive, type LucideIcon,
 } from 'lucide-react'
 import { ANCRES, BIENTOT, type Contenu } from './contenu'
-import { Apparition, CarteLumiere, Flotte, MotsReveles, Tarifs } from './anime'
+import { Apparition, CarteLumiere, Flotte, Tarifs } from './anime'
 import { CSS } from './styles'
 import { pagesConfiancePubliees } from '@/lib/pagesPubliques'
 import { HubPages } from '@/components/pages/HubPages'
@@ -28,7 +28,7 @@ export function Landing({ t, restants }: { t: Contenu; restants: number | null }
   const DEMO = lienWa(t.wa.demo)
   const FONDATEUR = lienWa(t.wa.fondateur)
   const ar = t.lang === 'ar'
-  const police = ar ? "'IBM Plex Sans Arabic', 'IBM Plex Sans', sans-serif" : "'IBM Plex Sans', 'IBM Plex Sans Arabic', sans-serif"
+  const police = ar ? "var(--font-plex-ar), var(--font-plex), sans-serif" : "var(--font-plex), var(--font-plex-ar), sans-serif"
 
   return (
     <div className="lp" lang={t.lang} dir={t.dir} style={{ background: '#F5F3EE', color: '#15201E', fontFamily: police }}>
@@ -53,27 +53,27 @@ export function Landing({ t, restants }: { t: Contenu; restants: number | null }
 
           <div className="lp-hero-grille">
             <div style={{ display: 'flex', flexDirection: 'column', gap: 22, minWidth: 0 }}>
+              {/* Haut de page affiché dès le HTML, sans animation : il était masqué (opacity 0) jusqu'au chargement du JavaScript,
+                  ce qui retardait l'affichage principal (LCP) à 5-7 s sur mobile. Les animations restent sur les sections plus bas. */}
               {/* H1 = ce que fait la page (« برنامج المحامي المغربي » / « logiciel de l'avocat marocain ») ; le slogan reste le grand titre visuel */}
-              <Apparition><h1 className="lp-pastille-hero" style={{ margin: 0, lineHeight: 'inherit' }}><span className="lp-point" aria-hidden />{t.hero.badge}</h1></Apparition>
+              <h1 className="lp-pastille-hero" style={{ margin: 0, lineHeight: 'inherit', alignSelf: 'flex-start' }}><span className="lp-point" aria-hidden />{t.hero.badge}</h1>
               <p className="lp-h1">
-                <MotsReveles texte={t.hero.titre1} style={{ display: 'block' }} />
-                <MotsReveles texte={t.hero.titre2} delai={0.35} style={{ display: 'block', color: '#9FE0C6' }} />
+                <span style={{ display: 'block' }}>{t.hero.titre1}</span>
+                <span style={{ display: 'block', color: '#9FE0C6' }}>{t.hero.titre2}</span>
               </p>
-              <Apparition delai={0.5}><p className="lp-sous">{t.hero.sousTitre}</p></Apparition>
-              <Apparition delai={0.65} style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+              <p className="lp-sous">{t.hero.sousTitre}</p>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
                 <Link href="/register" className="lp-btn action mp-action">{t.hero.ctaEssai}<Fleche size={18} aria-hidden /></Link>
                 <a href={DEMO} target="_blank" rel="noopener noreferrer" className="lp-btn fantome">{WA}{t.hero.ctaDemo}</a>
-              </Apparition>
-              <Apparition delai={0.8}>
-                <ul className="lp-confiance">
-                  {t.hero.confiance.map((c) => <li key={c}><Check size={16} color="#9FE0C6" strokeWidth={3} aria-hidden />{c}</li>)}
-                </ul>
-              </Apparition>
+              </div>
+              <ul className="lp-confiance">
+                {t.hero.confiance.map((c) => <li key={c}><Check size={16} color="#9FE0C6" strokeWidth={3} aria-hidden />{c}</li>)}
+              </ul>
             </div>
 
             {/* Aperçu dessiné en code : acte lu par l'IA → délai calculé → assistant → alerte WhatsApp */}
             <div aria-hidden className="lp-mock-zone">
-              <Apparition delai={0.4} style={{ position: 'relative' }}>
+              <div style={{ position: 'relative' }}>
                 <div className="lp-mock">
                   <div className="lp-mock-barre"><span /><span /><span /></div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -94,7 +94,7 @@ export function Landing({ t, restants }: { t: Contenu; restants: number | null }
                     <span className="lp-bulle r"><Bot size={16} color="#0E5A4E" style={{ flex: 'none', marginTop: 3 }} /><span>{t.mock.reponse} <strong className="num">22/11</strong><small className="lp-source">{t.mock.source}</small></span></span>
                   </div>
                 </div>
-              </Apparition>
+              </div>
               <Flotte style={{ position: 'absolute', insetInlineEnd: -8, bottom: 0, width: 290, maxWidth: '82%' }}>
                 <div className="lp-wa-carte">
                   <span className="lp-wa-rond">{WA}</span>

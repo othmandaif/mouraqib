@@ -4,8 +4,8 @@ export const CSS = `
 .lp{overflow-x:hidden;overflow-x:clip} /* hidden : Safari < 16 ne connaît pas clip */
 .lp *,.lp *::before,.lp *::after{box-sizing:border-box}
 .lp h3{color:inherit}
-.lp[lang=fr] h1,.lp[lang=fr] h2,.lp[lang=fr] h3{font-family:'IBM Plex Sans','IBM Plex Sans Arabic',sans-serif}
-.lp .num{font-family:'IBM Plex Sans',sans-serif;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
+.lp[lang=fr] h1,.lp[lang=fr] h2,.lp[lang=fr] h3{font-family:var(--font-plex),var(--font-plex-ar),sans-serif}
+.lp .num{font-family:var(--font-plex),sans-serif;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
 .lp a:focus-visible,.lp button:focus-visible,.lp summary:focus-visible{outline:none;box-shadow:0 0 0 4px #CDE5DD;border-radius:12px}
 .lp-wrap{max-width:1180px;margin:0 auto;width:100%}
 .lp-sec{padding-left:24px;padding-right:24px}
@@ -51,7 +51,7 @@ export const CSS = `
 .lp-mock{background:#F5F3EE;color:#15201E;border-radius:22px;padding:16px 18px 18px;display:flex;flex-direction:column;gap:12px;box-shadow:0 40px 80px -40px rgba(0,0,0,.75),0 0 0 1px rgba(255,255,255,.08)}
 .lp-mock-barre{display:flex;gap:6px}.lp-mock-barre span{width:10px;height:10px;border-radius:50%;background:#DCD7CC}
 .lp-rond{width:34px;height:34px;border-radius:50%;background:#E3F0EC;color:#0E5A4E;display:inline-flex;align-items:center;justify-content:center;flex:none}
-.lp-mock-acte{background:#FFFFFF;border:1px solid #E4E0D6;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.7;color:#3B4A47;font-family:'IBM Plex Sans Arabic',sans-serif}
+.lp-mock-acte{background:#FFFFFF;border:1px solid #E4E0D6;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.7;color:#3B4A47;font-family:var(--font-plex-ar),sans-serif}
 .lp-puce{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 10px;font-weight:600}
 .lp-puce.menthe{background:#E3F0EC;color:#0B4A40}
 .lp-puce.ambre{background:#F2A93B;color:#15201E;font-weight:700}
@@ -193,7 +193,7 @@ export const CSS = `
 .lp-docs-liste{background:#FFFFFF;border:1px solid #E4E0D6;border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:8px;box-shadow:0 30px 60px -36px rgba(8,59,52,.45)}
 .lp-docs-liste>div{display:flex;align-items:center;gap:10px;font-size:14px;padding:9px 12px;border:1px solid #EEEAE1;border-radius:12px}
 .lp-docs-liste span:nth-child(2){flex:1}
-.lp-doc-ext{font-size:12px;color:#5E6B67;font-family:'IBM Plex Sans',sans-serif}
+.lp-doc-ext{font-size:12px;color:#5E6B67;font-family:var(--font-plex),sans-serif}
 .lp-docs-liste .lp-docs-zip{background:#083B34;color:#FFFFFF;border:0;font-weight:600;justify-content:center}
 /* Captures */
 .lp-ecrans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}

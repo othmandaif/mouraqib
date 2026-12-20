@@ -55,7 +55,8 @@ export const AR: Contenu = {
     badge: 'برنامج تسيير مكتب المحاماة بالمغرب',
     titre1: 'مكتبكم كاملاً في مكان واحد.',
     titre2: 'ولا أجل يفوتكم بعد اليوم.',
-    sousTitre: 'ملفاتي يتابع ملفاتكم على محاكم، يحسب آجال الطعن، ينبّهكم على واتساب، ويجمع موكليكم ووثائقكم في مكان واحد. على الهاتف، على الحاسوب، وحتى بدون إنترنت.',
+    // « sans Internet » seulement quand l'application hors ligne est livrée (BIENTOT.horsLigne = false)
+    sousTitre: `ملفاتي يتابع ملفاتكم على محاكم، يحسب آجال الطعن، ينبّهكم على واتساب، ويجمع موكليكم ووثائقكم في مكان واحد. على الهاتف وعلى الحاسوب${BIENTOT.horsLigne ? '' : '، وحتى بدون إنترنت'}.`,
     ctaEssai: `جرّبوا مجاناً ${PRIX.essaiJours} يوماً`,
     ctaDemo: 'عرض مجاني على واتساب',
     confiance: ['بدون بطاقة بنكية', 'لا نطلب حسابكم على محاكم', 'بياناتكم ملككم، تصدّرونها متى شئتم'],
@@ -195,7 +196,8 @@ export const FR: Contenu = {
     badge: 'Logiciel de gestion de cabinet d’avocat au Maroc',
     titre1: 'Tout votre cabinet au même endroit.',
     titre2: 'Et plus aucun délai manqué.',
-    sousTitre: 'MalafiPro suit vos dossiers sur mahakim, calcule vos délais de recours, vous prévient sur WhatsApp et réunit vos clients et vos documents. Sur mobile, sur ordinateur, et même sans internet.',
+    // « sans internet » seulement quand l'application hors ligne est livrée (BIENTOT.horsLigne = false)
+    sousTitre: `MalafiPro suit vos dossiers sur mahakim, calcule vos délais de recours, vous prévient sur WhatsApp et réunit vos clients et vos documents. Sur mobile et sur ordinateur${BIENTOT.horsLigne ? '' : ', et même sans internet'}.`,
     ctaEssai: `Essai gratuit ${PRIX.essaiJours} jours`,
     ctaDemo: 'Démo gratuite sur WhatsApp',
     confiance: ['Sans carte bancaire', 'Pas besoin de votre compte mahakim', 'Vos données vous appartiennent, exportables à tout moment'],

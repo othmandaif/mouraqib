@@ -45,7 +45,7 @@ export function Logo({ dark }: { dark?: boolean }) {
     <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={dark ? '/brand/logo-symbol-white.svg' : '/brand/malafipro-symbol.svg'} alt="" width={40} height={40} />
-      <span dir="ltr" style={{ fontFamily: "'IBM Plex Sans',sans-serif", fontSize: 22, fontWeight: 600, color: dark ? '#FFFFFF' : '#15201E' }}>
+      <span dir="ltr" style={{ fontFamily: "var(--font-plex),sans-serif", fontSize: 22, fontWeight: 600, color: dark ? '#FFFFFF' : '#15201E' }}>
         Malafi<span style={{ fontWeight: 400 }}>Pro</span>
       </span>
     </span>

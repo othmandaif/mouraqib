@@ -10,12 +10,13 @@ import { CSS_PAGE } from '@/components/pages/styles'
 import { PAGES } from '@/components/pages/contenu'
 import { PAGES_FONCTIONS, cheminPage } from '@/lib/pagesPubliques'
 import { GUIDES, cheminGuide, cheminHub, type GuideId } from '@/lib/guidesPublics'
+import { ORDRE_TYPES, TYPES, cheminHubJur, cheminType } from '@/lib/juridictions'
 import { GUIDES_TEXTES, UI_GUIDES } from './contenu'
 import { jsonLdGuide, jsonLdHub } from './seo'
 
 const POLICE = {
-  ar: "'IBM Plex Sans Arabic', 'IBM Plex Sans', sans-serif",
-  fr: "'IBM Plex Sans', 'IBM Plex Sans Arabic', sans-serif",
+  ar: "var(--font-plex-ar), var(--font-plex), sans-serif",
+  fr: "var(--font-plex), var(--font-plex-ar), sans-serif",
 }
 
 const CSS_GUIDE = `
@@ -28,8 +29,8 @@ const CSS_GUIDE = `
 .gd-sources a{font-weight:600;color:#0E5A4E;display:inline-flex;align-items:center;gap:6px;text-decoration:underline;text-underline-offset:3px}
 `
 
-/** Habillage commun : en-tête (navigation, fil d'Ariane, H1, accroche), contenu, pied de page. */
-function Coquille({ lang, json, fil, pastille, h1, lead, meta, autre, children }: {
+/** Habillage commun : en-tête (navigation, fil d'Ariane, H1, accroche), contenu, pied de page. Réutilisé par l'annuaire des juridictions. */
+export function Coquille({ lang, json, fil, pastille, h1, lead, meta, autre, children }: {
   lang: Langue; json: object; fil: { nom: string; href?: string }[]; pastille: string; h1: string; lead: string; meta: string
   autre: string; children: ReactNode
 }) {
@@ -56,6 +57,7 @@ function Coquille({ lang, json, fil, pastille, h1, lead, meta, autre, children }
             <div className="pg-nav">
               <Link href={cheminPage('suivi', lang)}>{PAGES.suivi[lang].nav}</Link>
               <Link href={cheminPage('alertes', lang)}>{PAGES.alertes[lang].nav}</Link>
+              <Link href={cheminHubJur(lang)}>{ar ? 'محاكم المغرب' : 'Tribunaux'}</Link>
               <Link href={cheminHub(lang)} style={{ color: '#FFFFFF', fontWeight: 700 }}>{ui.hubNav}</Link>
             </div>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
@@ -110,6 +112,7 @@ function Coquille({ lang, json, fil, pastille, h1, lead, meta, autre, children }
               <Link href={accueil}>{ar ? 'ملفاتي' : 'MalafiPro'}</Link>
               {PAGES_FONCTIONS.map((x) => <Link key={x.id} href={cheminPage(x.id, lang)}>{PAGES[x.id][lang].nav}</Link>)}
               <Link href={cheminHub(lang)}>{ui.guidesLien}</Link>
+              <Link href={cheminHubJur(lang)}>{ar ? 'محاكم المغرب' : 'Tribunaux du Maroc'}</Link>
               <Link href={autre} hrefLang={autreLang}>{t.autreLangue.label}</Link>
             </nav>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -156,6 +159,19 @@ export function GuideSeo({ id, lang }: { id: GuideId; lang: Langue }) {
           {s.note && <p className="gd-note">{s.note}</p>}
         </section>
       ))}
+
+      {id === 'suivi-mahakim' && (
+        <section aria-labelledby="annuaire" className="pg-bloc">
+          <h2 id="annuaire" className="pg-h2">{ar ? 'دليل محاكم المغرب: التسمية الدقيقة لكل محكمة' : 'Annuaire des tribunaux du Maroc : le libellé exact de chaque juridiction'}</h2>
+          <p className="pg-texte">{ar
+            ? 'لكل محكمة ومركز قضائي صفحة تعطي تسميتها الدقيقة في كل لائحة من لوائح البوابة ومحكمة الاستئناف التابعة لها.'
+            : 'Chaque juridiction et centre judiciaire a sa page : libellé exact dans chaque liste du portail et cour d’appel de rattachement.'}</p>
+          <ul className="pg-puces">
+            {ORDRE_TYPES.map((t) => <li key={t}><Check size={16} strokeWidth={3} color="#0E5A4E" aria-hidden /><Link href={cheminType(t, lang)} className="lp-lien">{TYPES[t][lang]}</Link></li>)}
+          </ul>
+          <p className="pg-texte"><Link href={cheminHubJur(lang)} className="lp-lien">{ar ? 'كل محاكم المغرب' : 'Tous les tribunaux du Maroc'}</Link></p>
+        </section>
+      )}
 
       <section aria-labelledby="fn" className="pg-bloc">
         <h2 id="fn" className="pg-h2">{ui.fonctionsTitre}</h2>

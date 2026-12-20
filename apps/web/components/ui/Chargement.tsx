@@ -49,7 +49,7 @@ export function Splash() {
         <div className="mp-fade" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 22 }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="mp-splash-logo" src="/brand/logo-symbol-white.svg" alt="" width={72} height={72} />
-          <span dir="ltr" style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 28, fontWeight: 600, color: '#FFFFFF' }}>Malafi<span style={{ fontWeight: 400 }}>Pro</span></span>
+          <span dir="ltr" style={{ fontFamily: "var(--font-plex), sans-serif", fontSize: 28, fontWeight: 600, color: '#FFFFFF' }}>Malafi<span style={{ fontWeight: 400 }}>Pro</span></span>
           <span className="mp-splash-barre" aria-hidden style={{ position: 'relative', width: 160, height: 4, borderRadius: 4, background: 'rgba(255,255,255,.14)', overflow: 'hidden' }}>
             <i style={{ position: 'absolute', top: 0, right: 0, width: '40%', height: '100%', borderRadius: 4, background: '#9FE0C6' }} />
           </span>

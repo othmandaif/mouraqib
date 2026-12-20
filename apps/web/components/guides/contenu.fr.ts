@@ -17,8 +17,8 @@ export const GUIDES_FR: Record<GuideId, Guide> = {
   'suivi-mahakim': {
     nav: 'Suivre un dossier sur mahakim',
     resume: 'Les informations à réunir, les étapes de recherche et les erreurs qui font croire qu’un dossier n’existe pas.',
-    titre: 'Suivre un dossier judiciaire sur mahakim : guide pratique',
-    description: 'Comment suivre un dossier sur le portail mahakim : informations à réunir, étapes de recherche, erreurs courantes et organisation pour plusieurs dossiers.',
+    titre: 'Suivi de dossier sur mahakim : numéro, code, tribunal (2026)',
+    description: 'Suivre un dossier au tribunal sur mahakim : numéro (année/code/numéro), sens du code, choix de la juridiction, famille, appel, cassation, dossier introuvable.',
     h1: 'Comment suivre un dossier judiciaire sur le portail mahakim',
     pastille: 'Guide pratique',
     lead: 'Le portail officiel mahakim, gratuit, permet de consulter l’avancement d’un dossier et ses dates d’audience. Ce guide explique ce qu’il faut réunir avant de chercher, comment éviter les erreurs de saisie et comment organiser le suivi quand on gère plusieurs dizaines de dossiers. MalafiPro, qui publie ce guide, est un logiciel indépendant : il n’est pas le portail officiel.',
@@ -35,17 +35,27 @@ export const GUIDES_FR: Record<GuideId, Guide> = {
         items: [
           { h3: 'La juridiction exacte', texte: 'Tribunal de première instance, tribunal de commerce, tribunal administratif, cour d’appel, Cour de cassation : le portail demande de choisir la juridiction. Une erreur à ce stade donne un dossier « introuvable » alors qu’il existe.' },
           { h3: 'Le type d’affaire', texte: 'Civil, commercial, famille, pénal, administratif : retenez le type qui correspond à l’intitulé porté sur votre convocation ou votre récépissé.' },
-          { h3: 'Le numéro complet du dossier', texte: 'Le numéro se compose généralement d’un numéro d’ordre, d’un code et d’une année. Recopiez-le tel qu’il figure sur la pièce de procédure, sans le reconstituer de mémoire.' },
+          { h3: 'Le numéro complet du dossier', texte: 'Sur le portail, le numéro a trois parties : l’année, puis le code, puis le numéro d’ordre (exemple : 2026/1201/15). Recopiez-le tel qu’il figure sur la pièce de procédure, sans le reconstituer de mémoire.' },
           { h3: 'Le bon numéro en appel', texte: 'Quand un dossier passe en appel, il porte un numéro propre à la juridiction d’appel. Gardez les deux numéros dans votre fiche.' },
         ],
+      },
+      {
+        h2: 'Le code : la partie du numéro qui décide du type de dossier',
+        paras: ['Le code est la deuxième partie du numéro. Il indique le type d’affaire, et donc la liste de juridictions que le portail propose. Un dossier peut ainsi sembler introuvable dans la bonne juridiction si le code appartient à un autre type.'],
+        puces: [
+          'Code commençant par 1 : dossier civil (exemple 1201) ; les codes en 16 concernent la famille (exemple 1626).',
+          'Code commençant par 2 ou 3 : dossier pénal (exemple 2101).',
+          'Code commençant par 7 : dossier administratif, à chercher dans la liste des tribunaux administratifs (exemple 7101).',
+          'Code commençant par 8 : dossier commercial, à chercher dans la liste des tribunaux de commerce (exemple 8201).',
+        ],
+        note: 'Ces exemples sont des codes utilisés sur le portail à la mise à jour de ce guide (décembre 2026), pas une liste complète. Le libellé d’une juridiction varie parfois d’une liste à l’autre : l’annuaire des tribunaux du Maroc, plus bas, donne le libellé exact de chacune.',
       },
       {
         h2: 'Les étapes de la recherche',
         etapes: [
           'Ouvrez le service de suivi des dossiers sur le portail.',
-          'Choisissez la juridiction.',
-          'Choisissez le type d’affaire, si le portail le demande.',
-          'Saisissez le numéro du dossier (ordre, code, année) dans les champs prévus.',
+          'Saisissez le numéro du dossier (année, code, numéro d’ordre) dans les champs prévus.',
+          'Choisissez la cour d’appel puis la juridiction dans la liste proposée pour ce code, avec le libellé exact.',
           'Lancez la recherche et lisez la fiche affichée : dernier acte, prochaine audience, parties.',
           'Notez le résultat et la date de consultation dans votre propre registre.',
         ],
@@ -90,6 +100,8 @@ export const GUIDES_FR: Record<GuideId, Guide> = {
     fonctions: [{ id: 'suivi', texte: 'Voir comment MalafiPro relit vos dossiers sur mahakim et vous signale chaque nouvel acte.' }],
     faq: [
       { q: 'Pourquoi mon dossier est-il introuvable sur le portail ?', r: 'Les causes les plus fréquentes sont une mauvaise juridiction, un numéro d’appel confondu avec le numéro de première instance, une année ou un code mal saisi, ou un dossier trop récent. Recontrôlez la pièce de procédure qui porte le numéro.' },
+      { q: 'Comment suivre un dossier de divorce ou de famille ?', r: 'Les dossiers de famille ont en général un code commençant par 16, et le portail liste des sections de la famille, par exemple « المحكمة الابتدائية بالرباط - قسم قضاء الأسرة ». Choisissez cette section, pas le tribunal de première instance seul.' },
+      { q: 'Comment suivre un dossier devant la Cour de cassation ?', r: 'Il ne figure pas dans les listes du service de suivi lui-même : il se recherche sur le portail du greffe de la Cour de cassation, avec la juridiction d’origine, le numéro d’appel et le type de dossier.' },
       { q: 'À quelle fréquence consulter un dossier ?', r: 'Il n’y a pas de règle générale. Consultez plus souvent les dossiers à enjeu (audience proche, délibéré, jugement récent) et moins souvent les dossiers dormants.' },
       { q: 'L’information du portail suffit-elle pour fixer un délai ?', r: 'Non : traitez-la comme un indicateur. Vérifiez les pièces du dossier et les textes applicables avant de retenir une date.' },
       { q: 'Peut-on suivre tous les types de juridictions ?', r: 'Le portail propose un choix de juridiction ; la couverture dépend des services ouverts par le ministère et peut évoluer. Consultez le portail pour la liste à jour.' },
@@ -103,7 +115,7 @@ export const GUIDES_FR: Record<GuideId, Guide> = {
   'audiences-echeances': {
     nav: 'Organiser audiences et échéances',
     resume: 'Deux listes, une routine hebdomadaire, des marges de sécurité et une double vérification.',
-    titre: 'Organiser audiences et échéances d’un cabinet d’avocat',
+    titre: 'Audiences et échéances d’un cabinet d’avocat (2026)',
     description: 'Méthode pratique pour organiser audiences et échéances en cabinet : deux listes, revue hebdomadaire, marges de sécurité et double vérification.',
     h1: 'Comment organiser les audiences et les échéances d’un cabinet d’avocat',
     pastille: 'Guide pratique',
@@ -183,7 +195,7 @@ export const GUIDES_FR: Record<GuideId, Guide> = {
   'clients-dossiers': {
     nav: 'Gérer clients et dossiers',
     resume: 'Fiche client, chronologie du dossier, historique, contrôle des noms et gestion des accès.',
-    titre: 'Gérer clients et dossiers d’un cabinet d’avocat : méthode',
+    titre: 'Gérer clients et dossiers d’un cabinet d’avocat (2026)',
     description: 'Organiser les fiches clients, les dossiers, l’historique des échanges, le contrôle des conflits d’intérêts et les accès d’un cabinet d’avocat au Maroc.',
     h1: 'Comment gérer les clients et les dossiers d’un cabinet d’avocat',
     pastille: 'Guide pratique',
@@ -247,7 +259,7 @@ export const GUIDES_FR: Record<GuideId, Guide> = {
   'alertes-whatsapp': {
     nav: 'Alertes WhatsApp : avantages',
     resume: 'Pourquoi WhatsApp convient aux alertes, ce qu’elles doivent contenir et la charte à adopter.',
-    titre: 'Alertes WhatsApp pour avocats : avantages et limites',
+    titre: 'Alertes WhatsApp pour avocats : avantages et limites (2026)',
     description: 'Avantages et limites des alertes WhatsApp pour un cabinet d’avocat : contenu d’une bonne alerte, heures calmes, confidentialité et charte d’usage.',
     h1: 'Les alertes WhatsApp pour avocats : avantages, limites et règles d’usage',
     pastille: 'Guide pratique',
@@ -322,7 +334,7 @@ export const GUIDES_FR: Record<GuideId, Guide> = {
   'facturation-honoraires': {
     nav: 'Facturation et honoraires',
     resume: 'Convention écrite, provisions, facture numérotée, suivi des règlements et relances.',
-    titre: 'Facturation et suivi des honoraires d’avocat : méthode',
+    titre: 'Facturation et honoraires d’avocat : méthode (2026)',
     description: 'Organiser la facturation d’un cabinet d’avocat : convention d’honoraires, provisions, facture numérotée, suivi des règlements et relances.',
     h1: 'Comment organiser la facturation et le suivi des honoraires d’un cabinet',
     pastille: 'Guide pratique',
@@ -395,7 +407,7 @@ export const GUIDES_FR: Record<GuideId, Guide> = {
   'intelligence-artificielle': {
     nav: 'IA dans un cabinet',
     resume: 'Où l’IA aide, où l’avocat décide, comment vérifier et comment protéger les données.',
-    titre: 'Utiliser l’IA dans un cabinet d’avocat : bonnes pratiques',
+    titre: 'IA en cabinet d’avocat : bonnes pratiques (2026)',
     description: 'Où l’intelligence artificielle aide un cabinet d’avocat, où l’avocat doit décider, comment vérifier les réponses et protéger les données de ses clients.',
     h1: 'Comment utiliser l’intelligence artificielle dans un cabinet d’avocat',
     pastille: 'Guide pratique',

@@ -1,9 +1,10 @@
 import type { NextConfig } from 'next'
 import { PAGES_FONCTIONS } from './lib/pagesPubliques'
 import { GUIDES, HUB_GUIDES } from './lib/guidesPublics'
+import { routesArJuridictions } from './lib/juridictions'
 
-// Pages publiques à adresse arabe servies par un dossier interne latin (pages « fonction », index et guides).
-const ROUTES_AR = [...PAGES_FONCTIONS, HUB_GUIDES, ...GUIDES]
+// Pages publiques à adresse arabe servies par un dossier interne latin (pages « fonction », guides, annuaire des juridictions).
+const ROUTES_AR = [...PAGES_FONCTIONS, HUB_GUIDES, ...GUIDES, ...routesArJuridictions()]
 
 // En-têtes de sécurité pour toutes les pages (pas de CSP stricte : les styles en ligne de l'UI l'interdiraient)
 const SECURITE = [

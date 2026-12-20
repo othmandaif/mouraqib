@@ -1,6 +1,6 @@
 'use client'
 // Effets de la landing, recréés avec framer-motion (déjà dans le projet, aucune dépendance ajoutée) :
-// - Apparition / MotsReveles : apparition au défilement et mots qui se révèlent (style Skiper UI / Animaster) ;
+// - Apparition : apparition au défilement (style Skiper UI / Animaster) ;
 // - CarteLumiere : bordure lumineuse qui suit la souris (style Animaster « hover border ») ;
 // - Tarifs : bascule mensuel/annuel avec pastille glissante et prix animé (style Vengeance UI pricing).
 // Tout respecte prefers-reduced-motion (MotionConfig reducedMotion="user").
@@ -19,25 +19,6 @@ export function Apparition({ children, delai = 0, className, style, as = 'div' }
         viewport={{ once: true, margin: '-60px' }} transition={{ duration: 0.6, delay: delai, ease: EASE }}>
         {children}
       </M>
-    </MotionConfig>
-  )
-}
-
-/** Titre dont les mots apparaissent un par un (pas de découpage en lettres : l'arabe est cursif). */
-export function MotsReveles({ texte, delai = 0, style }: { texte: string; delai?: number; style?: React.CSSProperties }) {
-  // Pas de rendu différent selon « réduire les animations » (le serveur ne connaît pas ce réglage : erreur d'hydratation #418).
-  // MotionConfig reducedMotion="user" supprime alors le déplacement, seule l'apparition en fondu reste.
-  return (
-    <MotionConfig reducedMotion="user">
-    <span style={style} aria-label={texte}>
-      {texte.split(' ').map((mot, i) => (
-        <motion.span key={i} aria-hidden style={{ display: 'inline-block', whiteSpace: 'pre' }}
-          initial={{ opacity: 0, y: '0.4em', filter: 'blur(8px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-          transition={{ duration: 0.55, delay: delai + i * 0.07, ease: EASE }}>
-          {mot}{' '}
-        </motion.span>
-      ))}
-    </span>
     </MotionConfig>
   )
 }

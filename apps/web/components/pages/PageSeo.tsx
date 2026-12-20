@@ -1,23 +1,26 @@
-// Page « fonction » (suivi mahakim, alertes, clients, facturation, assistant, actes), en arabe ou en français.
+// Page « fonction » (suivi mahakim, alertes, clients, facturation, assistant, actes, tarifs), en arabe ou en français.
 // Composant serveur : aucun JavaScript client, FAQ en <details>. Contenu : ./contenu.ts · SEO : ./seo.ts.
 import Link from 'next/link'
-import { AlertTriangle, ArrowLeft, ArrowRight, Check, Globe, Plus, UserRound } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, Globe, Plus, ShieldCheck, UserRound } from 'lucide-react'
 import { AR, FR, type Langue } from '@/components/landing/contenu'
 import { Logo, WA, EMAIL, TEL, lienWa } from '@/components/landing/commun'
 import { CSS } from '@/components/landing/styles'
+import { Tarifs } from '@/components/landing/anime'
 import { PAGES_FONCTIONS, cheminPage, pagesConfiancePubliees, type PageId } from '@/lib/pagesPubliques'
 import { GUIDES, cheminGuide, cheminHub } from '@/lib/guidesPublics'
+import { cheminHubJur } from '@/lib/juridictions'
 import { GUIDES_TEXTES, UI_GUIDES } from '@/components/guides/contenu'
 import { PAGES, UI } from './contenu'
 import { CSS_PAGE } from './styles'
 import { jsonLdPage } from './seo'
 
 const POLICE = {
-  ar: "'IBM Plex Sans Arabic', 'IBM Plex Sans', sans-serif",
-  fr: "'IBM Plex Sans', 'IBM Plex Sans Arabic', sans-serif",
+  ar: "var(--font-plex-ar), var(--font-plex), sans-serif",
+  fr: "var(--font-plex), var(--font-plex-ar), sans-serif",
 }
 
-export function PageSeo({ id, lang }: { id: PageId; lang: Langue }) {
+/** `restants` : places fondateurs restantes, utilisé par la page « tarifs » (tableau des offres). */
+export function PageSeo({ id, lang, restants = null }: { id: PageId; lang: Langue; restants?: number | null }) {
   const p = PAGES[id][lang]
   const ui = UI[lang]
   const ar = lang === 'ar'
@@ -77,6 +80,14 @@ export function PageSeo({ id, lang }: { id: PageId; lang: Langue }) {
       {/* ── Contenu ── */}
       <main className="lp-sec pg-main">
         <article className="lp-wrap pg-article">
+          {id === 'tarifs' && (
+            <section aria-label={t.tarifs.titre} className="pg-bloc">
+              <Tarifs lang={lang} restants={restants} tel={TEL} />
+              <ul className="lp-garanties">
+                {t.tarifs.garanties.map((g) => <li key={g}><ShieldCheck size={18} color="#0E5A4E" aria-hidden />{g}</li>)}
+              </ul>
+            </section>
+          )}
           {p.blocs.map((b, i) => (
             <section key={b.h2} aria-labelledby={`b${i}`} className="pg-bloc">
               <h2 id={`b${i}`} className="pg-h2">{b.h2}</h2>
@@ -161,6 +172,7 @@ export function PageSeo({ id, lang }: { id: PageId; lang: Langue }) {
               <Link href={accueil}>{ui.accueil}</Link>
               {PAGES_FONCTIONS.map((x) => <Link key={x.id} href={cheminPage(x.id, lang)}>{PAGES[x.id][lang].nav}</Link>)}
               <Link href={cheminHub(lang)}>{UI_GUIDES[lang].guidesLien}</Link>
+              <Link href={cheminHubJur(lang)}>{ar ? 'محاكم المغرب' : 'Tribunaux du Maroc'}</Link>
               {pagesConfiancePubliees().map((x) => <Link key={x.ar} href={ar ? x.ar : x.fr}>{ar ? x.titreAr : x.titreFr}</Link>)}
               <Link href="/register">{t.pied.liens.find(([h]) => h === '/register')?.[1]}</Link>
               <Link href={cheminPage(id, autre)} hrefLang={autre}>{t.autreLangue.label}</Link>

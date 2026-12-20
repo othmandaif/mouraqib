@@ -33,7 +33,7 @@ export const pagesConfiancePubliees = () => PAGES_CONFIANCE.filter((p) => p.publ
  * UTF-8 (%D9%85…) comme l'attendent les moteurs : voir cheminPage.
  * `maj` = date réelle de dernière modification du contenu (alimente le lastmod du sitemap).
  */
-export type PageId = 'suivi' | 'alertes' | 'clients' | 'facturation' | 'assistant' | 'actes'
+export type PageId = 'suivi' | 'alertes' | 'clients' | 'facturation' | 'assistant' | 'actes' | 'tarifs'
 export const PAGES_FONCTIONS: { id: PageId; ar: string; arRoute: string; fr: string; maj: string }[] = [
   { id: 'suivi', ar: '/متابعة-ملفات-محاكم', arRoute: '/mutabaat-mahakim', fr: '/fr/suivi-mahakim', maj: '2026-10-31' },
   { id: 'alertes', ar: '/تنبيهات-واتساب-للمحامي', arRoute: '/tanbihat-whatsapp', fr: '/fr/alertes-whatsapp-avocat', maj: '2026-10-31' },
@@ -41,6 +41,7 @@ export const PAGES_FONCTIONS: { id: PageId; ar: string; arRoute: string; fr: str
   { id: 'facturation', ar: '/فواتير-المحامي-والأتعاب', arRoute: '/fawatir-wa-atab', fr: '/fr/facturation-honoraires-avocat', maj: '2026-10-31' },
   { id: 'assistant', ar: '/مساعد-قانوني-بالذكاء-الاصطناعي', arRoute: '/musaid-qanuni', fr: '/fr/assistant-juridique-ia', maj: '2026-10-31' },
   { id: 'actes', ar: '/تحرير-المقالات-القانونية', arRoute: '/tahrir-almaqalat', fr: '/fr/redaction-actes-avocat', maj: '2026-10-31' },
+  { id: 'tarifs', ar: '/أسعار-برنامج-المحامي', arRoute: '/asaar', fr: '/fr/tarifs-logiciel-avocat', maj: '2026-12-20' },
 ]
 /** Chemin d'une page, encodé en UTF-8 : à utiliser pour tout lien, canonical, hreflang, sitemap et JSON-LD. */
 export const encoder = (chemin: string) => encodeURI(chemin)

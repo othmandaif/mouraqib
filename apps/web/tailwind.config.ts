@@ -6,10 +6,10 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
-        display: ['IBM Plex Sans Arabic', 'IBM Plex Sans', 'sans-serif'],
-        sans: ['IBM Plex Sans Arabic', 'IBM Plex Sans', 'sans-serif'],
-        arabic: ['IBM Plex Sans Arabic', 'sans-serif'],
-        num: ['IBM Plex Sans', 'sans-serif'],
+        display: ['var(--font-plex-ar)', 'var(--font-plex)', 'sans-serif'],
+        sans: ['var(--font-plex-ar)', 'var(--font-plex)', 'sans-serif'],
+        arabic: ['var(--font-plex-ar)', 'sans-serif'],
+        num: ['var(--font-plex)', 'sans-serif'],
       },
       colors: {
         page: '#F5F3EE',

@@ -9,7 +9,7 @@ export type GuideId = 'suivi-mahakim' | 'audiences-echeances' | 'clients-dossier
 export const HUB_GUIDES = { ar: '/أدلة-المحامي', arRoute: '/adilla', fr: '/fr/guides', maj: '2026-10-31' }
 
 export const GUIDES: { id: GuideId; ar: string; arRoute: string; fr: string; slugFr: string; maj: string }[] = [
-  { id: 'suivi-mahakim', ar: '/أدلة-المحامي/تتبع-ملف-قضائي-عبر-بوابة-محاكم', arRoute: '/adilla/suivi-mahakim', fr: '/fr/guides/suivre-un-dossier-sur-mahakim', slugFr: 'suivre-un-dossier-sur-mahakim', maj: '2026-10-31' },
+  { id: 'suivi-mahakim', ar: '/أدلة-المحامي/تتبع-ملف-قضائي-عبر-بوابة-محاكم', arRoute: '/adilla/suivi-mahakim', fr: '/fr/guides/suivre-un-dossier-sur-mahakim', slugFr: 'suivre-un-dossier-sur-mahakim', maj: '2026-12-20' },
   { id: 'audiences-echeances', ar: '/أدلة-المحامي/تنظيم-الجلسات-والآجال-في-مكتب-المحاماة', arRoute: '/adilla/audiences-echeances', fr: '/fr/guides/organiser-audiences-et-echeances-cabinet-avocat', slugFr: 'organiser-audiences-et-echeances-cabinet-avocat', maj: '2026-10-31' },
   { id: 'clients-dossiers', ar: '/أدلة-المحامي/إدارة-الموكلين-والملفات-في-مكتب-المحاماة', arRoute: '/adilla/clients-dossiers', fr: '/fr/guides/gerer-clients-et-dossiers-cabinet-avocat', slugFr: 'gerer-clients-et-dossiers-cabinet-avocat', maj: '2026-10-31' },
   { id: 'alertes-whatsapp', ar: '/أدلة-المحامي/أهمية-تنبيهات-واتساب-للمحامين', arRoute: '/adilla/alertes-whatsapp', fr: '/fr/guides/alertes-whatsapp-avocats-avantages', slugFr: 'alertes-whatsapp-avocats-avantages', maj: '2026-10-31' },

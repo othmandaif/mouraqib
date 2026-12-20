@@ -25,6 +25,8 @@ Avocats et cabinets d'avocats au Maroc.
 - Facturation et honoraires : https://malafipro.ma/fr/facturation-honoraires-avocat
 - Assistant juridique IA : https://malafipro.ma/fr/assistant-juridique-ia
 - Rédaction d'actes : https://malafipro.ma/fr/redaction-actes-avocat
+- Tarifs : https://malafipro.ma/fr/tarifs-logiciel-avocat
+- Tribunaux du Maroc (suivi de dossier par juridiction) : https://malafipro.ma/fr/tribunaux-maroc
 - Guides pratiques : https://malafipro.ma/fr/guides
 
 ## Contact

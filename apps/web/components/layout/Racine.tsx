@@ -8,6 +8,7 @@ import { TitreTraduit } from '@/components/layout/TitreTraduit'
 import type { Metadata, Viewport } from 'next'
 import { SITE, PAGES_FONCTIONS, PAGES_CONFIANCE } from '@/lib/pagesPubliques'
 import { HUB_GUIDES } from '@/lib/guidesPublics'
+import { classesPolices } from '@/lib/polices'
 
 // Pages publiques arabes : leur langue est dans l'adresse, comme / et /fr. Le script n'y applique jamais la langue
 // mémorisée (avant, un visiteur passé par /fr voyait une page arabe en gauche à droite).
@@ -48,13 +49,9 @@ export const viewportRacine: Viewport = { themeColor: '#083B34', width: 'device-
 
 export function Racine({ lang, children }: { lang: 'ar' | 'fr'; children: React.ReactNode }) {
   return (
-    <html lang={lang} dir={lang === 'fr' ? 'ltr' : 'rtl'} suppressHydrationWarning>
+    <html lang={lang} dir={lang === 'fr' ? 'ltr' : 'rtl'} className={classesPolices} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: SCRIPT_LANGUE }} />
-        {/* Polices : connexion ouverte tôt + feuille chargée en parallèle (au lieu d'un @import bloquant dans le CSS) */}
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" />
       </head>
       <body>{children}<EtatConnexion /><TitreTraduit /></body>
     </html>

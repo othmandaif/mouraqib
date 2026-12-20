@@ -14,6 +14,6 @@ export const Logo = ({ sombre }: { sombre?: boolean }) => (
   <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
     {/* eslint-disable-next-line @next/next/no-img-element */}
     <img src={sombre ? '/brand/logo-symbol-white.svg' : '/brand/malafipro-symbol.svg'} alt="" width={38} height={38} />
-    <span dir="ltr" style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 22, fontWeight: 600, color: sombre ? '#FFFFFF' : '#083B34' }}>Malafi<span style={{ fontWeight: 400 }}>Pro</span></span>
+    <span dir="ltr" style={{ fontFamily: "var(--font-plex), sans-serif", fontSize: 22, fontWeight: 600, color: sombre ? '#FFFFFF' : '#083B34' }}>Malafi<span style={{ fontWeight: 400 }}>Pro</span></span>
   </span>
 )
