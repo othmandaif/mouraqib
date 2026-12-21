@@ -47,8 +47,10 @@ export default function AlertesPage() {
   const { data: compte, refetch: recompter } = useApi<{ nonLues: number }>('/alertes/non-lues')
   const [suite, setSuite] = useState<{ items: Alerte[]; dernierLot: number }>({ items: [], dernierLot: 0 })
   const [masquees, setMasquees] = useState<Set<string>>(new Set()) // lues à l'instant : retirées sans attendre le serveur
-  useEffect(() => { setSuite({ items: [], dernierLot: 0 }); setMasquees(new Set()) }, [page1])
-  const alertes = page1 && [...page1, ...suite.items].filter((a) => !masquees.has(a.id))
+  // Changement d'onglet : on repart de la première page. Une relecture (nouvelle alerte arrivée en direct) garde
+  // les pages déjà chargées et les alertes lues à l'instant : rien ne saute ni ne réapparaît à l'écran.
+  useEffect(() => { setSuite({ items: [], dernierLot: 0 }); setMasquees(new Set()) }, [vue])
+  const alertes = page1 && [...page1, ...suite.items.filter((a) => !page1.some((b) => b.id === a.id))].filter((a) => !masquees.has(a.id))
   const peutPlus = (suite.items.length ? suite.dernierLot : page1?.length ?? 0) === TAILLE
   const [chargePlus, setChargePlus] = useState(false)
   const chargerPlus = async () => {
@@ -105,7 +107,7 @@ export default function AlertesPage() {
     </button>
   )
   const toutLu = () => lancer('tout-lu', async () => {
-    try { await apiFetch('/alertes/lu-tout', { method: 'POST' }); await Promise.all([refetch(), recompter()]); window.dispatchEvent(new Event('mp:alertes-lues')) } catch { toast(tr('تعذّر تعليم التنبيهات كمقروءة.'), 'error') }
+    try { await apiFetch('/alertes/lu-tout', { method: 'POST' }); setSuite({ items: [], dernierLot: 0 }); await Promise.all([refetch(), recompter()]); window.dispatchEvent(new Event('mp:alertes-lues')) } catch { toast(tr('تعذّر تعليم التنبيهات كمقروءة.'), 'error') }
   })
   const rappel = (a: Alerte) => lancer(`${a.id}:rappel`, async () => {
     if (!a.echeance) return

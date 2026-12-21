@@ -13,6 +13,7 @@ import { Splash } from '@/components/ui/Chargement'
 import { BarreProgression } from '@/components/layout/BarreProgression'
 import { useRaccourcis, AideRaccourcis } from '@/components/layout/Raccourcis'
 import { InviteInstallation } from '@/components/layout/InviteInstallation'
+import { SuiviNouveautes, type Compteurs } from '@/components/layout/SuiviNouveautes'
 import {
   Home, FolderOpen, Clock, Bell, Calendar, Menu, X, Sparkles, FileText, SlidersHorizontal, LogOut, Search, Users, Inbox, Wallet, Activity, ShieldCheck,
   Contact, Receipt, Plus, ChevronRight, ChevronLeft,
@@ -172,7 +173,7 @@ export function AppShell({ children }: AppShellProps) {
   const navRef = useRef<HTMLElement>(null)
   const [indic, setIndic] = useState<{ y: number; h: number } | null>(null)
   // Pastilles : délais critiques à agir, nombre de dossiers, alertes non lues.
-  const { data: compteurs, refetch: recompter } = useApi<{ dossiers: number; critiques: number; nonLues: number; demandes?: number }>(user ? '/dashboard/compteurs' : null, [pathname])
+  const { data: compteurs, refetch: recompter } = useApi<Compteurs>(user ? '/dashboard/compteurs' : null, [pathname])
   // Alerte lue sur la page des alertes : la pastille du menu suit sans attendre un changement de page
   useEffect(() => {
     const maj = () => { recompter() }
@@ -306,6 +307,7 @@ export function AppShell({ children }: AppShellProps) {
 
   return (
     <ToastProvider>
+      <SuiviNouveautes compteurs={compteurs} recompter={recompter} />
       <style>{CSS}</style>
       <div className="mp-shell">
         <aside className={`mp-side${replie ? ' replie' : ''}`}>

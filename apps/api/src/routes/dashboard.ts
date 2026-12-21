@@ -56,14 +56,19 @@ router.get('/filtres', requireAuth, async (req: AuthRequest, res: Response): Pro
 router.get('/compteurs', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
   const userId = req.userId!
   const equipe = { in: req.equipe! }
-  const [dossiers, critiques, nonLues] = await Promise.all([
+  const [dossiers, critiques, nonLues, derniereAlerte, derniereSync] = await Promise.all([
     prisma.dossier.count({ where: { userId: equipe, estActif: true } }),
     prisma.echeance.count({ where: { dossier: { userId: equipe }, camp: 'AGIR', estCritique: true, estComplete: false, estExpire: false } }),
     prisma.alerte.count({ where: { userId, canal: 'IN_APP', luAt: null } }),
+    prisma.alerte.aggregate({ where: { userId }, _max: { createdAt: true } }),
+    prisma.dossier.aggregate({ where: { userId: equipe }, _max: { derniereVerif: true } }),
   ])
+  // Signature des nouveautés : change dès qu'une alerte arrive ou qu'un dossier est resynchronisé.
+  // L'interface la relit toutes les 30 s et met l'écran à jour sur place (sans rechargement) quand elle change.
+  const maj = `${derniereAlerte._max.createdAt?.getTime() ?? 0}-${derniereSync._max.derniereVerif?.getTime() ?? 0}`
   // Commercial : nombre de demandes d'inscription à traiter (pastille du menu)
   const demandes = req.userRole === 'ADMIN' ? await prisma.user.count({ where: { statut: 'EN_ATTENTE' } }) : undefined
-  res.json({ dossiers, critiques, nonLues, demandes })
+  res.json({ dossiers, critiques, nonLues, demandes, maj })
 })
 
 router.get('/overview', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
