@@ -1,14 +1,16 @@
 // Guides pratiques : page d'un guide (GuideSeo) et index des guides (HubGuides), en arabe ou en français.
 // Composants serveur : aucun JavaScript client, FAQ en <details>. Même habillage que les pages « fonction » (classes lp-* / pg-*).
 import Link from 'next/link'
+import { PiedDePage } from '@/components/site/Site'
+import { CSS_SITE } from '@/components/site/styles'
 import type { ReactNode } from 'react'
-import { AlertTriangle, ArrowLeft, ArrowRight, Check, ExternalLink, Globe, Plus, UserRound } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, Check, ExternalLink, Globe, Plus, UserRound } from 'lucide-react'
 import { AR, FR, type Langue } from '@/components/landing/contenu'
-import { Logo, WA, EMAIL, TEL, lienWa } from '@/components/landing/commun'
+import { Logo, WA, lienWa } from '@/components/landing/commun'
 import { CSS } from '@/components/landing/styles'
 import { CSS_PAGE } from '@/components/pages/styles'
 import { PAGES } from '@/components/pages/contenu'
-import { PAGES_FONCTIONS, cheminPage } from '@/lib/pagesPubliques'
+import { cheminPage } from '@/lib/pagesPubliques'
 import { GUIDES, cheminGuide, cheminHub, type GuideId } from '@/lib/guidesPublics'
 import { ORDRE_TYPES, TYPES, cheminHubJur, cheminType } from '@/lib/juridictions'
 import { GUIDES_TEXTES, UI_GUIDES } from './contenu'
@@ -39,7 +41,7 @@ export function Coquille({ lang, json, fil, pastille, h1, lead, meta, autre, chi
   const ui = UI_GUIDES[lang]
   const accueil = ar ? '/' : '/fr'
   const autreLang = ar ? 'fr' : 'ar'
-  const Fleche = ar ? ArrowLeft : ArrowRight
+  const Fleche = ArrowLeft
   const DEMO = lienWa(t.wa.demo)
   const script = JSON.stringify(json).replace(/</g, '\\u003c')
   return (
@@ -101,35 +103,16 @@ export function Coquille({ lang, json, fil, pastille, h1, lead, meta, autre, chi
         </article>
       </main>
 
-      <footer className="lp-pied">
-        <div className="lp-wrap" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 20, alignItems: 'flex-start' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, maxWidth: 420 }}>
-              <Logo sombre />
-              <p style={{ margin: 0, lineHeight: 1.8 }}>{t.pied.slogan}</p>
-            </div>
-            <nav aria-label={ar ? 'روابط' : 'Liens'} style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 20px', maxWidth: 560 }}>
-              <Link href={accueil}>{ar ? 'ملفاتي' : 'MalafiPro'}</Link>
-              {PAGES_FONCTIONS.map((x) => <Link key={x.id} href={cheminPage(x.id, lang)}>{PAGES[x.id][lang].nav}</Link>)}
-              <Link href={cheminHub(lang)}>{ui.guidesLien}</Link>
-              <Link href={cheminHubJur(lang)}>{ar ? 'محاكم المغرب' : 'Tribunaux du Maroc'}</Link>
-              <Link href={autre} hrefLang={autreLang}>{t.autreLangue.label}</Link>
-            </nav>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <a href={`mailto:${EMAIL}`}><span dir="ltr">{EMAIL}</span></a>
-              <a href={DEMO} target="_blank" rel="noopener noreferrer">{WA}<span className="num">{TEL}</span></a>
-            </div>
-          </div>
-          <div style={{ borderTop: '1px solid rgba(255,255,255,.12)', paddingTop: 14, color: '#9FC9BE' }}>© <span className="num">{new Date().getFullYear()}</span> MalafiPro · {t.pied.droits}</div>
-        </div>
-      </footer>
+      {/* Pied de page commun au site public : liens vers les fonctions, le blog, les guides et les tribunaux */}
+      <style>{CSS_SITE}</style>
+      <PiedDePage lang={lang} autre={autre} />
     </div>
   )
 }
 
 function CarteGuide({ id, lang }: { id: GuideId; lang: Langue }) {
   const g = GUIDES_TEXTES[lang][id]
-  const Fleche = lang === 'ar' ? ArrowLeft : ArrowRight
+  const Fleche = ArrowLeft
   return (
     <Link href={cheminGuide(id, lang)} className="pg-lien-carte">
       <strong>{g.nav}</strong>
@@ -143,7 +126,7 @@ export function GuideSeo({ id, lang }: { id: GuideId; lang: Langue }) {
   const g = GUIDES_TEXTES[lang][id]
   const ui = UI_GUIDES[lang]
   const ar = lang === 'ar'
-  const Fleche = ar ? ArrowLeft : ArrowRight
+  const Fleche = ArrowLeft
   return (
     <Coquille
       lang={lang} json={jsonLdGuide(id, lang)} pastille={g.pastille} h1={g.h1} lead={g.lead} meta={ui.mis} autre={cheminGuide(id, ar ? 'fr' : 'ar')}

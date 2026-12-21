@@ -5,7 +5,7 @@
 export const SITE = (process.env.NEXT_PUBLIC_SITE_URL || 'https://malafipro.ma').replace(/\/$/, '')
 
 /** Landing arabe (/) et française (/fr) : dernière modification du contenu. */
-export const MAJ_LANDING = '2026-10-31'
+export const MAJ_LANDING = '2026-12-21'
 
 type PageConfiance = { ar: string; fr: string; titreAr: string; titreFr: string; publiee: boolean; maj: string }
 

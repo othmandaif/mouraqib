@@ -1,10 +1,10 @@
-// Page « tarifs » (arabe) : contenu dans components/pages/contenu.ts, tableau des offres = composant Tarifs de la landing
-import { PageSeo } from '@/components/pages/PageSeo'
+// Page « tarifs » (arabe) : offres, comparatif et installation au cabinet : components/site/PageTarifs.tsx (textes : components/pages/contenu.ts)
+import { PageTarifs } from '@/components/site/PageTarifs'
 import { metaPage } from '@/components/pages/seo'
 import { placesRestantes } from '@/components/landing/seo'
 
 export const metadata = metaPage('tarifs', 'ar')
 
 export default async function Page() {
-  return <PageSeo id="tarifs" lang="ar" restants={await placesRestantes()} />
+  return <PageTarifs lang="ar" restants={await placesRestantes()} />
 }

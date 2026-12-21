@@ -3,7 +3,7 @@
 // Règle : rien d'inventé. On n'affiche que ce que contiennent les listes du portail (libellés, rattachements, types de listes)
 // et des conseils d'organisation ; aucune adresse, aucun horaire, aucun délai légal.
 import Link from 'next/link'
-import { AlertTriangle, ArrowLeft, ArrowRight, Check, Plus } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, Check, Plus } from 'lucide-react'
 import type { Langue } from '@/components/landing/contenu'
 import { Coquille } from '@/components/guides/GuideSeo'
 import { PAGES } from '@/components/pages/contenu'
@@ -100,7 +100,7 @@ function BlocCodes({ lang }: { lang: Langue }) {
 
 function BlocMalafi({ lang }: { lang: Langue }) {
   const ar = lang === 'ar'
-  const Fleche = ar ? ArrowLeft : ArrowRight
+  const Fleche = ArrowLeft
   return (
     <section aria-labelledby="auto" className="pg-bloc">
       <h2 id="auto" className="pg-h2">{ar ? 'للمحامين: تتبع تلقائي بدل البحث اليومي' : 'Pour les avocats : un suivi automatique au lieu de chercher chaque jour'}</h2>

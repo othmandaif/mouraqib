@@ -1,7 +1,7 @@
 // SEO de la landing : métadonnées par langue (hreflang), données structurées et places fondateurs.
 import type { Metadata } from 'next'
 import { BIENTOT, PRIX, type Contenu } from './contenu'
-import { EMAIL, TEL } from './Landing'
+import { EMAIL, TEL } from './commun'
 import { SITE } from '@/lib/pagesPubliques'
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'
@@ -37,7 +37,8 @@ export function metaLanding(lang: 'ar' | 'fr'): Metadata {
   }
 }
 
-export function jsonLd(t: Contenu) {
+/** `faq` = questions affichées sur la page (le JSON-LD FAQPage doit correspondre exactement à la FAQ visible). */
+export function jsonLd(t: Contenu, faq: { q: string; r: string }[] = t.faq.items) {
   const m = META[t.lang]
   // Prix mensuels affichés (PRIX = copie de l'API) ; unitCode MON = par mois
   const offre = (nom: string, prix: number) => ({
@@ -64,7 +65,7 @@ export function jsonLd(t: Contenu) {
         // Même prix que celui affiché en tête de la page (prix fondateurs en cours, I2)
         offers: [offre(t.tarifs.offres[0].nom, PRIX.solo.fondateur), offre(t.tarifs.offres[1].nom, PRIX.cabinet.fondateur)],
       },
-      { '@type': 'FAQPage', inLanguage: t.lang, mainEntity: t.faq.items.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.r } })) },
+      { '@type': 'FAQPage', inLanguage: t.lang, mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.r } })) },
     ],
   }
 }

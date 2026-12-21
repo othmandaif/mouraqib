@@ -1,0 +1,166 @@
+// Habillage du site public : en-tête clair (navigation courte), pied de page riche en liens, fenêtre d'inscription.
+// Composants serveur ; seul <Inscription> est un composant client, et il ne charge le formulaire qu'au premier clic.
+import Link from 'next/link'
+import type { ReactNode } from 'react'
+import { ArrowLeft, Globe, Mail, Menu, UserRound } from 'lucide-react'
+import type { Langue } from '@/components/landing/contenu'
+import { Logo, WA, EMAIL, TEL, lienWa } from '@/components/landing/commun'
+import { PAGES } from '@/components/pages/contenu'
+import { GUIDES_TEXTES, UI_GUIDES } from '@/components/guides/contenu'
+import { PAGES_FONCTIONS, cheminPage, pagesConfiancePubliees } from '@/lib/pagesPubliques'
+import { GUIDES, cheminGuide, cheminHub } from '@/lib/guidesPublics'
+import { ORDRE_TYPES, TYPES, cheminHubJur, cheminType } from '@/lib/juridictions'
+import { ARTICLES, cheminArticle, cheminBlog } from '@/lib/blog'
+import { ARTICLES_TEXTES } from '@/components/blog/contenu'
+import { CSS_SITE } from './styles'
+import { Inscription } from './Inscription'
+
+export const POLICE = {
+  ar: "var(--font-plex-ar), var(--font-plex), sans-serif",
+  fr: "var(--font-plex), var(--font-plex-ar), sans-serif",
+}
+
+export type Rubrique = 'accueil' | 'fonctions' | 'tarifs' | 'blog' | 'guides' | 'tribunaux'
+
+const TXT = {
+  ar: {
+    fonctions: 'المزايا', tarifs: 'الأسعار', blog: 'المدونة', guides: 'الأدلة', tribunaux: 'محاكم المغرب', connexion: 'الدخول',
+    essai: 'جرّبوا مجاناً', menu: 'القائمة', autre: 'Français', autreCourt: 'FR',
+    pied: {
+      slogan: 'ملفاتي برنامج مغربي لتسيير مكاتب المحاماة: متابعة محاكم، الآجال، تنبيهات واتساب، الموكلون والفواتير. مستقل عن وزارة العدل وعن بوابة محاكم الرسمية.',
+      produit: 'البرنامج', blog: 'من المدونة', ressources: 'أدلة عملية', tribunaux: 'محاكم المغرب', tousArticles: 'كل المقالات', tousGuides: 'كل الأدلة', annuaire: 'دليل المحاكم كاملاً',
+      inscription: 'طلب التسجيل', droits: 'كل الحقوق محفوظة',
+    },
+  },
+  fr: {
+    fonctions: 'Fonctionnalités', tarifs: 'Tarifs', blog: 'Blog', guides: 'Guides', tribunaux: 'Tribunaux', connexion: 'Connexion',
+    essai: 'Essai gratuit', menu: 'Menu', autre: 'العربية', autreCourt: 'ع',
+    pied: {
+      slogan: 'MalafiPro est un logiciel marocain de gestion de cabinet d’avocat : suivi mahakim, délais, alertes WhatsApp, clients et factures. Indépendant du ministère de la Justice et du portail officiel mahakim.',
+      produit: 'Le logiciel', blog: 'Du blog', ressources: 'Guides pratiques', tribunaux: 'Tribunaux du Maroc', tousArticles: 'Tous les articles', tousGuides: 'Tous les guides', annuaire: 'Annuaire complet des tribunaux',
+      inscription: 'Créer un compte', droits: 'Tous droits réservés',
+    },
+  },
+} as const
+
+export const accueil = (lang: Langue) => (lang === 'ar' ? '/' : '/fr')
+export const ancreFonctions = (lang: Langue) => (lang === 'ar' ? '#المزايا' : '#fonctions')
+export const lienInscription = (lang: Langue) => (lang === 'ar' ? '/register' : '/fr/register')
+
+/** Bouton d'inscription : lien vers /register (sans JavaScript), ouvre la fenêtre d'inscription quand le JS est chargé. */
+export function BoutonEssai({ lang, className = 'st-btn action', children }: { lang: Langue; className?: string; children?: ReactNode }) {
+  const Fleche = ArrowLeft // flèche « suite » : retournée en LTR par globals.css (html[dir=ltr] .lucide-arrow-left)
+  return (
+    <a href={lienInscription(lang)} data-inscription="" rel="nofollow" className={className.includes('action') ? `${className} mp-action` : className}>
+      {children ?? <>{TXT[lang].essai}<Fleche size={18} aria-hidden /></>}
+    </a>
+  )
+}
+
+function EnTete({ lang, autre, rubrique }: { lang: Langue; autre: string; rubrique?: Rubrique }) {
+  const t = TXT[lang]
+  const autreLang = lang === 'ar' ? 'fr' : 'ar'
+  const liens: [Rubrique, string, string][] = [
+    ['fonctions', `${accueil(lang)}${ancreFonctions(lang)}`, t.fonctions],
+    ['tarifs', cheminPage('tarifs', lang), t.tarifs],
+    ['blog', cheminBlog(lang), t.blog],
+    ['guides', cheminHub(lang), t.guides],
+    ['tribunaux', cheminHubJur(lang), t.tribunaux],
+  ]
+  return (
+    <header className="st-tete">
+      <div className="st-wrap st-barre">
+        <Link href={accueil(lang)} aria-label="MalafiPro"><Logo /></Link>
+        <nav aria-label={t.menu} className="st-nav">
+          {liens.map(([r, href, l]) => <Link key={r} href={href} aria-current={rubrique === r ? 'page' : undefined}>{l}</Link>)}
+        </nav>
+        <div className="st-actions">
+          <Link href={autre} hrefLang={autreLang} lang={autreLang} className="st-langue" aria-label={t.autre}>
+            <Globe size={17} aria-hidden /><span className="long">{t.autre}</span>
+          </Link>
+          <Link href={lang === 'ar' ? '/login' : '/fr/login'} rel="nofollow" className="st-connexion"><UserRound size={18} aria-hidden /><span>{t.connexion}</span></Link>
+          <BoutonEssai lang={lang} className="st-btn action petit" />
+          <details className="st-menu">
+            <summary aria-label={t.menu}><Menu size={20} aria-hidden /></summary>
+            <div>
+              {liens.map(([r, href, l]) => <Link key={r} href={href} aria-current={rubrique === r ? 'page' : undefined}>{l}</Link>)}
+              <Link href={lang === 'ar' ? '/login' : '/fr/login'} rel="nofollow">{t.connexion}</Link>
+            </div>
+          </details>
+        </div>
+      </div>
+    </header>
+  )
+}
+
+/** Pied de page : marque et contact, puis quatre colonnes de liens internes (logiciel, blog, guides, tribunaux). */
+export function PiedDePage({ lang, autre }: { lang: Langue; autre: string }) {
+  const t = TXT[lang]
+  const p = t.pied
+  const ar = lang === 'ar'
+  const DEMO = lienWa(ar ? 'السلام عليكم، أنا محامٍ وأريد عرضاً مجانياً لملفاتي.' : 'Bonjour, je suis avocat(e) et je souhaite une démo de MalafiPro.')
+  return (
+    <footer className="st-pied">
+      <div className="st-wrap">
+        <div className="st-pied-grille">
+          <div className="st-pied-marque">
+            <Logo sombre />
+            <p style={{ margin: 0 }}>{p.slogan}</p>
+            <a href={`mailto:${EMAIL}`}><Mail size={18} aria-hidden /><span dir="ltr">{EMAIL}</span></a>
+            <a href={DEMO} target="_blank" rel="noopener noreferrer">{WA}<span className="num">{TEL}</span></a>
+          </div>
+          <nav aria-labelledby="pied-produit">
+            <h2 id="pied-produit">{p.produit}</h2>
+            <ul>
+              {PAGES_FONCTIONS.map((x) => <li key={x.id}><Link href={cheminPage(x.id, lang)}>{PAGES[x.id][lang].nav}</Link></li>)}
+              <li><a href={lienInscription(lang)} rel="nofollow">{p.inscription}</a></li>
+            </ul>
+          </nav>
+          <nav aria-labelledby="pied-blog">
+            <h2 id="pied-blog">{p.blog}</h2>
+            <ul>
+              {ARTICLES.map((a) => <li key={a.id}><Link href={cheminArticle(a.id, lang)}>{ARTICLES_TEXTES[lang][a.id].nav}</Link></li>)}
+              <li><Link href={cheminBlog(lang)} style={{ fontWeight: 700 }}>{p.tousArticles}</Link></li>
+            </ul>
+          </nav>
+          <nav aria-labelledby="pied-guides">
+            <h2 id="pied-guides">{p.ressources}</h2>
+            <ul>
+              {GUIDES.map((g) => <li key={g.id}><Link href={cheminGuide(g.id, lang)}>{GUIDES_TEXTES[lang][g.id].nav}</Link></li>)}
+              <li><Link href={cheminHub(lang)} style={{ fontWeight: 700 }}>{p.tousGuides}</Link></li>
+            </ul>
+          </nav>
+          <nav aria-labelledby="pied-trib">
+            <h2 id="pied-trib">{p.tribunaux}</h2>
+            <ul>
+              {ORDRE_TYPES.map((ty) => <li key={ty}><Link href={cheminType(ty, lang)}>{TYPES[ty][lang]}</Link></li>)}
+              <li><Link href={cheminHubJur(lang)} style={{ fontWeight: 700 }}>{p.annuaire}</Link></li>
+            </ul>
+          </nav>
+        </div>
+        <div className="st-pied-bas">
+          <span>© <span className="num">{new Date().getFullYear()}</span> MalafiPro · {p.droits}</span>
+          <nav aria-label={ar ? 'روابط قانونية' : 'Liens légaux'}>
+            {pagesConfiancePubliees().map((x) => <Link key={x.ar} href={ar ? x.ar : x.fr}>{ar ? x.titreAr : x.titreFr}</Link>)}
+            <Link href={autre} hrefLang={ar ? 'fr' : 'ar'}>{t.autre}</Link>
+          </nav>
+        </div>
+      </div>
+    </footer>
+  )
+}
+
+/** Page complète du site public. `autre` = adresse de la même page dans l'autre langue. */
+export function Site({ lang, autre, rubrique, json, children }: { lang: Langue; autre: string; rubrique?: Rubrique; json?: object; children: ReactNode }) {
+  return (
+    <div className="st" lang={lang} dir={lang === 'ar' ? 'rtl' : 'ltr'} style={{ fontFamily: POLICE[lang] }}>
+      <style>{CSS_SITE}</style>
+      {json && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(json).replace(/</g, '\\u003c') }} />}
+      <EnTete lang={lang} autre={autre} rubrique={rubrique} />
+      <main>{children}</main>
+      <PiedDePage lang={lang} autre={autre} />
+      <BoutonEssai lang={lang} className="st-btn action st-flot" />
+      <Inscription lang={lang} />
+    </div>
+  )
+}

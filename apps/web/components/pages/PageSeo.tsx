@@ -1,14 +1,14 @@
 // Page « fonction » (suivi mahakim, alertes, clients, facturation, assistant, actes, tarifs), en arabe ou en français.
 // Composant serveur : aucun JavaScript client, FAQ en <details>. Contenu : ./contenu.ts · SEO : ./seo.ts.
 import Link from 'next/link'
-import { AlertTriangle, ArrowLeft, ArrowRight, Check, Globe, Menu, Plus, ShieldCheck, UserRound } from 'lucide-react'
+import { PiedDePage } from '@/components/site/Site'
+import { CSS_SITE } from '@/components/site/styles'
+import { AlertTriangle, ArrowLeft, Check, Globe, Menu, Plus, UserRound } from 'lucide-react'
 import { AR, FR, type Langue } from '@/components/landing/contenu'
-import { Logo, WA, EMAIL, TEL, lienWa } from '@/components/landing/commun'
+import { Logo, WA, lienWa } from '@/components/landing/commun'
 import { CSS } from '@/components/landing/styles'
-import { Tarifs } from '@/components/landing/anime'
-import { PAGES_FONCTIONS, cheminPage, pagesConfiancePubliees, type PageId } from '@/lib/pagesPubliques'
+import { PAGES_FONCTIONS, cheminPage, type PageId } from '@/lib/pagesPubliques'
 import { GUIDES, cheminGuide, cheminHub } from '@/lib/guidesPublics'
-import { cheminHubJur } from '@/lib/juridictions'
 import { GUIDES_TEXTES, UI_GUIDES } from '@/components/guides/contenu'
 import { PAGES, UI } from './contenu'
 import { CSS_PAGE } from './styles'
@@ -19,14 +19,14 @@ const POLICE = {
   fr: "var(--font-plex), var(--font-plex-ar), sans-serif",
 }
 
-/** `restants` : places fondateurs restantes, utilisé par la page « tarifs » (tableau des offres). */
-export function PageSeo({ id, lang, restants = null }: { id: PageId; lang: Langue; restants?: number | null }) {
+/** La page « tarifs » a sa propre mise en page : components/site/PageTarifs.tsx. */
+export function PageSeo({ id, lang }: { id: PageId; lang: Langue }) {
   const p = PAGES[id][lang]
   const ui = UI[lang]
   const ar = lang === 'ar'
   const t = ar ? AR : FR
   const dir = ar ? 'rtl' : 'ltr'
-  const Fleche = ar ? ArrowLeft : ArrowRight
+  const Fleche = ArrowLeft
   const accueil = ar ? '/' : '/fr'
   const autre = ar ? 'fr' : 'ar'
   const DEMO = lienWa(t.wa.demo)
@@ -87,14 +87,6 @@ export function PageSeo({ id, lang, restants = null }: { id: PageId; lang: Langu
       {/* ── Contenu ── */}
       <main className="lp-sec pg-main">
         <article className="lp-wrap pg-article">
-          {id === 'tarifs' && (
-            <section aria-label={t.tarifs.titre} className="pg-bloc">
-              <Tarifs lang={lang} restants={restants} tel={TEL} />
-              <ul className="lp-garanties">
-                {t.tarifs.garanties.map((g) => <li key={g}><ShieldCheck size={18} color="#0E5A4E" aria-hidden />{g}</li>)}
-              </ul>
-            </section>
-          )}
           {p.blocs.map((b, i) => (
             <section key={b.h2} aria-labelledby={`b${i}`} className="pg-bloc">
               <h2 id={`b${i}`} className="pg-h2">{b.h2}</h2>
@@ -168,30 +160,9 @@ export function PageSeo({ id, lang, restants = null }: { id: PageId; lang: Langu
       </main>
 
       {/* ── Pied de page ── */}
-      <footer className="lp-pied">
-        <div className="lp-wrap" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 20, alignItems: 'flex-start' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, maxWidth: 420 }}>
-              <Logo sombre />
-              <p style={{ margin: 0, lineHeight: 1.8 }}>{t.pied.slogan}</p>
-            </div>
-            <nav aria-label={ar ? 'روابط' : 'Liens'} style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 20px', maxWidth: 560 }}>
-              <Link href={accueil}>{ui.accueil}</Link>
-              {PAGES_FONCTIONS.map((x) => <Link key={x.id} href={cheminPage(x.id, lang)}>{PAGES[x.id][lang].nav}</Link>)}
-              <Link href={cheminHub(lang)}>{UI_GUIDES[lang].guidesLien}</Link>
-              <Link href={cheminHubJur(lang)}>{ar ? 'محاكم المغرب' : 'Tribunaux du Maroc'}</Link>
-              {pagesConfiancePubliees().map((x) => <Link key={x.ar} href={ar ? x.ar : x.fr}>{ar ? x.titreAr : x.titreFr}</Link>)}
-              <Link href="/register">{t.pied.liens.find(([h]) => h === '/register')?.[1]}</Link>
-              <Link href={cheminPage(id, autre)} hrefLang={autre}>{t.autreLangue.label}</Link>
-            </nav>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <a href={`mailto:${EMAIL}`}><span dir="ltr">{EMAIL}</span></a>
-              <a href={DEMO} target="_blank" rel="noopener noreferrer">{WA}<span className="num">{TEL}</span></a>
-            </div>
-          </div>
-          <div style={{ borderTop: '1px solid rgba(255,255,255,.12)', paddingTop: 14, color: '#9FC9BE' }}>© <span className="num">{new Date().getFullYear()}</span> MalafiPro · {t.pied.droits}</div>
-        </div>
-      </footer>
+      {/* Pied de page commun au site public : liens vers les fonctions, le blog, les guides et les tribunaux */}
+      <style>{CSS_SITE}</style>
+      <PiedDePage lang={lang} autre={cheminPage(id, autre)} />
 
       <Link href="/register" className="lp-btn action mp-action lp-flot">{ui.essai}<Fleche size={18} aria-hidden /></Link>
     </div>

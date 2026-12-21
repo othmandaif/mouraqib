@@ -1,9 +1,11 @@
 // Page de confiance (À propos, mentions légales, confidentialité, CGU), en arabe ou en français.
 // Composant serveur, sans JavaScript client. Contenu : ./legal.ts.
 import Link from 'next/link'
+import { PiedDePage } from '@/components/site/Site'
+import { CSS_SITE } from '@/components/site/styles'
 import { Globe, UserRound } from 'lucide-react'
 import { AR, FR, type Langue } from '@/components/landing/contenu'
-import { Logo, WA, EMAIL, TEL, lienWa } from '@/components/landing/commun'
+import { Logo, EMAIL, TEL } from '@/components/landing/commun'
 import { CSS } from '@/components/landing/styles'
 import { PAGES_CONFIANCE } from '@/lib/pagesPubliques'
 import { PAGES_LEGALES, EDITEUR, MAJ_LEGAL, type PageLegaleId } from './legal'
@@ -78,18 +80,9 @@ export function PageLegale({ id, lang }: { id: PageLegaleId; lang: Langue }) {
         </article>
       </main>
 
-      <footer className="lp-pied">
-        <div className="lp-wrap" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 16 }}>
-          <nav aria-label={ar ? 'روابط' : 'Liens'} style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 20px' }}>
-            <Link href={accueil}>{ar ? 'الرئيسية' : 'Accueil'}</Link>
-            {PAGES_CONFIANCE.map((x) => <Link key={x.ar} href={ar ? x.ar : x.fr} aria-current={x.ar === conf.ar ? 'page' : undefined}>{ar ? x.titreAr : x.titreFr}</Link>)}
-          </nav>
-          <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
-            <a href={`mailto:${EMAIL}`}><span dir="ltr">{EMAIL}</span></a>
-            <a href={lienWa(t.wa.demo)} target="_blank" rel="noopener noreferrer">{WA}<span className="num" dir="ltr">{TEL}</span></a>
-          </div>
-        </div>
-      </footer>
+      {/* Pied de page commun au site public : liens vers les fonctions, le blog, les guides et les tribunaux */}
+      <style>{CSS_SITE}</style>
+      <PiedDePage lang={lang} autre={ar ? conf.fr : conf.ar} />
     </div>
   )
 }
