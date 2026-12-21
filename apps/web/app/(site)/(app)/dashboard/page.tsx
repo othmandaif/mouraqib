@@ -5,7 +5,7 @@
 // Pas de graphique décoratif : chaque chiffre est un lien vers la liste qui le détaille.
 import { useMemo } from 'react'
 import Link from 'next/link'
-import { Plus, Clock, Gavel, Scale, Bell, FolderOpen, Moon, ChevronLeft, Wallet, type LucideIcon } from 'lucide-react'
+import { Plus, Clock, Gavel, Scale, Bell, FolderOpen, Moon, ChevronLeft, Wallet, FileText, Eye, ArrowDownLeft, ArrowUpRight, PiggyBank, Hourglass, Receipt, TrendingUp, type LucideIcon } from 'lucide-react'
 import { IconeRonde } from '@/components/ui/Visuels'
 import { useAuth, aDroit } from '@/hooks/useAuth'
 import { dh } from '@/lib/facturation'
@@ -32,8 +32,13 @@ interface Dossier { id: string; numeroDossier: string; tribunal: string; titreAf
 interface Semaine { items: (Audience & { type: 'audience' | 'echeance'; titre: string })[] }
 interface Sync { derniereVerif: string | null }
 
+// Couleur du chiffre d'une carte, la même que son icône (le rouge et l'ambre restent réservés à l'urgence)
+const TEINTE = { menthe: '#0E5A4E', bleu: '#22476A', ardoise: '#4D5B57' } as const
+
 const CSS = `
 .tb{display:flex;flex-direction:column;gap:20px}
+.tb-tete{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px}
+.tb-tete h1{margin:0;font-size:30px;font-weight:600;line-height:1.3}
 .tb-meta{font-size:13px;color:#5E6B67;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .tb-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
 .tb-kpi{position:relative;display:flex;flex-direction:column;gap:6px;padding:16px 16px 14px;text-decoration:none;color:#15201E;background:#FFFFFF;border:1px solid #E4E0D6;border-radius:16px;min-width:0;transition:border-color .15s,box-shadow .15s,transform .15s}
@@ -50,11 +55,11 @@ const CSS = `
 .tb-grille{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;align-items:start}
 .tb-carte{background:#FFFFFF;border:1px solid #E4E0D6;border-radius:16px;overflow:hidden;box-shadow:0 10px 30px -26px rgba(8,59,52,.35)}
 .tb-carte>header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid #EEEAE1}
-.tb-carte h2{margin:0;font-size:17px;font-weight:600;display:flex;align-items:center;gap:10px}
+.tb-carte h2{margin:0;font-size:17px;font-weight:600;display:flex;align-items:center;gap:10px;color:#0B4A40}
 .tb-compta{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
 .tb-compta>div{padding:14px 18px;border-inline-start:1px solid #EEEAE1;display:flex;flex-direction:column;gap:4px;min-width:0}
 .tb-compta>div:first-child{border-inline-start:0}
-.tb-compta span{font-size:13px;color:#5E6B67}
+.tb-compta span{font-size:13px;color:#5E6B67;display:inline-flex;align-items:center;gap:6px}
 .tb-compta strong{font-size:20px;font-weight:600;text-align:start;align-self:flex-start}
 .tb-barres{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;align-items:end;height:84px;padding:4px 18px 0}
 .tb-barres>div{display:flex;gap:2px;align-items:flex-end;height:100%}
@@ -64,6 +69,7 @@ const CSS = `
 .tb-argent>div{padding:14px 18px;border-inline-start:1px solid #EEEAE1;min-width:0}
 .tb-argent>div:first-child{border-inline-start:0}
 .tb-argent h3{margin:0 0 8px;font-size:14px;font-weight:600;display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;justify-content:space-between}
+.tb-argent h3 .ti{display:inline-flex;align-items:center;gap:6px;color:#0B4A40}
 .tb-argent h3 small{font-size:12px;font-weight:400;color:#5E6B67}
 .tb-argent p{margin:0;font-size:13px;color:#5E6B67}
 .tb-argent ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
@@ -71,7 +77,7 @@ const CSS = `
 .tb-argent li .q{flex:1 1 100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#3B4A47;text-decoration:none}
 .tb-argent li strong{font-weight:600;white-space:nowrap;margin-inline-end:auto}
 .tb-argent li .tb-btn{min-height:30px;padding:0 10px;font-size:12.5px}
-.tb-argent li .bar{position:absolute;bottom:0;inset-inline-start:0;height:3px;border-radius:2px;background:#0E5A4E;opacity:.55}
+.tb-argent li .bar{position:absolute;bottom:0;inset-inline-start:0;height:3px;border-radius:2px;background:#22476A;opacity:.5}
 @media (max-width: 980px){.tb-argent{grid-template-columns:minmax(0,1fr)}.tb-argent>div{border-inline-start:0;border-top:1px solid #EEEAE1}.tb-argent>div:first-child{border-top:0}}
 .tb-carte>header a{font-size:13.5px;font-weight:600;text-decoration:none;color:#0E5A4E}
 .tb-partie{font-size:12.5px;color:#5E6B67;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;unicode-bidi:plaintext;text-align:start}
@@ -83,6 +89,7 @@ const CSS = `
 .tb-liste{list-style:none;margin:0;padding:0}
 .tb-liste li{display:flex;gap:12px;align-items:flex-start;padding:10px 16px;border-bottom:1px solid #F1EFEA}
 .tb-liste li:last-child{border-bottom:0}
+.tb-liste bdi.num{color:#0E5A4E}
 .tb-date{flex:none;width:52px;text-align:center;font-size:11.5px;color:#5E6B67;line-height:1.3}
 .tb-date b{display:block;font-size:17px;color:#15201E}
 /* Date façon page de calendrier : bandeau coloré (mois), jour en grand, jour de la semaine dessous */
@@ -152,7 +159,7 @@ export default function DashboardPage() {
       <style>{CSS + CSS_JOURNEE}</style>
       <div className="tb-tete">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <h1>{t('لوحة القيادة')}</h1>
+          <h1>{t('مكتبكم اليوم')}</h1>
           <span className="tb-meta">
             <span>{jourSemaine(new Date())} <span className="num">{fmtDate(new Date())}</span></span>
             {minutes !== null && <><span aria-hidden>·</span><span style={{ width: 8, height: 8, borderRadius: '50%', background: minutes < 360 ? '#2E8B6E' : '#C0392B' }} aria-hidden />
@@ -162,11 +169,14 @@ export default function DashboardPage() {
         <Link className="mp-action" href="/dossiers?ajouter=1" style={{ ...BTN, gap: 8, fontSize: 15, background: 'var(--mp-action)', color: 'var(--mp-action-texte)', border: 0, padding: '0 18px', minHeight: 44 }}><Plus size={18} aria-hidden />{t('إضافة ملف')}</Link>
       </div>
 
+      {/* La phrase qui dit tout, avant les chiffres : à jour, ou ce qui court encore cette semaine */}
+      <PhraseFinale aAgir={aAgir} notifs={notifs.length} pret={!!echeances && !!ov} />
+
       <nav className="tb-kpis" aria-label={t('المؤشرات')}>
         {kpis.map((k) => (
           <Link key={k.l} href={k.href} className={`tb-kpi${k.ton ? ` ${k.ton}` : ''}`}>
             <span className="tb-kpi-h"><IconeRonde Icon={k.Icon} ton={k.teinte} taille={38} /><ChevronLeft size={16} className="chev" aria-hidden /></span>
-            <span className="num v">{k.v}</span>
+            <span className="num v" style={k.ton ? undefined : { color: TEINTE[k.teinte] }}>{k.v}</span>
             <span className="l">{k.l}</span>
             {k.note && <span className="n">{k.note}</span>}
           </Link>
@@ -181,7 +191,7 @@ export default function DashboardPage() {
           <CetteNuit actes={ov?.cetteNuit ?? []} tribunalAr={tribunalAr} />
 
           <section className="tb-carte" aria-labelledby="tb-actes">
-            <header><h2 id="tb-actes">{t('آخر الإجراءات المنشورة على محاكم')}</h2><Link href="/dossiers?tri=recent">{t('كل الملفات')}</Link></header>
+            <header><h2 id="tb-actes"><IconeRonde Icon={FileText} taille={34} />{t('آخر الإجراءات المنشورة على محاكم')}</h2><Link href="/dossiers?tri=recent">{t('كل الملفات')}</Link></header>
             {derniers.length === 0 ? <div className="tb-vide">{t('لا مستجدات بعد. أضيفوا ملفاً لبدء المتابعة.')}</div> : (
               <ul className="tb-liste">
                 {derniers.map((d) => {
@@ -203,7 +213,7 @@ export default function DashboardPage() {
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
           <section className="tb-carte" aria-labelledby="tb-aud">
-            <header><h2 id="tb-aud">{t('الجلسات · 14 يوماً')}</h2><Link href="/calendrier">{t('الأجندة')}</Link></header>
+            <header><h2 id="tb-aud" style={{ color: '#22476A' }}><IconeRonde Icon={Scale} ton="bleu" taille={34} />{t('الجلسات · 14 يوماً')}</h2><Link href="/calendrier">{t('الأجندة')}</Link></header>
             {audiences.length === 0 ? <div className="tb-vide">{t('لا جلسة خلال الأسبوعين القادمين.')}</div> : (
               <ul className="tb-liste">
                 {audiences.slice(0, 8).map((a) => (
@@ -224,7 +234,7 @@ export default function DashboardPage() {
 
           {aSurveiller.length > 0 && (
             <section className="tb-carte" aria-labelledby="tb-adv" style={{ borderStyle: 'dashed', borderColor: '#B9B4A9' }}>
-              <header><h2 id="tb-adv">{t('آجال الخصم تحت المراقبة')}</h2><Link href="/echeances">{t('الكل')}</Link></header>
+              <header><h2 id="tb-adv" style={{ color: '#4D5B57' }}><IconeRonde Icon={Eye} ton="ardoise" taille={34} />{t('آجال الخصم تحت المراقبة')}</h2><Link href="/echeances">{t('الكل')}</Link></header>
               <ul className="tb-liste">
                 {aSurveiller.slice(0, 5).map((e) => {
                   const adv = adversaire(e.dossier.titreAffaire, e.dossier.roleClient)
@@ -249,7 +259,6 @@ export default function DashboardPage() {
       {/* Statistiques utiles seulement à partir de 5 dossiers (sinon des 0 % et des graphiques vides) */}
       {(ov?.kpi.dossiersActifs ?? 0) >= 5 && <StatsCabinet tribunauxLabels={tribunauxLabels} />}
 
-      <PhraseFinale aAgir={aAgir} notifs={notifs.length} pret={!!echeances && !!ov} />
     </div>
   )
 }
@@ -280,10 +289,10 @@ function Comptabilite() {
         <Link href="/facturation?onglet=synthese">{t('الحصيلة الكاملة')}</Link>
       </header>
       <div className="tb-compta">
-        <div><span>{t('مُحصّل')}</span><strong className="nb">{dh(s.encaisseCentimes)}</strong></div>
-        <div><span>{t('المصاريف')}</span><strong className="nb">{dh(charges)}</strong>{charges === 0 && <Link href="/facturation?onglet=charges" style={{ fontSize: 12.5, fontWeight: 600, textDecoration: 'none' }}>{t('تسجيل المصاريف')}</Link>}</div>
-        <div><span>{t('ربح المكتب')}</span><strong className="nb" style={{ color: benefice < 0 ? '#B03A2E' : '#0B4A40' }}>{dh(benefice)}</strong></div>
-        <div><span>{t('غير مؤدى')}</span><strong className="nb" style={{ color: s.impayesCentimes > 0 ? '#8A5A00' : undefined }}>{dh(s.impayesCentimes)}</strong></div>
+        <div><span><ArrowDownLeft size={15} color="#0E5A4E" aria-hidden />{t('مُحصّل')}</span><strong className="nb" style={{ color: '#0E5A4E' }}>{dh(s.encaisseCentimes)}</strong></div>
+        <div><span><ArrowUpRight size={15} color="#9A6B3F" aria-hidden />{t('المصاريف')}</span><strong className="nb" style={{ color: '#8A5A2B' }}>{dh(charges)}</strong>{charges === 0 && <Link href="/facturation?onglet=charges" style={{ fontSize: 12.5, fontWeight: 600, textDecoration: 'none' }}>{t('تسجيل المصاريف')}</Link>}</div>
+        <div><span><PiggyBank size={15} color="#0B4A40" aria-hidden />{t('ربح المكتب')}</span><strong className="nb" style={{ color: benefice < 0 ? '#B03A2E' : '#0B4A40' }}>{dh(benefice)}</strong></div>
+        <div><span><Hourglass size={15} color="#8A5A00" aria-hidden />{t('غير مؤدى')}</span><strong className="nb" style={{ color: s.impayesCentimes > 0 ? '#8A5A00' : undefined }}>{dh(s.impayesCentimes)}</strong></div>
       </div>
       <div className="tb-barres" role="img" aria-label={t('المحصّل والمصاريف حسب الشهر')}>
         {s.mois.map((m) => (
@@ -296,7 +305,7 @@ function Comptabilite() {
       <div className="tb-mois">{s.mois.map((m) => <span key={m.mois}>{moisCourt(m.mois - 1)}</span>)}</div>
       <div className="tb-argent">
         <div>
-          <h3>{t('للفوترة')} <strong className="nb">{dh(s.aFacturerCentimes ?? 0)}</strong></h3>
+          <h3><span className="ti"><Receipt size={15} color="#0E5A4E" aria-hidden />{t('للفوترة')}</span> <strong className="nb" style={{ color: '#0E5A4E' }}>{dh(s.aFacturerCentimes ?? 0)}</strong></h3>
           {(s.aFacturer ?? []).length === 0 ? <p>{t('كل الأتعاب المتفق عليها مفوترة.')}</p> : (
             <ul>{s.aFacturer!.slice(0, 4).map((x) => (
               <li key={x.dossier.id}>
@@ -308,7 +317,7 @@ function Comptabilite() {
           )}
         </div>
         <div>
-          <h3>{t('فواتير غير مؤداة')} <strong className="nb" style={{ color: s.impayesCentimes > 0 ? '#8A5A00' : undefined }}>{dh(s.impayesCentimes)}</strong></h3>
+          <h3><span className="ti"><Hourglass size={15} color="#8A5A00" aria-hidden />{t('فواتير غير مؤداة')}</span> <strong className="nb" style={{ color: s.impayesCentimes > 0 ? '#8A5A00' : undefined }}>{dh(s.impayesCentimes)}</strong></h3>
           {(s.impayes ?? []).length === 0 ? <p>{t('لا فاتورة تنتظر الأداء.')}</p> : (
             <ul>{s.impayes!.slice(0, 4).map((f) => (
               <li key={f.id}>
@@ -320,12 +329,12 @@ function Comptabilite() {
           )}
         </div>
         <div>
-          <h3>{t('ما يدرّه كل ملف')} <small>{t('المحصّل هذه السنة')}</small></h3>
+          <h3><span className="ti"><TrendingUp size={15} color="#22476A" aria-hidden />{t('ما يدرّه كل ملف')}</span> <small>{t('المحصّل هذه السنة')}</small></h3>
           {(s.parDossier ?? []).length === 0 ? <p>{t('لا أداء مرتبط بملف بعد.')}</p> : (
             <ul>{s.parDossier!.map((x) => (
               <li key={x.dossier.id}>
                 <Link className="q" href={`/dossiers/${x.dossier.id}`}><bdi className="num">{x.dossier.numeroDossier}</bdi>{x.dossier.titreAffaire && <> · <bdi lang="ar">{partiesLisibles(x.dossier.titreAffaire)}</bdi></>}</Link>
-                <strong className="nb">{dh(x.encaisseCentimes)}</strong>
+                <strong className="nb" style={{ color: '#22476A' }}>{dh(x.encaisseCentimes)}</strong>
                 <i className="bar" style={{ width: `${Math.round((x.encaisseCentimes / Math.max(1, s.parDossier![0].encaisseCentimes)) * 100)}%` }} aria-hidden />
               </li>
             ))}</ul>

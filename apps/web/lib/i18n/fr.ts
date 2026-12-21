@@ -2143,4 +2143,5 @@ export const FR: Record<string, string> = {
   'ينتقل الملف إلى المحكمة الأعلى درجة: أضيفوا رقمه الجديد عند صدوره.': 'Le dossier passe à la juridiction supérieure : ajoutez son nouveau numéro dès qu\'il existe.',
   'يبقى {n}.': 'Il reste {n}.',
   'يبقى {n}، في عطلة نهاية الأسبوع: أودعوا اليوم.': 'Il reste {n}, en week-end : déposez aujourd\'hui.',
+  'مكتبكم اليوم': 'Votre cabinet aujourd\'hui',
 }

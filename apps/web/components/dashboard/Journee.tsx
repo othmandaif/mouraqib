@@ -3,7 +3,7 @@
 // - AujourdHui : une ligne par action (délai, audience proche, notification à saisir, qualité manquante),
 //   avec le délai expliqué (jours ouvrables, dernier jour un week-end) et la ligne de risque (« sinon : forclusion le … »).
 // - CetteNuit : les actes trouvés sur mahakim depuis 24 h, chacun avec sa conséquence.
-// - PhraseFinale : « Vous êtes à jour. Rien ne court contre vous cette semaine. » (ou ce qui court encore).
+// - PhraseFinale (en tête, avant les chiffres) : « Vous êtes à jour. Rien ne court contre vous cette semaine. » (ou ce qui court encore).
 // Le message au client part par WhatsApp (wa.me), texte prérempli : rien n'est envoyé sans l'avocat.
 import Link from 'next/link'
 import type { ReactNode } from 'react'
@@ -28,6 +28,7 @@ export const CSS_JOURNEE = `
 .jr-c{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
 .jr-phr{font-size:15px;font-weight:600;line-height:1.5;color:#15201E}
 .jr-ex{font-size:13px;color:#3B4A47;line-height:1.55}
+.jr-ref bdi.num{color:#0E5A4E;font-weight:600}
 .jr-ref{font-size:12.5px;color:#5E6B67;line-height:1.5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .jr-risque{font-size:13px;font-weight:600;color:#9B2C20;line-height:1.5;display:flex;gap:6px;align-items:flex-start}
 .jr-risque svg{flex:none;margin-top:3px}
@@ -155,7 +156,7 @@ export function AujourdHui({ aAgir, audiences, notifs, qualites, tribunalAr, com
 
   return (
     <section className="tb-carte" aria-labelledby="jr-auj">
-      <header><h2 id="jr-auj"><Icone Icon={CalendarClock} bg="#FDF1DC" fg="#7A4E06" />{t('ما عليكم فعله')}</h2><Link href="/echeances">{t('كل الآجال')}</Link></header>
+      <header><h2 id="jr-auj" style={{ color: '#7A4E06' }}><Icone Icon={CalendarClock} bg="#FDF1DC" fg="#7A4E06" />{t('ما عليكم فعله')}</h2><Link href="/echeances">{t('كل الآجال')}</Link></header>
       {lignes === 0 ? (
         <div className="tb-vide"><Check size={18} color="#0E5A4E" aria-hidden />{t('لا شيء مستعجل: لا أجل عليكم خلال 14 يوماً، ولا تبليغ ينتظر التسجيل.')}</div>
       ) : (
