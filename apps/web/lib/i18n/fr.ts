@@ -1985,4 +1985,11 @@ export const FR: Record<string, string> = {
   'ستظهر هنا الأحكام والآجال والجلسات فور رصدها على محاكم.': 'Les jugements, délais et audiences apparaîtront ici dès leur détection sur mahakim.',
   'ستظهر هنا مستجدات ملفاتكم وآجالها.': 'Les nouveautés de vos dossiers et leurs délais apparaîtront ici.',
   'عرض كل التنبيهات': 'Voir toutes les alertes',
+  'متابعة ملفات المحاكم المغربية': 'Suivi des dossiers des tribunaux marocains',
+  'إضافة الهاتف': 'Ajouter le téléphone',
+  'بطاقة غير مكتملة:': 'Fiche incomplète :',
+  'إكمال البطاقة': 'Compléter la fiche',
+  'أكملوا معلوماتكم الضريبية قبل الإصدار': 'Complétez vos informations fiscales avant d’émettre',
+  'ICE والتعريف الضريبي (IF) للمكتب إلزاميان على كل فاتورة. يمكنكم الحفظ كمسودة الآن.': 'L’ICE et l’IF du cabinet sont obligatoires sur toute facture. Vous pouvez enregistrer en brouillon dès maintenant.',
+  'إكمالها': 'Compléter',
 }

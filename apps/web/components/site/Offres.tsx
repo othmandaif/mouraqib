@@ -15,6 +15,8 @@ export function Offres({ lang, restants, court = false }: { lang: Langue; restan
   const fondateur = restants !== 0
   return (
     <>
+      {/* Un seul compteur pour toutes les offres (un quota commun de 50 cabinets), lu en base : pas un badge par carte */}
+      {fondateur && <p className="st-badge" style={{ alignSelf: 'center', margin: '0 auto 16px', width: 'fit-content' }}>{T.fondateurBadge(restants)}{restants !== null && (ar ? ' · لكل العروض' : ' · toutes offres confondues')}</p>}
       <div className="st-prix">
         {T.offres.map((o) => {
           const local = o.id === 'surMesure'
@@ -29,10 +31,13 @@ export function Offres({ lang, restants, court = false }: { lang: Langue; restan
               </div>
               {p ? (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  {fondateur && <span className="st-badge">{T.fondateurBadge(restants)}</span>}
                   <div className="st-montant"><b className="num">{num(fondateur ? p.fondateur : p.mois)}</b><span>{T.parMois}</span></div>
                   <span style={{ fontSize: 14, color: '#5E6B67' }}>
                     {fondateur ? <>{T.prixNormal} <s className="num">{num(p.mois)}</s> {T.dh} · {T.fondateurNote}</> : T.parJour(Math.round(p.mois / 30))}
+                  </span>
+                  {/* Montant réellement facturé : le prix est affiché au mois, le paiement est annuel */}
+                  <span style={{ fontSize: 14, fontWeight: 600, color: '#3B4A47' }}>
+                    {ar ? <>يُفوتر <span className="num">{num((fondateur ? p.fondateur : p.mois) * PRIX.moisPayesParAn)}</span> درهماً في السنة</> : <>facturé <span className="num">{num((fondateur ? p.fondateur : p.mois) * PRIX.moisPayesParAn)}</span> DH par an</>}
                   </span>
                 </div>
               ) : (
@@ -55,6 +60,8 @@ export function Offres({ lang, restants, court = false }: { lang: Langue; restan
       </div>
       <p className="st-note">
         {ar ? `الأداء السنوي: ${PRIX.moisPayesParAn} أشهر بدل 12 · بالتحويل أو الشيك · بدون التزام` : `Paiement annuel : ${PRIX.moisPayesParAn} mois payés sur 12 · par virement ou chèque · sans engagement`}
+        <br />
+        {ar ? `بعد ${PRIX.essaiJours} يوماً من التجربة: لا اقتطاع تلقائي (لا نطلب بطاقة بنكية). نتصل بكم، وإن اخترتم الاشتراك نرسل الفاتورة.` : `À la fin des ${PRIX.essaiJours} jours d’essai : aucun prélèvement automatique (aucune carte demandée). Nous vous appelons ; si vous vous abonnez, nous envoyons la facture.`}
       </p>
     </>
   )
