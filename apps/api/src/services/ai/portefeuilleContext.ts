@@ -16,11 +16,19 @@ const fmt = (d: Date | null | undefined) =>
  * @param question le message tapé (pour détecter quels dossiers zoomer)
  * @param dossierIdForce  un dossier à toujours détailler (ex : si on chate depuis sa page)
  */
+/** La question porte-t-elle sur les dossiers, délais, audiences ou clients de l'avocat ? */
+const RE_PORTEFEUILLE = /ملفاتي|ملفاتنا|ملفي|ملفنا|موكلي|موكلين|موكليّ|آجالي|آجالنا|جلساتي|جلساتنا|مستجدات|محفظ|مكتبي|هذا الأسبوع|غداً|غدا|اليوم|mes dossiers|mon dossier|mes clients|mon client|mes délais|mes audiences|mon cabinet|cette semaine|demain|aujourd/i
+
 export async function construireContextePortefeuille(
   userId: string | { in: string[] }, // l'avocat, ou les comptes du cabinet (dossiers partagés)
   question: string,
   dossierIdForce?: string,
 ): Promise<string> {
+  // Question générale (sans dossier) : le portefeuille n'est joint que si la question parle des dossiers de l'avocat,
+  // sinon l'assistant répondait sur un dossier qu'on ne lui demandait pas (rapport du 21 déc.)
+  if (!dossierIdForce && !RE_PORTEFEUILLE.test(question || '') && !/\d{4}\/\d{2,4}\/\d+/.test(question || '')) {
+    return 'سؤال عام: لم يختر المحامي أي ملف. أجب جواباً قانونياً عاماً ولا تذكر ملفات المحامي أو أطرافها.'
+  }
   // ── 1) Vue d'ensemble : tous les dossiers actifs, données compactes ──
   const dossiers = await prisma.dossier.findMany({
     where: { userId, estActif: true },
@@ -78,7 +86,7 @@ export async function construireContextePortefeuille(
   }
 
   // « لخّص آخر المستجدات في ملفاتي » / « résumer mes dossiers » : les dossiers qui ont bougé le plus récemment (T-05)
-  if (!cibles.size && /مستجد|ملفاتي|ملفات|لخص|لخّص|ملخص|résum|mes dossiers|nouveaut/i.test(q)) {
+  if (!cibles.size && /مستجد|ملفاتي|لخص|لخّص|ملخص|résum|mes dossiers|nouveaut/i.test(q)) {
     const recents = [...dossiers].sort((a, b) => (b.evenements[0]?.datePublicationGreffe?.getTime() ?? 0) - (a.evenements[0]?.datePublicationGreffe?.getTime() ?? 0))
     for (const d of recents.slice(0, 5)) cibles.add(d.id)
   }
