@@ -1,9 +1,9 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Plus, Search, X } from 'lucide-react'
+import { ChevronDown, ChevronsUpDown, Plus, Search, X } from 'lucide-react'
 import { useApi } from '@/hooks/useApi'
 import { apiFetch } from '@/lib/api'
 import { useTribunaux } from '@/hooks/useTribunaux'
@@ -30,6 +30,8 @@ interface Dossier {
   roleClient?: 'DEMANDEUR' | 'DEFENDEUR' | 'INCONNU'
 }
 
+type Tri = 'urgence' | 'recent' | 'tribunal' | 'numero'
+const LIB_TRI: Record<Tri, string> = { recent: tr('آخر مستجد'), urgence: tr('الاستعجال'), tribunal: tr('المحكمة'), numero: tr('رقم الملف') }
 type Onglet = 'tous' | 'agir' | 'surveiller' | 'semaine' | 'notification' | 'dormants' | 'archives'
 interface PageDossiers { total: number; compteurs: Record<Onglet, number>; tribunaux: string[]; procedures: string[]; items: Dossier[] }
 const TAILLE = 50
@@ -52,6 +54,13 @@ const CSS = `
 html[dir=ltr] .ds-acte,html[dir=ltr] .ds-ar{text-align:left}
 .ds-date{display:block;font-size:12px;font-weight:600;color:#5E6B67;margin-bottom:2px}
 .ds-trib{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13.5px;color:#3B4A47}
+.ds-tb{border-radius:8px;padding:3px 8px;font-weight:600;font-size:12.5px;line-height:1.45}
+.ds-groupe td{background:#F7F5F0;padding:8px 12px;font-size:13px;font-weight:600;color:#3B4A47;cursor:default}
+.ds-tri{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:4px;border-radius:6px}
+.ds-tri:hover{color:#15201E}.ds-tri:focus-visible{outline:2px solid #0E5A4E;outline-offset:2px}
+.ds-tri[aria-pressed="true"]{color:#15201E}
+/* Numéros et dates (écrits de gauche à droite) alignés au début de la ligne, comme le texte arabe */
+html[dir=rtl] .ds-num,html[dir=rtl] .ds-date{text-align:right}
 .ds-mat{display:inline-block;font-size:12px;font-weight:600;color:#22476A;background:#EAF0F5;border-radius:6px;padding:2px 8px}
 .mp-tbl tbody tr:hover{background:#FAF8F3}
 .mp-tbl tbody tr:last-child td{border-bottom:0}
@@ -110,7 +119,7 @@ export default function DossiersPage() {
   const [q, setQ] = useState('')
   const [tribunal, setTribunal] = useState('')
   const [procedure, setProcedure] = useState('')
-  const [tri, setTri] = useState<'urgence' | 'recent'>('urgence')
+  const [tri, setTri] = useState<Tri>('recent')
   const [selection, setSelection] = useState<Set<string>>(new Set())
   const [ajout, setAjout] = useState(false)
   const champ = useRef<HTMLInputElement>(null)
@@ -127,7 +136,8 @@ export default function DossiersPage() {
     if (o && ['tous', 'agir', 'surveiller', 'semaine', 'notification', 'dormants', 'archives'].includes(o)) setOnglet(o)
     if (p.get('tribunal')) setTribunal(p.get('tribunal')!)
     if (p.get('procedure')) setProcedure(p.get('procedure')!)
-    if (p.get('tri') === 'recent') setTri('recent')
+    const tp = p.get('tri') as Tri | null
+    if (tp && ['urgence', 'recent', 'tribunal', 'numero'].includes(tp)) setTri(tp)
     if (p.get('ajouter')) setAjout(true)
     if (p.get('focus')) champ.current?.focus()
     setFiltresLus(true)
@@ -141,7 +151,7 @@ export default function DossiersPage() {
     if (q.trim()) p.set('q', q.trim())
     if (tribunal) p.set('tribunal', tribunal)
     if (procedure) p.set('procedure', procedure)
-    if (tri !== 'urgence') p.set('tri', tri)
+    if (tri !== 'recent') p.set('tri', tri)
     const url = `${window.location.pathname}${p.toString() ? `?${p}` : ''}`
     if (url !== `${window.location.pathname}${window.location.search}`) window.history.replaceState(window.history.state, '', url)
   }, [filtresLus, onglet, q, tribunal, procedure, tri])
@@ -242,7 +252,7 @@ export default function DossiersPage() {
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           <h1 style={{ margin: 0, fontSize: 30, fontWeight: 600 }}>{tr('الملفات')}</h1>
-          <span style={{ fontSize: 15, color: '#3B4A47' }}><Nombre v={compteurs?.tous} />{' '}{pluriel(compteurs?.tous ?? 0, { un: 'ملف قيد المتابعة', deux: 'ملفان قيد المتابعة', pl: 'ملفات قيد المتابعة', acc: 'ملفاً قيد المتابعة' }, { un: 'dossier suivi', pl: 'dossiers suivis' })}{' · '}{tr('مرتبة حسب')}{' '}{tri === 'urgence' ? tr('الاستعجال') : tr('آخر مستجد')}</span>
+          <span style={{ fontSize: 15, color: '#3B4A47' }}><Nombre v={compteurs?.tous} />{' '}{pluriel(compteurs?.tous ?? 0, { un: 'ملف قيد المتابعة', deux: 'ملفان قيد المتابعة', pl: 'ملفات قيد المتابعة', acc: 'ملفاً قيد المتابعة' }, { un: 'dossier suivi', pl: 'dossiers suivis' })}{' · '}{tr('مرتبة حسب')}{' '}{LIB_TRI[tri]}</span>
         </div>
         <button className="mp-action" type="button" onClick={() => setAjout(true)} style={{ ...CHIP_ON, gap: 8, fontSize: 15, background: 'var(--mp-action)', color: 'var(--mp-action-texte)', padding: '0 20px', minHeight: 46 }}><Plus size={18} aria-hidden />{tr('إضافة ملف')}</button>
       </div>
@@ -276,9 +286,11 @@ export default function DossiersPage() {
           </select>
         </label>
         <label><span className="sr-only-ar">{tr('الترتيب')}</span>
-          <select value={tri} onChange={(e) => setTri(e.target.value as 'urgence' | 'recent')} style={SELECT}>
-            <option value="urgence">{tr('حسب الاستعجال')}</option>
+          <select value={tri} onChange={(e) => setTri(e.target.value as Tri)} style={SELECT}>
             <option value="recent">{tr('حسب آخر مستجد')}</option>
+            <option value="urgence">{tr('حسب الاستعجال')}</option>
+            <option value="tribunal">{tr('حسب المحكمة (مجمّعة)')}</option>
+            <option value="numero">{tr('حسب رقم الملف')}</option>
           </select>
         </label>
       </div>
@@ -315,18 +327,22 @@ export default function DossiersPage() {
               <colgroup><col style={{ width: 44 }} /><col style={{ width: '24%' }} /><col style={{ width: '17%' }} /><col style={{ width: 92 }} /><col /><col style={{ width: 210 }} /></colgroup>
               <thead><tr>
                 <th><span className="sr-only-ar">{tr('تحديد')}</span><input type="checkbox" aria-label={tr('تحديد الكل')} checked={tousCoches} onChange={() => setSelection(tousCoches ? new Set() : new Set(liste.map((d) => d.id)))} style={{ width: 20, height: 20, margin: 0, accentColor: '#0E5A4E', cursor: 'pointer' }} /></th>
-                <th>{tr('الملف والأطراف')}</th><th>{tr('المحكمة')}</th><th>{tr('المادة')}</th><th>{tr('آخر إجراء على محاكم')}</th><th>{tr('الأجل أو الموعد القادم')}</th>
+                <EnteteTri t="numero" tri={tri} setTri={setTri}>{tr('الملف والأطراف')}</EnteteTri><EnteteTri t="tribunal" tri={tri} setTri={setTri}>{tr('المحكمة')}</EnteteTri><th>{tr('المادة')}</th><EnteteTri t="recent" tri={tri} setTri={setTri}>{tr('آخر إجراء على محاكم')}</EnteteTri><EnteteTri t="urgence" tri={tri} setTri={setTri}>{tr('الأجل أو الموعد القادم')}</EnteteTri>
               </tr></thead>
               <tbody>
-                {liste.map((d) => (
-                  <tr key={d.id} className="ds-ligne" onClick={(e) => { if (!(e.target as HTMLElement).closest('a, button, input, label')) router.push(`/dossiers/${d.id}`) }}>
+                {liste.map((d, i) => (
+                  <Fragment key={d.id}>
+                  {tri === 'tribunal' && (i === 0 || tribunalAr(liste[i - 1].tribunal) !== tribunalAr(d.tribunal)) && (
+                    <tr className="ds-groupe"><td colSpan={6}><span className="ds-tb" style={couleurTribunal(tribunalAr(d.tribunal))}>{tribunalAr(d.tribunal)}</span>{' '}<span className="num">{liste.filter((x) => tribunalAr(x.tribunal) === tribunalAr(d.tribunal)).length}</span></td></tr>
+                  )}
+                  <tr className="ds-ligne" onClick={(e) => { if (!(e.target as HTMLElement).closest('a, button, input, label')) router.push(`/dossiers/${d.id}`) }}>
                     <td><input type="checkbox" aria-label={tr('تحديد الملف {numeroDossier}', { numeroDossier: d.numeroDossier })} checked={selection.has(d.id)} onChange={() => basculer(d.id)} style={{ width: 20, height: 20, margin: 0, accentColor: '#0E5A4E', cursor: 'pointer' }} /></td>
                     <td>
                       <Link href={`/dossiers/${d.id}`} className="num ds-num">{d.numeroDossier}</Link>
                       <span className="ds-sec ds-ar" lang="ar" title={d.titreAffaire ?? undefined}>{d.titreAffaire ? partiesLisibles(d.titreAffaire) : '—'}</span>
                       {d.roleClient && d.roleClient !== 'INCONNU' && <span className="ds-sec">{d.roleClient === 'DEMANDEUR' ? tr('موكلكم مدعٍ') : tr('موكلكم مدعى عليه')}</span>}
                     </td>
-                    <td><span className="ds-trib" title={tribunalAr(d.tribunal)}>{tribunalAr(d.tribunal)}</span></td>
+                    <td><span className="ds-trib ds-tb" style={couleurTribunal(tribunalAr(d.tribunal))} title={tribunalAr(d.tribunal)}>{tribunalAr(d.tribunal)}</span></td>
                     <td><span className="ds-mat">{labelProcedure(d.typeProcedure)}</span></td>
                     <td>{d.dernierEvenement ? <>
                       <span className="num ds-date">{fmtDate(d.dernierEvenement.datePublicationGreffe)}</span>
@@ -334,6 +350,7 @@ export default function DossiersPage() {
                     </> : <span className="ds-sec">{tr('لا إجراء بعد')}</span>}</td>
                     <td><Prochain d={d} /></td>
                   </tr>
+                  </Fragment>
                 ))}
               </tbody>
             </table>
@@ -359,5 +376,28 @@ export default function DossiersPage() {
         </>
       )}
     </div>
+  )
+}
+
+/** Couleur d'un tribunal selon son type (première instance, commerce, administratif, appel, famille, cassation). */
+function couleurTribunal(nom: string): React.CSSProperties {
+  const n = nom || ''
+  if (/النقض|cassation/i.test(n)) return { background: '#15201E', color: '#FFFFFF' }
+  if (/الأسرة|famille/i.test(n)) return { background: '#FBEAF0', color: '#8A2650' }
+  if (/الاستئناف|appel/i.test(n)) return { background: '#F5ECE3', color: '#6B3E12' }
+  if (/الإدارية|administratif/i.test(n)) return { background: '#F1EAF6', color: '#5B2E6B' }
+  if (/التجارية|commerce/i.test(n)) return { background: '#EAF0F5', color: '#22476A' }
+  return { background: '#E3F0EC', color: '#0B4A40' }
+}
+
+/** En-tête de colonne cliquable : trie la liste par cette colonne. */
+function EnteteTri({ t, tri, setTri, children }: { t: Tri; tri: Tri; setTri: (t: Tri) => void; children: React.ReactNode }) {
+  const actif = tri === t
+  return (
+    <th aria-sort={actif ? (t === 'recent' ? 'descending' : 'ascending') : undefined}>
+      <button type="button" className="ds-tri" aria-pressed={actif} onClick={() => setTri(t)} title={tr('ترتيب حسب هذا العمود')}>
+        {children}{actif ? <ChevronDown size={14} aria-hidden /> : <ChevronsUpDown size={13} aria-hidden style={{ opacity: 0.5 }} />}
+      </button>
+    </th>
   )
 }

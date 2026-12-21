@@ -137,7 +137,7 @@ const ListeSchema = z.object({
   q: z.string().trim().max(100).optional(),
   tribunal: z.string().max(120).optional(),
   procedure: z.nativeEnum(TypeProcedure).optional(),
-  tri: z.enum(['urgence', 'recent']).default('urgence'),
+  tri: z.enum(['urgence', 'recent', 'tribunal', 'numero']).default('urgence'),
   page: z.coerce.number().int().min(1).max(10_000).default(1),
   taille: z.coerce.number().int().min(1).max(100).default(50),
   ids: z.string().max(2000).optional(),
@@ -220,8 +220,10 @@ router.get('/liste', requireAuth, async (req: AuthRequest, res: Response): Promi
           OR ${normSql(Prisma.sql`tribunal`)} LIKE ${mot} OR ${normSql(Prisma.sql`tribunal_ar`)} LIKE ${mot})`
       }), ' AND '))
   }
-  const ordre = tri === 'recent'
-    ? Prisma.sql`COALESCE(de_date, "updatedAt") DESC, id`
+  const ordre = tri === 'recent' ? Prisma.sql`COALESCE(de_date, "updatedAt") DESC, id`
+    // Par tribunal : dossiers regroupés (même tribunal à la suite), les plus récents d'abord dans chaque groupe
+    : tri === 'tribunal' ? Prisma.sql`COALESCE(tribunal_ar, tribunal), COALESCE(de_date, "updatedAt") DESC, id`
+    : tri === 'numero' ? Prisma.sql`split_part("numeroDossier", '/', 1) DESC, "numeroDossier", id`
     : Prisma.sql`(pe_date IS NULL), pe_date, (pa_date IS NULL), pa_date, id`
 
   // Une seule passe sur les dossiers : les compteurs des onglets sont calculés (fenêtres) avant les filtres de la page

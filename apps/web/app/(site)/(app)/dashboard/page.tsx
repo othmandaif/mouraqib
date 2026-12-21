@@ -84,6 +84,11 @@ const CSS = `
 .tb-liste li:last-child{border-bottom:0}
 .tb-date{flex:none;width:52px;text-align:center;font-size:11.5px;color:#5E6B67;line-height:1.3}
 .tb-date b{display:block;font-size:17px;color:#15201E}
+/* Date façon page de calendrier : bandeau coloré (mois), jour en grand, jour de la semaine dessous */
+.tb-cal{flex:none;width:50px;border-radius:10px;overflow:hidden;background:#FFFFFF;border:1px solid #E4E0D6;text-align:center;line-height:1.2;box-shadow:0 2px 0 rgba(21,32,30,.04)}
+.tb-cal i{display:block;font-style:normal;font-size:10.5px;font-weight:700;color:#FFFFFF;padding:2px 0;letter-spacing:.02em}
+.tb-cal b{display:block;font-size:18px;font-weight:700;color:#15201E;padding-top:3px}
+.tb-cal small{display:block;font-size:10.5px;color:#5E6B67;padding-bottom:4px}
 .tb-acte{font-size:14px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;unicode-bidi:plaintext;text-align:start}
 html[dir=ltr] .tb-partie,html[dir=ltr] .tb-acte{text-align:left}
 .tb-quoi{font-weight:600}
@@ -232,7 +237,7 @@ export default function DashboardPage() {
                   const date = d.dernierEvenement!.datePublicationGreffe ?? d.updatedAt
                   return (
                     <li key={d.id}>
-                      <span className="tb-date"><b className="num">{new Date(date).getDate()}</b>{new Date(date).toLocaleDateString(locale, { month: 'short' })}</span>
+                      <Cal date={date} couleur="#0E5A4E" locale={locale} />
                       <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
                         <Link href={`/dossiers/${d.id}`} className="num" style={{ fontWeight: 600, fontSize: 13.5, color: '#15201E', textDecoration: 'none' }}>{d.numeroDossier} <span style={{ fontWeight: 400, color: '#5E6B67' }}>· {tribunalAr(d.tribunal)}</span></Link>
                         <span className="tb-acte" lang="ar" dir="rtl" title={d.dernierEvenement!.texteArabe}>{d.dernierEvenement!.texteArabe}</span>
@@ -252,7 +257,7 @@ export default function DashboardPage() {
               <ul className="tb-liste">
                 {audiences.slice(0, 8).map((a) => (
                   <li key={a.id}>
-                    <span className="tb-date"><b className="num">{new Date(a.date).getDate()}</b>{jourSemaine(a.date)}</span>
+                    <Cal date={a.date} couleur="#22476A" locale={locale} bas={jourSemaine(a.date)} />
                     <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
                       <Link href={`/dossiers/${a.dossierId}`} style={{ fontWeight: 600, fontSize: 14, color: '#15201E', textDecoration: 'none' }}>
                         {heure(a.date) && <><bdi className="num">{heure(a.date)}</bdi>{' · '}</>}<bdi className="num">{a.numeroDossier}</bdi>
@@ -340,5 +345,17 @@ function Comptabilite() {
       </div>
       <div className="tb-mois">{s.mois.map((m) => <span key={m.mois}>{moisCourt(m.mois - 1)}</span>)}</div>
     </section>
+  )
+}
+
+/** Petite page de calendrier : mois en bandeau coloré, jour en grand (et le jour de la semaine si donné). */
+function Cal({ date, couleur, locale, bas }: { date: string | Date; couleur: string; locale: string; bas?: string }) {
+  const d = new Date(date)
+  return (
+    <span className="tb-cal" aria-label={d.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' })}>
+      <i style={{ background: couleur }} aria-hidden>{d.toLocaleDateString(locale, { month: 'short' })}</i>
+      <b className="num" aria-hidden>{d.getDate()}</b>
+      {bas && <small aria-hidden>{bas}</small>}
+    </span>
   )
 }

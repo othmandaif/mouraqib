@@ -2060,4 +2060,7 @@ export const FR: Record<string, string> = {
   'البرامج والاشتراكات': 'Logiciels et abonnements',
   'الضرائب والرسوم': 'Impôts et taxes',
   'أجل واحد للخصم': '1 délai de l’adversaire',
+  'حسب المحكمة (مجمّعة)': 'Par tribunal (regroupés)',
+  'حسب رقم الملف': 'Par numéro de dossier',
+  'ترتيب حسب هذا العمود': 'Trier par cette colonne',
 }
