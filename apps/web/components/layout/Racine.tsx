@@ -7,10 +7,11 @@ import type { Metadata, Viewport } from 'next'
 import { SITE, PAGES_FONCTIONS, PAGES_CONFIANCE } from '@/lib/pagesPubliques'
 import { HUB_GUIDES } from '@/lib/guidesPublics'
 import { HUB_BLOG } from '@/lib/blog'
+import { HUB_LOIS } from '@/lib/lois'
 
 // Pages publiques arabes : leur langue est dans l'adresse, comme / et /fr. Le script n'y applique jamais la langue
 // mémorisée (avant, un visiteur passé par /fr voyait une page arabe en gauche à droite).
-const PUBLIQUES_AR = ['/', ...PAGES_FONCTIONS.flatMap((p) => [p.ar, p.arRoute]), HUB_GUIDES.ar, HUB_GUIDES.arRoute, HUB_BLOG.ar, HUB_BLOG.arRoute, ...PAGES_CONFIANCE.map((p) => p.ar)]
+const PUBLIQUES_AR = ['/', ...PAGES_FONCTIONS.flatMap((p) => [p.ar, p.arRoute]), HUB_GUIDES.ar, HUB_GUIDES.arRoute, HUB_BLOG.ar, HUB_BLOG.arRoute, HUB_LOIS.ar, HUB_LOIS.arRoute, ...PAGES_CONFIANCE.map((p) => p.ar)]
 
 // Page publique (/fr… ou arabe ci-dessus) : sa langue est mémorisée pour les pages qui suivent (connexion, inscription),
 // même si un ancien jeton traîne dans le navigateur. Ailleurs (connexion, app) : la langue mémorisée est appliquée avant

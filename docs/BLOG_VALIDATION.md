@@ -26,3 +26,7 @@ peut avoir changé des délais utilisés par `apps/api/src/services/deadlines/de
 cassation 30 jours…). À faire vérifier en priorité, indépendamment du blog.
 
 Après validation : corriger le texte si besoin et mettre à jour `maj` dans `apps/web/lib/blog.ts` (sitemap, JSON-LD).
+
+## Page « Lois marocaines » (`components/lois/contenu.ts`)
+
+À relire par un avocat : numéros et dates des textes (58-25 et sa date d'entrée en vigueur, 70-03, DOC 1913, 15-95 et 71-24, 65-99, 67-12, 49-16, Code pénal 1962, 22-01, 53-95, 41-90), et la mention « remplace le dahir de 1974 » pour la procédure civile. Les thèmes listés sont des sujets fréquents, sans règle chiffrée.

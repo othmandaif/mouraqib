@@ -10,13 +10,13 @@ const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'
 // Pas de mention du hors-ligne (encore « bientôt ») ni du prix fondateur (offre limitée) dans les extraits.
 const META = {
   ar: {
-    titre: 'برنامج تسيير مكتب المحاماة بالمغرب | ملفاتي MalafiPro',
-    description: `برنامج مغربي لتسيير مكتب المحاماة: تتبع ملفاتكم على بوابة محاكم، أجندة الجلسات، تنبيهات واتساب، الموكلون والأتعاب. تجربة مجانية ${PRIX.essaiJours} يوماً.`,
+    titre: 'تتبع ملف محاكم والآجال للمحامين | ملفاتي MalafiPro',
+    description: 'تتبّع ملفاتكم على محاكم تلقائياً: الجلسات، آجال الطعن من تاريخ التبليغ، وتنبيهات واتساب كل صباح. برنامج مغربي لتسيير مكتب المحاماة.',
     alt: 'ملفاتي MalafiPro على حاسوب محامٍ في مكتبه', locale: 'ar_MA', autre: 'fr_MA', url: '/',
   },
   fr: {
-    titre: 'Logiciel de gestion de cabinet d’avocat au Maroc | MalafiPro',
-    description: `Logiciel marocain pour avocats : suivi des dossiers sur mahakim, agenda des audiences, alertes WhatsApp, clients et honoraires. Essai gratuit ${PRIX.essaiJours} jours.`,
+    titre: 'Suivi mahakim et délais pour avocats au Maroc | MalafiPro',
+    description: 'Suivi mahakim de vos dossiers : audiences, délais de recours depuis la notification et alertes WhatsApp chaque matin. Logiciel marocain pour avocats.',
     alt: 'MalafiPro sur l’ordinateur d’un avocat dans son cabinet', locale: 'fr_MA', autre: 'ar_MA', url: '/fr',
   },
 }

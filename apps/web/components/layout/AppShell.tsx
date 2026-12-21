@@ -74,59 +74,58 @@ const BOTTOM: NavItem[] = [
 
 const CSS = `
 .mp-shell{min-height:100vh;display:flex;background:#F5F3EE;color:#15201E}
-/* Barre latérale : vert profond avec une lueur douce en haut ; repliable (icônes seules) */
-.mp-side{flex:0 0 244px;width:244px;background:radial-gradient(130% 55% at 50% -12%,rgba(46,139,110,.38),transparent 62%),linear-gradient(180deg,#083B34 0%,#062E29 100%);color:#CFE5DD;padding:16px 12px 14px;box-sizing:border-box;display:flex;flex-direction:column;gap:12px;position:sticky;top:0;height:100vh;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;transition:flex-basis .28s cubic-bezier(.2,.8,.2,1),width .28s cubic-bezier(.2,.8,.2,1)}
+/* Barre latérale claire (déc. 2026, style épuré) : fond blanc, liseré, texte encre ; repliable (icônes seules) */
+.mp-side{flex:0 0 244px;width:244px;background:#FFFFFF;border-inline-end:1px solid #E4E0D6;color:#3B4A47;padding:16px 12px 14px;box-sizing:border-box;display:flex;flex-direction:column;gap:12px;position:sticky;top:0;height:100vh;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;transition:flex-basis .28s cubic-bezier(.2,.8,.2,1),width .28s cubic-bezier(.2,.8,.2,1)}
 .mp-side::-webkit-scrollbar{display:none}
 .mp-side.replie{flex-basis:76px;width:76px;overflow:visible}
 .mp-tete{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:44px}
-.mp-replier{flex:none;width:32px;height:32px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#CFE5DD;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:background .15s,color .15s,transform .15s}
-.mp-replier:hover{background:rgba(255,255,255,.12);color:#FFFFFF}
+.mp-replier{flex:none;width:32px;height:32px;border-radius:10px;border:1px solid #E4E0D6;background:#FFFFFF;color:#5E6B67;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:background .15s,color .15s,transform .15s}
+.mp-replier:hover{background:#F5F3EE;color:#15201E}
 .mp-replier:active{transform:scale(.92)}
 .mp-side.replie .mp-tete{flex-direction:column;gap:10px}
 .mp-side.replie .mp-marque-txt,.mp-side.replie .mp-lib,.mp-side.replie .mp-sec,.mp-side.replie .mp-devise,.mp-side.replie .mp-qui,.mp-side.replie .mp-sortie{display:none}
 .mp-nav{position:relative}
-.mp-nav a{position:relative;z-index:1;display:flex;align-items:center;gap:11px;padding:0 12px;min-height:44px;border-radius:12px;color:#CFE5DD;text-decoration:none;font-size:14.5px;transition:background .18s,color .18s,transform .12s}
+.mp-nav a{position:relative;z-index:1;display:flex;align-items:center;gap:11px;padding:0 12px;min-height:44px;border-radius:12px;color:#3B4A47;text-decoration:none;font-size:14.5px;transition:background .18s,color .18s,transform .12s}
 .mp-nav a svg{flex:none;transition:transform .22s cubic-bezier(.2,.8,.2,1)}
-.mp-nav a:hover{background:rgba(255,255,255,.07);color:#FFFFFF}
-.mp-nav a:hover svg{transform:scale(1.12)}
+.mp-nav a:hover{background:#F5F3EE;color:#15201E}
 .mp-nav a:active{transform:scale(.98)}
-.mp-nav a:focus-visible,.mp-replier:focus-visible,.mp-ajout:focus-visible{outline:2px solid #F2A93B;outline-offset:2px}
-.mp-nav a[aria-current="page"]{background:var(--mp-action);color:var(--mp-action-texte);font-weight:600;box-shadow:0 10px 20px -12px rgba(156,82,10,.8)}
+.mp-nav a:focus-visible,.mp-replier:focus-visible,.mp-ajout:focus-visible{outline:2px solid #0E5A4E;outline-offset:2px}
+.mp-nav a[aria-current="page"]{background:var(--mp-action);color:var(--mp-action-texte);font-weight:600;box-shadow:none}
 .mp-nav a[aria-current="page"] .mp-pastille{background:rgba(21,32,30,.14);color:#15201E}
 /* Indicateur orange qui glisse d'une rubrique à l'autre (barre fixe) ; le lien actif devient transparent dessus */
-.mp-indic{position:absolute;z-index:0;top:0;inset-inline:0;border-radius:12px;background:var(--mp-action);box-shadow:0 10px 22px -12px rgba(156,82,10,.85);transition:transform .38s cubic-bezier(.2,.8,.2,1),height .2s ease;pointer-events:none}
+.mp-indic{position:absolute;z-index:0;top:0;inset-inline:0;border-radius:12px;background:var(--mp-action);transition:transform .38s cubic-bezier(.2,.8,.2,1),height .2s ease;pointer-events:none}
 .mp-nav.glisse a[aria-current="page"]{background:transparent;box-shadow:none}
 .mp-nav.glisse a[aria-current="page"]:hover{background:transparent}
 .mp-side.replie .mp-nav a{justify-content:center;padding:0}
 .mp-side.replie .mp-nav a[aria-label]:hover::after,.mp-side.replie .mp-nav a[aria-label]:focus-visible::after{content:attr(aria-label);position:absolute;inset-inline-start:calc(100% + 10px);top:50%;transform:translateY(-50%);background:#15201E;color:#FFFFFF;font-size:13px;font-weight:600;padding:6px 10px;border-radius:8px;white-space:nowrap;z-index:50;pointer-events:none}
-.mp-sec{display:block;padding:12px 12px 4px;font-size:11.5px;font-weight:600;letter-spacing:.03em;color:#7FAFA3}
-.mp-sep{height:1px;background:rgba(255,255,255,.12);margin:8px 12px}
+.mp-sec{display:block;padding:12px 12px 4px;font-size:11.5px;font-weight:600;letter-spacing:.03em;color:#5E6B67}
+.mp-sep{height:1px;background:#EEEAE1;margin:8px 12px}
 .mp-sep.repli{display:none}
 .mp-side.replie .mp-sep.repli{display:block}
-.mp-devise{display:none;padding:0 12px;font-size:13.5px;line-height:1.7;color:#9FC9BE}
+.mp-devise{display:none;padding:0 12px;font-size:13.5px;line-height:1.7;color:#5E6B67}
 @media (min-height: 860px){.mp-devise{display:block}}
-.mp-pastille{min-width:22px;height:22px;padding:0 6px;box-sizing:border-box;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;background:rgba(255,255,255,.1);color:#CFE5DD;transition:transform .2s}
-.mp-pastille.on{background:#2E8B6E;color:#FFFFFF}
+.mp-pastille{min-width:22px;height:22px;padding:0 6px;box-sizing:border-box;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;background:#F1EFEA;color:#3B4A47;transition:transform .2s}
+.mp-pastille.on{background:#0E5A4E;color:#FFFFFF}
 .mp-pastille.rouge{background:#C0392B;color:#FFFFFF}
 .mp-pastille.ambre{background:#F2A93B;color:#15201E}
 /* Barre repliée : la pastille devient un point sur l'icône */
-.mp-side.replie .mp-pastille{position:absolute;top:6px;inset-inline-end:12px;min-width:10px;width:10px;height:10px;padding:0;font-size:0;border:2px solid #083B34}
+.mp-side.replie .mp-pastille{position:absolute;top:6px;inset-inline-end:12px;min-width:10px;width:10px;height:10px;padding:0;font-size:0;border:2px solid #FFFFFF}
 /* Délai critique : trois ondes discrètes pour attirer l'œil, puis plus rien */
 .mp-onde{animation:mp-onde 1.8s ease-out 3}
 @keyframes mp-onde{0%{box-shadow:0 0 0 0 rgba(192,57,43,.65)}100%{box-shadow:0 0 0 9px rgba(192,57,43,0)}}
 /* Entrée : les rubriques apparaissent l'une après l'autre (une fois, à l'ouverture de l'app) */
 .mp-entree{animation:mp-entree .42s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 35ms)}
 @keyframes mp-entree{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-.mp-ajout{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:12px;border:1.5px dashed #6E9C90;background:rgba(255,255,255,.04);color:#FFFFFF;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;text-decoration:none;transition:background .18s,border-color .18s,transform .12s}
-.mp-ajout:hover{background:rgba(255,255,255,.1);border-color:#9FC9BE}
+.mp-ajout{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:12px;border:1px solid #CFCAC0;background:#FFFFFF;color:#0E5A4E;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;text-decoration:none;transition:background .18s,border-color .18s,transform .12s}
+.mp-ajout:hover{background:#F1F8F5;border-color:#0E5A4E}
 .mp-ajout:active{transform:scale(.98)}
 .mp-ajout svg{transition:transform .3s cubic-bezier(.2,.8,.2,1)}
 .mp-ajout:hover svg{transform:rotate(90deg)}
-.mp-moi{display:flex;align-items:center;gap:10px;padding:8px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:14px;transition:background .18s}
-.mp-moi:hover{background:rgba(255,255,255,.09)}
+.mp-moi{display:flex;align-items:center;gap:10px;padding:8px;background:#F7F5F0;border:1px solid #EEEAE1;border-radius:14px;transition:background .18s}
+.mp-moi:hover{background:#F1EFEA}
 .mp-side.replie .mp-moi{flex-direction:column;padding:6px;background:transparent;border-color:transparent}
 .mp-avatar{position:relative;flex:none;text-decoration:none}
-.mp-avatar::after{content:'';position:absolute;bottom:0;inset-inline-end:0;width:9px;height:9px;border-radius:50%;background:#2E8B6E;border:2px solid #083B34}
+.mp-avatar::after{content:'';position:absolute;bottom:0;inset-inline-end:0;width:9px;height:9px;border-radius:50%;background:#2E8B6E;border:2px solid #FFFFFF}
 /* Tiroir mobile : glisse depuis le bord, fond qui s'assombrit */
 .mp-tiroir{--depart:100%;animation:mp-tiroir .28s cubic-bezier(.2,.8,.2,1)}
 html[dir=ltr] .mp-tiroir{--depart:-100%}
@@ -286,10 +285,10 @@ export function AppShell({ children }: AppShellProps) {
         : <span aria-hidden style={{ width: 36, height: 36, borderRadius: '50%', background: '#E3F0EC', color: '#083B34', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 14, flex: 'none' }}>{initials}</span>}
       </Link>
       <div className="mp-qui" style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.3, minWidth: 0, flex: 1 }}>
-        <span title={`${user.prenom} ${user.nom}`} style={{ color: '#FFFFFF', fontSize: 14, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{estAdmin ? '' : t('ذ. ')}{user.prenom} {user.nom}</span>
-        <span title={user.barreau || user.cabinet?.nom || user.email} style={{ fontSize: 12, color: '#9FC9BE', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user.barreau || user.cabinet?.nom || user.email}</span>
+        <span title={`${user.prenom} ${user.nom}`} style={{ color: '#15201E', fontSize: 14, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{estAdmin ? '' : t('ذ. ')}{user.prenom} {user.nom}</span>
+        <span title={user.barreau || user.cabinet?.nom || user.email} style={{ fontSize: 12, color: '#5E6B67', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user.barreau || user.cabinet?.nom || user.email}</span>
       </div>
-      <button onClick={logout} className="mp-sortie" aria-label={t('خروج')} title={t('خروج')} style={{ width: 44, height: 44, borderRadius: 12, border: '1px solid #6E9C90', background: 'transparent', color: '#FFFFFF', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flex: 'none' }}>
+      <button onClick={logout} className="mp-sortie" aria-label={t('خروج')} title={t('خروج')} style={{ width: 44, height: 44, borderRadius: 12, border: '1px solid #E4E0D6', background: '#FFFFFF', color: '#5E6B67', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flex: 'none' }}>
         <LogOut size={18} aria-hidden />
       </button>
     </div>
@@ -311,7 +310,7 @@ export function AppShell({ children }: AppShellProps) {
       <div className="mp-shell">
         <aside className={`mp-side${replie ? ' replie' : ''}`}>
           <div className="mp-tete">
-            {brand(true)}
+            {brand(false)}
             <button type="button" className="mp-replier" onClick={basculerReplie} aria-expanded={!replie}
               aria-label={replie ? t('توسيع القائمة') : t('طي القائمة')} title={replie ? t('توسيع القائمة') : t('طي القائمة')}>
               {replie ? <ChevronLeft size={16} aria-hidden /> : <ChevronRight size={16} aria-hidden />}
@@ -398,8 +397,8 @@ export function AppShell({ children }: AppShellProps) {
           <div className="mp-voile" onClick={() => setMenuOpen(false)} style={{ position: 'absolute', inset: 0, background: 'rgba(21,32,30,.45)' }} />
           <div className="mp-side mp-tiroir" style={{ position: 'absolute', top: 0, insetInlineStart: 0, height: '100%', width: 280, maxWidth: '85vw', display: 'flex' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              {brand(true)}
-              <button onClick={() => setMenuOpen(false)} aria-label={t('إغلاق')} style={{ width: 44, height: 44, borderRadius: 12, border: '1px solid #6E9C90', background: 'transparent', color: '#FFFFFF', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
+              {brand(false)}
+              <button onClick={() => setMenuOpen(false)} aria-label={t('إغلاق')} style={{ width: 44, height: 44, borderRadius: 12, border: '1px solid #E4E0D6', background: '#FFFFFF', color: '#15201E', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
                 <X size={18} aria-hidden />
               </button>
             </div>

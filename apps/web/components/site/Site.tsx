@@ -10,6 +10,7 @@ import { PAGES_FONCTIONS, cheminPage, pagesConfiancePubliees } from '@/lib/pages
 import { GUIDES, cheminGuide, cheminHub } from '@/lib/guidesPublics'
 import { ORDRE_TYPES, TYPES, cheminHubJur, cheminType } from '@/lib/juridictions'
 import { ARTICLES, cheminArticle, cheminBlog } from '@/lib/blog'
+import { cheminLois } from '@/lib/lois'
 import { ARTICLES_TEXTES } from '@/components/blog/contenu'
 import { CSS_SITE } from './styles'
 
@@ -18,11 +19,11 @@ export const POLICE = {
   fr: "var(--font-plex), var(--font-plex-ar), sans-serif",
 }
 
-export type Rubrique = 'accueil' | 'fonctions' | 'tarifs' | 'blog' | 'guides' | 'tribunaux'
+export type Rubrique = 'accueil' | 'fonctions' | 'tarifs' | 'blog' | 'lois' | 'guides' | 'tribunaux'
 
 const TXT = {
   ar: {
-    fonctions: 'المزايا', tarifs: 'الأسعار', blog: 'المدونة', guides: 'الأدلة', tribunaux: 'محاكم المغرب', connexion: 'الدخول',
+    fonctions: 'المزايا', tarifs: 'الأسعار', blog: 'المدونة', lois: 'القوانين', guides: 'الأدلة', tribunaux: 'محاكم المغرب', connexion: 'الدخول',
     essai: 'جرّبوا مجاناً', menu: 'القائمة', autre: 'Français', autreCourt: 'FR',
     pied: {
       slogan: 'ملفاتي برنامج مغربي لتسيير مكاتب المحاماة: متابعة محاكم، الآجال، تنبيهات واتساب، الموكلون والفواتير. مستقل عن وزارة العدل وعن بوابة محاكم الرسمية.',
@@ -31,7 +32,7 @@ const TXT = {
     },
   },
   fr: {
-    fonctions: 'Fonctionnalités', tarifs: 'Tarifs', blog: 'Blog', guides: 'Guides', tribunaux: 'Tribunaux', connexion: 'Connexion',
+    fonctions: 'Fonctionnalités', tarifs: 'Tarifs', blog: 'Blog', lois: 'Lois', guides: 'Guides', tribunaux: 'Tribunaux', connexion: 'Connexion',
     essai: 'Essai gratuit', menu: 'Menu', autre: 'العربية', autreCourt: 'ع',
     pied: {
       slogan: 'MalafiPro est un logiciel marocain de gestion de cabinet d’avocat : suivi mahakim, délais, alertes WhatsApp, clients et factures. Indépendant du ministère de la Justice et du portail officiel mahakim.',
@@ -62,6 +63,7 @@ function EnTete({ lang, autre, rubrique }: { lang: Langue; autre: string; rubriq
     ['fonctions', `${accueil(lang)}${ancreFonctions(lang)}`, t.fonctions],
     ['tarifs', cheminPage('tarifs', lang), t.tarifs],
     ['blog', cheminBlog(lang), t.blog],
+    ['lois', cheminLois(lang), t.lois],
     ['guides', cheminHub(lang), t.guides],
     ['tribunaux', cheminHubJur(lang), t.tribunaux],
   ]
@@ -122,6 +124,7 @@ export function PiedDePage({ lang, autre }: { lang: Langue; autre: string }) {
             <h2 id="pied-blog">{p.blog}</h2>
             <ul>
               {ARTICLES.map((a) => <li key={a.id}><Link href={cheminArticle(a.id, lang)}>{ARTICLES_TEXTES[lang][a.id].nav}</Link></li>)}
+              <li><Link href={cheminLois(lang)} style={{ fontWeight: 700 }}>{t.lois === 'Lois' ? 'Lois marocaines' : 'القوانين المغربية'}</Link></li>
               <li><Link href={cheminBlog(lang)} style={{ fontWeight: 700 }}>{p.tousArticles}</Link></li>
             </ul>
           </nav>

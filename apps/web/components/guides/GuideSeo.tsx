@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { PiedDePage } from '@/components/site/Site'
 import { CSS_SITE } from '@/components/site/styles'
 import type { ReactNode } from 'react'
-import { AlertTriangle, ArrowLeft, Check, ExternalLink, Globe, Plus, UserRound } from 'lucide-react'
+import { ArrowLeft, Check, ExternalLink, Globe, Plus, UserRound } from 'lucide-react'
 import { AR, FR, type Langue } from '@/components/landing/contenu'
 import { Logo, WA, lienWa } from '@/components/landing/commun'
 import { CSS } from '@/components/landing/styles'
@@ -179,7 +179,6 @@ export function GuideSeo({ id, lang }: { id: GuideId; lang: Langue }) {
             </details>
           ))}
         </div>
-        <p className="lp-avert"><AlertTriangle size={16} aria-hidden />{ui.avertissement}</p>
       </section>
 
       <section aria-labelledby="src" className="pg-bloc">
@@ -215,9 +214,9 @@ export function HubGuides({ lang }: { lang: Langue }) {
       <section aria-label={ui.hubNav} className="pg-bloc">
         <div className="pg-hub">{GUIDES.map((x) => <CarteGuide key={x.id} id={x.id} lang={lang} />)}</div>
       </section>
-      <section aria-labelledby="crit" className="pg-bloc pg-limites">
+      <section aria-labelledby="crit" className="pg-bloc">
         <h2 id="crit" className="pg-h2">{ar ? 'كيف نكتب هذه الأدلة' : 'Comment ces guides sont rédigés'}</h2>
-        <ul className="pg-puces">{ui.hubCriteres.map((x) => <li key={x}><AlertTriangle size={16} aria-hidden /><span>{x}</span></li>)}</ul>
+        <ul className="pg-puces">{ui.hubCriteres.map((x) => <li key={x}><Check size={16} aria-hidden /><span>{x}</span></li>)}</ul>
       </section>
     </Coquille>
   )

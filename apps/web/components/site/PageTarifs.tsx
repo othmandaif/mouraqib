@@ -1,6 +1,6 @@
 // Page Tarifs (arabe et français), structure inspirée d'avocatpro.ma : offres → comparatif détaillé → installation chez le
 // cabinet (sur devis) → essai et paiement → FAQ. Textes de la page : components/pages/contenu.ts (PAGES.tarifs).
-import { AlertTriangle, Check, Minus, MessageCircle, Phone, Plus, ShieldCheck } from 'lucide-react'
+import { Check, Minus, MessageCircle, Phone, Plus, ShieldCheck } from 'lucide-react'
 import { AR, FR, type Langue } from '@/components/landing/contenu'
 import { TEL, lienWa } from '@/components/landing/commun'
 import { PAGES } from '@/components/pages/contenu'
@@ -148,9 +148,6 @@ export function PageTarifs({ lang, restants }: { lang: Langue; restants: number 
             {p.faq.map(({ q, r }) => (
               <details key={q}><summary><h3>{q}</h3><Plus size={20} aria-hidden /></summary><p>{r}</p></details>
             ))}
-          </div>
-          <div className="st-faq" style={{ marginTop: 20 }}>
-            <p className="st-avert"><AlertTriangle size={18} aria-hidden /><span>{p.limites.puces.join(' · ')}</span></p>
           </div>
         </div>
       </section>

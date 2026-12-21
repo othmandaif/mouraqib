@@ -1,23 +1,18 @@
 // Page « fonction » (suivi mahakim, alertes, clients, facturation, assistant, actes, tarifs), en arabe ou en français.
 // Composant serveur : aucun JavaScript client, FAQ en <details>. Contenu : ./contenu.ts · SEO : ./seo.ts.
 import Link from 'next/link'
-import { PiedDePage } from '@/components/site/Site'
-import { CSS_SITE } from '@/components/site/styles'
-import { AlertTriangle, ArrowLeft, Check, Globe, Menu, Plus, UserRound } from 'lucide-react'
+import { BoutonEssai, Site } from '@/components/site/Site'
+import { ECRANS_PAGES } from '@/components/site/accueilContenu'
+import { ArrowLeft, Check, Plus } from 'lucide-react'
 import { AR, FR, type Langue } from '@/components/landing/contenu'
-import { Logo, WA, lienWa } from '@/components/landing/commun'
+import { WA, lienWa } from '@/components/landing/commun'
 import { CSS } from '@/components/landing/styles'
 import { PAGES_FONCTIONS, cheminPage, type PageId } from '@/lib/pagesPubliques'
-import { GUIDES, cheminGuide, cheminHub } from '@/lib/guidesPublics'
+import { GUIDES, cheminGuide } from '@/lib/guidesPublics'
 import { GUIDES_TEXTES, UI_GUIDES } from '@/components/guides/contenu'
 import { PAGES, UI } from './contenu'
 import { CSS_PAGE } from './styles'
 import { jsonLdPage } from './seo'
-
-const POLICE = {
-  ar: "var(--font-plex-ar), var(--font-plex), sans-serif",
-  fr: "var(--font-plex), var(--font-plex-ar), sans-serif",
-}
 
 /** La page « tarifs » a sa propre mise en page : components/site/PageTarifs.tsx. */
 export function PageSeo({ id, lang }: { id: PageId; lang: Langue }) {
@@ -25,7 +20,6 @@ export function PageSeo({ id, lang }: { id: PageId; lang: Langue }) {
   const ui = UI[lang]
   const ar = lang === 'ar'
   const t = ar ? AR : FR
-  const dir = ar ? 'rtl' : 'ltr'
   const Fleche = ArrowLeft
   const accueil = ar ? '/' : '/fr'
   const autre = ar ? 'fr' : 'ar'
@@ -35,54 +29,43 @@ export function PageSeo({ id, lang }: { id: PageId; lang: Langue }) {
   // Guides qui renvoient vers cette page (maillage interne fonction ↔ guide)
   const guides = GUIDES.filter((g) => GUIDES_TEXTES[lang][g.id].fonctions.some((f) => f.id === id))
 
+  const ecran = ECRANS_PAGES[id]
   return (
-    <div className="lp" lang={lang} dir={dir} style={{ background: '#F5F3EE', color: '#15201E', fontFamily: POLICE[lang] }}>
+    <Site lang={lang} autre={cheminPage(id, autre)} rubrique="fonctions">
       <style>{CSS}</style>
       <style>{CSS_PAGE}</style>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: json }} />
+      <div className="lp" style={{ background: 'transparent', color: '#15201E' }}>
 
-      {/* ── En-tête : navigation, fil d'Ariane, titre, accroche ── */}
-      <header className="lp-hero lp-sec pg-hero">
-        <div className="lp-grille-fond" aria-hidden />
-        <div className="lp-wrap" style={{ position: 'relative' }}>
-          <nav aria-label={ui.menu} className="lp-barre">
-            <Link href={accueil} aria-label="MalafiPro"><Logo sombre /></Link>
-            <div className="pg-nav">
-              {PAGES_FONCTIONS.map((x) => (
-                <Link key={x.id} href={cheminPage(x.id, lang)} aria-current={x.id === id ? 'page' : undefined} style={x.id === id ? { color: '#FFFFFF', fontWeight: 700 } : undefined}>{PAGES[x.id][lang].nav}</Link>
-              ))}
-            </div>
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              <Link href={cheminPage(id, autre)} hrefLang={autre} lang={autre} prefetch={false} className="lp-langue" aria-label={`${t.autreLangue.court} · ${t.autreLangue.label}`}>
-                <Globe size={17} aria-hidden /><span className="lp-langue-long">{t.autreLangue.label}</span><span className="lp-langue-court">{t.autreLangue.court}</span>
-              </Link>
-              <Link href="/login" rel="nofollow" className="lp-connexion" prefetch={false} aria-label={t.nav.connexion}><UserRound size={18} aria-hidden /><span>{t.nav.connexion}</span></Link>
-              <details className="lp-menu-mob">
-                <summary aria-label={ui.menu}><Menu size={20} aria-hidden /></summary>
-                <div>
-                  {PAGES_FONCTIONS.map((x) => <Link key={x.id} href={cheminPage(x.id, lang)} aria-current={x.id === id ? 'page' : undefined}>{PAGES[x.id][lang].nav}</Link>)}
-                  <Link href={cheminHub(lang)}>{UI_GUIDES[lang].guidesLien}</Link>
-                </div>
-              </details>
-            </div>
-          </nav>
-
-          <div className="pg-corps">
-            <ol className="pg-fil" aria-label={ar ? 'مسار التصفح' : 'Fil d’Ariane'}>
-              <li><Link href={accueil}>{ui.accueil}</Link></li>
-              <li aria-hidden>{ar ? '‹' : '›'}</li>
-              <li aria-current="page">{p.nav}</li>
-            </ol>
-            <span className="lp-pastille-hero" style={{ alignSelf: 'flex-start' }}><span className="lp-point" aria-hidden />{p.pastille}</span>
-            <h1 className="lp-h1" style={{ fontSize: 'clamp(30px, 4.2vw, 44px)' }}>{p.h1}</h1>
-            <p className="lp-sous" style={{ maxWidth: 720 }}>{p.lead}</p>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-              <Link href="/register" className="lp-btn action mp-action" prefetch={false}>{ui.essai}<Fleche size={18} aria-hidden /></Link>
-              <a href={DEMO} target="_blank" rel="noopener noreferrer" className="lp-btn fantome">{WA}{ui.demo}</a>
-            </div>
+      {/* ── En-tête clair : fil d'Ariane, titre, accroche, autres fonctions, capture de l'écran ── */}
+      <section className="st-hero" aria-labelledby="h1-page">
+        <div className="st-wrap" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 20, textAlign: 'center' }}>
+          <ol className="pg-fil" aria-label={ar ? 'مسار التصفح' : 'Fil d’Ariane'} style={{ justifyContent: 'center' }}>
+            <li><Link href={accueil}>{ui.accueil}</Link></li>
+            <li aria-hidden>{ar ? '‹' : '›'}</li>
+            <li aria-current="page">{p.nav}</li>
+          </ol>
+          <span className="st-pastille">{p.pastille}</span>
+          <h1 id="h1-page" className="st-h1" style={{ fontSize: 'clamp(30px, 4.2vw, 46px)', maxWidth: 900 }}>{p.h1}</h1>
+          <p className="st-sous" style={{ maxWidth: 720 }}>{p.lead}</p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'center' }}>
+            <BoutonEssai lang={lang} />
+            <a href={DEMO} target="_blank" rel="noopener noreferrer" className="st-btn blanc">{WA}{ui.demo}</a>
           </div>
+          <nav aria-label={ui.menu} className="st-sommaire">
+            {PAGES_FONCTIONS.map((x) => (
+              <Link key={x.id} href={cheminPage(x.id, lang)} aria-current={x.id === id ? 'page' : undefined} className={x.id === id ? 'mp-choix' : undefined}>{PAGES[x.id][lang].nav}</Link>
+            ))}
+          </nav>
+          {ecran && (
+            <figure className={`st-ecran${ecran.portrait ? ' portrait' : ''}`} style={{ maxWidth: ecran.portrait ? 320 : ecran.largeurMax ?? 1000, marginTop: 8 }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={ecran.src} srcSet={ecran.srcPetit ? `${ecran.srcPetit} ${ecran.portrait ? 300 : 640}w, ${ecran.src} ${ecran.l}w` : undefined}
+                sizes={ecran.portrait ? '320px' : '(max-width: 1050px) calc(100vw - 48px), 1000px'} width={ecran.l} height={ecran.h} alt={p.h1} decoding="async" fetchPriority="high" />
+            </figure>
+          )}
         </div>
-      </header>
+      </section>
 
       {/* ── Contenu ── */}
       <main className="lp-sec pg-main">
@@ -108,11 +91,6 @@ export function PageSeo({ id, lang }: { id: PageId; lang: Langue }) {
             </section>
           ))}
 
-          <section aria-labelledby="lim" className="pg-bloc pg-limites">
-            <h2 id="lim" className="pg-h2">{p.limites.h2}</h2>
-            <ul className="pg-puces">{p.limites.puces.map((x) => <li key={x}><AlertTriangle size={16} aria-hidden /><span>{x}</span></li>)}</ul>
-          </section>
-
           <section aria-labelledby="faq" className="pg-bloc">
             <h2 id="faq" className="pg-h2">{ui.faq}</h2>
             <div className="lp-faq">
@@ -123,7 +101,6 @@ export function PageSeo({ id, lang }: { id: PageId; lang: Langue }) {
                 </details>
               ))}
             </div>
-            <p className="lp-avert"><AlertTriangle size={16} aria-hidden />{ui.avertissement}</p>
           </section>
 
           <section aria-labelledby="voir" className="pg-bloc">
@@ -152,19 +129,14 @@ export function PageSeo({ id, lang }: { id: PageId; lang: Langue }) {
               <p style={{ margin: 0, fontSize: 16, color: '#CFE5DD' }}>{ui.ctaTexte}</p>
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-              <Link href="/register" className="lp-btn action mp-action" prefetch={false}>{ui.essai}<Fleche size={18} aria-hidden /></Link>
+              <BoutonEssai lang={lang} />
               <a href={DEMO} target="_blank" rel="noopener noreferrer" className="lp-btn fantome">{WA}{ui.demo}</a>
             </div>
           </div>
         </article>
       </main>
 
-      {/* ── Pied de page ── */}
-      {/* Pied de page commun au site public : liens vers les fonctions, le blog, les guides et les tribunaux */}
-      <style>{CSS_SITE}</style>
-      <PiedDePage lang={lang} autre={cheminPage(id, autre)} />
-
-      <Link href="/register" className="lp-btn action mp-action lp-flot" prefetch={false}>{ui.essai}<Fleche size={18} aria-hidden /></Link>
-    </div>
+      </div>
+    </Site>
   )
 }

@@ -1,0 +1,226 @@
+// Textes de la landing (déc. 2026) : écrits comme un avocat parle de son cabinet, une section par fonctionnalité,
+// chacune avec la capture réelle de l'écran (public/landing/ecrans/, cabinet de démonstration, données fictives).
+// Mots-clés visés : « mahakim », « suivi mahakim », « تتبع ملف محاكم » (titre, H1, première section, FAQ).
+import type { Langue } from '@/components/landing/contenu'
+import type { PageId } from '@/lib/pagesPubliques'
+import type { GuideId } from '@/lib/guidesPublics'
+
+export type Ecran = { src: string; srcPetit?: string; l: number; h: number; portrait?: boolean; largeurMax?: number }
+export type Fonction = {
+  id: string
+  ecran: Ecran
+  lien: { page: PageId } | { guide: GuideId }
+  ar: { pastille: string; h2: string; p: string; puces: string[]; alt: string; lien: string }
+  fr: { pastille: string; h2: string; p: string; puces: string[]; alt: string; lien: string }
+}
+
+// Captures des fonctions : zone de contenu seule (sans barre latérale ni recherche), 1200×853 ; héros : app complète, 1200×750
+const capture = (nom: string, h = 853): Ecran => ({ src: `/landing/ecrans/${nom}-1200.webp`, srcPetit: `/landing/ecrans/${nom}-640.webp`, l: 1200, h })
+
+export const ECRAN_HERO = capture('tableau', 750)
+
+export const FONCTIONS: Fonction[] = [
+  {
+    id: 'suivi', ecran: capture('suivi'), lien: { page: 'suivi' },
+    ar: {
+      pastille: 'تتبّع ملفات محاكم', h2: 'كل ملفاتكم على محاكم، في جدول واحد',
+      p: 'لم تعودوا بحاجة إلى كتابة رقم كل ملف في بوابة محاكم. أضيفوا الرقم والمحكمة مرة واحدة: يتحقق ملفاتي من ملفاتكم عدة مرات في اليوم، ويرتّبها حسب الاستعجال، من عليه أجل إلى من لم يتحرك منذ أشهر.',
+      puces: ['آخر إجراء منشور لكل ملف، بتاريخه', 'تصفية حسب المحكمة والمادة والاستعجال', 'المحاكم الابتدائية والاستئناف والتجارية والإدارية'],
+      alt: 'قائمة الملفات في ملفاتي: آخر إجراء من محاكم والأجل القادم لكل ملف', lien: 'تتبّع ملفات محاكم بالتفصيل',
+    },
+    fr: {
+      pastille: 'Suivi mahakim', h2: 'Tous vos dossiers mahakim dans un seul tableau',
+      p: 'Fini la saisie du numéro de chaque dossier sur le portail mahakim. Ajoutez le numéro et le tribunal une fois : MalafiPro vérifie vos dossiers plusieurs fois par jour et les classe par urgence, du délai qui court au dossier qui ne bouge plus depuis des mois.',
+      puces: ['Le dernier acte publié de chaque dossier, daté', 'Filtres par tribunal, matière et urgence', 'Tribunaux de première instance, cours d’appel, juridictions de commerce et administratives'],
+      alt: 'Liste des dossiers dans MalafiPro : dernier acte mahakim et prochain délai de chaque dossier', lien: 'Le suivi mahakim en détail',
+    },
+  },
+  {
+    id: 'fiche', ecran: capture('fiche'), lien: { guide: 'suivi-mahakim' },
+    ar: {
+      pastille: 'بطاقة الملف', h2: 'الملف كاملاً قبل أن تدخلوا الجلسة',
+      p: 'في بطاقة كل ملف: المحكمة والأطراف، سجل الإجراءات كما نشرته كتابة الضبط، الآجال الجارية، الموكل والأتعاب، والوثائق. تفتحونها من الهاتف في بهو المحكمة وتعرفون أين وصل الملف.',
+      puces: ['سجل الإجراءات بتواريخه', 'تاريخ التبليغ يُسجَّل مرة واحدة وتُحسب منه الآجال', 'الوثائق والمحادثات مرتبطة بالملف'],
+      alt: 'بطاقة ملف في ملفاتي: المحكمة، آخر إجراء، تاريخ التبليغ والآجال', lien: 'دليل تتبّع ملف قضائي على محاكم',
+    },
+    fr: {
+      pastille: 'Fiche dossier', h2: 'Le dossier complet avant d’entrer en audience',
+      p: 'Sur la fiche de chaque dossier : le tribunal et les parties, l’historique des actes tel que publié par le greffe, les délais en cours, le client et les honoraires, les documents. Vous l’ouvrez sur votre téléphone dans le hall du tribunal.',
+      puces: ['L’historique des actes, daté', 'La date de notification saisie une fois, les délais en découlent', 'Documents et échanges rattachés au dossier'],
+      alt: 'Fiche dossier dans MalafiPro : tribunal, dernier acte, date de notification et délais', lien: 'Guide : suivre un dossier sur mahakim',
+    },
+  },
+  {
+    id: 'delais', ecran: capture('delais'), lien: { guide: 'audiences-echeances' },
+    ar: {
+      pastille: 'حساب الآجال', h2: 'آجال الطعن محسوبة من تاريخ التبليغ',
+      p: 'عند صدور حكم أو أمر، سجّلوا تاريخ التبليغ: يحسب ملفاتي أجل الاستئناف أو التعرض أو النقض حسب نوع القضية، ويفصل بين الآجال التي عليكم وتلك التي على الخصم. وإذا صادف آخر يوم عطلة، ننبّهكم لتودعوا قبل الجمعة.',
+      puces: ['عليكم وعلى الخصم: لا تختلط الآجال', 'عدّاد بالأيام، أحمر قبل 48 ساعة وبرتقالي قبل 7 أيام', '«تم الإيداع» بنقرة واحدة، مع إمكانية التراجع'],
+      alt: 'صفحة الآجال في ملفاتي: أجل الاستئناف بعد يومين وآجال الخصم تحت المراقبة', lien: 'دليل تنظيم الجلسات والآجال',
+    },
+    fr: {
+      pastille: 'Calcul des délais', h2: 'Les délais de recours calculés depuis la notification',
+      p: 'Quand un jugement ou une ordonnance est rendu, saisissez la date de notification : MalafiPro calcule le délai d’appel, d’opposition ou de pourvoi selon l’affaire, et sépare vos délais de ceux de l’adversaire. Si le dernier jour tombe un week-end, vous êtes prévenu de déposer avant vendredi.',
+      puces: ['Vos délais et ceux de l’adversaire, jamais mélangés', 'Compte à rebours : rouge à 48 h, orange à 7 jours', '« Déposé » en un clic, avec annulation possible'],
+      alt: 'Page des délais dans MalafiPro : délai d’appel dans deux jours et délais de l’adversaire sous surveillance', lien: 'Guide : organiser audiences et échéances',
+    },
+  },
+  {
+    id: 'whatsapp', ecran: { src: '/landing/ecrans/whatsapp-520.webp', srcPetit: '/landing/ecrans/whatsapp-300.webp', l: 520, h: 1068, portrait: true }, lien: { page: 'alertes' },
+    ar: {
+      pastille: 'تنبيهات واتساب', h2: 'ملخص الصباح على واتساب، قبل الذهاب إلى المحكمة',
+      p: 'كل صباح: جلسات اليوم، الآجال القريبة، والملفات التي تحركت. ثم تنبيه قبل 7 أيام وقبل 48 ساعة من آخر أجل، وعند كل تأخير أو حكم. الرسائل لا تتضمن أسماء الأطراف، ورقم الملف مختصر.',
+      puces: ['ملخص يومي في الساعة التي تختارونها', 'تنبيه عند كل تأخير أو حكم أو تبليغ', 'ساعات هدوء، إلا لأجل ينتهي خلال 48 ساعة'],
+      alt: 'رسائل واتساب من ملفاتي: ملخص الصباح، آخر أجل، مستجد في ملف، وجلسة قادمة', lien: 'تنبيهات واتساب بالتفصيل',
+    },
+    fr: {
+      pastille: 'Alertes WhatsApp', h2: 'Le récapitulatif du matin sur WhatsApp, avant de partir au tribunal',
+      p: 'Chaque matin : les audiences du jour, les délais proches et les dossiers qui ont bougé. Puis une alerte 7 jours et 48 heures avant l’échéance, et à chaque renvoi ou jugement. Jamais le nom des parties, et un numéro de dossier abrégé.',
+      puces: ['Un récapitulatif quotidien à l’heure de votre choix', 'Une alerte à chaque renvoi, jugement ou notification', 'Heures de calme, sauf pour un délai à moins de 48 h'],
+      alt: 'Messages WhatsApp de MalafiPro : récapitulatif du matin, dernier délai, nouveauté dans un dossier, audience à venir', lien: 'Les alertes WhatsApp en détail',
+    },
+  },
+  {
+    id: 'agenda', ecran: capture('agenda'), lien: { guide: 'audiences-echeances' },
+    ar: {
+      pastille: 'الأجندة', h2: 'الجلسات والآجال ومواعيدكم في أجندة واحدة',
+      p: 'الجلسات المنشورة على محاكم تدخل الأجندة وحدها، مع آخر أيام الآجال ومواعيد الموكلين والخبرات. عرض بالشهر أو الأسبوع أو القائمة، على الحاسوب كما على الهاتف.',
+      puces: ['جلسات محاكم مضافة تلقائياً', 'مواعيدكم الخاصة: موكل، خبرة، اجتماع', 'ألوان واضحة: جلسة، أجل عليكم، أجل للخصم'],
+      alt: 'أجندة ملفاتي لشهر دجنبر: جلسات وآجال ومواعيد', lien: 'دليل تنظيم الجلسات والآجال',
+    },
+    fr: {
+      pastille: 'Agenda', h2: 'Audiences, délais et rendez-vous dans un seul agenda',
+      p: 'Les audiences publiées sur mahakim entrent seules dans l’agenda, avec les derniers jours des délais, les rendez-vous clients et les expertises. Vue mois, semaine ou liste, sur ordinateur comme sur téléphone.',
+      puces: ['Audiences mahakim ajoutées automatiquement', 'Vos rendez-vous : client, expertise, réunion', 'Des couleurs claires : audience, délai à agir, délai adverse'],
+      alt: 'Agenda MalafiPro du mois de décembre : audiences, délais et rendez-vous', lien: 'Guide : organiser audiences et échéances',
+    },
+  },
+  {
+    id: 'clients', ecran: capture('clients'), lien: { page: 'clients' },
+    ar: {
+      pastille: 'الموكلون', h2: 'لكل موكل ملفاته، وما أدّى، وما بقي عليه',
+      p: 'بطاقة لكل موكل، شخصاً ذاتياً كان أو شركة: ملفاته، سجل التواصل، الفواتير والأداءات، والمبلغ الباقي. تعرفون قبل المكالمة أين وصلت قضيته وما الذي اتفقتم عليه.',
+      puces: ['ICE والسجل التجاري للشركات', 'سجل المكالمات والمواعيد والرسائل', 'رسالة إخبار الموكل جاهزة من الملف'],
+      alt: 'لائحة الموكلين في ملفاتي: الملفات، المفوتر، المؤدى والباقي', lien: 'تدبير الموكلين بالتفصيل',
+    },
+    fr: {
+      pastille: 'Clients', h2: 'Pour chaque client : ses dossiers, ce qu’il a payé, ce qu’il reste',
+      p: 'Une fiche par client, personne physique ou société : ses dossiers, l’historique des échanges, les factures et règlements, le reste à payer. Avant l’appel, vous savez où en est son affaire et ce qui a été convenu.',
+      puces: ['ICE et registre de commerce pour les sociétés', 'Historique des appels, rendez-vous et messages', 'Lettre d’information au client prête depuis le dossier'],
+      alt: 'Liste des clients dans MalafiPro : dossiers, facturé, payé et reste à payer', lien: 'La gestion des clients en détail',
+    },
+  },
+  {
+    id: 'facturation', ecran: capture('facturation'), lien: { page: 'facturation' },
+    ar: {
+      pastille: 'الفوترة والأتعاب', h2: 'مذكرات الأتعاب والفواتير، مرقّمة ومتابَعة',
+      p: 'أصدروا مذكرة أتعاب أو فاتورة من الملف في دقيقة: ترقيم سنوي متصل بلا فراغ، الضريبة على القيمة المضافة، التسبيقات المخصومة، والأداءات بالشيك أو التحويل. والمبالغ غير المؤداة تظهر لكم دون حساب.',
+      puces: ['ترقيم متصل (2026-0001، 2026-0002…)', 'التسبيقات والأداءات الجزئية', 'طباعة أو PDF بترويسة مكتبكم وبياناته الضريبية'],
+      alt: 'الفواتير في ملفاتي: مذكرات أتعاب مؤداة وغير مؤداة', lien: 'الفوترة بالتفصيل',
+    },
+    fr: {
+      pastille: 'Facturation et honoraires', h2: 'Notes d’honoraires et factures, numérotées et suivies',
+      p: 'Émettez une note d’honoraires ou une facture depuis le dossier en une minute : numérotation annuelle continue, TVA, provisions déduites, règlements par chèque ou virement. Les impayés apparaissent sans calcul.',
+      puces: ['Numérotation continue (2026-0001, 2026-0002…)', 'Provisions et règlements partiels', 'Impression ou PDF à l’en-tête du cabinet, mentions fiscales comprises'],
+      alt: 'Les factures dans MalafiPro : notes d’honoraires payées et impayées', lien: 'La facturation en détail',
+    },
+  },
+  {
+    id: 'assistant', ecran: capture('assistant'), lien: { page: 'assistant' },
+    ar: {
+      pastille: 'المساعد القانوني', h2: 'اسألوا عن ملفكم، والجواب من معطياته',
+      p: 'يقرأ المساعد إجراءات الملف وآجاله ويجيبكم بالعربية أو الفرنسية: ملخص الوضعية، الخطوة التالية، أو سؤال عن نص مغربي مع ذكر مصدره. ومن الجواب تنتقلون مباشرة إلى تحرير الوثيقة.',
+      puces: ['ملخص الملف في ثوانٍ', 'أسئلة عن النصوص المغربية مع المراجع', 'ذاكرة لأسلوب مكتبكم، يمكن إيقافها'],
+      alt: 'المساعد القانوني في ملفاتي يلخص وضعية ملف استئناف وما يلزم فعله', lien: 'المساعد القانوني بالتفصيل',
+    },
+    fr: {
+      pastille: 'Assistant juridique', h2: 'Posez une question sur votre dossier, la réponse part de ses données',
+      p: 'L’assistant lit les actes et les délais du dossier et vous répond en arabe ou en français : point de situation, prochaine étape, ou question sur un texte marocain avec sa source. De la réponse, vous passez directement à la rédaction.',
+      puces: ['Le résumé du dossier en quelques secondes', 'Questions sur les textes marocains, références à l’appui', 'Mémoire du style du cabinet, désactivable'],
+      alt: 'L’assistant juridique de MalafiPro résume un dossier d’appel et les étapes à suivre', lien: 'L’assistant juridique en détail',
+    },
+  },
+  {
+    id: 'actes', ecran: { src: '/landing/ecran-pack.webp', l: 1048, h: 1220, largeurMax: 500 }, lien: { page: 'actes' },
+    ar: {
+      pastille: 'تحرير الوثائق', h2: 'ملف العمل والمقالات، جاهزة للمراجعة',
+      p: 'من بطاقة الملف: ورقة الغلاف، اتفاقية الأتعاب، وصل التسبيق، حافظة المستندات، ورسالة الموكل، في ملف مضغوط واحد. ومسودات المقالات حسب مرحلة الملف، تراجعونها وتعدّلونها قبل أي إيداع.',
+      puces: ['وثائق المكتب فورية، دون ذكاء اصطناعي', 'مسودات: مقال استئنافي، طلب تبليغ، طلب تنفيذ', 'استيراد نموذج Word الخاص بمكتبكم'],
+      alt: 'ملف العمل في ملفاتي: وثائق المكتب ومسودات المقالات حسب مرحلة الملف', lien: 'تحرير الوثائق بالتفصيل',
+    },
+    fr: {
+      pastille: 'Rédaction', h2: 'Dossier de travail et actes, prêts à relire',
+      p: 'Depuis la fiche dossier : page de garde, convention d’honoraires, reçu de provision, bordereau de pièces et lettre au client, dans un seul fichier compressé. Et des projets d’actes selon l’étape de la procédure, à relire et modifier avant tout dépôt.',
+      puces: ['Documents du cabinet immédiats, sans IA', 'Projets : requête d’appel, demande de notification, demande d’exécution', 'Import du modèle Word de votre cabinet'],
+      alt: 'Le dossier de travail dans MalafiPro : documents du cabinet et projets d’actes selon l’étape', lien: 'La rédaction en détail',
+    },
+  },
+]
+
+export const TXT_ACCUEIL = {
+  ar: {
+    pastille: 'برنامج المحامي بالمغرب',
+    h1a: 'تتبّع ملفاتكم في', h1b: 'محاكم', h1c: '، وآجالكم محسوبة قبل أن تفوت.',
+    sous: 'أضيفوا رقم الملف والمحكمة. ملفاتي يقرأ كل جديد على بوابة محاكم، يسجّل الجلسات، يحسب أجل الطعن من تاريخ التبليغ، ويبعث لكم ملخصاً على واتساب كل صباح.',
+    demo: 'عرض على واتساب',
+    altHero: 'لوحة القيادة في ملفاتي: أقرب أجل، جلسات الأسبوع، وقراءة سريعة للمكتب',
+    sommaire: 'في هذه الصفحة',
+    parcoursPastille: 'كيف تبدؤون', parcoursTitre: 'من التسجيل إلى أول تنبيه', parcoursLead: 'لا تثبيت ولا إعدادات معقدة. نرافقكم في الخطوات الأولى.',
+    parcours: [
+      ['أنشئوا حساب مكتبكم', 'الاسم، الهاتف، التخصصات، والوقت المناسب لنتصل بكم.'],
+      ['نتصل بكم ونفعّل الحساب', 'مكالمة قصيرة لتقديم البرنامج وضبط التنبيهات، عادة خلال يوم عمل.'],
+      ['أضيفوا أرقام ملفاتكم', 'رقم الملف والمحكمة يكفيان، ونسترجع الإجراءات المنشورة على محاكم.'],
+      ['تابعوا كل صباح', 'الجلسات والآجال والمستجدات على واتساب وفي لوحة القيادة.'],
+    ] as [string, string][],
+    fnPastille: 'المزايا', fnTitre: 'كل ما يحتاجه مكتبكم، ميزة بميزة', fnLead: 'كل المزايا مشمولة في كل العروض.',
+    prixPastille: 'الأسعار', prixTitre: 'أسعار واضحة، كل المزايا مشمولة', prixLead: 'في السحابة، أو مثبّت على خوادم مكتبكم. يتغير الثمن حسب عدد المستعملين والمرافقة.', comparer: 'قارنوا العروض بالتفصيل',
+    blogPastille: 'المدونة والقوانين', blogTitre: 'القانون المغربي، بلغة واضحة', blogLead: 'مقالات قصيرة عن النصوص التي تعملون بها كل يوم.',
+    faqTitre: 'الأسئلة الشائعة',
+    finTitre: 'ملفاتكم على محاكم، تحت المراقبة من الليلة.', finTexte: 'أنشئوا حساب مكتبكم في دقيقتين، ونتصل بكم في الوقت الذي تختارونه.',
+  },
+  fr: {
+    pastille: 'Le logiciel de l’avocat au Maroc',
+    h1a: 'Suivi', h1b: 'mahakim', h1c: ' : vos dossiers suivis, vos délais calculés avant qu’ils ne tombent.',
+    sous: 'Saisissez le numéro et le tribunal. MalafiPro relève chaque nouveauté publiée sur mahakim, inscrit les audiences, calcule le délai de recours depuis la notification et vous envoie chaque matin un récapitulatif sur WhatsApp.',
+    demo: 'Démo sur WhatsApp',
+    altHero: 'Tableau de bord MalafiPro : délai le plus proche, audiences de la semaine et lecture rapide du cabinet',
+    sommaire: 'Sur cette page',
+    parcoursPastille: 'Pour commencer', parcoursTitre: 'De l’inscription à la première alerte', parcoursLead: 'Rien à installer, aucun réglage compliqué. Nous vous accompagnons au départ.',
+    parcours: [
+      ['Créez le compte du cabinet', 'Nom, téléphone, spécialités et le moment où nous pouvons vous appeler.'],
+      ['Nous vous appelons et activons le compte', 'Un appel court pour présenter le logiciel et régler les alertes, en général sous un jour ouvré.'],
+      ['Ajoutez vos numéros de dossier', 'Le numéro et le tribunal suffisent : nous récupérons les actes publiés sur mahakim.'],
+      ['Suivez chaque matin', 'Audiences, délais et nouveautés sur WhatsApp et dans le tableau de bord.'],
+    ] as [string, string][],
+    fnPastille: 'Fonctionnalités', fnTitre: 'Tout ce dont votre cabinet a besoin, fonction par fonction', fnLead: 'Toutes les fonctions sont incluses dans chaque offre.',
+    prixPastille: 'Tarifs', prixTitre: 'Des prix clairs, toutes les fonctions incluses', prixLead: 'Dans le cloud, ou installé sur les serveurs de votre cabinet. Seuls le nombre d’utilisateurs et l’accompagnement changent.', comparer: 'Comparer les offres en détail',
+    blogPastille: 'Blog et lois', blogTitre: 'Le droit marocain, expliqué clairement', blogLead: 'Des articles courts sur les textes que vous utilisez chaque jour.',
+    faqTitre: 'Questions fréquentes',
+    finTitre: 'Vos dossiers mahakim sous surveillance dès ce soir.', finTexte: 'Créez le compte du cabinet en deux minutes, nous vous appelons au moment que vous choisissez.',
+  },
+} as const
+
+/** Questions de la landing, aussi publiées en JSON-LD FAQPage (mots-clés : suivi mahakim, تتبع ملف محاكم). */
+export const FAQ_ACCUEIL: Record<Langue, { q: string; r: string }[]> = {
+  ar: [
+    { q: 'كيف أتتبّع ملفاً على بوابة محاكم؟', r: 'على بوابة محاكم الرسمية، تختارون المحكمة وتكتبون رقم الملف (السنة، الرمز، الرقم) لتروا الإجراءات المنشورة والجلسة المقبلة. مع ملفاتي تضيفون الرقم مرة واحدة: نتحقق من الملف عدة مرات في اليوم ونخبركم بكل جديد على واتساب.' },
+    { q: 'هل ملفاتي هو بوابة محاكم؟', r: 'لا. ملفاتي برنامج خاص ومستقل موجّه للمحامين. بوابة محاكم الرسمية التابعة لوزارة العدل تبقى مجانية ومتاحة للجميع، وملفاتي يقرأ المعطيات العمومية التي تعرضها ليرتّبها لكم وينبّهكم.' },
+    { q: 'هل تحتاجون إلى حسابي على محاكم؟', r: 'لا. يكفي رقم الملف والمحكمة: نقرأ المعطيات العمومية كما تظهر على بوابة محاكم.' },
+    { q: 'كيف تُحسب الآجال؟', r: 'انطلاقاً من تاريخ التبليغ الذي تسجّلونه في الملف، حسب نوع الحكم والمادة، وفق قانون المسطرة المدنية. يظهر لكل أجل تاريخ بدايته وآخر يوم فيه ومرجعه القانوني.' },
+    { q: 'هل بياناتي ومعطيات موكليّ محمية؟', r: 'الاتصال مشفّر، كلمات المرور محفوظة بشكل آمن، والتحقق بخطوتين متاح. لكل عضو في المكتب صلاحياته، ورسائل واتساب لا تتضمن أسماء الأطراف.' },
+    { q: 'كيف أبدأ؟', r: 'أنشئوا حساب مكتبكم في دقيقتين واختاروا الوقت المناسب للاتصال. نتصل بكم، نفعّل الحساب، ونضيف معكم ملفاتكم الأولى.' },
+  ],
+  fr: [
+    { q: 'Comment suivre un dossier sur le portail mahakim ?', r: 'Sur le portail officiel mahakim, vous choisissez le tribunal et saisissez le numéro du dossier (année, code, numéro) pour voir les actes publiés et la prochaine audience. Avec MalafiPro, vous ajoutez le numéro une fois : nous vérifions le dossier plusieurs fois par jour et vous prévenons de chaque nouveauté sur WhatsApp.' },
+    { q: 'MalafiPro est-il le portail mahakim ?', r: 'Non. MalafiPro est un logiciel privé et indépendant pour les avocats. Le portail officiel mahakim, du ministère de la Justice, reste gratuit et ouvert à tous ; MalafiPro lit les informations publiques qu’il affiche pour vous les présenter et vous alerter.' },
+    { q: 'Avez-vous besoin de mon compte mahakim ?', r: 'Non. Le numéro du dossier et le tribunal suffisent : nous lisons les informations publiques affichées sur mahakim.' },
+    { q: 'Comment les délais sont-ils calculés ?', r: 'À partir de la date de notification que vous saisissez dans le dossier, selon la nature du jugement et la matière, conformément au Code de procédure civile. Chaque délai affiche sa date de départ, son dernier jour et sa référence.' },
+    { q: 'Mes données et celles de mes clients sont-elles protégées ?', r: 'Connexion chiffrée, mots de passe protégés, double authentification disponible. Chaque membre du cabinet a ses droits, et les messages WhatsApp ne contiennent jamais le nom des parties.' },
+    { q: 'Comment commencer ?', r: 'Créez le compte du cabinet en deux minutes et choisissez le moment de l’appel. Nous vous appelons, activons le compte et ajoutons vos premiers dossiers avec vous.' },
+  ],
+}
+
+/** Capture affichée en tête de chaque page « fonction » (components/pages/PageSeo.tsx). */
+export const ECRANS_PAGES: Partial<Record<PageId, Ecran>> = Object.fromEntries(
+  FONCTIONS.filter((f) => 'page' in f.lien).map((f) => [(f.lien as { page: PageId }).page, f.ecran]),
+)

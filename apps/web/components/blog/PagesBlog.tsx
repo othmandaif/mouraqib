@@ -1,11 +1,12 @@
 // Pages du blog juridique : index (articles groupés par catégorie) et article. Composants serveur, aucun JavaScript client
 // (sauf la fenêtre d'inscription commune au site). Habillage : components/site/Site.tsx.
 import Link from 'next/link'
-import { AlertTriangle, ArrowLeft, Check, ExternalLink, Lightbulb, Plus } from 'lucide-react'
+import { ArrowLeft, Check, ExternalLink, Lightbulb, Plus } from 'lucide-react'
 import type { Langue } from '@/components/landing/contenu'
 import { PAGES } from '@/components/pages/contenu'
 import { cheminPage } from '@/lib/pagesPubliques'
 import { ARTICLES, CATEGORIES, ORDRE_CATEGORIES, cheminArticle, cheminBlog, cheminCategorie, entreeArticle, type ArticleId } from '@/lib/blog'
+import { cheminLois } from '@/lib/lois'
 import { BoutonEssai, Site, accueil } from '@/components/site/Site'
 import { ARTICLES_TEXTES } from './contenu'
 import { UI_BLOG } from './types'
@@ -21,7 +22,7 @@ function DateLisible({ iso, lang }: { iso: string; lang: Langue }) {
   return <time dateTime={iso}><span className="num">{j}</span> {MOIS[lang][m - 1]} <span className="num">{a}</span></time>
 }
 
-function CarteArticle({ id, lang }: { id: ArticleId; lang: Langue }) {
+export function CarteArticle({ id, lang }: { id: ArticleId; lang: Langue }) {
   const e = entreeArticle(id)
   const a = ARTICLES_TEXTES[lang][id]
   return (
@@ -34,7 +35,7 @@ function CarteArticle({ id, lang }: { id: ArticleId; lang: Langue }) {
   )
 }
 
-function Fil({ lang, items }: { lang: Langue; items: { nom: string; href?: string }[] }) {
+export function Fil({ lang, items }: { lang: Langue; items: { nom: string; href?: string }[] }) {
   return (
     <ol className="st-fil" aria-label={UI_BLOG[lang].fil}>
       {items.map((it, i) => (
@@ -67,6 +68,22 @@ export function IndexBlog({ lang }: { lang: Langue }) {
       </div>
       <div className="st-sec" style={{ paddingTop: 48 }}>
         <div className="st-wrap" style={{ display: 'flex', flexDirection: 'column', gap: 48 }}>
+          {/* À la une (article le plus récent) et accès aux textes de loi */}
+          <div className="st-une">
+            {(() => { const a0 = ARTICLES[0]; const t0 = ARTICLES_TEXTES[lang][a0.id]; return (
+              <Link href={cheminArticle(a0.id, lang)} className="st-une-art">
+                <span className="cat">{lang === 'ar' ? 'جديد' : 'À la une'} · {CATEGORIES[a0.cat][lang]}</span>
+                <h2>{t0.h1}</h2>
+                <p>{t0.resume}</p>
+                <span className="st-lien">{lang === 'ar' ? 'اقرؤوا المقال' : 'Lire l’article'}<ArrowLeft size={16} aria-hidden /></span>
+              </Link>
+            ) })()}
+            <Link href={cheminLois(lang)} className="st-une-lois">
+              <strong>{lang === 'ar' ? 'القوانين المغربية' : 'Lois marocaines'}</strong>
+              <span>{lang === 'ar' ? 'المسطرة المدنية، مدونة الأسرة، الالتزامات والعقود، التجارة، الشغل والكراء: مرجع كل نص والمقالات التي تشرحه.' : 'Procédure civile, Moudawana, DOC, commerce, travail et baux : la référence de chaque texte et les articles qui l’expliquent.'}</span>
+              <span className="st-lien">{lang === 'ar' ? 'تصفّحوا القوانين' : 'Parcourir les lois'}<ArrowLeft size={16} aria-hidden /></span>
+            </Link>
+          </div>
           {cats.map((c) => (
             <section key={c} id={c} className="st-groupe" aria-labelledby={`cat-${c}`}>
               <h2 id={`cat-${c}`}>{CATEGORIES[c][lang]}</h2>
@@ -75,7 +92,6 @@ export function IndexBlog({ lang }: { lang: Langue }) {
               </div>
             </section>
           ))}
-          <p className="st-avert"><AlertTriangle size={18} aria-hidden />{ui.avertissement}</p>
         </div>
       </div>
     </Site>
@@ -147,7 +163,7 @@ export function PageArticle({ id, lang }: { id: ArticleId; lang: Langue }) {
               </ul>
             </section>
 
-            <p className="st-avert"><AlertTriangle size={18} aria-hidden />{ui.avertissement}</p>
+            <p className="st-note">{ui.avertissement}</p>
           </article>
 
           <aside className="st-cote" aria-label={ui.sommaire}>

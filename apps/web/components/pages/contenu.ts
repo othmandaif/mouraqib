@@ -51,9 +51,9 @@ export const PAGES: Record<PageId, Record<Langue, Page>> = {
     fr: {
       nav: 'Suivi mahakim',
       resume: 'Vos dossiers relus sur mahakim plusieurs fois par jour, sans ouvrir le portail.',
-      titre: 'Suivi Mahakim pour avocats : dossiers et alertes | MalafiPro',
-      description: `Logiciel pour avocats : MalafiPro suit tous vos dossiers sur le portail mahakim, signale chaque nouvel acte et vous alerte sur WhatsApp. Essai gratuit ${PRIX.essaiJours} jours.`,
-      h1: 'Le suivi Mahakim de tous vos dossiers, dans un seul outil',
+      titre: 'Suivi mahakim automatique de vos dossiers | MalafiPro',
+      description: 'Suivi mahakim sans ouvrir le portail : MalafiPro suit tous vos dossiers sur mahakim, signale chaque nouvel acte et chaque audience, et vous alerte sur WhatsApp.',
+      h1: 'Suivi mahakim : tous vos dossiers dans un seul écran, sans ouvrir le portail',
       pastille: 'Suivi des dossiers',
       lead: 'MalafiPro lit à votre place les informations publiques de vos dossiers sur le portail mahakim et vous signale chaque nouvel acte. Vous saisissez le numéro du dossier et le tribunal : aucun compte mahakim à confier.',
       blocs: [
@@ -100,9 +100,9 @@ export const PAGES: Record<PageId, Record<Langue, Page>> = {
     ar: {
       nav: 'متابعة محاكم',
       resume: 'ملفاتكم تُفحص على بوابة محاكم عدة مرات في اليوم، دون أن تفتحوها.',
-      titre: 'تتبع ملفات المحاكم للمحامي تلقائياً | ملفاتي',
-      description: `برنامج للمحامين: ملفاتي يتتبع كل ملفاتكم على بوابة محاكم، ويرصد كل إجراء جديد، وينبّهكم على واتساب. تجربة مجانية ${PRIX.essaiJours} يوماً.`,
-      h1: 'تتبع ملفات المحاكم للمحامي: كل ملفاتكم في شاشة واحدة',
+      titre: 'تتبع ملف محاكم للمحامي: كل ملفاتكم تلقائياً | ملفاتي',
+      description: 'تتبع ملف محاكم دون فتح البوابة: ملفاتي يتتبع كل ملفاتكم على محاكم، يرصد كل إجراء جديد وكل جلسة، وينبّهكم على واتساب.',
+      h1: 'تتبع ملف محاكم: كل ملفاتكم في شاشة واحدة، دون فتح البوابة',
       pastille: 'متابعة الملفات',
       lead: 'ملفاتي يقرأ عنكم المعطيات العمومية لملفاتكم في بوابة محاكم ويخبركم بكل إجراء جديد. تُدخلون رقم الملف والمحكمة فقط، دون تسليم حسابكم في محاكم لأي جهة.',
       blocs: [

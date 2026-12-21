@@ -146,6 +146,17 @@ a.st-carte:hover{border-color:#0E5A4E;transform:translateY(-2px)}
 .st-cats a{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #CFCAC0;background:#FFFFFF;font-size:14px;font-weight:600;color:#083B34}
 .st-cats a:hover{border-color:#0E5A4E;background:#E3F0EC}
 .st-cats .nb{font-size:12px;color:#5E6B67}
+.st-une{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px}
+.st-une-art{display:flex;flex-direction:column;gap:12px;background:#FFFFFF;border:1px solid #E4E0D6;border-radius:20px;padding:28px;color:#15201E;text-decoration:none}
+.st-une-art .cat{font-size:13px;font-weight:600;color:#0B4A40}
+.st-une-art h2{margin:0;font-size:28px;line-height:1.4;color:#083B34}
+.st-une-art p{margin:0;font-size:16px;line-height:1.85;color:#3B4A47}
+.st-une-lois{display:flex;flex-direction:column;gap:10px;background:linear-gradient(135deg,#0E5A4E,#083B34);border-radius:20px;padding:28px;color:#E3F0EC;text-decoration:none}
+.st-une-lois strong{font-size:22px;color:#FFFFFF}
+.st-une-lois span{font-size:15px;line-height:1.8}
+.st-une-lois .st-lien{color:#FFFFFF;margin-top:auto}
+.st-une-art:hover,.st-une-lois:hover{box-shadow:0 18px 40px -28px rgba(8,59,52,.6)}
+@media (max-width:900px){.st-une{grid-template-columns:1fr}.st-une-art h2{font-size:22px}}
 .st-groupe{display:flex;flex-direction:column;gap:18px;scroll-margin-top:90px}
 .st-groupe h2{margin:0;font-size:24px;color:#083B34}
 
@@ -159,8 +170,7 @@ a.st-carte:hover{border-color:#0E5A4E;transform:translateY(-2px)}
 .st-prose ul li svg{flex:none;margin-top:8px;color:#0E5A4E}
 .st-retenir{background:#F1F8F5;border:1px solid #CDE5DD;border-radius:20px;padding:22px 24px}
 .st-retenir h2{font-size:20px;display:flex;gap:10px;align-items:center}
-.st-avert{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.8;color:#5C3B05;background:#FDF1DC;border:1px solid #F2D49C;border-radius:14px;padding:14px 16px;margin:0}
-.st-avert svg{flex:none;margin-top:4px}
+.st-note{font-size:13px;line-height:1.8;color:#5E6B67;margin:0;padding-top:16px;border-top:1px solid #EEEAE1}
 .st-cote{position:sticky;top:96px;display:flex;flex-direction:column;gap:16px}
 .st-cote-carte{background:#FFFFFF;border:1px solid #E4E0D6;border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:10px}
 .st-cote-carte h2{margin:0;font-size:16px;color:#083B34}
@@ -193,6 +203,31 @@ a.st-carte:hover{border-color:#0E5A4E;transform:translateY(-2px)}
 /* Bouton flottant (mobile) */
 .st-flot{display:none}
 
+.st-hero .pg-fil{color:#5E6B67}.st-hero .pg-fil a{color:#0E5A4E}
+.st-hero-centre .st-h1{max-width:920px;font-size:52px}
+.st-hero-centre .st-sous{max-width:720px}
+.st-ecran{margin:0;width:100%;border-radius:18px;overflow:hidden;background:#FFFFFF;border:1px solid #E4E0D6;box-shadow:0 40px 80px -50px rgba(8,59,52,.55)}
+.st-ecran img{display:block;width:100%;height:auto}
+.st-hero-centre .st-ecran{max-width:1080px;margin-top:18px}
+.st-ecran.portrait{max-width:340px;justify-self:center;border:0;background:transparent;box-shadow:none;border-radius:0}
+.st-parcours{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;position:relative}
+.st-parcours li{position:relative;display:flex;flex-direction:column;gap:8px;background:#F5F3EE;border:1px solid #EEEAE1;border-radius:18px;padding:22px 20px}
+.st-parcours .n{width:36px;height:36px;border-radius:50%;background:#0E5A4E;color:#FFFFFF;font-weight:700;display:inline-flex;align-items:center;justify-content:center;margin-bottom:6px}
+.st-parcours strong{font-size:17px;color:#083B34}
+.st-parcours span:not(.n){font-size:15px;line-height:1.8;color:#3B4A47}
+.st-sommaire{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.st-sommaire a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid #E4E0D6;background:#FFFFFF;color:#15201E;font-size:14px;font-weight:600;text-decoration:none}
+.st-sommaire a:hover{border-color:#0E5A4E;color:#0E5A4E}
+.st-fonc{padding-top:56px;padding-bottom:56px;scroll-margin-top:80px}
+.st-fonc.fond{background:#FFFFFF;border-top:1px solid #EEEAE1;border-bottom:1px solid #EEEAE1}
+.st-fonc-grille{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:56px;align-items:center}
+.st-fonc.inverse .st-fonc-texte{order:2}
+.st-fonc-texte{display:flex;flex-direction:column;gap:16px;align-items:flex-start}
+.st-fonc-texte h2{margin:0;font-size:32px;line-height:1.35;font-weight:700;color:#083B34;text-wrap:balance}
+.st-fonc-texte p{margin:0;font-size:17px;line-height:1.9;color:#3B4A47}
+.st-fonc-texte ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.st-fonc-texte li{display:flex;gap:10px;align-items:flex-start;font-size:16px;line-height:1.7;color:#15201E}
+.st-fonc-texte li svg{flex:none;margin-top:4px;color:#0E5A4E}
 @media (max-width:1080px){
   .st-nav{display:none}.st-menu{display:block}
   .st-pied-grille{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -201,6 +236,8 @@ a.st-carte:hover{border-color:#0E5A4E;transform:translateY(-2px)}
   .st-cote{position:static}
 }
 @media (max-width:900px){
+  .st-fonc-grille{grid-template-columns:1fr;gap:28px}.st-fonc.inverse .st-fonc-texte{order:0}
+  .st-parcours{grid-template-columns:1fr 1fr}
   .st-hero-grille,.st-sombre{grid-template-columns:1fr}
   .st-grille3,.st-prix,.st-articles,.st-etapes{grid-template-columns:1fr}
   .st-prix{max-width:520px;margin:0 auto}
@@ -208,7 +245,7 @@ a.st-carte:hover{border-color:#0E5A4E;transform:translateY(-2px)}
 @media (max-width:760px){
   .st-sec{padding-top:56px;padding-bottom:56px}
   .st-hero{padding-top:32px;padding-bottom:48px}
-  .st-h1{font-size:34px}.st-h2{font-size:27px}.st-page-h1{font-size:30px}
+  .st-h1,.st-hero-centre .st-h1{font-size:34px}.st-fonc-texte h2{font-size:26px}.st-parcours{grid-template-columns:1fr}.st-fonc{padding-top:40px;padding-bottom:40px}.st-h2{font-size:27px}.st-page-h1{font-size:30px}
   .st-sous,.st-lead{font-size:16px}
   .st-sombre{padding:26px;border-radius:22px}.st-sombre h2{font-size:25px}
   .st-connexion span,.st-langue span.long{display:none}

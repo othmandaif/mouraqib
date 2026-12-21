@@ -6,7 +6,6 @@ import { useRouter } from 'next/navigation'
 import { Check, FileText, Plus, Send, FolderOpen, Scale, BellRing, FileClock, ChevronLeft, CalendarDays, Newspaper, Sparkles, CalendarRange } from 'lucide-react'
 import { IconeRonde, IllusCalendrier, EtatVide } from '@/components/ui/Visuels'
 import { useApi } from '@/hooks/useApi'
-import { useAuth } from '@/hooks/useAuth'
 import { useTribunaux } from '@/hooks/useTribunaux'
 import {
   EcheanceItem, CountdownBadge, joursRestants, tone, fmtDate, fmtJM, jourSemaine, heure, titreDelai,
@@ -16,7 +15,12 @@ import { StatsCabinet } from '@/components/legal/StatsCabinet'
 import { SquelettePage, ErreurChargement } from '@/components/ui/Chargement'
 import { t as tr, motDossiers } from '@/lib/langue'
 
-interface Overview { kpi: { dossiersActifs: number; nouveauxCeMois: number; audiencesSemaine: number; alertesNonLues: number; dossiersNonLus: number; dossiersDormants: number } }
+interface Overview {
+  kpi: { dossiersActifs: number; nouveauxCeMois: number; audiencesSemaine: number; alertesNonLues: number; dossiersNonLus: number; dossiersDormants: number; renvoisCetteSemaine?: number }
+  evenements?: { semaine: number; evolutionPct: number | null }
+  procedures?: { type: string; count: number }[]
+  delais?: { total: number; completsPct: number; expiresPct: number }
+}
 interface Dossier { id: string; numeroDossier: string; tribunal: string; titreAffaire?: string | null; updatedAt: string; dernierEvenement?: { texteArabe: string; datePublicationGreffe: string | null } | null }
 interface Semaine { items: { id: string; type: 'audience' | 'echeance'; date: string; titre: string; numeroDossier: string; tribunal: string; titreAffaire: string | null; dossierId: string }[] }
 interface Alerte { dossierId: string | null; luAt: string | null }
@@ -25,7 +29,7 @@ interface Sync { derniereVerif: string | null }
 const CARD: React.CSSProperties = { background: '#FFFFFF', border: '1px solid #E4E0D6', borderRadius: 16 }
 const BLEU = '#22476A' // audiences (maquette)
 const JOURS_COURTS = [tr('أحد'), tr('إثنين'), tr('ثلاثاء'), tr('أربعاء'), tr('خميس'), tr('جمعة'), tr('سبت')]
-const salut = () => (new Date().getHours() < 12 ? tr('صباح الخير') : tr('مساء الخير'))
+const PROC: Record<string, string> = { CIVILE: 'المدني', PENALE: 'الجنائي', COMMERCIALE: 'التجاري', ADMINISTRATIVE: 'الإداري', TRAVAIL: 'الشغل', FAMILLE: 'الأسرة', REFERE: 'الاستعجالي' }
 const minutesDepuis = (d: string) => Math.max(0, Math.round((Date.now() - new Date(d).getTime()) / 60000))
 // Résumé d'une ligne d'un acte du greffe : première phrase, coupée proprement (texte complet au survol et sur la fiche)
 const resumeActe = (t: string) => {
@@ -38,13 +42,14 @@ const debutJour = (d = new Date()) => { const x = new Date(d); x.setHours(0, 0, 
 const CSS = `
 .tl-mob{display:none}
 .mp-news:hover{background:#FAF8F3}
+.mp-insight{display:flex;gap:12px;align-items:flex-start;padding:14px 0;border-top:1px solid #EEEAE1;text-decoration:none;color:#15201E}.mp-insight:first-of-type{border-top:0}
+.mp-insight b{font-weight:600}.mp-insight:hover .mp-insight-lien{text-decoration:underline}
 .mp-kpi{transition:box-shadow .15s,transform .15s}.mp-kpi:hover{box-shadow:0 12px 28px -18px rgba(8,59,52,.45);transform:translateY(-1px)}
 @media (max-width: 760px){.tl-desk{display:none !important}.tl-mob{display:flex !important}.kbd{display:none !important}.mp-hero{padding:18px !important}}
 `
 
 export default function DashboardPage() {
   const router = useRouter()
-  const { user } = useAuth()
   const { tribunalAr, map: tribunauxMap } = useTribunaux()
   const { data: ov } = useApi<Overview>('/dashboard/overview')
   const { data: echeances, loading: loadingEch, error: erreurEch, refetch } = useApi<EcheanceItem[]>('/echeances')
@@ -95,13 +100,28 @@ export default function DashboardPage() {
     { Icon: FileClock, ton: 'ardoise' as const, href: '/dossiers', label: tr('ملفات بلا حركة'), value: ov?.kpi.dossiersDormants, note: <>{tr('منذ أكثر من')}{' '}<span className="num">90</span>{' '}{tr('يوماً')}</> },
   ]
 
+  // Lecture du cabinet en phrases (insights) : seulement des faits calculés depuis les données, jamais de conseil inventé
+  const dans30 = aAgir.filter((e) => joursRestants(e.dateLimite) <= 30).length
+  const procTop = ov?.procedures?.[0]
+  const insights: { cle: string; texte: React.ReactNode; action: string; href: string; couleur: string }[] = []
+  if (dans30 > 0) insights.push({ cle: 'd30', couleur: sous7 > 0 ? '#F2A93B' : '#0E5A4E', href: '/echeances', action: tr('الآجال'),
+    texte: <><b className="num">{dans30}</b>{' '}{dans30 === 1 ? tr('أجل عليكم ينتهي خلال 30 يوماً') : tr('آجال عليكم تنتهي خلال 30 يوماً')}{sous7 > 0 && <>{tr('، منها')}{' '}<b className="num">{sous7}</b>{' '}{tr('هذا الأسبوع')}</>}.</> })
+  if (ov?.evenements && ov.evenements.semaine > 0) insights.push({ cle: 'evt', couleur: '#22476A', href: '/alertes', action: tr('المستجدات'),
+    texte: <><b className="num">{ov.evenements.semaine}</b>{' '}{tr('إجراءات جديدة نُشرت على محاكم هذا الأسبوع')}{ov.evenements.evolutionPct !== null && <>{' '}(<span className="num">{ov.evenements.evolutionPct > 0 ? '+' : ''}{Math.round(ov.evenements.evolutionPct)}%</span>{' '}{tr('مقارنة بالأسبوع الماضي')})</>}{(ov.kpi.renvoisCetteSemaine ?? 0) > 0 && <>{tr('، منها')}{' '}<b className="num">{ov.kpi.renvoisCetteSemaine}</b>{' '}{tr('تأخير')}</>}.</> })
+  if (ov?.delais && ov.delais.total > 0 && (ov.delais.completsPct > 0 || ov.delais.expiresPct > 0)) insights.push({ cle: 'fait', couleur: '#0E5A4E', href: '/echeances', action: tr('السجل'),
+    texte: <>{tr('أنجزتم')}{' '}<b className="num">{ov.delais.completsPct}%</b>{' '}{tr('من الآجال المسجّلة')}{ov.delais.expiresPct > 0 && <>{tr('، وفات')}{' '}<b className="num">{ov.delais.expiresPct}%</b></>}.</> })
+  if (procTop && (ov?.kpi.dossiersActifs ?? 0) > 0) insights.push({ cle: 'proc', couleur: '#5E6B67', href: '/dossiers', action: tr('الملفات'),
+    texte: <>{tr('أكثر ملفاتكم في المادة')}{' '}<b>{tr(PROC[procTop.type] ?? procTop.type)}</b>{': '}<span className="num">{procTop.count}</span>{' '}{tr('من')}{' '}<span className="num">{ov!.kpi.dossiersActifs}</span>.</> })
+  if ((ov?.kpi.dossiersDormants ?? 0) > 0) insights.push({ cle: 'dorm', couleur: '#8C877C', href: '/dossiers', action: tr('مراجعتها'),
+    texte: <><b className="num">{ov!.kpi.dossiersDormants}</b>{' '}{tr('ملفات بلا أي إجراء منذ 90 يوماً: تحققوا من أنها لم تُشطب أو تُحفظ.')}</> })
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
       <style>{CSS}</style>
 
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <h1 style={{ margin: 0, fontSize: 30, fontWeight: 600, lineHeight: 1.3 }}>{salut()}{tr('، الأستاذ')}{' '}<bdi>{user?.nom}</bdi></h1>
+          <h1 style={{ margin: 0, fontSize: 28, fontWeight: 600, lineHeight: 1.3 }}>{tr('نظرة عامة')}</h1>
           <p style={{ margin: 0, fontSize: 16, color: '#3B4A47', lineHeight: 1.6 }}>
             {loadingEch ? tr('جارٍ تحميل آجالكم…') : <>
               {sous7 > 0 ? <><span className="num">{sous7}</span> {sous7 === 1 ? tr('أجل') : tr('آجال')}{' '}{tr('عليكم هذا الأسبوع')}</> : tr('لا أجل عاجل عليكم هذا الأسبوع')}
@@ -183,6 +203,19 @@ export default function DashboardPage() {
           </Link>
         ))}
       </div>
+
+      {insights.length > 0 && (
+        <section style={{ ...CARD, padding: '18px 22px' }} aria-labelledby="t-insights">
+          <h2 id="t-insights" style={{ margin: '0 0 4px', fontSize: 18, fontWeight: 600 }}>{tr('قراءة سريعة لمكتبكم')}</h2>
+          {insights.map((i) => (
+            <Link key={i.cle} href={i.href} className="mp-insight">
+              <span aria-hidden style={{ flex: 'none', width: 8, height: 8, borderRadius: '50%', marginTop: 9, background: i.couleur }} />
+              <span style={{ flex: 1, fontSize: 15, lineHeight: 1.7 }}>{i.texte}</span>
+              <span className="mp-insight-lien" style={{ flex: 'none', fontSize: 14, fontWeight: 600, color: '#0E5A4E', display: 'inline-flex', alignItems: 'center', gap: 4 }}>{i.action}<ChevronLeft size={15} aria-hidden /></span>
+            </Link>
+          ))}
+        </section>
+      )}
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'flex-start' }}>
         <div style={{ flex: '999 1 520px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 24 }}>

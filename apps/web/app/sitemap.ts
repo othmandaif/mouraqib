@@ -4,6 +4,7 @@ import { entreesSitemap } from '@/components/pages/seo'
 import { entreesSitemapGuides } from '@/components/guides/seo'
 import { entreesSitemapJuridictions } from '@/components/juridictions/seo'
 import { entreesSitemapBlog } from '@/components/blog/seo'
+import { HUB_LOIS, cheminLois } from '@/lib/lois'
 
 // Pages indexables uniquement (/register est en noindex : absente du sitemap).
 // lastmod = date réelle de modification du contenu (lib/pagesPubliques.ts), pas la date du build.
@@ -17,6 +18,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...entreesSitemapGuides(),
     ...entreesSitemapJuridictions(),
     ...entreesSitemapBlog(),
+    ...(['ar', 'fr'] as const).map((l) => ({ url: `${SITE}${cheminLois(l)}`, lastModified: HUB_LOIS.maj, changeFrequency: 'monthly' as const, priority: 0.7, alternates: langues(cheminLois('ar'), cheminLois('fr')) })),
     ...pagesConfiancePubliees().flatMap((p) => [
       { url: `${SITE}${p.ar}`, lastModified: p.maj, changeFrequency: 'yearly' as const, priority: 0.3, alternates: langues(p.ar, p.fr) },
       { url: `${SITE}${p.fr}`, lastModified: p.maj, changeFrequency: 'yearly' as const, priority: 0.3, alternates: langues(p.ar, p.fr) },

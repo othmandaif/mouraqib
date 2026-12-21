@@ -3,9 +3,10 @@ import { PAGES_FONCTIONS } from './lib/pagesPubliques'
 import { GUIDES, HUB_GUIDES } from './lib/guidesPublics'
 import { routesArJuridictions } from './lib/juridictions'
 import { routesArBlog } from './lib/blog'
+import { HUB_LOIS } from './lib/lois'
 
 // Pages publiques à adresse arabe servies par un dossier interne latin (pages « fonction », guides, annuaire des juridictions, blog).
-const ROUTES_AR = [...PAGES_FONCTIONS, HUB_GUIDES, ...GUIDES, ...routesArJuridictions(), ...routesArBlog()]
+const ROUTES_AR = [...PAGES_FONCTIONS, HUB_GUIDES, ...GUIDES, ...routesArJuridictions(), ...routesArBlog(), HUB_LOIS]
 
 // En-têtes de sécurité pour toutes les pages (pas de CSP stricte : les styles en ligne de l'UI l'interdiraient)
 const SECURITE = [
