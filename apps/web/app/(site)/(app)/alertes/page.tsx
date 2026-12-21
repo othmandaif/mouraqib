@@ -1,5 +1,7 @@
 'use client'
 
+import { Bell as BellTitre } from 'lucide-react'
+import { TitrePage } from '@/components/ui/Visuels'
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { Bell } from 'lucide-react'
@@ -89,7 +91,7 @@ export default function AlertesPage() {
       <style>{CSS_ALERTE + CSS}</style>
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: 14 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <h1 style={{ margin: 0, fontSize: 30, fontWeight: 600 }}>{tr('التنبيهات')}</h1>
+          <TitrePage Icon={BellTitre} ton="menthe">{tr('التنبيهات')}</TitrePage>
           <p style={{ margin: 0, fontSize: 16, color: '#3B4A47' }}>{tr('كل ما رصده ملفاتي على محاكم، مع ما يجب فعله.')}</p>
         </div>
         <button type="button" onClick={toutLu} disabled={nonLues === 0 || occupe} aria-busy={cle === 'tout-lu'} style={{ fontFamily: 'inherit', fontSize: 14, fontWeight: 600, background: 'transparent', color: nonLues ? '#0E5A4E' : '#6B665C', border: '1px solid #8C877C', borderRadius: 999, padding: '0 16px', minHeight: 44, cursor: nonLues ? 'pointer' : 'default' }}><Attente actif={cle === 'tout-lu'} texte={tr('جارٍ التعليم…')} sombre>{tr('تعليم الكل كمقروء')}</Attente></button>

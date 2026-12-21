@@ -1,5 +1,7 @@
 'use client'
 // CRM › الموكلون : liste, recherche tolérante à l'arabe, solde par client, ajout avec contrôle des conflits d'intérêts.
+import { Users as UsersTitre } from 'lucide-react'
+import { TitrePage } from '@/components/ui/Visuels'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -38,7 +40,7 @@ export default function ClientsPage() {
       <style>{CSS}</style>
       <header style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: 14 }}>
         <div>
-          <h1 style={{ margin: 0, fontSize: 30, fontWeight: 600 }}>{tr('الموكلون')}</h1>
+          <TitrePage Icon={UsersTitre} ton="bleu">{tr('الموكلون')}</TitrePage>
           <p style={{ margin: '6px 0 0', fontSize: 15, color: '#3B4A47' }}>
             {data ? <><span className="nb">{data.length}</span>{' '}{pluriel(data.length, { un: 'موكل', deux: 'موكلان', pl: 'موكلين', acc: 'موكلاً' }, { un: 'client', pl: 'clients' })}{totalReste > 0 && <>{' '}{tr('· باقي الأداء:')}{' '}<strong className="nb">{dh(totalReste)}</strong></>}</> : tr('بطاقات الموكلين، ملفاتهم وأتعابهم')}
           </p>

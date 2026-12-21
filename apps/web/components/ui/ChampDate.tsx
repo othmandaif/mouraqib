@@ -53,7 +53,9 @@ export function ChampDate({ value, defaultValue, onChange, name, min, max, requi
   }
 
   return (
-    <span style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+    // dir="ltr" sur l'enveloppe aussi : le champ est en LTR, donc l'icône et la marge réservée tombent du même côté
+    // (avant, en page arabe, l'icône se posait à gauche sur le texte alors que la marge était à droite).
+    <span dir="ltr" style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
       <input ref={champ} className={className} style={{ ...style, width: '100%', paddingInlineEnd: 48 }} dir="ltr" inputMode="numeric" autoComplete="off"
         placeholder={tr('ي/ش/س')} value={texte} required={required} aria-label={aria['aria-label']}
         onChange={(e) => changer(masquer(e.target.value))} onBlur={() => valider(texte)} />

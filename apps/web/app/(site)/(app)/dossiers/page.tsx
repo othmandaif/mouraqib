@@ -1,5 +1,7 @@
 'use client'
 
+import { FolderOpen as FolderOpenTitre } from 'lucide-react'
+import { TitrePage } from '@/components/ui/Visuels'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -251,7 +253,7 @@ export default function DossiersPage() {
       <button type="button" className="ds-fab mp-action" onClick={() => setAjout(true)} aria-label={tr('إضافة ملف')}><Plus size={24} aria-hidden /></button>
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <h1 style={{ margin: 0, fontSize: 30, fontWeight: 600 }}>{tr('الملفات')}</h1>
+          <TitrePage Icon={FolderOpenTitre} ton="menthe">{tr('الملفات')}</TitrePage>
           <span style={{ fontSize: 15, color: '#3B4A47' }}><Nombre v={compteurs?.tous} />{' '}{pluriel(compteurs?.tous ?? 0, { un: 'ملف قيد المتابعة', deux: 'ملفان قيد المتابعة', pl: 'ملفات قيد المتابعة', acc: 'ملفاً قيد المتابعة' }, { un: 'dossier suivi', pl: 'dossiers suivis' })}{' · '}{tr('مرتبة حسب')}{' '}{LIB_TRI[tri]}</span>
         </div>
         <button className="mp-action" type="button" onClick={() => setAjout(true)} style={{ ...CHIP_ON, gap: 8, fontSize: 15, background: 'var(--mp-action)', color: 'var(--mp-action-texte)', padding: '0 20px', minHeight: 46 }}><Plus size={18} aria-hidden />{tr('إضافة ملف')}</button>

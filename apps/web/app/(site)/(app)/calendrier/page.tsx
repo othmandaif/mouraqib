@@ -1,5 +1,6 @@
 'use client'
 
+import { TitrePage } from '@/components/ui/Visuels'
 import { ChampDate } from '@/components/ui/ChampDate'
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
@@ -226,9 +227,7 @@ export default function CalendrierPage() {
       {/* En-tête : titre + vues + action principale */}
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: 14 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <h1 style={{ margin: 0, fontSize: 30, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 10 }}>
-            <CalendarDays size={28} strokeWidth={1.8} color="#0E5A4E" aria-hidden />{tr('الأجندة')}
-          </h1>
+          <TitrePage Icon={CalendarDays} ton="bleu">{tr('الأجندة')}</TitrePage>
           <p style={{ margin: 0, fontSize: 16, color: '#3B4A47' }}>{tr('الجلسات والآجال في مكان واحد، تُحدَّث من محاكم تلقائياً.')}</p>
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>

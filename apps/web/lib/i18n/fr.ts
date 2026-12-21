@@ -2144,4 +2144,7 @@ export const FR: Record<string, string> = {
   'يبقى {n}.': 'Il reste {n}.',
   'يبقى {n}، في عطلة نهاية الأسبوع: أودعوا اليوم.': 'Il reste {n}, en week-end : déposez aujourd\'hui.',
   'مكتبكم اليوم': 'Votre cabinet aujourd\'hui',
+  'الأداء والإصدار': 'Paiement et émission',
+  'المجموع': 'Total',
+  'الموكل والملف': 'Client et dossier',
 }

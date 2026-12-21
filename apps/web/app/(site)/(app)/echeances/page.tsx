@@ -1,5 +1,7 @@
 'use client'
 
+import { Clock as ClockTitre } from 'lucide-react'
+import { TitrePage } from '@/components/ui/Visuels'
 import { useState } from 'react'
 import { IconeRonde, EtatVide } from '@/components/ui/Visuels'
 import { Calculator } from 'lucide-react'
@@ -72,7 +74,7 @@ export default function EcheancesPage() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <h1 style={{ margin: 0, fontSize: 30, fontWeight: 600 }}>{tr('الآجال')}</h1>
+        <TitrePage Icon={ClockTitre} ton="ambre">{tr('الآجال')}</TitrePage>
         <p style={{ margin: 0, fontSize: 16, color: '#3B4A47' }}>
           {!actives ? (error ? tr('تعذّر تحميل الآجال.') : tr('جارٍ التحميل…')) : <>{sous7 === 0 ? tr('لا أجل عليكم') : sous7 === 1 ? tr('أجل واحد عليكم') : sous7 === 2 ? tr('أجلان عليكم') : <><span className="num">{sous7}</span>{' '}{tr('آجال عليكم')}</>}{' '}{tr('خلال')}{' '}<span className="num">7</span>{' '}{tr('أيام ·')}{' '}{aSurveiller.length === 0 ? tr('لا أجل للخصم') : aSurveiller.length === 1 ? tr('أجل واحد للخصم') : aSurveiller.length === 2 ? tr('أجلان للخصم') : <><span className="num">{aSurveiller.length}</span> {aSurveiller.length === 1 ? tr('أجل للخصم') : tr('آجال للخصم')}</>}{' '}{tr('تحت المراقبة')}</>}
         </p>

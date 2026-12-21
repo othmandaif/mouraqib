@@ -1,5 +1,7 @@
 'use client'
 
+import { BadgeCheck as BadgeCheckTitre } from 'lucide-react'
+import { TitrePage } from '@/components/ui/Visuels'
 import { MessageCircle, Phone, Mail, Check, Server, Users } from 'lucide-react'
 import { useApi } from '@/hooks/useApi'
 import { AbonnementCourant, lienWhatsapp } from '@/lib/abonnement'
@@ -33,7 +35,7 @@ export default function AbonnementPage() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20, maxWidth: 860 }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <h1 style={{ margin: 0, fontSize: 30, fontWeight: 600 }}>{tr('اشتراكي')}</h1>
+        <TitrePage Icon={BadgeCheckTitre} ton="menthe">{tr('اشتراكي')}</TitrePage>
         <p style={{ margin: 0, fontSize: 16, color: '#3B4A47' }}>{tr('يُدار اشتراككم مباشرة مع مستشارنا: لا دفع عبر الإنترنت.')}</p>
       </div>
 

@@ -5,7 +5,8 @@ import { confirmer } from '@/components/ui/confirmer'
 import { Suspense, use, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { Ban, Download, Plus, Printer, Send, Trash2, Wallet } from 'lucide-react'
+import { Ban, Download, Plus, Printer, Send, Trash2, Wallet, Receipt, FileText, UserRound, ListChecks, CalendarClock, CheckCircle2, Hourglass, Calculator } from 'lucide-react'
+import { TitrePage, TitreCarte, IconeRonde } from '@/components/ui/Visuels'
 import { useApi } from '@/hooks/useApi'
 import { apiFetch } from '@/lib/api'
 import { useToast } from '@/components/Toast'
@@ -121,11 +122,12 @@ function Editeur({ facture, onChange }: { facture?: Facture; onChange?: () => vo
       <nav aria-label={tr('مسار التنقل')} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14, color: '#5E6B67' }}>
         <Link href="/facturation" style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>{tr('الفوترة')}</Link><span aria-hidden>‹</span><span style={{ color: '#15201E' }}>{facture ? tr('مسودة') : tr('فاتورة جديدة')}</span>
       </nav>
-      <h1 style={{ margin: 0, fontSize: 28, fontWeight: 600 }}>{facture ? tr('مسودة {v0}', { v0: TYPE_FACTURE[type] }) : tr('فاتورة جديدة')}</h1>
+      <TitrePage Icon={Receipt}>{facture ? tr('مسودة {v0}', { v0: TYPE_FACTURE[type] }) : tr('فاتورة جديدة')}</TitrePage>
 
       <section style={CARTE}>
+        <TitreCarte Icon={UserRound} ton="bleu">{tr('الموكل والملف')}</TitreCarte>
         <div role="radiogroup" aria-label={tr('نوع الوثيقة')} style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          {(['NOTE_HONORAIRES', 'FACTURE'] as const).map((v) => <button key={v} type="button" role="radio" aria-checked={type === v} className={type === v ? 'mp-choix' : ''} onClick={() => setType(v)} style={{ ...BTN, flex: '1 1 160px', justifyContent: 'center' }}>{TYPE_FACTURE[v]}</button>)}
+          {(['NOTE_HONORAIRES', 'FACTURE'] as const).map((v) => <button key={v} type="button" role="radio" aria-checked={type === v} className={type === v ? 'mp-choix' : ''} onClick={() => setType(v)} style={{ ...BTN, flex: '1 1 160px', justifyContent: 'center', gap: 8 }}>{v === 'FACTURE' ? <Receipt size={17} color="#0E5A4E" aria-hidden /> : <FileText size={17} color="#22476A" aria-hidden />}{TYPE_FACTURE[v]}</button>)}
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
           <label style={LABEL}>{tr('الموكل *')}
@@ -140,7 +142,7 @@ function Editeur({ facture, onChange }: { facture?: Facture; onChange?: () => vo
               <option value="">{tr('— دون ملف —')}</option>
               {(fiche?.dossiers ?? []).map((d) => <option key={d.id} value={d.id}>{d.numeroDossier}</option>)}
             </select>
-            {dossierChoisi?.honorairesConvenusCentimes != null && <span style={{ fontWeight: 400, color: '#5E6B67' }}>{tr('المتفق عليه:')}{' '}{dh(dossierChoisi.honorairesConvenusCentimes)}</span>}
+            {dossierChoisi?.honorairesConvenusCentimes != null && <span style={{ fontWeight: 600, color: '#0B4A40', background: '#E3F0EC', borderRadius: 8, padding: '4px 10px', alignSelf: 'flex-start' }}>{tr('المتفق عليه:')}{' '}<span className="nb">{dh(dossierChoisi.honorairesConvenusCentimes)}</span></span>}
           </label>
           <label style={LABEL}>{tr('الرسم على القيمة المضافة *')}
             <select value={taux} onChange={(e) => setTaux(e.target.value)} style={INPUT} required>
@@ -154,33 +156,35 @@ function Editeur({ facture, onChange }: { facture?: Facture; onChange?: () => vo
       </section>
 
       <section style={CARTE}>
-        <h2 style={H2}>{tr('البيانات')}</h2>
+        <TitreCarte Icon={ListChecks}>{tr('البيانات')}</TitreCarte>
         {lignes.map((l, i) => (
           <div key={i} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 3fr) minmax(70px, .7fr) minmax(110px, 1.2fr) auto', gap: 8, alignItems: 'end' }}>
             <label style={LABEL}>{i === 0 ? tr('البيان') : <span className="sr-only-ar">{tr('البيان')}</span>}<input value={l.designation} onChange={(e) => majLigne(i, 'designation', e.target.value)} style={INPUT} placeholder={tr('أتعاب المرحلة الابتدائية…')} /></label>
             <label style={LABEL}>{i === 0 ? tr('الكمية') : <span className="sr-only-ar">{tr('الكمية')}</span>}<input value={l.quantite} onChange={(e) => majLigne(i, 'quantite', e.target.value)} inputMode="decimal" className="num" style={{ ...INPUT, textAlign: 'start' }} /></label>
             <label style={LABEL}>{i === 0 ? tr('الثمن دون رسوم') : <span className="sr-only-ar">{tr('الثمن')}</span>}<input value={l.prix} onChange={(e) => majLigne(i, 'prix', e.target.value)} inputMode="decimal" className="num" style={{ ...INPUT, textAlign: 'start' }} /></label>
-            <button type="button" aria-label={tr('حذف السطر')} disabled={lignes.length === 1} onClick={() => setLignes((ls) => ls.filter((_, j) => j !== i))} style={{ ...BTN, padding: 0, width: 44, justifyContent: 'center', borderRadius: '50%' }}><Trash2 size={16} aria-hidden /></button>
+            <button type="button" aria-label={tr('حذف السطر')} disabled={lignes.length === 1} onClick={() => setLignes((ls) => ls.filter((_, j) => j !== i))} style={{ ...BTN, padding: 0, width: 44, justifyContent: 'center', borderRadius: '50%', color: '#9B2C20', borderColor: '#F0C9C2' }}><Trash2 size={16} aria-hidden /></button>
           </div>
         ))}
-        <button type="button" onClick={() => setLignes((ls) => [...ls, { designation: '', quantite: '1', prix: '' }])} style={{ ...BTN, alignSelf: 'flex-start', gap: 4 }}><Plus size={16} aria-hidden />{tr('سطر')}</button>
+        <button type="button" onClick={() => setLignes((ls) => [...ls, { designation: '', quantite: '1', prix: '' }])} style={{ ...BTN, alignSelf: 'flex-start', gap: 4, color: '#0E5A4E', borderColor: '#9FC9BE', background: '#F3F9F7' }}><Plus size={16} aria-hidden />{tr('سطر')}</button>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
           <label style={LABEL}>{tr('خصم على المجموع (درهم)')}<input value={remise} onChange={(e) => setRemise(e.target.value)} inputMode="decimal" className="num" placeholder="0" style={{ ...INPUT, textAlign: 'start' }} /></label>
           <label style={LABEL}>{tr('تسبيق سبق أداؤه (درهم)')}<input value={provision} onChange={(e) => setProvision(e.target.value)} inputMode="decimal" className="num" placeholder="0" style={{ ...INPUT, textAlign: 'start' }} />
             {provisionProposee > 0 && !provision && <button type="button" onClick={() => setProvision(centimesVersSaisie(provisionProposee))} style={{ ...BTN, minHeight: 36, fontSize: 13, alignSelf: 'flex-start' }}>{tr('خصم التسبيقات المسجّلة:')}{' '}<span className="nb">{dh(provisionProposee)}</span></button>}
           </label>
         </div>
-        <dl style={{ margin: 0, alignSelf: 'flex-end', minWidth: 260, display: 'grid', gridTemplateColumns: '1fr auto', gap: '6px 18px', fontSize: 15 }}>
+        <dl style={{ margin: 0, alignSelf: 'flex-end', minWidth: 280, display: 'grid', gridTemplateColumns: '1fr auto', gap: '6px 18px', fontSize: 15, background: '#F3F9F7', border: '1px solid #CDE5DD', borderRadius: 14, padding: '14px 18px' }}>
+          <dt style={{ gridColumn: '1 / -1', display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600, color: '#0B4A40', marginBottom: 4 }}><Calculator size={17} aria-hidden />{tr('المجموع')}</dt>
           {remiseC > 0 && <><dt>{tr('المجموع قبل الخصم')}</dt><dd className="nb" style={{ margin: 0 }}>{dh(t.brut)}</dd><dt>{tr('الخصم على المجموع')}</dt><dd className="nb" style={{ margin: 0 }}>− {dh(t.brut - t.ht)}</dd></>}
           <dt>{tr('المجموع دون رسوم')}</dt><dd className="nb" style={{ margin: 0 }}>{dh(t.ht)}</dd>
           <dt>{tr('الرسم (')}{taux || '—'} %)</dt><dd className="nb" style={{ margin: 0 }}>{dh(t.tva)}</dd>
-          <dt style={{ fontWeight: 700 }}>{tr('المجموع مع الرسوم')}</dt><dd className="nb" style={{ margin: 0, fontWeight: 700 }}>{dh(t.ttc)}</dd>
-          {provisionC > 0 && <><dt>{tr('تسبيق مؤدى')}</dt><dd className="nb" style={{ margin: 0 }}>− {dh(provisionC)}</dd><dt style={{ fontWeight: 700 }}>{tr('الباقي للأداء')}</dt><dd className="nb" style={{ margin: 0, fontWeight: 700 }}>{dh(Math.max(0, t.ttc - provisionC))}</dd></>}
+          <dt style={{ fontWeight: 700, color: '#0B4A40', borderTop: '1px solid #CDE5DD', paddingTop: 6 }}>{tr('المجموع مع الرسوم')}</dt><dd className="nb" style={{ margin: 0, fontWeight: 700, fontSize: 18, color: '#0B4A40', borderTop: '1px solid #CDE5DD', paddingTop: 6 }}>{dh(t.ttc)}</dd>
+          {provisionC > 0 && <><dt>{tr('تسبيق مؤدى')}</dt><dd className="nb" style={{ margin: 0 }}>− {dh(provisionC)}</dd><dt style={{ fontWeight: 700, color: '#7A4E06' }}>{tr('الباقي للأداء')}</dt><dd className="nb" style={{ margin: 0, fontWeight: 700, color: '#7A4E06' }}>{dh(Math.max(0, t.ttc - provisionC))}</dd></>}
         </dl>
         {t.ttc > 0 && <p style={{ margin: 0, fontSize: 14, color: '#3B4A47', lineHeight: 1.7 }}>{tr('بالحروف:')}{' '}<strong style={{ fontWeight: 600 }}>{langueCourante() === 'fr' ? montantEnLettresFr(t.ttc) : montantEnLettresAr(t.ttc)}</strong></p>}
       </section>
 
       <section style={CARTE}>
+        <TitreCarte Icon={CalendarClock} ton="ambre">{tr('الأداء والإصدار')}</TitreCarte>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
           <label style={LABEL}>{tr('أجل الأداء')}<ChampDate value={echeance} onChange={setEcheance} style={INPUT} /></label>
           <label style={LABEL}>{tr('طريقة الأداء المذكورة')}<input value={modePaiement} onChange={(e) => setModePaiement(e.target.value)} placeholder={tr('تحويل بنكي / شيك')} style={INPUT} /></label>
@@ -231,7 +235,7 @@ function Emise({ f, onChange }: { f: Facture; onChange: () => void }) {
       </nav>
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 14, alignItems: 'flex-start' }}>
         <div>
-          <h1 style={{ margin: 0, fontSize: 28, fontWeight: 600 }}>{TYPE_FACTURE[f.type]} <span className="num">{f.numero}</span></h1>
+          <TitrePage Icon={f.type === 'NOTE_HONORAIRES' ? FileText : Receipt} ton={f.type === 'AVOIR' ? 'rouge' : f.type === 'NOTE_HONORAIRES' ? 'bleu' : 'menthe'}>{TYPE_FACTURE[f.type]} <span className="num">{f.numero}</span></TitrePage>
           <p style={{ margin: '6px 0 0', fontSize: 15, color: '#3B4A47', display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
             <Link href={`/clients/${f.client.id}`} style={{ fontWeight: 600 }}>{f.client.nom}</Link> · <span className="num">{fmtDate(f.dateEmission!)}</span>
             <span style={{ fontSize: 12, fontWeight: 600, borderRadius: 999, padding: '2px 10px', background: etat.bg, color: etat.fg }}>{etat.label}</span>
@@ -251,14 +255,16 @@ function Emise({ f, onChange }: { f: Facture; onChange: () => void }) {
 
       {f.type !== 'AVOIR' && (
         <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 12 }}>
-          {[[tr('المبلغ'), f.totalTtcCentimes], [tr('مؤدى'), f.regleCentimes], [tr('الباقي'), f.resteCentimes]].map(([l, v]) => <div key={l as string} style={{ ...CARTE, padding: 16, gap: 4 }}><span style={{ fontSize: 13, color: '#5E6B67' }}>{l as string}</span><strong className="nb" style={{ fontSize: 21, textAlign: 'start' }}>{dh(v as number)}</strong></div>)}
+          {([[tr('المبلغ'), f.totalTtcCentimes, Receipt, 'menthe', '#15201E'], [tr('مؤدى'), f.regleCentimes, CheckCircle2, 'menthe', '#0B4A40'], [tr('الباقي'), f.resteCentimes, Hourglass, f.resteCentimes > 0 ? 'ambre' : 'menthe', f.resteCentimes > 0 ? '#7A4E06' : '#0B4A40']] as const).map(([l, v, Icon, ton, c]) => (
+            <div key={l} style={{ ...CARTE, padding: 16, gap: 8 }}><span style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, color: '#3B4A47' }}><IconeRonde Icon={Icon} ton={ton} taille={34} />{l}</span><strong className="nb" style={{ fontSize: 21, alignSelf: 'flex-start', color: c }}>{dh(v)}</strong></div>
+          ))}
         </section>
       )}
 
       {f.reglements.length > 0 && (
         <section style={CARTE}>
-          <h2 style={H2}>{tr('الأداءات')}</h2>
-          {f.reglements.map((r) => <div key={r.id} style={{ display: 'flex', gap: 10, fontSize: 14 }}><span className="nb" style={{ flex: 1 }}>{fmtDate(r.date)}</span><span>{MODE[r.mode]}{r.reference ? <> · <span className="nb">{r.reference}</span></> : ''}</span><strong className="nb">{dh(r.montantCentimes)}</strong></div>)}
+          <TitreCarte Icon={Wallet}>{tr('الأداءات')}</TitreCarte>
+          {f.reglements.map((r) => <div key={r.id} style={{ display: 'flex', gap: 10, fontSize: 14 }}><span className="nb" style={{ flex: 1 }}>{fmtDate(r.date)}</span><span>{MODE[r.mode]}{r.reference ? <> · <span className="nb">{r.reference}</span></> : ''}</span><strong className="nb" style={{ color: '#0B4A40' }}>+ {dh(r.montantCentimes)}</strong></div>)}
         </section>
       )}
 

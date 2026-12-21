@@ -2,8 +2,12 @@
 // icônes dans un rond coloré, pastilles de section et petites illustrations en SVG (couleurs de la marque).
 import type { LucideIcon } from 'lucide-react'
 
-type Ton = 'menthe' | 'vert' | 'bleu' | 'ardoise' | 'clair'
-const TONS: Record<Ton, { bg: string; fg: string }> = {
+export type Ton = 'menthe' | 'vert' | 'bleu' | 'ardoise' | 'clair' | 'ambre' | 'brun' | 'violet' | 'rouge'
+export const TONS: Record<Ton, { bg: string; fg: string }> = {
+  ambre: { bg: '#FDF1DC', fg: '#7A4E06' }, // à surveiller (impayés, notifications) — jamais de blanc sur l'ambre
+  brun: { bg: '#F6EBDF', fg: '#8A5A2B' }, // dépenses
+  violet: { bg: '#EFEAF6', fg: '#5B3F8C' }, // intelligence artificielle
+  rouge: { bg: '#FBE3DF', fg: '#9B2C20' }, // urgence
   menthe: { bg: '#E3F0EC', fg: '#0E5A4E' },
   vert: { bg: '#0E5A4E', fg: '#FFFFFF' },
   bleu: { bg: '#EAF0F5', fg: '#22476A' }, // audiences / mises à jour
@@ -17,6 +21,24 @@ export function IconeRonde({ Icon, ton = 'menthe', taille = 48 }: { Icon: Lucide
     <span aria-hidden style={{ flex: 'none', width: taille, height: taille, borderRadius: '50%', background: t.bg, color: t.fg, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
       <Icon size={Math.round(taille * 0.46)} strokeWidth={1.8} />
     </span>
+  )
+}
+
+/** Titre de page : icône dans un rond coloré + h1 (même taille partout). */
+export function TitrePage({ Icon, ton = 'menthe', children }: { Icon: LucideIcon; ton?: Ton; children: React.ReactNode }) {
+  return (
+    <h1 style={{ margin: 0, fontSize: 30, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 14, lineHeight: 1.3 }}>
+      <IconeRonde Icon={Icon} ton={ton} taille={46} />{children}
+    </h1>
+  )
+}
+
+/** Titre de carte : petite icône colorée + h2 (couleur de la teinte). */
+export function TitreCarte({ Icon, ton = 'menthe', children, taille = 18 }: { Icon: LucideIcon; ton?: Ton; children: React.ReactNode; taille?: number }) {
+  return (
+    <h2 style={{ margin: 0, fontSize: taille, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 10, color: ton === 'ardoise' ? '#3B4A47' : TONS[ton].fg }}>
+      <IconeRonde Icon={Icon} ton={ton} taille={34} />{children}
+    </h2>
   )
 }
 

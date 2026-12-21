@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ChevronRight, Sparkles, Upload, Undo2, Heading, Bold, List, Plus, Eye, Pencil, Check, X } from 'lucide-react'
+import { ChevronRight, Sparkles, Upload, Undo2, Heading, Bold, List, Plus, Eye, Pencil, Check, X, FileText, FolderOpen, LayoutTemplate, PenLine, ClipboardCheck, Palette, CheckCircle2, Clock, Files } from 'lucide-react'
+import { TitrePage, TitreCarte } from '@/components/ui/Visuels'
 import { apiFetch, authHeaders } from '@/lib/api'
 import { exporterWordDocx } from '@/lib/exportDocument'
 import { confirmer } from '@/components/ui/confirmer'
@@ -272,26 +273,26 @@ export default function DocumentsPage() {
         <style>{CSS}</style>
         <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12 }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <h1 style={{ margin: 0, fontSize: 30, fontWeight: 600 }}>{tr('محرّر الوثائق')}</h1>
+            <TitrePage Icon={FileText} ton="violet">{tr('محرّر الوثائق')}</TitrePage>
             <p style={{ margin: 0, fontSize: 16, color: '#3B4A47' }}>{tr('اختاروا نوع الوثيقة والملف؛ تُملأ الحقول تلقائياً من محاكم ثم تحرّرونها بحرية.')}</p>
           </div>
-          <Link href="/documents/mes" style={BTN}>{tr('وثائقي')}</Link>
+          <Link href="/documents/mes" style={{ ...BTN, gap: 8 }}><Files size={17} color="#5B3F8C" aria-hidden />{tr('وثائقي')}</Link>
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'flex-start' }}>
           <section style={{ flex: '999 1 560px', minWidth: 0, background: '#FFFFFF', border: '1px solid #E4E0D6', borderRadius: 20, padding: 28, display: 'flex', flexDirection: 'column', gap: 20 }}>
-            <label style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 14, fontWeight: 600 }}>{tr('الملف المرتبط')}{' '}<span style={{ fontWeight: 400, color: '#5E6B67' }}>{tr('(يملأ الأطراف والتواريخ)')}</span>
+            <label style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 14, fontWeight: 600 }}><span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}><FolderOpen size={17} color="#0E5A4E" aria-hidden />{tr('الملف المرتبط')}{' '}<span style={{ fontWeight: 400, color: '#5E6B67' }}>{tr('(يملأ الأطراف والتواريخ)')}</span></span>
               <select className="ed-in" value={dossier?.id ?? ''} onChange={(e) => (e.target.value ? chargerDossier(e.target.value) : setDossier(null))}>
                 <option value="">{tr('بدون ملف')}</option>
                 {dossiers.map((d) => <option key={d.id} value={d.id}>{libelleDossier(d)}</option>)}
               </select>
             </label>
             <div role="tablist" aria-label={tr('طريقة التحرير')} style={{ display: 'inline-flex', alignSelf: 'flex-start', background: '#EEEAE1', borderRadius: 999, padding: 4, gap: 4 }}>
-              {([['modele', tr('من نموذج')], ['libre', tr('طلب حر')]] as const).map(([k, l]) => (
-                <button key={k} type="button" role="tab" className="mp-choix" aria-selected={mode === k} onClick={() => setMode(k)} style={{ fontFamily: 'inherit', fontSize: 14, fontWeight: 600, border: 0, borderRadius: 999, padding: '0 16px', minHeight: 40, cursor: 'pointer', background: mode === k ? '#FFFFFF' : 'transparent', color: mode === k ? '#15201E' : '#3B4A47' }}>{l}</button>
+              {([['modele', tr('من نموذج'), LayoutTemplate], ['libre', tr('طلب حر'), PenLine]] as const).map(([k, l, Icon]) => (
+                <button key={k} type="button" role="tab" className="mp-choix" aria-selected={mode === k} onClick={() => setMode(k)} style={{ fontFamily: 'inherit', fontSize: 14, fontWeight: 600, border: 0, borderRadius: 999, padding: '0 16px', minHeight: 40, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 7, background: mode === k ? '#FFFFFF' : 'transparent', color: mode === k ? '#15201E' : '#3B4A47' }}><Icon size={16} color={mode === k ? '#C2620C' : '#5E6B67'} aria-hidden />{l}</button>
               ))}
             </div>
             {mode === 'modele' ? <>
-              <label style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 14, fontWeight: 600 }}>{tr('نوع الوثيقة')}
+              <label style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 14, fontWeight: 600 }}><span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}><FileText size={17} color="#5B3F8C" aria-hidden />{tr('نوع الوثيقة')}</span>
                 <select className="ed-in" value={typeChoisi} onChange={(e) => setTypeChoisi(e.target.value)}>
                   <option value="">{tr('اختاروا…')}</option>
                   {Object.entries(parCategorie).map(([cat, l]) => <optgroup key={cat} label={CAT_AR[cat] ?? cat}>{l.map((t) => <option key={t.cle} value={t.cle}>{tr(t.titreAr)}</option>)}</optgroup>)}
@@ -336,12 +337,15 @@ export default function DocumentsPage() {
           <aside style={{ flex: '1 1 300px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 16 }}>
             {champs.length > 0 && (
               <section style={{ background: '#FFFFFF', border: '1px solid #E4E0D6', borderRadius: 16, padding: 18, display: 'flex', flexDirection: 'column', gap: 4 }}>
-                <h2 style={{ margin: '0 0 8px', fontSize: 16, fontWeight: 600 }}>{tr('حقول مأخوذة من الملف')}</h2>
-                {champs.map((c) => <div key={c.label} className="ed-fl"><span style={{ color: '#3B4A47' }}>{c.label}</span><b className={c.num ? 'num' : undefined} style={{ fontWeight: 600 }}>{c.valeur}</b></div>)}
+                <div style={{ marginBottom: 8 }}><TitreCarte Icon={ClipboardCheck} taille={16}>{tr('حقول مأخوذة من الملف')}</TitreCarte></div>
+                {delaiAgir && (() => { const j = joursRestants(delaiAgir.dateLimite); const c = tone(j); return (
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, alignSelf: 'flex-start', fontSize: 13, fontWeight: 600, background: c.bg, color: c.fg, borderRadius: 999, padding: '4px 12px', marginBottom: 4 }}><Clock size={14} aria-hidden />{tr('آخر أجل للإيداع')}{' '}<span className="num">{fmtJM(delaiAgir.dateLimite)}</span></span>
+                ) })()}
+                {champs.map((c) => <div key={c.label} className="ed-fl"><span style={{ color: '#3B4A47', display: 'inline-flex', alignItems: 'center', gap: 6 }}><CheckCircle2 size={14} color="#0E5A4E" aria-hidden />{c.label}</span><b className={c.num ? 'num' : undefined} style={{ fontWeight: 600, color: c.num ? '#0E5A4E' : '#15201E' }}>{c.valeur}</b></div>)}
               </section>
             )}
-            <section style={{ background: '#E3F0EC', borderRadius: 16, padding: 18, display: 'flex', flexDirection: 'column', gap: 10, fontSize: 14, color: '#23443C', lineHeight: 1.7 }}>
-              <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600, color: '#0B4A40' }}>{tr('أسلوب مكتبكم')}</h2>
+            <section style={{ background: '#EFEAF6', borderRadius: 16, padding: 18, display: 'flex', flexDirection: 'column', gap: 10, fontSize: 14, color: '#3E2C5F', lineHeight: 1.7 }}>
+              <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600, color: '#5B3F8C', display: 'flex', alignItems: 'center', gap: 8 }}><Palette size={18} aria-hidden />{tr('أسلوب مكتبكم')}</h2>
               <span>{tr('استوردوا نموذج Word من مكتبكم، وسيتبع التحرير أسلوبه وصيغه.')}</span>
               <input ref={fichier} type="file" accept=".docx" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) importer(f); e.target.value = '' }} />
               <button type="button" onClick={() => fichier.current?.click()} disabled={importing} style={{ ...BTN, alignSelf: 'flex-start' }}><Upload size={16} aria-hidden />{importing ? tr('جارٍ الاستيراد…') : tr('استيراد Word')}</button>

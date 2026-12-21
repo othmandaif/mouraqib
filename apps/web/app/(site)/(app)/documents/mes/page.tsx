@@ -1,5 +1,7 @@
 'use client'
 
+import { Files as FilesTitre } from 'lucide-react'
+import { TitrePage } from '@/components/ui/Visuels'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Plus, Search, Upload, MoreHorizontal, Trash2, FileText } from 'lucide-react'
@@ -114,7 +116,7 @@ export default function MesDocumentsPage() {
       <style>{CSS}</style>
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: 14 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <h1 style={{ margin: 0, fontSize: 30, fontWeight: 600 }}>{tr('وثائقي')}</h1>
+          <TitrePage Icon={FilesTitre} ton="violet">{tr('وثائقي')}</TitrePage>
           <p style={{ margin: 0, fontSize: 16, color: '#3B4A47' }}>{tr('المقالات والمذكرات التي حرّرتموها، ونماذج المكتب.')}</p>
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>

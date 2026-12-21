@@ -2,7 +2,8 @@
 
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import Link from 'next/link'
-import { Sparkles, Plus, Lock, X, FolderOpen, ThumbsUp, ThumbsDown, Copy, ArrowUp, Trash2, Menu, FileText } from 'lucide-react'
+import { Sparkles, Plus, Lock, X, FolderOpen, ThumbsUp, ThumbsDown, Copy, ArrowUp, Trash2, Menu, FileText, MessageSquare, Clock, Bell, Scale, Gavel, Landmark, BookOpen, type LucideIcon } from 'lucide-react'
+import { IconeRonde, TONS, type Ton } from '@/components/ui/Visuels'
 import { apiFetch, authHeaders } from '@/lib/api'
 import { useToast, useActionAnnulable } from '@/components/Toast'
 import { useApi } from '@/hooks/useApi'
@@ -16,13 +17,20 @@ interface Conv { id: string; titre: string; dossierId: string | null; updatedAt:
 
 
 const ETAPES: Record<string, string> = { thinking: tr('أفكّر…'), searching: tr('أبحث في القوانين…'), analyzing: tr('أحلّل المواد…'), writing: tr('أحرّر الجواب…'), checking: tr('أراجع الجواب قانونياً…') }
-const SUGGESTIONS_DOSSIER = [tr('هل يوقف الاستئناف التنفيذ؟'), tr('لخّص آخر حكم في الملف'), tr('اجتهادات محكمة النقض المشابهة')]
-const SUGGESTIONS = [tr('ما أجل الطعن بالنقض؟'), tr('لخّص آخر المستجدات في ملفاتي'), tr('شروط قبول التعرّض')]
+// Suggestions de départ : une carte colorée par sujet (délai, actualité, procédure)
+const SUGGESTIONS_DOSSIER: [string, LucideIcon, Ton][] = [[tr('هل يوقف الاستئناف التنفيذ؟'), Gavel, 'ambre'], [tr('لخّص آخر حكم في الملف'), FileText, 'menthe'], [tr('اجتهادات محكمة النقض المشابهة'), Landmark, 'bleu']]
+const SUGGESTIONS: [string, LucideIcon, Ton][] = [[tr('ما أجل الطعن بالنقض؟'), Clock, 'ambre'], [tr('لخّص آخر المستجدات في ملفاتي'), Bell, 'menthe'], [tr('شروط قبول التعرّض'), Scale, 'bleu']]
+// Couleur de l'intelligence artificielle (assistant, rédacteur)
+const IA = TONS.violet
 const JOUR = 86_400_000
 const groupe = (d: string) => { const age = Date.now() - new Date(d).getTime(); return age < JOUR ? tr('اليوم') : age < 7 * JOUR ? tr('هذا الأسبوع') : tr('أقدم') }
 
 const CSS = `
 .as-hist a:hover,.as-hist button.conv:hover{background:#FFFFFF}
+.as-sug{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:100%;margin-top:18px}
+.as-sug button{display:flex;flex-direction:column;align-items:flex-start;gap:10px;text-align:start;font-family:inherit;font-size:14.5px;font-weight:600;line-height:1.5;color:#15201E;background:#FFFFFF;border:1px solid #E4E0D6;border-radius:16px;padding:14px;cursor:pointer;transition:border-color .15s,box-shadow .15s,transform .15s}
+.as-sug button:hover{border-color:#C9BBE3;box-shadow:0 10px 24px -18px rgba(91,63,140,.5);transform:translateY(-1px)}
+@media (max-width: 640px){.as-sug{grid-template-columns:minmax(0,1fr)}.as-sug button{flex-direction:row;align-items:center}}
 .as-hist-btn{display:none !important}
 @media (max-width: 900px){.as-hist-bureau{display:none !important}}
 @media (max-width: 900px){.as-hist{display:none !important}.as-hist-btn{display:inline-flex !important}.as-pad{padding-left:16px !important;padding-right:16px !important}}
@@ -207,12 +215,13 @@ export default function AssistantPage() {
       {convs.length === 0 && <span style={{ fontSize: 13, color: '#5E6B67', padding: '8px' }}>{tr('لا محادثات بعد.')}</span>}
       {groupes.map(([titre, liste]) => (
         <div key={titre} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <span style={{ fontSize: 12, fontWeight: 600, color: '#5E6B67', padding: '8px 8px 0' }}>{titre}</span>
+          <span style={{ fontSize: 12, fontWeight: 700, color: IA.fg, padding: '8px 8px 0' }}>{titre}</span>
           {liste.map((c) => (
-            <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 4, borderRadius: 12, ...(c.id === activeId ? { background: '#FFFFFF', border: '1px solid #E4E0D6' } : { border: '1px solid transparent' }) }}>
+            <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 4, borderRadius: 12, ...(c.id === activeId ? { background: '#FFFFFF', border: '1px solid #C9BBE3', boxShadow: `inset 3px 0 0 ${IA.fg}` } : { border: '1px solid transparent' }) }}>
+              <MessageSquare size={16} color={c.id === activeId ? IA.fg : '#8C877C'} style={{ flex: 'none', marginInlineStart: 10 }} aria-hidden />
               <button type="button" className="conv" aria-current={c.id === activeId ? 'true' : undefined} onClick={() => ouvrirConv(c.id, c)} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2, padding: '10px 12px', borderRadius: 12, background: 'transparent', border: 0, textAlign: 'start', fontFamily: 'inherit', color: '#15201E', cursor: 'pointer' }}>
                 <span style={{ fontSize: 14, fontWeight: c.id === activeId ? 600 : 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{tr(c.titre)}</span>
-                <span style={{ fontSize: 12, color: '#5E6B67' }}>{c.dossier?.numeroDossier ? <span className="num">{c.dossier.numeroDossier}</span> : tr('بدون ملف')}</span>
+                <span style={{ fontSize: 12, color: '#5E6B67', display: 'inline-flex', alignItems: 'center', gap: 4 }}>{c.dossier?.numeroDossier ? <><FolderOpen size={12} color="#0E5A4E" aria-hidden /><span className="num" style={{ color: '#0E5A4E', fontWeight: 600 }}>{c.dossier.numeroDossier}</span></> : tr('بدون ملف')}</span>
               </button>
               <button type="button" onClick={() => supprimerConv(c.id)} aria-label={tr('حذف المحادثة')} style={{ width: 44, height: 44, border: 0, background: 'transparent', color: '#6B665C', borderRadius: 8, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><Trash2 size={15} aria-hidden /></button>
             </div>
@@ -223,7 +232,7 @@ export default function AssistantPage() {
         <button type="button" onClick={() => setNbVisibles((n) => n + 15)} style={{ ...BTN, justifyContent: 'center', minHeight: 40, fontSize: 14, color: '#0E5A4E' }}>{tr('عرض المزيد')}</button>
       )}
       <div style={{ marginTop: 'auto', display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 13, color: '#3B4A47', lineHeight: 1.6, background: '#FFFFFF', border: '1px solid #E4E0D6', borderRadius: 12, padding: 12 }}>
-        <Lock size={18} color="#0E5A4E" style={{ flex: 'none', marginTop: 2 }} aria-hidden />
+        <Lock size={18} color={IA.fg} style={{ flex: 'none', marginTop: 2 }} aria-hidden />
         <span>{tr('محادثاتكم خاصة بكم ولا تُستعمل لتدريب أي نموذج.')}</span>
       </div>
     </section>
@@ -247,6 +256,7 @@ export default function AssistantPage() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <button type="button" className="as-hist-btn" onClick={() => setListOpen(true)} aria-label={tr('المحادثات السابقة')} style={ROND}><Menu size={18} aria-hidden /></button>
             <button type="button" className="as-hist-bureau" onClick={basculerHist} aria-expanded={histOuvert} aria-label={histOuvert ? tr('إخفاء المحادثات السابقة') : tr('المحادثات السابقة')} title={histOuvert ? tr('إخفاء المحادثات السابقة') : tr('المحادثات السابقة')} style={ROND}><Menu size={18} aria-hidden /></button>
+            <IconeRonde Icon={Sparkles} ton="violet" taille={42} />
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
               <h1 style={{ margin: 0, fontSize: 22, fontWeight: 600 }}>{tr('المساعد القانوني')}</h1>
               <span style={{ fontSize: 14, color: '#3B4A47' }}>{tr('يجيب من النصوص المغربية ويذكر مصدر كل فقرة.')}</span>
@@ -257,14 +267,14 @@ export default function AssistantPage() {
               <FolderOpen size={16} color="#0E5A4E" aria-hidden />
               <span className="sr-only">{tr('ربط السؤال بملف')}</span>
               <select value="" onChange={(e) => { const d = mesDossiers!.find((x) => x.id === e.target.value); if (d) setDossier({ id: d.id, numeroDossier: d.numeroDossier }) }}
-                style={{ fontFamily: 'inherit', fontSize: 14, minHeight: 44, borderRadius: 999, border: '1px solid #8C877C', background: '#FFFFFF', padding: '0 12px', maxWidth: 280 }}>
+                style={{ fontFamily: 'inherit', fontSize: 14, minHeight: 44, borderRadius: 999, border: '1px solid #9FC9BE', background: '#F3F9F7', color: '#0B4A40', padding: '0 12px', maxWidth: 280 }}>
                 <option value="">{tr('سؤال عام (بدون ملف)')}</option>
                 {mesDossiers!.map((d) => <option key={d.id} value={d.id}>{libelleDossier(d)}</option>)}
               </select>
             </label>
           )}
           {dossier && (
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: '#FFFFFF', border: '1px solid #E4E0D6', borderRadius: 999, padding: '0 6px 0 14px', minHeight: 40, fontSize: 14 }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: '#E3F0EC', border: '1px solid #9FC9BE', color: '#0B4A40', fontWeight: 600, borderRadius: 999, padding: '0 6px 0 14px', minHeight: 40, fontSize: 14 }}>
               <FolderOpen size={16} color="#0E5A4E" style={{ marginInlineStart: 8 }} aria-hidden />{tr('السياق: ملف')}{' '}<span className="num">{dossier.numeroDossier}</span>
               {!activeId && <button type="button" onClick={() => setDossier(null)} aria-label={tr('إزالة سياق الملف')} style={{ width: 32, height: 32, borderRadius: '50%', border: 0, background: '#F1EFEA', color: '#3B4A47', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}><X size={14} aria-hidden /></button>}
             </span>
@@ -274,17 +284,22 @@ export default function AssistantPage() {
         <div ref={scrollRef} style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', padding: '28px 32px' }} className="as-pad">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 22, maxWidth: 860, margin: '0 auto' }}>
             {messages.length === 0 && (
-              <div style={{ margin: '40px auto', textAlign: 'center', maxWidth: 460, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
-                <span style={{ width: 56, height: 56, borderRadius: 16, background: '#E3F0EC', color: '#0E5A4E', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><Sparkles size={26} aria-hidden /></span>
-                <strong style={{ fontSize: 18, fontWeight: 600 }}>{tr('كيف يمكنني مساعدتكم اليوم؟')}</strong>
-                <span style={{ fontSize: 15, color: '#3B4A47', lineHeight: 1.8 }}>{tr('اسألوا عن نص، أجل، مسطرة أو ملف. يجيب من النصوص المغربية ويذكر القانون والفصل.')}</span>
+              <div style={{ margin: '32px auto 0', textAlign: 'center', maxWidth: 680, width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
+                <span style={{ width: 64, height: 64, borderRadius: 20, background: 'linear-gradient(135deg, #EFEAF6, #E3F0EC)', color: IA.fg, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 12px 28px -18px rgba(91,63,140,.6)' }}><Sparkles size={30} aria-hidden /></span>
+                <strong style={{ fontSize: 22, fontWeight: 600 }}>{tr('كيف يمكنني مساعدتكم اليوم؟')}</strong>
+                <span style={{ fontSize: 15, color: '#3B4A47', lineHeight: 1.8, maxWidth: 480 }}>{tr('اسألوا عن نص، أجل، مسطرة أو ملف. يجيب من النصوص المغربية ويذكر القانون والفصل.')}</span>
+                {!streaming && (
+                  <div className="as-sug">
+                    {suggestions.map(([q, Icon, ton]) => <button key={q} type="button" onClick={() => envoyer(q)}><IconeRonde Icon={Icon} ton={ton} taille={36} />{q}</button>)}
+                  </div>
+                )}
               </div>
             )}
             {messages.map((m, i) => m.role === 'user' ? (
               <div key={i} dir="auto" style={{ alignSelf: 'flex-start', maxWidth: '78%', background: '#0E5A4E', color: '#FFFFFF', borderStartStartRadius: 18, borderStartEndRadius: 18, borderEndStartRadius: 18, borderEndEndRadius: 4, padding: '14px 18px', fontSize: 16, lineHeight: 1.7, whiteSpace: 'pre-wrap' }}>{m.contenu}</div>
             ) : (
               <article key={i} style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
-                <span style={{ flex: 'none', width: 36, height: 36, borderRadius: 12, background: '#E3F0EC', color: '#0E5A4E', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><Sparkles size={18} aria-hidden /></span>
+                <span style={{ flex: 'none', width: 36, height: 36, borderRadius: 12, background: IA.bg, color: IA.fg, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><Sparkles size={18} aria-hidden /></span>
                 <div dir={m.contenu ? 'auto' : undefined} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 14, fontSize: 16, lineHeight: 1.85 }}>
                   {m.contenu ? <Markdown texte={m.contenu} /> : streaming && i === messages.length - 1 ? (
                     <span role="status" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: '#5E6B67' }}><Indicateur taille={16} />{etape ? ETAPES[etape] ?? tr('لحظة…') : tr('لحظة…')}</span>
@@ -293,7 +308,8 @@ export default function AssistantPage() {
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                       {m.sources.map((s, k) => (
                         <a key={k} href={s.url ?? undefined} target={s.url ? '_blank' : undefined} rel="noopener noreferrer" style={{ display: 'flex', gap: 12, alignItems: 'center', background: '#FFFFFF', border: '1px solid #E4E0D6', borderRadius: 12, padding: '10px 14px', color: '#15201E', minHeight: 44, boxSizing: 'border-box', textDecoration: 'none' }}>
-                          <span className="num" style={{ flex: 'none', width: 24, height: 24, borderRadius: 6, background: '#E3F0EC', color: '#0B4A40', fontSize: 12, fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{k + 1}</span>
+                          <span className="num" style={{ flex: 'none', width: 26, height: 26, borderRadius: 8, background: IA.bg, color: IA.fg, fontSize: 12, fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{k + 1}</span>
+                          <BookOpen size={16} color="#0E5A4E" style={{ flex: 'none' }} aria-hidden />
                           <span style={{ flex: 1, fontSize: 14 }}><strong style={{ fontWeight: 600 }}>{s.titre ?? tr('نص قانوني')}</strong>{s.article ? <>{' '}{tr('· الفصل')}{' '}<span className="num">{s.article}</span></> : ''}</span>
                           {s.url && <span style={{ fontSize: 13, color: '#0E5A4E', fontWeight: 600 }}>{tr('فتح النص')}</span>}
                         </a>
@@ -307,7 +323,7 @@ export default function AssistantPage() {
                   {m.contenu && !m.erreur && !(streaming && i === messages.length - 1) && <>
                     <span style={{ fontSize: 13, color: '#5E6B67', lineHeight: 1.6 }}>{tr('إجابة استرشادية مبنية على النصوص المذكورة. تحققوا من الصيغة الرسمية المحيَّنة.')}</span>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-                      <Link href={dossier ? `/documents?dossier=${dossier.id}` : '/documents'} style={{ ...BTN, background: '#15201E', color: '#FFFFFF', border: 0 }}><FileText size={16} aria-hidden />{tr('تحرير وثيقة')}</Link>
+                      <Link href={dossier ? `/documents?dossier=${dossier.id}` : '/documents'} style={{ ...BTN, background: IA.fg, color: '#FFFFFF', border: 0 }}><FileText size={16} aria-hidden />{tr('تحرير وثيقة')}</Link>
                       <button type="button" onClick={() => copier(m.contenu)} style={BTN}><Copy size={16} aria-hidden />{tr('نسخ')}</button>
                       <span style={{ flex: 1 }} />
                       <button type="button" aria-label={tr('إجابة مفيدة')} aria-pressed={m.feedback === 1} disabled={!m.id} onClick={() => avis(m, 1)} style={{ ...ROND, ...(m.feedback === 1 ? { background: '#E3F0EC', color: '#0B4A40', border: '1px solid #0E5A4E' } : {}) }}><ThumbsUp size={18} aria-hidden /></button>
@@ -322,12 +338,7 @@ export default function AssistantPage() {
 
         <div style={{ position: 'sticky', bottom: 0, padding: '16px 32px 24px', background: 'linear-gradient(to top, #F5F3EE 70%, rgba(245,243,238,0))' }} className="as-pad">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10, maxWidth: 860, margin: '0 auto' }}>
-            {/* Suggestions seulement pour démarrer : elles disparaissent dès la première question (T-08) */}
-            {!streaming && messages.length === 0 && (
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                {suggestions.map((s) => <button key={s} type="button" onClick={() => envoyer(s)} style={{ fontFamily: 'inherit', fontSize: 14, background: '#FFFFFF', color: '#15201E', border: '1px solid #E4E0D6', borderRadius: 999, padding: '0 14px', minHeight: 44, cursor: 'pointer' }}>{s}</button>)}
-              </div>
-            )}
+            {/* Suggestions : cartes dans l'écran d'accueil, elles disparaissent dès la première question (T-08) */}
             <form onSubmit={(e) => { e.preventDefault(); envoyer() }} style={{ display: 'flex', alignItems: 'flex-end', gap: 10, background: '#FFFFFF', border: '1px solid #8C877C', borderRadius: 20, padding: 8, boxShadow: '0 1px 0 rgba(8,59,52,.04), 0 14px 30px -18px rgba(8,59,52,.28)' }}>
               <label style={{ flex: 1, minWidth: 0, display: 'flex' }}>
                 <span className="sr-only-ar">{tr('سؤالكم')}</span>

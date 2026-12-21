@@ -1,5 +1,7 @@
 'use client'
 
+import { SlidersHorizontal as SlidersHorizontalTitre } from 'lucide-react'
+import { TitrePage } from '@/components/ui/Visuels'
 import { confirmer } from '@/components/ui/confirmer'
 import { useEffect, useState } from 'react'
 import { IconeRonde } from '@/components/ui/Visuels'
@@ -209,7 +211,7 @@ export default function ParametresPage() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
       <style>{CSS}</style>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <h1 style={{ margin: 0, fontSize: 30, fontWeight: 600 }}>{tr('الإعدادات')}</h1>
+        <TitrePage Icon={SlidersHorizontalTitre} ton="ardoise">{tr('الإعدادات')}</TitrePage>
         <p style={{ margin: 0, fontSize: 16, color: '#3B4A47' }}>{tr('الحساب، التنبيهات، الربط بمحاكم، الفريق والأمان.')}</p>
       </div>
 

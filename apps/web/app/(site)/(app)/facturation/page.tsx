@@ -3,11 +3,11 @@
 import { Suspense, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { AlertTriangle, Plus, Receipt, Wallet } from 'lucide-react'
+import { AlertTriangle, Plus, Receipt, Wallet, ArrowUpRight, ArrowDownLeft, BarChart3, Building2, FileText, FileMinus, Landmark, Banknote, CreditCard, Home, Users, Scale, Car, PenTool, MonitorSmartphone, Percent, MoreHorizontal, PiggyBank, Hourglass, PlusCircle, type LucideIcon } from 'lucide-react'
 import { useApi } from '@/hooks/useApi'
 import { apiFetch } from '@/lib/api'
 import { useToast, useActionAnnulable } from '@/components/Toast'
-import { EtatVide } from '@/components/ui/Visuels'
+import { EtatVide, TitrePage, TitreCarte, IconeRonde, TONS, type Ton } from '@/components/ui/Visuels'
 import { ChampDate } from '@/components/ui/ChampDate'
 import { Attente, ErreurChargement, SqueletteListe, useEnvoi } from '@/components/ui/Chargement'
 import { BTN, fmtDate } from '@/components/legal/DeadlineCard'
@@ -23,7 +23,22 @@ interface Synthese {
 const MOIS = [tr('يناير'), tr('فبراير'), tr('مارس'), tr('أبريل'), tr('ماي'), tr('يونيو'), tr('يوليوز'), tr('غشت'), tr('شتنبر'), tr('أكتوبر'), tr('نونبر'), tr('دجنبر')]
 const CSS = `.fa-tbl th{font-size:13px;font-weight:600;color:#5E6B67;text-align:start;padding:12px 14px;border-bottom:1px solid #E4E0D6;white-space:nowrap}
 .fa-tbl td{padding:12px 14px;border-bottom:1px solid #EEEAE1;font-size:14px;vertical-align:middle}
-.fa-tbl tbody tr{cursor:pointer}.fa-tbl tbody tr:hover{background:#FAF8F3}`
+.fa-tbl tbody tr{cursor:pointer}.fa-tbl tbody tr:hover{background:#FAF8F3}
+.fa-tbl th{background:#FBFAF7}
+.fa-badge{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.fa-tab{display:inline-flex;align-items:center;gap:8px}
+.fa-num{color:#0E5A4E;font-weight:600}`
+
+// Couleur et icône de chaque type de facture, mode de paiement et catégorie de dépense
+const TYPE_STYLE: Record<string, { Icon: LucideIcon; ton: Ton }> = { FACTURE: { Icon: Receipt, ton: 'menthe' }, NOTE_HONORAIRES: { Icon: FileText, ton: 'bleu' }, AVOIR: { Icon: FileMinus, ton: 'rouge' } }
+const MODE_ICONE: Record<string, LucideIcon> = { ESPECES: Banknote, CHEQUE: PenTool, VIREMENT: Landmark, EFFET: CreditCard, AUTRE: MoreHorizontal }
+const CAT_STYLE: Record<string, { Icon: LucideIcon; ton: Ton }> = {
+  LOYER: { Icon: Home, ton: 'bleu' }, SALAIRES: { Icon: Users, ton: 'violet' }, FRAIS_JUSTICE: { Icon: Scale, ton: 'menthe' }, DEPLACEMENTS: { Icon: Car, ton: 'ambre' },
+  FOURNITURES: { Icon: PenTool, ton: 'brun' }, LOGICIELS: { Icon: MonitorSmartphone, ton: 'bleu' }, IMPOTS: { Icon: Percent, ton: 'rouge' }, AUTRE: { Icon: MoreHorizontal, ton: 'ardoise' },
+}
+function Badge({ Icon, ton, children }: { Icon?: LucideIcon; ton: Ton; children: React.ReactNode }) {
+  return <span className="fa-badge" style={{ background: TONS[ton].bg, color: TONS[ton].fg }}>{Icon && <Icon size={13} aria-hidden />}{children}</span>
+}
 
 export default function FacturationPage() {
   return <Suspense fallback={<SqueletteListe n={6} />}><Facturation /></Suspense>
@@ -34,21 +49,21 @@ function Facturation() {
   const router = useRouter()
   const [onglet, setOnglet] = useState<Onglet>((params.get('onglet') as Onglet) || 'factures')
   useEffect(() => { router.replace(`/facturation${onglet === 'factures' ? '' : `?onglet=${onglet}`}`, { scroll: false }) }, [onglet, router])
-  const ONGLETS: [Onglet, string][] = [['factures', tr('الفواتير')], ['reglements', tr('الأداءات')], ['charges', tr('المصاريف')], ['synthese', tr('الحصيلة')], ['profil', tr('معلومات المكتب')]]
+  const ONGLETS: [Onglet, string, LucideIcon, string][] = [['factures', tr('الفواتير'), Receipt, '#0E5A4E'], ['reglements', tr('الأداءات'), ArrowDownLeft, '#22476A'], ['charges', tr('المصاريف'), ArrowUpRight, '#8A5A2B'], ['synthese', tr('الحصيلة'), BarChart3, '#5B3F8C'], ['profil', tr('معلومات المكتب'), Building2, '#4D5B57']]
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <style>{CSS}</style>
       <header style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: 14 }}>
         <div>
-          <h1 style={{ margin: 0, fontSize: 30, fontWeight: 600 }}>{tr('الفوترة والأتعاب')}</h1>
+          <TitrePage Icon={Receipt}>{tr('الفوترة والأتعاب')}</TitrePage>
           <p style={{ margin: '6px 0 0', fontSize: 15, color: '#3B4A47' }}>{tr('فواتير ومذكرات أتعاب مرقّمة، أداءات وتسبيقات.')}</p>
         </div>
         <Link href="/facturation/nouvelle" className="mp-action" style={{ ...BTN, background: 'var(--mp-action)', color: 'var(--mp-action-texte)', border: 0, gap: 8, minHeight: 48, padding: '0 20px' }}><Plus size={18} aria-hidden />{tr('فاتورة جديدة')}</Link>
       </header>
       <div role="tablist" aria-label={tr('أقسام الفوترة')} style={{ display: 'flex', gap: 4, borderBottom: '1px solid #E4E0D6', overflowX: 'auto' }}>
-        {ONGLETS.map(([k, l]) => (
-          <button key={k} type="button" role="tab" aria-selected={onglet === k} onClick={() => setOnglet(k)} style={{ fontFamily: 'inherit', fontSize: 15, fontWeight: onglet === k ? 600 : 400, background: 'transparent', color: onglet === k ? '#15201E' : '#3B4A47', border: 0, borderBottom: onglet === k ? '3px solid var(--mp-action)' : '3px solid transparent', padding: '12px 16px', minHeight: 44, cursor: 'pointer', whiteSpace: 'nowrap' }}>{l}</button>
+        {ONGLETS.map(([k, l, Icon, c]) => (
+          <button key={k} type="button" role="tab" className="fa-tab" aria-selected={onglet === k} onClick={() => setOnglet(k)} style={{ fontFamily: 'inherit', fontSize: 15, fontWeight: onglet === k ? 600 : 400, background: 'transparent', color: onglet === k ? '#15201E' : '#3B4A47', border: 0, borderBottom: onglet === k ? '3px solid var(--mp-action)' : '3px solid transparent', padding: '12px 16px', minHeight: 44, cursor: 'pointer', whiteSpace: 'nowrap' }}><Icon size={17} color={c} aria-hidden />{l}</button>
         ))}
       </div>
       {onglet === 'factures' && <ListeFactures />}
@@ -70,7 +85,7 @@ function ListeFactures() {
     <>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         {[['', tr('الكل')], ['BROUILLON', tr('مسودات')], ['EMISE', tr('مصدرة')], ['ANNULEE', tr('ملغاة')]].map(([v, l]) => (
-          <button key={v} type="button" onClick={() => setStatut(v)} aria-pressed={statut === v} style={{ ...BTN, minHeight: 40, ...(statut === v ? { background: '#15201E', color: '#FFFFFF', borderColor: '#15201E' } : {}) }}>{l}</button>
+          <button key={v} type="button" className="mp-choix" onClick={() => setStatut(v)} aria-pressed={statut === v} style={{ ...BTN, minHeight: 40 }}>{l}</button>
         ))}
       </div>
       {!data?.length ? <section style={CARTE}><EtatVide Icon={Receipt} texte={tr('لا فواتير بعد.')} action={<Link href="/facturation/nouvelle" style={{ ...BTN, background: '#E3F0EC', border: '1px solid #CDE5DD', color: '#0E5A4E' }}>{tr('إنشاء فاتورة')}</Link>} /></section> : (
@@ -82,11 +97,11 @@ function ListeFactures() {
               return (
                 <tr key={f.id} onClick={() => router.push(`/facturation/${f.id}`)}>
                   <td><Link href={`/facturation/${f.id}`} className="num" style={{ fontWeight: 600, color: '#15201E' }}>{f.numero ?? '—'}</Link></td>
-                  <td>{TYPE_FACTURE[f.type]}</td>
-                  <td>{f.client.nom}</td>
-                  <td className="num">{f.dossier?.numeroDossier ?? '—'}</td>
+                  <td><Badge {...(TYPE_STYLE[f.type] ?? TYPE_STYLE.FACTURE)}>{TYPE_FACTURE[f.type]}</Badge></td>
+                  <td style={{ fontWeight: 600 }}>{f.client.nom}</td>
+                  <td className="num fa-num">{f.dossier?.numeroDossier ?? '—'}</td>
                   <td className="num">{fmtDate(f.dateEmission ?? f.createdAt)}</td>
-                  <td className="num" style={{ fontWeight: 600 }}>{dh(f.totalTtcCentimes, false)}</td>
+                  <td className="num" style={{ fontWeight: 600, color: f.type === 'AVOIR' ? '#9B2C20' : '#0B4A40' }}>{dh(f.totalTtcCentimes, false)}</td>
                   <td className="num" style={{ color: f.statut === 'EMISE' && f.resteCentimes > 0 ? '#7A4E06' : '#5E6B67' }}>{f.statut === 'EMISE' && f.type !== 'AVOIR' ? dh(f.resteCentimes, false) : '—'}</td>
                   <td><span style={{ fontSize: 12, fontWeight: 600, borderRadius: 999, padding: '2px 10px', background: e.bg, color: e.fg, whiteSpace: 'nowrap' }}>{e.label}</span></td>
                 </tr>
@@ -110,7 +125,7 @@ function ListeReglements() {
   return (
     <>
       <div style={{ display: 'flex', gap: 8 }}>
-        {[[false, tr('كل الأداءات')], [true, tr('تسبيقات غير مخصومة')]].map(([v, l]) => <button key={String(v)} type="button" aria-pressed={provisions === v} onClick={() => setProvisions(v as boolean)} style={{ ...BTN, minHeight: 40, ...(provisions === v ? { background: '#15201E', color: '#FFFFFF', borderColor: '#15201E' } : {}) }}>{l as string}</button>)}
+        {[[false, tr('كل الأداءات')], [true, tr('تسبيقات غير مخصومة')]].map(([v, l]) => <button key={String(v)} type="button" className="mp-choix" aria-pressed={provisions === v} onClick={() => setProvisions(v as boolean)} style={{ ...BTN, minHeight: 40 }}>{l as string}</button>)}
       </div>
       {!data?.length ? <section style={CARTE}><EtatVide Icon={Wallet} texte={tr('لا أداءات. تُسجَّل من بطاقة الموكل أو من الفاتورة.')} /></section> : (
         <div style={{ ...CARTE, padding: 0, overflowX: 'auto' }}>
@@ -120,9 +135,9 @@ function ListeReglements() {
               <tr key={r.id} style={{ cursor: 'default' }}>
                 <td className="num">{fmtDate(r.date)}</td>
                 <td>{r.client ? <Link href={`/clients/${r.client.id}`} style={{ color: '#15201E', fontWeight: 600 }}>{r.client.nom}</Link> : '—'}</td>
-                <td>{r.facture?.numero ? <Link href={`/facturation/${r.facture.id}`}>{tr('فاتورة')}{' '}<span className="num">{r.facture.numero}</span></Link> : <>{tr('تسبيق')}{r.dossier ? <> · <span className="num">{r.dossier.numeroDossier}</span></> : ''}</>}</td>
-                <td>{MODE[r.mode]}{r.reference ? <> · <span className="num">{r.reference}</span></> : ''}</td>
-                <td className="num" style={{ fontWeight: 600 }}>{dh(r.montantCentimes, false)}</td>
+                <td>{r.facture?.numero ? <Link href={`/facturation/${r.facture.id}`}><Badge Icon={Receipt} ton="menthe">{tr('فاتورة')}{' '}<span className="num">{r.facture.numero}</span></Badge></Link> : <><Badge Icon={PiggyBank} ton="ambre">{tr('تسبيق')}</Badge>{r.dossier ? <> <span className="num fa-num">{r.dossier.numeroDossier}</span></> : ''}</>}</td>
+                <td><span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>{(() => { const I = MODE_ICONE[r.mode] ?? MoreHorizontal; return <I size={15} color="#22476A" aria-hidden /> })()}{MODE[r.mode]}{r.reference ? <> · <span className="num">{r.reference}</span></> : ''}</span></td>
+                <td className="num" style={{ fontWeight: 600, color: '#0B4A40' }}>+ {dh(r.montantCentimes, false)}</td>
                 <td><button type="button" onClick={() => supprimer(r.id)} aria-label={tr('حذف أداء {m}', { m: dh(r.montantCentimes) })} style={{ ...BTN, minHeight: 44, fontSize: 13 }}>{tr('حذف')}</button></td>
               </tr>
             ))}</tbody>
@@ -161,18 +176,18 @@ function ListeCharges() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <form onSubmit={ajouter} style={{ ...CARTE, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', alignItems: 'end', gap: 12 }}>
-        <h2 style={{ ...H2, gridColumn: '1 / -1' }}>{tr('تسجيل مصروف')}</h2>
+        <div style={{ gridColumn: '1 / -1' }}><TitreCarte Icon={PlusCircle} ton="brun">{tr('تسجيل مصروف')}</TitreCarte></div>
         <label style={LABEL}>{tr('التاريخ *')}<ChampDate required value={f.date} max={aujourdHui()} onChange={(v) => setF((x) => ({ ...x, date: v }))} style={INPUT} /></label>
         <label style={LABEL}>{tr('النوع')}<select value={f.categorie} onChange={(e) => setF((x) => ({ ...x, categorie: e.target.value }))} style={INPUT}>{Object.entries(CATEGORIE_CHARGE).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
         <label style={LABEL}>{tr('البيان *')}<input required minLength={2} maxLength={200} value={f.libelle} onChange={(e) => setF((x) => ({ ...x, libelle: e.target.value }))} placeholder={tr('مثال: كراء المكتب لشهر دجنبر')} style={INPUT} /></label>
         <label style={LABEL}>{tr('المبلغ (درهم) *')}<input required inputMode="decimal" className="num" value={f.montant} onChange={(e) => setF((x) => ({ ...x, montant: e.target.value }))} style={INPUT} /></label>
-        <button type="submit" className="mp-action" disabled={cle === 'ajout'} style={{ ...BTN, background: 'var(--mp-action)', color: 'var(--mp-action-texte)', border: 0, minHeight: 46 }}><Attente actif={cle === 'ajout'} texte={tr('جارٍ الحفظ…')}>{tr('إضافة')}</Attente></button>
+        <button type="submit" className="mp-action" disabled={cle === 'ajout'} style={{ ...BTN, justifyContent: 'center', background: 'var(--mp-action)', color: 'var(--mp-action-texte)', border: 0, minHeight: 46 }}><Attente actif={cle === 'ajout'} texte={tr('جارٍ الحفظ…')}>{tr('إضافة')}</Attente></button>
       </form>
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
         <label style={{ ...LABEL, flexDirection: 'row', alignItems: 'center', gap: 10 }}>{tr('السنة')}
           <select value={annee} onChange={(e) => setAnnee(Number(e.target.value))} style={{ ...INPUT, width: 120 }}>{[0, 1, 2, 3].map((i) => new Date().getFullYear() - i).map((a) => <option key={a} value={a}>{a}</option>)}</select>
         </label>
-        <span style={{ fontSize: 15 }}>{tr('مجموع المصاريف:')}{' '}<strong className="nb">{dh(total)}</strong></span>
+        <span style={{ fontSize: 15, display: 'inline-flex', alignItems: 'center', gap: 8 }}><ArrowUpRight size={18} color="#8A5A2B" aria-hidden />{tr('مجموع المصاريف:')}{' '}<strong className="nb" style={{ color: '#8A5A2B' }}>{dh(total)}</strong></span>
       </div>
       {loading && !data ? <section style={CARTE}><SqueletteListe n={4} /></section> : error && !data ? <ErreurChargement quoi={tr('المصاريف')} onReessayer={refetch} /> : !liste.length ? (
         <section style={CARTE}><EtatVide Icon={Wallet} texte={tr('لا مصاريف مسجلة لهذه السنة. سجّلوا الكراء والأجور ومصاريف المحكمة لمعرفة ربح المكتب.')} /></section>
@@ -183,9 +198,9 @@ function ListeCharges() {
             <tbody>{liste.map((c) => (
               <tr key={c.id} style={{ cursor: 'default' }}>
                 <td className="num">{fmtDate(c.date)}</td>
-                <td>{CATEGORIE_CHARGE[c.categorie] ?? c.categorie}</td>
+                <td><Badge {...(CAT_STYLE[c.categorie] ?? CAT_STYLE.AUTRE)}>{CATEGORIE_CHARGE[c.categorie] ?? c.categorie}</Badge></td>
                 <td>{c.libelle}</td>
-                <td className="num" style={{ fontWeight: 600 }}>{dh(c.montantCentimes, false)}</td>
+                <td className="num" style={{ fontWeight: 600, color: '#8A5A2B' }}>− {dh(c.montantCentimes, false)}</td>
                 <td><button type="button" onClick={() => supprimer(c.id)} aria-label={tr('حذف المصروف')} style={{ ...BTN, minHeight: 40, fontSize: 13 }}>{tr('حذف')}</button></td>
               </tr>
             ))}</tbody>
@@ -208,12 +223,15 @@ function VueSynthese() {
         <select value={annee} onChange={(e) => setAnnee(Number(e.target.value))} style={{ ...INPUT, width: 120 }}>{[0, 1, 2, 3].map((i) => new Date().getFullYear() - i).map((a) => <option key={a} value={a}>{a}</option>)}</select>
       </label>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 }}>
-        {[[tr('مفوتر (مع الرسوم)'), s.factureTtcCentimes], [tr('منها الرسم على القيمة المضافة'), s.tvaCentimes], [tr('مُحصّل'), s.encaisseCentimes], [tr('المصاريف'), s.chargesCentimes ?? 0], [tr('النتيجة (المحصّل ناقص المصاريف)'), s.beneficeCentimes ?? s.encaisseCentimes], [tr('غير مؤدى'), s.impayesCentimes], [tr('تسبيقات غير مخصومة'), s.provisionsNonImputeesCentimes]].map(([l, v]) => (
-          <div key={l as string} style={{ ...CARTE, padding: 16, gap: 4 }}><span style={{ fontSize: 13, color: '#5E6B67' }}>{l as string}</span><strong className="nb" style={{ fontSize: 21, textAlign: 'start' }}>{dh(v as number)}</strong></div>
+        {([[tr('مفوتر (مع الرسوم)'), s.factureTtcCentimes, Receipt, 'menthe'], [tr('منها الرسم على القيمة المضافة'), s.tvaCentimes, Percent, 'ardoise'], [tr('مُحصّل'), s.encaisseCentimes, ArrowDownLeft, 'menthe'], [tr('المصاريف'), s.chargesCentimes ?? 0, ArrowUpRight, 'brun'], [tr('النتيجة (المحصّل ناقص المصاريف)'), s.beneficeCentimes ?? s.encaisseCentimes, PiggyBank, (s.beneficeCentimes ?? 0) < 0 ? 'rouge' : 'vert'], [tr('غير مؤدى'), s.impayesCentimes, Hourglass, 'ambre'], [tr('تسبيقات غير مخصومة'), s.provisionsNonImputeesCentimes, Wallet, 'bleu']] as [string, number, LucideIcon, Ton][]).map(([l, v, Icon, ton]) => (
+          <div key={l} style={{ ...CARTE, padding: 16, gap: 8 }}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, color: '#3B4A47' }}><IconeRonde Icon={Icon} ton={ton} taille={34} />{l}</span>
+            <strong className="nb" style={{ fontSize: 21, alignSelf: 'flex-start', color: ton === 'vert' ? '#0B4A40' : ton === 'ardoise' ? '#15201E' : TONS[ton].fg }}>{dh(v)}</strong>
+          </div>
         ))}
       </div>
       <section style={CARTE}>
-        <h2 style={H2}>{tr('حسب الشهر')}</h2>
+        <TitreCarte Icon={BarChart3} ton="violet">{tr('حسب الشهر')}</TitreCarte>
         <div style={{ display: 'flex', gap: 14, fontSize: 13, color: '#3B4A47' }}><span><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 3, background: '#0E5A4E', marginInlineEnd: 6 }} />{tr('مفوتر')}</span><span><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 3, background: '#9FC9BE', marginInlineEnd: 6 }} />{tr('مُحصّل')}</span><span><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 3, background: '#C9A27A', marginInlineEnd: 6 }} />{tr('المصاريف')}</span></div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(12, minmax(0, 1fr))', gap: 6, alignItems: 'end', height: 180 }} role="img" aria-label={tr('المفوتر والمحصل حسب الشهر')}>
           {s.mois.map((m) => (
@@ -227,7 +245,7 @@ function VueSynthese() {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(12, minmax(0, 1fr))', gap: 6, fontSize: 11, color: '#5E6B67', textAlign: 'center' }}>{MOIS.map((m) => <span key={m}>{m.slice(0, 3)}</span>)}</div>
       </section>
       <section style={CARTE}>
-        <h2 style={{ ...H2, display: 'flex', alignItems: 'center', gap: 8 }}><AlertTriangle size={18} color="#7A4E06" aria-hidden />{tr('فواتير غير مؤداة')}</h2>
+        <TitreCarte Icon={AlertTriangle} ton="ambre">{tr('فواتير غير مؤداة')}</TitreCarte>
         {s.impayes.length === 0 ? <span style={{ fontSize: 14, color: '#5E6B67' }}>{tr('لا فواتير غير مؤداة.')}</span> : s.impayes.map((f) => (
           <Link key={f.id} href={`/facturation/${f.id}`} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 12, borderRadius: 12, background: '#F5F3EE', color: '#15201E', textDecoration: 'none' }}>
             <span style={{ flex: 1 }}><strong className="num">{f.numero}</strong> · {f.client.nom}<br /><span style={{ fontSize: 12, color: '#5E6B67' }}>{tr('منذ')}{' '}<span className="num">{fmtDate(f.dateEmission!)}</span></span></span>
@@ -259,7 +277,7 @@ function ProfilCabinet() {
   return (
     <form onSubmit={enregistrer} style={{ ...CARTE, gap: 16 }}>
       <div>
-        <h2 style={H2}>{tr('رأسية الفواتير والوثائق')}</h2>
+        <TitreCarte Icon={Building2} ton="ardoise">{tr('رأسية الفواتير والوثائق')}</TitreCarte>
         <p style={{ margin: '6px 0 0', fontSize: 14, color: '#3B4A47', lineHeight: 1.7 }}>{tr('تظهر على الفواتير ووثائق «ملف العمل». المعرّف الموحد للمقاولة (ICE) والتعريف الضريبي (IF) إلزاميان لإصدار فاتورة (المادة 145 من المدونة العامة للضرائب).')}</p>
       </div>
       {data && !data.existe && <span style={{ fontSize: 14, color: '#7A4E06', background: '#FDF1DC', borderRadius: 10, padding: '8px 12px' }}>{tr('قيم مقترحة من حسابكم: راجعوها ثم احفظوا.')}</span>}
