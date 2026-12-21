@@ -85,6 +85,13 @@ export default function FicheClientPage({ params }: { params: Promise<{ id: stri
             <button type="button" onClick={() => setReglement(true)} style={{ ...BTN, gap: 6 }}><Wallet size={16} aria-hidden />{tr('تسجيل أداء')}</button>
           </div>
         </div>
+          {/* Client créé depuis un dossier : seulement un nom. On réclame ce qui rend la fiche utile (appel, facture, relance). */}
+          {(!c.telephone || !c.email || !c.ville || (c.type === 'SOCIETE' && !c.ice)) && (
+            <div role="status" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, background: '#FDF1DC', border: '1px solid #E8C27A', borderRadius: 12, padding: '10px 14px', fontSize: 14, color: '#5C3A04' }}>
+              <span style={{ flex: '1 1 240px' }}>{tr('بطاقة غير مكتملة:')}{' '}{[!c.telephone && tr('الهاتف'), !c.email && tr('البريد'), !c.ville && tr('المدينة'), c.type === 'SOCIETE' && !c.ice && 'ICE'].filter(Boolean).join('، ')}</span>
+              <button type="button" onClick={() => setEdition(true)} style={{ ...BTN, minHeight: 40 }}>{tr('إكمال البطاقة')}</button>
+            </div>
+          )}
         <dl style={{ margin: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 14, borderTop: '1px solid #EEEAE1', paddingTop: 16 }}>
           {([[tr('الهاتف'), c.telephone, true], [tr('البريد'), c.email, true], [c.type === 'SOCIETE' ? 'ICE' : tr('البطاقة الوطنية'), c.type === 'SOCIETE' ? c.ice : c.cin, true], [tr('السجل التجاري'), c.type === 'SOCIETE' ? c.rc : null, true], [tr('الممثل القانوني'), c.representant, false], [tr('العنوان'), [c.adresse, c.ville].filter(Boolean).join(' — '), false]] as const)
             .filter(([, v]) => v).map(([k, v, n]) => <div key={k}><dt style={{ fontSize: 13, color: '#5E6B67' }}>{k}</dt><dd className={n ? 'num' : undefined} style={{ margin: 0, fontSize: 15, fontWeight: 600, textAlign: 'start' }}>{v}</dd></div>)}

@@ -10,10 +10,10 @@ import { PAGES } from '@/components/pages/contenu'
 import { cheminPage } from '@/lib/pagesPubliques'
 import { cheminGuide } from '@/lib/guidesPublics'
 import {
-  JURIDICTIONS, LISTES, ORDRE_TYPES, TYPES, cheminHubJur, cheminJur, cheminType, duType, enfants, juridiction, memeVille,
+  JURIDICTIONS, LISTES, ORDRE_TYPES, TYPES, CASSATION, cheminHubJur, cheminJur, cheminType, duType, enfants, juridiction, memeVille,
   type Juridiction, type TypeJur,
 } from '@/lib/juridictions'
-import { jsonLdHubJur, jsonLdJuridiction, jsonLdType } from './seo'
+import { jsonLdHubJur, jsonLdJuridiction, jsonLdType, jsonLdCassation } from './seo'
 import { faqHub, faqJuridiction, faqType } from './faq'
 
 const CSS_JUR = `
@@ -123,12 +123,16 @@ export function HubJuridictions({ lang }: { lang: Langue }) {
   const h1 = ar ? 'محاكم المغرب: تتبع الملفات حسب المحكمة' : 'Tribunaux du Maroc : suivre un dossier juridiction par juridiction'
   const lead = ar
     ? `${JURIDICTIONS.length} محكمة ومركزاً قضائياً كما تعرضها بوابة محاكم: الاسم الدقيق الذي تختارونه في البوابة، ومحكمة الاستئناف التابعة لها، ورمز الملف الذي يحدد اللائحة.`
-    : `${JURIDICTIONS.length} juridictions et centres judiciaires tels que les liste le portail mahakim : le libellé exact à choisir, la cour d’appel de rattachement et le code de dossier qui décide de la liste.`
+    : `${JURIDICTIONS.length} juridictions et centres judiciaires, tels que les liste le portail mahakim : le libellé exact à choisir, la cour d’appel de rattachement et le code de dossier qui décide de la liste.`
   return (
     <Coquille lang={lang} json={jsonLdHubJur(lang)} pastille={T[lang].pastille} h1={h1} lead={lead} meta={T[lang].maj} autre={cheminHubJur(ar ? 'fr' : 'ar')}
       fil={[filBase(lang)[0], { nom: T[lang].hub }]}>
       <style>{CSS_JUR}</style>
       <BlocCodes lang={lang} />
+      <section aria-labelledby="t-cass" className="pg-bloc">
+        <h2 id="t-cass" className="pg-h2"><Link href={cheminJur(CASSATION, lang)}>{ar ? CASSATION.nomAr : CASSATION.nomFr}</Link></h2>
+        <p style={{ margin: 0, maxWidth: 760, lineHeight: 1.8 }}>{ar ? 'أعلى محكمة في التنظيم القضائي، مقرها بالرباط. لا تظهر في لوائح «تتبع الملفات» ببوابة محاكم.' : 'Juridiction suprême de l’ordre judiciaire, siégeant à Rabat. Elle ne figure pas dans les listes du suivi de dossiers de mahakim.'}</p>
+      </section>
       {ORDRE_TYPES.map((t) => (
         <section key={t} aria-labelledby={`t-${t}`} className="pg-bloc">
           <h2 id={`t-${t}`} className="pg-h2"><Link href={cheminType(t, lang)}>{TYPES[t][lang]}</Link> <span className="num" style={{ color: '#5E6B67', fontWeight: 500 }}>({duType(t).length})</span></h2>
@@ -155,7 +159,7 @@ export function PageType({ type, lang }: { type: TypeJur; lang: Langue }) {
   const h1 = ar ? `تتبع ملفات ${ty.ar} بالمغرب` : `Suivi de dossier : ${ty.fr.toLowerCase()} du Maroc`
   const lead = ar
     ? `${js.length} من ${ty.ar} كما تعرضها بوابة محاكم، مرتبة حسب محكمة الاستئناف. اختاروا المحكمة لمعرفة اسمها الدقيق في البوابة ولائحة الرموز التي تظهر فيها.`
-    : `${js.length} ${ty.fr.toLowerCase()} tels que les liste le portail mahakim, classés par cour d’appel. Choisissez la juridiction pour connaître son libellé exact sur le portail et les listes où elle figure.`
+    : `${js.length} ${ty.fr.toLowerCase()} ${/^(Cours|Sections)/.test(ty.fr) ? 'telles' : 'tels'} que les liste le portail mahakim, classés par cour d’appel. Choisissez la juridiction pour connaître son libellé exact sur le portail et les listes où elle figure.`
   return (
     <Coquille lang={lang} json={jsonLdType(type, lang)} pastille={T[lang].pastille} h1={h1} lead={lead} meta={T[lang].maj} autre={cheminType(type, ar ? 'fr' : 'ar')}
       fil={[...filBase(lang), { nom: ty[lang] }]}>
@@ -298,3 +302,47 @@ export function PageJuridiction({ j, lang }: { j: Juridiction; lang: Langue }) {
   )
 }
 
+
+// ───────────────────────────── Cour de cassation ─────────────────────────────
+// Rien d'inventé : on dit ce que montrent les listes de mahakim (elle n'y est pas) et ce que fait MalafiPro (délai de pourvoi
+// calculé à partir de la notification de l'arrêt d'appel). Aucune adresse, aucun délai chiffré ici.
+export function faqCassation(lang: Langue) {
+  return lang === 'ar' ? [
+    { q: 'لماذا لا أجد محكمة النقض في بوابة محاكم؟', r: 'لأن خدمة «تتبع الملفات» ببوابة محاكم تعرض لوائح محاكم الاستئناف والمحاكم الابتدائية والتجارية والإدارية فقط. محكمة النقض لا تظهر في أي من هذه اللوائح.' },
+    { q: 'كيف أتابع ملفاً قبل الطعن بالنقض؟', r: 'تابعوا ملف الاستئناف نفسه: القرار الاستئنافي وتبليغه هما ما يفتح أجل الطعن بالنقض. ملفاتي يحسب هذا الأجل من تاريخ التبليغ الذي تسجلونه، مع ذكر النص القانوني.' },
+    { q: 'هل يختلف أجل النقض حسب المادة؟', r: 'نعم، قد يختلف حسب طبيعة القضية والنص الخاص. تحققوا دائماً من النص المطبق على ملفكم؛ ملفاتي يعرض المرجع القانوني لكل أجل يحسبه.' },
+  ] : [
+    { q: 'Pourquoi la Cour de cassation n’apparaît-elle pas sur mahakim ?', r: 'Le service « suivi des dossiers » de mahakim ne propose que les listes des cours d’appel et des tribunaux de première instance, de commerce et administratifs. La Cour de cassation ne figure dans aucune de ces listes.' },
+    { q: 'Comment suivre un dossier avant un pourvoi en cassation ?', r: 'Suivez le dossier d’appel lui-même : c’est l’arrêt d’appel et sa notification qui ouvrent le délai de pourvoi. MalafiPro calcule ce délai à partir de la date de notification que vous saisissez, avec le texte de référence.' },
+    { q: 'Le délai de pourvoi est-il le même dans toutes les matières ?', r: 'Non, il peut varier selon la matière et les textes spéciaux. Vérifiez toujours le texte applicable à votre dossier ; MalafiPro affiche la référence légale de chaque délai calculé.' },
+  ]
+}
+
+export function PageCassation({ lang }: { lang: Langue }) {
+  const ar = lang === 'ar'
+  const faq = faqCassation(lang)
+  const h1 = ar ? 'محكمة النقض: تتبع ملف الطعن بالنقض' : 'Cour de cassation : suivre un pourvoi'
+  const lead = ar
+    ? 'محكمة النقض بالرباط أعلى محكمة في التنظيم القضائي المغربي. لا تظهر في لوائح «تتبع الملفات» ببوابة محاكم، لذلك يُتابع الطعن انطلاقاً من ملف الاستئناف.'
+    : 'La Cour de cassation, à Rabat, est la juridiction suprême de l’ordre judiciaire marocain. Elle ne figure pas dans les listes du suivi de dossiers de mahakim : un pourvoi se suit à partir du dossier d’appel.'
+  return (
+    <Coquille lang={lang} json={jsonLdCassation(lang, faq)} pastille={T[lang].pastille} h1={h1} lead={lead} meta={T[lang].maj} autre={cheminJur(CASSATION, ar ? 'fr' : 'ar')}
+      fil={[...filBase(lang), { nom: ar ? CASSATION.nomAr : CASSATION.nomFr }]}>
+      <style>{CSS_JUR}</style>
+      <section className="pg-bloc">
+        <dl className="jr-fiche">
+          <div><dt>{ar ? 'الاسم' : 'Nom'}</dt><dd>{ar ? CASSATION.nomAr : `${CASSATION.nomFr} (${CASSATION.nomAr})`}</dd></div>
+          <div><dt>{ar ? 'المقر' : 'Siège'}</dt><dd>{ar ? CASSATION.villeAr : CASSATION.villeFr}</dd></div>
+          <div><dt>{ar ? 'في بوابة محاكم' : 'Sur le portail mahakim'}</dt><dd>{ar ? 'غير موجودة في لوائح تتبع الملفات' : 'Absente des listes de suivi'}</dd></div>
+          <div><dt>{ar ? 'ما يُتابع' : 'Ce qu’on suit'}</dt><dd>{ar ? 'ملف الاستئناف وتبليغ قراره' : 'Le dossier d’appel et la notification de l’arrêt'}</dd></div>
+        </dl>
+      </section>
+      <section aria-labelledby="liens-ca" className="pg-bloc">
+        <h2 id="liens-ca" className="pg-h2">{ar ? 'محاكم الاستئناف' : 'Cours d’appel'}</h2>
+        <Liens js={[...duType('ca'), ...duType('cac'), ...duType('caa')]} lang={lang} />
+      </section>
+      <BlocMalafi lang={lang} />
+      <Faq lang={lang} items={faq} />
+    </Coquille>
+  )
+}

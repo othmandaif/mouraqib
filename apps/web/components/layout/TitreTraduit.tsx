@@ -7,7 +7,8 @@ export function TitreTraduit() {
   useEffect(() => {
     if (langueCourante() !== 'fr') return
     const traduire = () => {
-      const fr = document.title.split(' · ').map((p) => t(p)).join(' · ')
+      const entier = t(document.title)
+      const fr = entier !== document.title ? entier : document.title.split(' · ').map((p) => t(p)).join(' · ')
       if (fr !== document.title) document.title = fr
     }
     traduire()

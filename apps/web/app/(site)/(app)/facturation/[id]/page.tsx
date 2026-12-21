@@ -189,8 +189,13 @@ function Editeur({ facture, onChange }: { facture?: Facture; onChange?: () => vo
         <label style={LABEL}>{tr('ملاحظة على الفاتورة')}<textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} style={{ ...INPUT, padding: 10, minHeight: 60 }} /></label>
       </section>
 
+      {profilIncomplet && (
+        <Link href="/facturation?onglet=profil" role="alert" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, background: '#FDF1DC', border: '1px solid #E8C27A', borderRadius: 12, padding: '12px 14px', fontSize: 14, color: '#5C3A04', textDecoration: 'none' }}>
+          <strong>{tr('أكملوا معلوماتكم الضريبية قبل الإصدار')}</strong><span style={{ flex: 1 }}>{tr('ICE والتعريف الضريبي (IF) للمكتب إلزاميان على كل فاتورة. يمكنكم الحفظ كمسودة الآن.')}</span><span style={{ fontWeight: 700 }}>{tr('إكمالها')}</span>
+        </Link>
+      )}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-        <button type="button" className="mp-action" onClick={emettre} disabled={!pret || iceManquant || occupe} style={{ ...BTN, background: 'var(--mp-action)', color: 'var(--mp-action-texte)', border: 0, gap: 8, minHeight: 48, padding: '0 22px' }}><Attente actif={cle === 'emettre'} texte={tr('جارٍ الإصدار…')}><Send size={18} aria-hidden />{tr('إصدار وترقيم')}{prochain?.numero ? <>{' · '}<span className="num">{prochain.numero}</span></> : null}</Attente></button>
+        <button type="button" className="mp-action" onClick={emettre} disabled={!pret || iceManquant || profilIncomplet || occupe} style={{ ...BTN, background: 'var(--mp-action)', color: 'var(--mp-action-texte)', border: 0, gap: 8, minHeight: 48, padding: '0 22px' }}><Attente actif={cle === 'emettre'} texte={tr('جارٍ الإصدار…')}><Send size={18} aria-hidden />{tr('إصدار وترقيم')}{prochain?.numero ? <>{' · '}<span className="num">{prochain.numero}</span></> : null}</Attente></button>
         <button type="button" onClick={enregistrer} disabled={!pret || occupe} style={{ ...BTN, minHeight: 48 }}><Attente actif={cle === 'sauver'} texte={tr('جارٍ الحفظ…')} sombre>{tr('حفظ كمسودة')}</Attente></button>
         {facture && <button type="button" onClick={supprimer} disabled={occupe} style={{ ...BTN, minHeight: 48, color: '#9B2C20', borderColor: '#F0C9C2', gap: 6 }}><Trash2 size={16} aria-hidden />{tr('حذف')}</button>}
       </div>

@@ -2,6 +2,10 @@
 import type { Langue } from '@/components/landing/contenu'
 import { TYPES, duType, enfants, juridiction, type Juridiction, type TypeJur } from '@/lib/juridictions'
 
+/** « devant la cour d’appel de Casablanca », « devant le tribunal de commerce d’Agadir » (article selon le genre). */
+export const devant = (nomFr: string) => `devant ${/^(Cour|Section)/i.test(nomFr) ? 'la' : 'le'} ${nomFr.charAt(0).toLowerCase()}${nomFr.slice(1)}`
+export const feminin = (nomFr: string) => /^(Cours?|Sections?)\b/i.test(nomFr)
+
 export function faqHub(lang: Langue) {
   return lang === 'ar' ? [
     { q: 'كيف أتتبع ملفي في المحاكم المغربية؟', r: 'من خدمة «تتبع الملفات» في بوابة محاكم الرسمية: أدخلوا رقم الملف (السنة/الرمز/الرقم)، ثم اختاروا محكمة الاستئناف والمحكمة من اللائحة التي يقترحها الرمز. صفحة كل محكمة هنا تعطي الاسم الدقيق كما في البوابة.' },
@@ -21,7 +25,7 @@ export function faqType(type: TypeJur, lang: Langue) {
     { q: `كم عدد ${ty.ar} في بوابة محاكم؟`, r: `تعرض البوابة ${duType(type).length} في لوائحها عند جمع هذه المعطيات (ديسمبر 2026).` },
     { q: 'هل يمكن التوصل بتنبيه عند كل جديد في الملف؟', r: 'البوابة لا ترسل تنبيهات. ملفاتي، وهو برنامج مؤدى عنه للمحامين، يطّلع على البوابة بانتظام وينبّه على واتساب عند كل إجراء جديد.' },
   ] : [
-    { q: `Comment suivre un dossier devant un ${ty.un.fr} ?`, r: 'Saisissez le numéro complet (année/code/numéro) dans le service « suivi des dossiers » du portail mahakim, puis choisissez la cour d’appel et la juridiction avec le libellé exact indiqué sur sa page ici.' },
+    { q: `Comment suivre un dossier devant ${feminin(ty.un.fr) ? 'une' : 'un'} ${ty.un.fr} ?`, r: 'Saisissez le numéro complet (année/code/numéro) dans le service « suivi des dossiers » du portail mahakim, puis choisissez la cour d’appel et la juridiction avec le libellé exact indiqué sur sa page ici.' },
     { q: `Combien de ${ty.fr.toLowerCase()} le portail mahakim liste-t-il ?`, r: `Le portail en listait ${duType(type).length} lors de la collecte de ces données (décembre 2026).` },
     { q: 'Peut-on être prévenu à chaque nouveauté dans un dossier ?', r: 'Le portail n’envoie pas d’alertes. MalafiPro, logiciel payant pour avocats, consulte le portail régulièrement et prévient sur WhatsApp à chaque nouvel acte.' },
   ]
@@ -41,10 +45,10 @@ export function faqJuridiction(j: Juridiction, lang: Langue) {
     ]
   }
   return [
-    { q: `Comment suivre mon dossier : ${j.nomFr} ?`, r: `Avec le service « suivi des dossiers » du portail mahakim : saisissez le numéro (année/code/numéro), puis choisissez « ${premiere.cour} »${premiere.libelle ? ` puis « ${premiere.libelle} »` : ''}.` },
+    { q: `Comment suivre mon dossier ${devant(j.nomFr)} ?`, r: `Avec le service « suivi des dossiers » du portail mahakim : saisissez le numéro (année/code/numéro), puis choisissez « ${premiere.cour} »${premiere.libelle ? ` puis « ${premiere.libelle} »` : ''}.` },
     parent
-      ? { q: `De quelle cour d’appel dépend : ${j.nomFr} ?`, r: `Sur le portail mahakim, cette juridiction figure sous ${parent.nomFr} (« ${parent.nomAr} »).` }
-      : { q: `Quelles juridictions dépendent de : ${j.nomFr} ?`, r: sous.length ? `Le portail en liste ${sous.length}, dont : ${sous.slice(0, 5).map((x) => x.nomFr).join(', ')}.` : 'Le portail ne listait pas de juridiction rattachée lors de la collecte de ces données.' },
+      ? { q: `De quelle cour d’appel dépend ${feminin(j.nomFr) ? 'la' : 'le'} ${j.nomFr.charAt(0).toLowerCase()}${j.nomFr.slice(1)} ?`, r: `Sur le portail mahakim, cette juridiction figure sous ${parent.nomFr} (« ${parent.nomAr} »).` }
+      : { q: `Quelles juridictions dépendent ${feminin(j.nomFr) ? 'de la' : 'du'} ${j.nomFr.charAt(0).toLowerCase()}${j.nomFr.slice(1)} ?`, r: sous.length ? `Le portail en liste ${sous.length}, dont : ${sous.slice(0, 5).map((x) => x.nomFr).join(', ')}.` : 'Le portail ne listait pas de juridiction rattachée lors de la collecte de ces données.' },
     { q: 'Peut-on être prévenu à chaque nouveauté dans le dossier ?', r: 'Le portail n’envoie pas d’alertes. MalafiPro, logiciel payant pour avocats, consulte le portail régulièrement, enregistre chaque nouvel acte et prévient sur WhatsApp.' },
   ]
 }

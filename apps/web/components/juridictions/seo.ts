@@ -4,7 +4,7 @@ import type { Metadata } from 'next'
 import type { Langue } from '@/components/landing/contenu'
 import { SITE } from '@/lib/pagesPubliques'
 import {
-  JURIDICTIONS, MAJ_JURIDICTIONS, ORDRE_TYPES, TYPES, cheminHubJur, cheminJur, cheminType, duType, juridiction, type Juridiction, type TypeJur,
+  JURIDICTIONS, MAJ_JURIDICTIONS, ORDRE_TYPES, TYPES, cheminHubJur, cheminJur, cheminType, duType, juridiction, type Juridiction, type TypeJur, CASSATION,
 } from '@/lib/juridictions'
 import { faqHub, faqJuridiction, faqType } from './faq'
 
@@ -102,7 +102,20 @@ export function entreesSitemapJuridictions() {
   }
   return [
     ...paire(cheminHubJur('ar'), cheminHubJur('fr'), 0.7),
+    ...paire(cheminJur(CASSATION, 'ar'), cheminJur(CASSATION, 'fr'), 0.6),
     ...ORDRE_TYPES.flatMap((t) => paire(cheminType(t, 'ar'), cheminType(t, 'fr'), 0.6)),
     ...JURIDICTIONS.flatMap((j) => paire(cheminJur(j, 'ar'), cheminJur(j, 'fr'), 0.5)),
   ]
+}
+
+// ── Cour de cassation (page à part : absente des listes de mahakim) ──
+const textesCass = (lang: Langue) => lang === 'ar'
+  ? { titre: 'محكمة النقض: تتبع ملف الطعن بالنقض | ملفاتي MalafiPro', description: 'محكمة النقض بالرباط لا تظهر في لوائح «تتبع الملفات» ببوابة محاكم. كيف تتابعون ملف الطعن بالنقض وأجله من تاريخ تبليغ القرار الاستئنافي.' }
+  : { titre: 'Cour de cassation : suivre un pourvoi | MalafiPro', description: 'La Cour de cassation (Rabat) ne figure pas dans les listes du suivi de dossiers de mahakim. Comment suivre un pourvoi et son délai à partir de la notification de l’arrêt d’appel.' }
+export const metaCassation = (lang: Langue) => { const t = textesCass(lang); return meta(t.titre, t.description, cheminJur(CASSATION, 'ar'), cheminJur(CASSATION, 'fr'), lang) }
+export function jsonLdCassation(lang: Langue, faq: { q: string; r: string }[]) {
+  const url = `${SITE}${cheminJur(CASSATION, lang)}`
+  const t = textesCass(lang)
+  const about = { '@type': 'Courthouse', name: lang === 'ar' ? CASSATION.nomAr : CASSATION.nomFr, alternateName: lang === 'ar' ? CASSATION.nomFr : CASSATION.nomAr, address: { '@type': 'PostalAddress', addressLocality: lang === 'ar' ? CASSATION.villeAr : CASSATION.villeFr, addressCountry: 'MA' } }
+  return { '@context': 'https://schema.org', '@graph': [page('WebPage', url, lang, t.titre, t.description, { about }), filLd(url, [...base(lang), { nom: lang === 'ar' ? CASSATION.nomAr : CASSATION.nomFr, url }]), faqLd(url, lang, faq)] }
 }

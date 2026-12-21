@@ -94,8 +94,15 @@ export const cheminJur = (j: { id: string; slugAr: string }, lang: 'ar' | 'fr') 
 export const cheminType = (t: TypeJur, lang: 'ar' | 'fr') => cheminJur({ id: TYPES[t].id, slugAr: TYPES[t].slugAr }, lang)
 
 /** Réécritures arabes (adresse publique → dossier interne), pour next.config.ts : hub, pages de type et juridictions. */
+/**
+ * Cour de cassation (محكمة النقض, Rabat) : juridiction unique au sommet de l'ordre judiciaire. Elle ne figure dans AUCUNE liste
+ * du service « suivi des dossiers » de mahakim (d'où son absence de mahakim.json) : page à part, sans libellé de portail.
+ */
+export const CASSATION = { id: 'cour-de-cassation', slugAr: 'محكمة-النقض', nomAr: 'محكمة النقض', nomFr: 'Cour de cassation', villeAr: 'الرباط', villeFr: 'Rabat' } as const
+
 export const routesArJuridictions = (): { ar: string; arRoute: string }[] => [
   HUB_JURIDICTIONS,
+  { ar: `${HUB_JURIDICTIONS.ar}/${CASSATION.slugAr}`, arRoute: `${HUB_JURIDICTIONS.arRoute}/${CASSATION.id}` },
   ...ORDRE_TYPES.map((t) => ({ ar: `${HUB_JURIDICTIONS.ar}/${TYPES[t].slugAr}`, arRoute: `${HUB_JURIDICTIONS.arRoute}/${TYPES[t].id}` })),
   ...JURIDICTIONS.map((j) => ({ ar: `${HUB_JURIDICTIONS.ar}/${j.slugAr}`, arRoute: `${HUB_JURIDICTIONS.arRoute}/${j.id}` })),
 ]

@@ -10,7 +10,7 @@ import { ErreurChargement, SqueletteListe } from '@/components/ui/Chargement'
 import { FormulaireClient } from '@/components/legal/FormulaireClient'
 import { BTN } from '@/components/legal/DeadlineCard'
 import { CARTE, dh, type TypeClient } from '@/lib/facturation'
-import { t as tr } from '@/lib/langue'
+import { t as tr, pluriel } from '@/lib/langue'
 
 interface ClientListe { id: string; type: TypeClient; nom: string; telephone: string | null; ville: string | null; nbDossiers: number; factureCentimes: number; regleCentimes: number; resteCentimes: number }
 
@@ -40,7 +40,7 @@ export default function ClientsPage() {
         <div>
           <h1 style={{ margin: 0, fontSize: 30, fontWeight: 600 }}>{tr('الموكلون')}</h1>
           <p style={{ margin: '6px 0 0', fontSize: 15, color: '#3B4A47' }}>
-            {data ? <><span className="num">{data.length}</span>{' '}{tr('موكل')}{totalReste > 0 && <>{' '}{tr('· باقي الأداء:')}{' '}<strong className="num">{dh(totalReste)}</strong></>}</> : tr('بطاقات الموكلين، ملفاتهم وأتعابهم')}
+            {data ? <><span className="num">{data.length}</span>{' '}{pluriel(data.length, { un: 'موكل', deux: 'موكلان', pl: 'موكلين', acc: 'موكلاً' }, { un: 'client', pl: 'clients' })}{totalReste > 0 && <>{' '}{tr('· باقي الأداء:')}{' '}<strong className="num">{dh(totalReste)}</strong></>}</> : tr('بطاقات الموكلين، ملفاتهم وأتعابهم')}
           </p>
         </div>
         <button type="button" className="mp-action" onClick={() => setAjout(true)} style={{ ...BTN, background: 'var(--mp-action)', color: 'var(--mp-action-texte)', border: 0, gap: 8, minHeight: 48, padding: '0 20px' }}><Plus size={18} aria-hidden />{tr('موكل جديد')}</button>
@@ -72,7 +72,7 @@ export default function ClientsPage() {
               <tbody>{data.map((c) => (
                 <tr key={c.id} onClick={() => router.push(`/clients/${c.id}`)}>
                   <td><Link href={`/clients/${c.id}`} style={{ display: 'flex', alignItems: 'center', gap: 10, color: '#15201E', fontWeight: 600, textDecoration: 'none' }}>{c.type === 'SOCIETE' ? <Building2 size={18} color="#22476A" aria-hidden /> : <UserRound size={18} color="#0E5A4E" aria-hidden />}{c.nom}</Link></td>
-                  <td className="num" style={{ textAlign: 'start' }}>{c.telephone ?? '—'}</td>
+                  <td className="num" style={{ textAlign: 'start' }}>{c.telephone ?? <Link href={`/clients/${c.id}?modifier=1`} style={{ fontSize: 13, fontWeight: 600, color: '#7A4E06' }}>{tr('إضافة الهاتف')}</Link>}</td>
                   <td>{c.ville ?? '—'}</td>
                   <td className="num" style={{ textAlign: 'start' }}>{c.nbDossiers}</td>
                   <td className="num" style={{ textAlign: 'start' }}>{dh(c.factureCentimes, false)}</td>
