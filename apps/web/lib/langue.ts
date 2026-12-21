@@ -84,3 +84,10 @@ export function pluriel(n: number, ar: { un: string; deux: string; pl: string; a
   return n === 1 ? ar.un : n === 2 ? ar.deux : r >= 3 && r <= 10 ? ar.pl : ar.acc
 }
 export const motDossiers = (n: number) => pluriel(n, { un: 'ملف', deux: 'ملفان', pl: 'ملفات', acc: 'ملفاً' }, { un: 'dossier', pl: 'dossiers' })
+
+/** Libellé d'un dossier dans une liste déroulante : en français, numéro d'abord et « ضد » → « c/ » (noms des parties gardés tels quels). */
+export function libelleDossier(d: { numeroDossier: string; titreAffaire?: string | null }): string {
+  if (!d.titreAffaire) return d.numeroDossier
+  if (langueCourante() === 'fr') return `${d.numeroDossier} · ${d.titreAffaire.replace(/\s+ضد\s+/g, ' c/ ')}`
+  return `${d.titreAffaire} · ${d.numeroDossier}`
+}

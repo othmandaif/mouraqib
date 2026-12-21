@@ -12,7 +12,7 @@ import { useToast } from '@/components/Toast'
 import { joursRestants, tone, fmtDate, fmtJM, lireTitre, RoleClient } from '@/components/legal/DeadlineCard'
 import { Markdown } from '../assistant/Markdown'
 import { Indicateur, useEnvoi, Attente } from '@/components/ui/Chargement'
-import { t as tr, langueCourante } from '@/lib/langue'
+import { t as tr, langueCourante, libelleDossier } from '@/lib/langue'
 
 interface Variable { cle: string; label: string; type: string; requis: boolean }
 interface TypeActe { cle: string; titreAr: string; categorie: string; langue: 'AR' | 'FR'; variables: Variable[] }
@@ -265,7 +265,7 @@ export default function DocumentsPage() {
             <label style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 14, fontWeight: 600 }}>{tr('الملف المرتبط')}{' '}<span style={{ fontWeight: 400, color: '#5E6B67' }}>{tr('(يملأ الأطراف والتواريخ)')}</span>
               <select className="ed-in" value={dossier?.id ?? ''} onChange={(e) => (e.target.value ? chargerDossier(e.target.value) : setDossier(null))}>
                 <option value="">{tr('بدون ملف')}</option>
-                {dossiers.map((d) => <option key={d.id} value={d.id}>{d.titreAffaire ? `${d.titreAffaire} · ` : ''}{d.numeroDossier}</option>)}
+                {dossiers.map((d) => <option key={d.id} value={d.id}>{libelleDossier(d)}</option>)}
               </select>
             </label>
             <div role="tablist" aria-label={tr('طريقة التحرير')} style={{ display: 'inline-flex', alignSelf: 'flex-start', background: '#EEEAE1', borderRadius: 999, padding: 4, gap: 4 }}>

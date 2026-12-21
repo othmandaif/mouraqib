@@ -18,7 +18,7 @@ import { BellPlus } from 'lucide-react'
 import { SqueletteFiche, ErreurChargement, useEnvoi, Attente } from '@/components/ui/Chargement'
 import { PackDossier } from '@/components/legal/PackDossier'
 import { ClientDossier } from '@/components/legal/ClientDossier'
-import { t as tr } from '@/lib/langue'
+import { t as tr, tx } from '@/lib/langue'
 import {
   EcheanceItem, RoleClient, DeadlineCard, WatchRow, EyeIcon, useCompleteWithUndo, joursRestants, fmtDate, fmtJM, jourSemaine,
   heure, titreDelai, lireTitre, BTN, JOUR_MS,
@@ -205,7 +205,7 @@ export default function DossierDetailPage({ params }: { params: Promise<{ id: st
                 </label>
                 {dossier.estActif === false && <span style={{ fontSize: 13, fontWeight: 600, background: '#F1EFEA', color: '#3B4A47', borderRadius: 999, padding: '4px 12px' }}>{tr('مؤرشف')}</span>}
               </div>
-              <h1 style={{ margin: 0, fontSize: 30, fontWeight: 600, lineHeight: 1.3 }}>{titreA ? tr('{demandeur} ضد {defendeur}', { demandeur: titreA, defendeur: titreB }) : typeSousTitre || <span className="num">{dossier.numeroDossier}</span>}</h1>
+              <h1 style={{ margin: 0, fontSize: 30, fontWeight: 600, lineHeight: 1.3 }}>{titreA ? tx('{demandeur} ضد {defendeur}', { demandeur: <bdi lang="ar">{titreA}</bdi>, defendeur: <bdi lang="ar">{titreB}</bdi> }) : typeSousTitre || <span className="num">{dossier.numeroDossier}</span>}</h1>
               {titreA && typeSousTitre && <p style={{ margin: 0, fontSize: 16, fontWeight: 600, color: '#0B4A40' }}>{typeSousTitre}</p>}
               <p style={{ margin: 0, fontSize: 16, color: '#3B4A47', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
                 {t.objet && <span>{t.objet} ·</span>}

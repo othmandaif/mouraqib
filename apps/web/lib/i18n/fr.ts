@@ -2032,4 +2032,5 @@ export const FR: Record<string, string> = {
   'لا إجراء بعد': 'Aucun acte pour l’instant',
   'جلسة سابقة أو أجل منجز': 'Audience passée ou délai traité',
   'إضافة موعد في هذا اليوم': 'Ajouter un rendez-vous ce jour',
+  'الأدوات': 'Outils',
 }

@@ -8,7 +8,7 @@ import { useToast, useActionAnnulable } from '@/components/Toast'
 import { useApi } from '@/hooks/useApi'
 import { Markdown } from './Markdown'
 import { Indicateur } from '@/components/ui/Chargement'
-import { t as tr } from '@/lib/langue'
+import { t as tr, libelleDossier } from '@/lib/langue'
 
 interface Source { titre: string | null; article: string | null; url: string | null }
 interface Msg { id?: string; role: 'user' | 'assistant'; contenu: string; sources?: Source[]; feedback?: number | null; erreur?: boolean }
@@ -235,7 +235,7 @@ export default function AssistantPage() {
               <select value="" onChange={(e) => { const d = mesDossiers!.find((x) => x.id === e.target.value); if (d) setDossier({ id: d.id, numeroDossier: d.numeroDossier }) }}
                 style={{ fontFamily: 'inherit', fontSize: 14, minHeight: 44, borderRadius: 999, border: '1px solid #8C877C', background: '#FFFFFF', padding: '0 12px', maxWidth: 280 }}>
                 <option value="">{tr('سؤال عام (بدون ملف)')}</option>
-                {mesDossiers!.map((d) => <option key={d.id} value={d.id}>{d.numeroDossier}{d.titreAffaire ? ` — ${d.titreAffaire}` : ''}</option>)}
+                {mesDossiers!.map((d) => <option key={d.id} value={d.id}>{libelleDossier(d)}</option>)}
               </select>
             </label>
           )}

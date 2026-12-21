@@ -29,19 +29,17 @@ const NAV: { section?: string; items: NavItem[] }[] = [
     { href: '/dossiers', label: 'الملفات', Icon: FolderOpen, badge: 'dossiers' },
     { href: '/echeances', label: 'الآجال', Icon: Clock, badge: 'deadlines' },
     { href: '/calendrier', label: 'الأجندة', Icon: Calendar },
+    { href: '/alertes', label: 'التنبيهات', Icon: Bell, badge: 'alertes' },
   ] },
-  { section: 'الذكاء الاصطناعي', items: [
+  // Rédaction : outil de travail (modèles, documents enregistrés), l'IA n'en est qu'une aide ; même nom que le titre de la page
+  { section: 'الأدوات', items: [
+    { href: '/documents', label: 'محرّر الوثائق', Icon: FileText, droit: 'IA' },
     { href: '/assistant', label: 'المساعد القانوني', Icon: Sparkles, droit: 'IA' },
-    // Une seule entrée « Documents » (M-25) : rédaction et documents enregistrés sont deux onglets de la même page
-    { href: '/documents', label: 'الوثائق', Icon: FileText, droit: 'IA' },
   ] },
   // CRM et facturation : visibles seulement avec le droit correspondant (Paramètres › الفريق)
   { section: 'المكتب', items: [
     { href: '/clients', label: 'الموكلون', Icon: Contact, droit: 'CRM' },
     { href: '/facturation', label: 'الفوترة', Icon: Receipt, droit: 'FACTURATION' },
-  ] },
-  { section: 'المتابعة', items: [
-    { href: '/alertes', label: 'التنبيهات', Icon: Bell, badge: 'alertes' },
     { href: '/parametres', label: 'الإعدادات', Icon: SlidersHorizontal },
   ] },
 ]
@@ -262,7 +260,7 @@ export function AppShell({ children }: AppShellProps) {
               )}
               {badge === 'dossiers' && compteurs && !compact && <span className="num mp-pastille">{compteurs.dossiers}</span>}
               {badge === 'demandes' && !!compteurs?.demandes && <span className="num mp-pastille ambre" aria-label={t('{n} طلبات جديدة', { n: compteurs.demandes })}>{compteurs.demandes}</span>}
-              {badge === 'alertes' && nbNonLues > 0 && <span className="num mp-pastille on" aria-label={t('{n} غير مقروءة', { n: nbNonLues })}>{nbNonLues}</span>}
+              {badge === 'alertes' && nbNonLues > 0 && <span className="num mp-pastille ambre" aria-label={t('{n} غير مقروءة', { n: nbNonLues })}>{nbNonLues}</span>}
             </Link>
           )
         })}

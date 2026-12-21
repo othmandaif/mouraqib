@@ -14,7 +14,7 @@ import { useToast, useActionAnnulable } from '@/components/Toast'
 import { IconeRonde, EtatVide, IllusCalendrier } from '@/components/ui/Visuels'
 import { ErreurChargement, useEnvoi, Attente } from '@/components/ui/Chargement'
 import { joursRestants, fmtJM, heure, unitJours, JOURS, JOUR_MS } from '@/components/legal/DeadlineCard'
-import { t as tr } from '@/lib/langue'
+import { t as tr, libelleDossier } from '@/lib/langue'
 
 type Dossier = { id: string; numeroDossier: string; tribunal?: string; titreAffaire: string | null }
 interface Mois {
@@ -247,7 +247,7 @@ export default function CalendrierPage() {
           <label style={LBL}>{tr('الساعة')}<input name="heure" type="time" defaultValue="09:00" style={INPUT} /></label>
           <label style={LBL}>{tr('المكان')}{' '}<span style={{ fontWeight: 400, color: '#5E6B67' }}>{tr('(اختياري)')}</span><input name="lieu" style={INPUT} /></label>
           <label style={LBL}>{tr('الملف')}{' '}<span style={{ fontWeight: 400, color: '#5E6B67' }}>{tr('(اختياري)')}</span>
-            <select name="dossierId" style={INPUT}><option value="">{tr('بدون ملف')}</option>{(dossiers ?? []).map((d) => <option key={d.id} value={d.id}>{d.titreAffaire ?? d.numeroDossier}</option>)}</select>
+            <select name="dossierId" style={INPUT}><option value="">{tr('بدون ملف')}</option>{(dossiers ?? []).map((d) => <option key={d.id} value={d.id}>{libelleDossier(d)}</option>)}</select>
           </label>
           <div style={{ display: 'flex', gap: 8 }}>
             <button className="mp-action" type="submit" disabled={envoi === 'rdv'} aria-busy={envoi === 'rdv'} style={{ ...BTN, background: 'var(--mp-action)', color: 'var(--mp-action-texte)', border: 0 }}><Attente actif={envoi === 'rdv'} texte={tr('جارٍ الحفظ…')}>{tr('حفظ')}</Attente></button>
