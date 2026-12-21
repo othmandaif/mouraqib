@@ -273,9 +273,9 @@ export default function AdminPage() {
                           {c.whatsappVerifie ? <span title={tr('واتساب مفعّل')}><CheckCircle2 size={16} color="#0E5A4E" aria-label={tr('واتساب مفعّل')} /></span> : <span title={tr('واتساب غير مفعّل')} style={{ color: '#9B2C20', fontSize: 12, fontWeight: 600 }}>WA ✕</span>}
                           <BadgeCompte c={c} />
                         </span></td>
-                        <td><span style={{ display: 'inline-flex', flexDirection: 'column', gap: 2, alignItems: 'flex-start' }}><span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}><Offre a={a} /><BadgeEtat a={a} /></span>{a?.fin && <span className="num" style={{ fontSize: 12, color: '#5E6B67', whiteSpace: 'nowrap' }}>{tr('حتى')}{' '}{fmtDate(a.fin)}</span>}</span></td>
+                        <td><span style={{ display: 'inline-flex', flexDirection: 'column', gap: 2, alignItems: 'flex-start' }}><span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}><Offre a={a} /><BadgeEtat a={a} /></span>{a?.fin && <span style={{ fontSize: 12, color: '#5E6B67', whiteSpace: 'nowrap' }}>{tr('حتى')}{' '}<span className="num">{fmtDate(a.fin)}</span></span>}</span></td>
                         <td><Dossiers c={c} /></td>
-                        <td className="num" style={{ color: '#5E6B67' }}>{c.derniereConnexion ? fmtDate(c.derniereConnexion) : tr('لم يدخل')}</td>
+                        <td style={{ color: '#5E6B67' }}>{c.derniereConnexion ? <span className="num">{fmtDate(c.derniereConnexion)}</span> : tr('لم يدخل')}</td>
                         <td><div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>{actions(c)}</div></td>
                       </tr>
                     )

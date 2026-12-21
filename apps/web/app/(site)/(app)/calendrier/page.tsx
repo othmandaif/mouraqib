@@ -271,7 +271,7 @@ export default function CalendrierPage() {
           </div>
           <div className="cal-leg" aria-label={tr('دليل الألوان')}>
             <span><i className="ev aud" style={{ border: '1px solid #22476A' }} />{tr('جلسة')}</span>
-            <span><i className="ev rouge" style={{ border: '1px solid #C0392B' }} />{tr('أجل عليكم ≤')}{' '}<span className="num">48</span>{' '}{tr('س')}</span>
+            <span><i className="ev rouge" style={{ border: '1px solid #C0392B' }} />{tr('أجل عليكم ≤')}{' '}<span className="num">48</span>{' '}{tr('ساعة')}</span>
             <span><i className="ev ambre" style={{ border: '1px solid #F2A93B' }} />{tr('أجل عليكم ≤')}{' '}<span className="num">7</span>{' '}{tr('أيام')}</span>
             <span><i className="ev agir" />{tr('أجل عليكم')}</span>
             <span><i className="ev surv" />{tr('أجل الخصم')}</span>

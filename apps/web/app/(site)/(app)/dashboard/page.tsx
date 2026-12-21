@@ -5,7 +5,10 @@
 // Pas de graphique décoratif : chaque chiffre est un lien vers la liste qui le détaille.
 import { useMemo } from 'react'
 import Link from 'next/link'
-import { Check, FileText, Plus } from 'lucide-react'
+import { Check, FileText, Plus, Clock, Gavel, Scale, Bell, FolderOpen, Moon, ChevronLeft, Wallet, type LucideIcon } from 'lucide-react'
+import { IconeRonde } from '@/components/ui/Visuels'
+import { useAuth, aDroit } from '@/hooks/useAuth'
+import { dh } from '@/lib/facturation'
 import { useApi } from '@/hooks/useApi'
 import { useTribunaux } from '@/hooks/useTribunaux'
 import {
@@ -31,21 +34,33 @@ interface Sync { derniereVerif: string | null }
 const CSS = `
 .tb{display:flex;flex-direction:column;gap:20px}
 .tb-tete{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px}
-.tb-tete h1{margin:0;font-size:26px;font-weight:600;line-height:1.3}
+.tb-tete h1{margin:0;font-size:30px;font-weight:600;line-height:1.3}
 .tb-meta{font-size:13px;color:#5E6B67;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.tb-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:#FFFFFF;border:1px solid #E4E0D6;border-radius:14px;overflow:hidden}
-.tb-kpi{display:flex;flex-direction:column;gap:4px;padding:14px 16px;text-decoration:none;color:#15201E;border-inline-start:1px solid #EEEAE1;min-width:0;transition:background .15s}
-.tb-kpi:first-child{border-inline-start:0}
-.tb-kpi:hover{background:#FAF8F3}
-.tb-kpi .v{font-size:28px;font-weight:600;line-height:1.1}
+.tb-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.tb-kpi{position:relative;display:flex;flex-direction:column;gap:6px;padding:16px 16px 14px;text-decoration:none;color:#15201E;background:#FFFFFF;border:1px solid #E4E0D6;border-radius:16px;min-width:0;transition:border-color .15s,box-shadow .15s,transform .15s}
+.tb-kpi:hover{border-color:#CDE5DD;box-shadow:0 10px 24px -18px rgba(8,59,52,.45);transform:translateY(-1px)}
+.tb-kpi-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tb-kpi-h svg.chev{color:#8C877C;flex:none}
+.tb-kpi .v{font-size:30px;font-weight:600;line-height:1.1}
 .tb-kpi .l{font-size:13px;color:#3B4A47;line-height:1.4}
 .tb-kpi .n{font-size:12px;color:#5E6B67;line-height:1.4}
+.tb-kpi.alerte{border-color:#F0C9C2}
 .tb-kpi.alerte .v{color:#B03A2E}
+.tb-kpi.attention{border-color:#F6D9A6}
 .tb-kpi.attention .v{color:#8A5A00}
 .tb-grille{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;align-items:start}
-.tb-carte{background:#FFFFFF;border:1px solid #E4E0D6;border-radius:14px;overflow:hidden}
-.tb-carte>header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid #EEEAE1}
-.tb-carte h2{margin:0;font-size:16px;font-weight:600}
+.tb-carte{background:#FFFFFF;border:1px solid #E4E0D6;border-radius:16px;overflow:hidden;box-shadow:0 10px 30px -26px rgba(8,59,52,.35)}
+.tb-carte>header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid #EEEAE1}
+.tb-carte h2{margin:0;font-size:17px;font-weight:600;display:flex;align-items:center;gap:10px}
+.tb-compta{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
+.tb-compta>div{padding:14px 18px;border-inline-start:1px solid #EEEAE1;display:flex;flex-direction:column;gap:4px;min-width:0}
+.tb-compta>div:first-child{border-inline-start:0}
+.tb-compta span{font-size:13px;color:#5E6B67}
+.tb-compta strong{font-size:20px;font-weight:600;text-align:start}
+.tb-barres{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;align-items:end;height:84px;padding:4px 18px 0}
+.tb-barres>div{display:flex;gap:2px;align-items:flex-end;height:100%}
+.tb-barres i{flex:1;border-radius:3px 3px 0 0;display:block}
+.tb-mois{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;padding:4px 18px 14px;font-size:11px;color:#5E6B67;text-align:center}
 .tb-carte>header a{font-size:13.5px;font-weight:600;text-decoration:none;color:#0E5A4E}
 .tb-t{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed}
 .tb-t th:nth-child(1){width:96px}.tb-t th:nth-child(2){width:24%}.tb-t th:nth-child(4){width:124px}
@@ -53,7 +68,7 @@ const CSS = `
 .tb-t td{padding:10px 12px;border-bottom:1px solid #F1EFEA;vertical-align:middle}
 .tb-t tr:last-child td{border-bottom:0}
 .tb-t tbody tr:hover{background:#FAF8F3}
-.tb-j{display:inline-flex;align-items:center;justify-content:center;min-width:56px;height:26px;padding:0 8px;border-radius:999px;font-size:12.5px;font-weight:700;white-space:nowrap}
+.tb-j{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:56px;height:26px;padding:0 8px;border-radius:999px;font-size:12.5px;font-weight:700;white-space:nowrap}
 .tb-dos{display:flex;flex-direction:column;gap:2px;min-width:0}
 .tb-dos a{font-weight:600;color:#15201E;text-decoration:none}
 .tb-dos a:hover{text-decoration:underline}
@@ -73,13 +88,13 @@ const CSS = `
 html[dir=ltr] .tb-partie,html[dir=ltr] .tb-acte{text-align:left}
 .tb-quoi{font-weight:600}
 .tb-quoi small{display:block;font-size:12.5px;font-weight:400;color:#5E6B67;line-height:1.45;margin-top:2px}
-@media (max-width: 1180px){.tb-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.tb-kpi:nth-child(4){border-inline-start:0}.tb-kpi:nth-child(n+4){border-top:1px solid #EEEAE1}}
+@media (max-width: 1280px){.tb-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width: 760px){.tb-compta{grid-template-columns:repeat(2,minmax(0,1fr))}.tb-compta>div:nth-child(3){border-inline-start:0}.tb-compta>div:nth-child(n+3){border-top:1px solid #EEEAE1}}
 @media (max-width: 980px){.tb-grille{grid-template-columns:minmax(0,1fr)}}
 @media (max-width: 640px){
   .tb-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .tb-kpi{border-inline-start:0;border-top:1px solid #EEEAE1}
-  .tb-kpi:nth-child(even){border-inline-start:1px solid #EEEAE1}
-  .tb-kpi:nth-child(-n+2){border-top:0}
+  .tb-kpis{gap:10px}
+  .tb-kpi{padding:14px}
   .tb-kpi .v{font-size:24px}
   .tb-t thead{display:none}
   .tb-t tr{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;padding:10px 12px;border-bottom:1px solid #F1EFEA}
@@ -94,7 +109,7 @@ html[dir=ltr] .tb-partie,html[dir=ltr] .tb-acte{text-align:left}
 `
 
 export default function DashboardPage() {
-  const { t, tx, locale } = useLangue()
+  const { t, tx, locale, langue } = useLangue()
   const { tribunalAr, map: tribunauxMap } = useTribunaux()
   const { data: ov, error: erreurOv } = useApi<Overview>('/dashboard/overview')
   const { data: echeances, loading: loadingEch, error: erreurEch, refetch } = useApi<EcheanceItem[]>('/echeances')
@@ -103,6 +118,8 @@ export default function DashboardPage() {
   const { data: recentsPage } = useApi<{ items: Dossier[] }>('/dossiers/liste?tri=recent&taille=6&avecActe=1')
   const { data: sync } = useApi<Sync>('/dossiers/sync-statut')
   const { hidden, complete } = useCompleteWithUndo(refetch)
+  const { user } = useAuth()
+  const facturation = !!user && aDroit(user, 'FACTURATION')
   const tribunauxLabels = useMemo(() => Object.fromEntries(Object.entries(tribunauxMap || {}).map(([c, i]: any) => [c, i.nomAr])), [tribunauxMap])
 
   if (!ov && !erreurOv && loadingEch) return <SquelettePage />
@@ -121,13 +138,16 @@ export default function DashboardPage() {
   const minutes = sync?.derniereVerif ? Math.max(0, Math.round((Date.now() - new Date(sync.derniereVerif).getTime()) / 60000)) : null
   const n = (v?: number) => (v === undefined ? '—' : v)
 
-  const kpis: { href: string; v: number | string; l: string; note: React.ReactNode; ton?: 'alerte' | 'attention' }[] = [
-    { href: '/echeances', v: echeances ? sous7 : '—', l: t('آجال عليكم خلال 7 أيام'), note: echeances ? tx('و{n} خلال 30 يوماً', { n: <span className="num">{sous30}</span> }) : '', ton: sous7 > 0 ? 'alerte' : undefined },
-    { href: '/dossiers?onglet=notification', v: n(ov?.kpi.notificationsASaisir), l: t('تبليغات يجب تسجيلها'), note: t('أحكام صدرت دون تاريخ تبليغ'), ton: (ov?.kpi.notificationsASaisir ?? 0) > 0 ? 'attention' : undefined },
-    { href: '/calendrier', v: n(ov?.kpi.audiencesSemaine), l: t('جلسات خلال 7 أيام'), note: audiences[0] ? <>{t('الأقرب')} {jourSemaine(audiences[0].date)} <span className="num">{fmtJM(audiences[0].date)}</span></> : t('لا جلسة قريبة') },
-    { href: '/alertes', v: n(ov?.kpi.alertesNonLues), l: t('مستجدات غير مقروءة'), note: ov ? tx('في {n} {m}', { n: <span className="num">{ov.kpi.dossiersNonLus}</span>, m: motDossiers(ov.kpi.dossiersNonLus) }) : '' },
-    { href: '/dossiers', v: n(ov?.kpi.dossiersActifs), l: ov ? pluriel(ov.kpi.dossiersActifs, { un: 'ملف قيد المتابعة', deux: 'ملفان قيد المتابعة', pl: 'ملفات قيد المتابعة', acc: 'ملفاً قيد المتابعة' }, { un: 'Dossier suivi', pl: 'Dossiers suivis' }) : t('ملفات قيد المتابعة'), note: ov ? tx('+{n} هذا الشهر', { n: <span className="num">{ov.kpi.nouveauxCeMois}</span> }) : '' },
-    { href: '/dossiers?onglet=dormants', v: n(ov?.kpi.dossiersDormants), l: t('ملفات بلا حركة'), note: t('لا إجراء منذ 90 يوماً') },
+  const nonLus = ov?.kpi.dossiersNonLus ?? 0
+  const dansDossiers = langue === 'fr' ? tx('dans {n} {m}', { n: <span className="num">{nonLus}</span>, m: motDossiers(nonLus) })
+    : nonLus === 1 ? 'في ملف واحد' : nonLus === 2 ? 'في ملفين' : tx('في {n} {m}', { n: <span className="num">{nonLus}</span>, m: motDossiers(nonLus) })
+  const kpis: { href: string; v: number | string; l: string; note: React.ReactNode; ton?: 'alerte' | 'attention'; Icon: LucideIcon; teinte: 'menthe' | 'bleu' | 'ardoise' }[] = [
+    { href: '/echeances', v: echeances ? sous7 : '—', l: t('آجال عليكم خلال 7 أيام'), note: echeances ? tx('و{n} خلال 30 يوماً', { n: <span className="num">{sous30}</span> }) : '', ton: sous7 > 0 ? 'alerte' : undefined, Icon: Clock, teinte: 'menthe' },
+    { href: '/dossiers?onglet=notification', v: n(ov?.kpi.notificationsASaisir), l: t('تبليغات يجب تسجيلها'), note: t('أحكام صدرت دون تاريخ تبليغ'), ton: (ov?.kpi.notificationsASaisir ?? 0) > 0 ? 'attention' : undefined, Icon: Gavel, teinte: 'menthe' },
+    { href: '/calendrier', v: n(ov?.kpi.audiencesSemaine), l: t('جلسات خلال 7 أيام'), note: audiences[0] ? <>{t('الأقرب')} {jourSemaine(audiences[0].date)} <span className="num">{fmtJM(audiences[0].date)}</span></> : t('لا جلسة قريبة'), Icon: Scale, teinte: 'bleu' },
+    { href: '/alertes', v: n(ov?.kpi.alertesNonLues), l: t('مستجدات غير مقروءة'), note: ov ? dansDossiers : '', Icon: Bell, teinte: 'menthe' },
+    { href: '/dossiers', v: n(ov?.kpi.dossiersActifs), l: ov ? pluriel(ov.kpi.dossiersActifs, { un: 'ملف قيد المتابعة', deux: 'ملفان قيد المتابعة', pl: 'ملفات قيد المتابعة', acc: 'ملفاً قيد المتابعة' }, { un: 'Dossier suivi', pl: 'Dossiers suivis' }) : t('ملفات قيد المتابعة'), note: ov ? tx('أُضيف {n} هذا الشهر', { n: <span className="num">{ov.kpi.nouveauxCeMois}</span> }) : '', Icon: FolderOpen, teinte: 'menthe' },
+    { href: '/dossiers?onglet=dormants', v: n(ov?.kpi.dossiersDormants), l: t('ملفات بلا حركة'), note: t('لا إجراء منذ 90 يوماً'), Icon: Moon, teinte: 'ardoise' },
   ]
 
   return (
@@ -148,6 +168,7 @@ export default function DashboardPage() {
       <nav className="tb-kpis" aria-label={t('المؤشرات')}>
         {kpis.map((k) => (
           <Link key={k.l} href={k.href} className={`tb-kpi${k.ton ? ` ${k.ton}` : ''}`}>
+            <span className="tb-kpi-h"><IconeRonde Icon={k.Icon} ton={k.teinte} taille={38} /><ChevronLeft size={16} className="chev" aria-hidden /></span>
             <span className="num v">{k.v}</span>
             <span className="l">{k.l}</span>
             {k.note && <span className="n">{k.note}</span>}
@@ -171,7 +192,7 @@ export default function DashboardPage() {
                       const c = j <= 7 ? tone(j) : { bg: '#EEF5F2', fg: '#0B4A40' }
                       return (
                         <tr key={e.id}>
-                          <td><span className="tb-j num" style={{ background: c.bg, color: c.fg }}>{j === 0 ? t('اليوم') : j === 1 ? t('غداً') : tx('{n} ي', { n: j })}</span><div className="num" style={{ fontSize: 12, color: '#5E6B67', marginTop: 3 }}>{fmtDate(e.dateLimite)}</div></td>
+                          <td><span className="tb-j" style={{ background: c.bg, color: c.fg }}>{j === 0 ? t('اليوم') : j === 1 ? t('غداً') : j === 2 && langue !== 'fr' ? 'يومان' : <><span className="num">{j}</span>{' '}{pluriel(j, { un: 'يوم', deux: 'يومان', pl: 'أيام', acc: 'يوماً' }, { un: 'jour', pl: 'jours' })}</>}</span><div className="num" style={{ fontSize: 12, color: '#5E6B67', marginTop: 3 }}>{fmtDate(e.dateLimite)}</div></td>
                           <td style={{ fontWeight: 600 }}>{titreDelai(e)}</td>
                           <td><Dossier d={e.dossier} tribunalAr={tribunalAr} /></td>
                           <td className="col-ac"><span className="tb-ac">
@@ -253,7 +274,7 @@ export default function DashboardPage() {
                   const adv = adversaire(e.dossier.titreAffaire, e.dossier.roleClient)
                   return (
                     <li key={e.id}>
-                      <span className="tb-date"><b className="num">{Math.max(0, joursRestants(e.dateLimite))}</b>{t('يوماً')}</span>
+                      <span className="tb-date"><b className="num">{Math.max(0, joursRestants(e.dateLimite))}</b>{pluriel(Math.max(0, joursRestants(e.dateLimite)), { un: 'يوم', deux: 'يومان', pl: 'أيام', acc: 'يوماً' }, { un: 'jour', pl: 'jours' })}</span>
                       <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
                         <span style={{ fontWeight: 600, fontSize: 14 }}>{titreDelai(e).split(' - ')[0]}{adv ? ` · ${adv}` : ''}</span>
                         <span style={{ fontSize: 12.5, color: '#5E6B67' }}><span className="num">{e.dossier.numeroDossier}</span> · {t('ينتهي')} <span className="num">{fmtDate(e.dateLimite)}</span></span>
@@ -266,6 +287,8 @@ export default function DashboardPage() {
           )}
         </div>
       </div>
+
+      {facturation && <Comptabilite />}
 
       {/* Statistiques utiles seulement à partir de 5 dossiers (sinon des 0 % et des graphiques vides) */}
       {(ov?.kpi.dossiersActifs ?? 0) >= 5 && <StatsCabinet tribunauxLabels={tribunauxLabels} />}
@@ -281,5 +304,41 @@ function Dossier({ d, tribunalAr }: { d: { id?: string; numeroDossier: string; t
       <span style={{ fontSize: 12.5, color: '#5E6B67' }}>{tribunalAr(d.tribunal)}</span>
       {d.titreAffaire && <span className="tb-partie" lang="ar" title={d.titreAffaire}>{partiesLisibles(d.titreAffaire)}</span>}
     </span>
+  )
+}
+
+interface Synthese { annee: number; encaisseCentimes: number; chargesCentimes?: number; beneficeCentimes?: number; impayesCentimes: number; factureTtcCentimes: number; mois: { mois: number; encaisseCentimes: number; chargesCentimes?: number }[] }
+
+/** Comptabilité du cabinet sur l'année : encaissé, charges, bénéfice (encaissé − charges), impayés, puis les mois. */
+function Comptabilite() {
+  const { t, locale } = useLangue()
+  const { data: s } = useApi<Synthese>('/facturation/synthese')
+  if (!s) return null
+  const charges = s.chargesCentimes ?? 0
+  const benefice = s.beneficeCentimes ?? s.encaisseCentimes - charges
+  const max = Math.max(1, ...s.mois.map((m) => Math.max(m.encaisseCentimes, m.chargesCentimes ?? 0)))
+  const moisCourt = (i: number) => new Date(2026, i, 1).toLocaleDateString(locale, { month: 'short' })
+  return (
+    <section className="tb-carte" aria-labelledby="tb-compta">
+      <header>
+        <h2 id="tb-compta"><IconeRonde Icon={Wallet} taille={34} />{t('محاسبة المكتب')} · <span className="num">{s.annee}</span></h2>
+        <Link href="/facturation?onglet=synthese">{t('الحصيلة الكاملة')}</Link>
+      </header>
+      <div className="tb-compta">
+        <div><span>{t('مُحصّل')}</span><strong className="num">{dh(s.encaisseCentimes)}</strong></div>
+        <div><span>{t('المصاريف')}</span><strong className="num">{dh(charges)}</strong>{charges === 0 && <Link href="/facturation?onglet=charges" style={{ fontSize: 12.5, fontWeight: 600, textDecoration: 'none' }}>{t('تسجيل المصاريف')}</Link>}</div>
+        <div><span>{t('ربح المكتب')}</span><strong className="num" style={{ color: benefice < 0 ? '#B03A2E' : '#0B4A40' }}>{dh(benefice)}</strong></div>
+        <div><span>{t('غير مؤدى')}</span><strong className="num" style={{ color: s.impayesCentimes > 0 ? '#8A5A00' : undefined }}>{dh(s.impayesCentimes)}</strong></div>
+      </div>
+      <div className="tb-barres" role="img" aria-label={t('المحصّل والمصاريف حسب الشهر')}>
+        {s.mois.map((m) => (
+          <div key={m.mois} title={`${moisCourt(m.mois - 1)} : ${dh(m.encaisseCentimes)} / ${dh(m.chargesCentimes ?? 0)}`}>
+            <i style={{ height: `${(m.encaisseCentimes / max) * 100}%`, minHeight: m.encaisseCentimes ? 2 : 0, background: '#0E5A4E' }} />
+            <i style={{ height: `${((m.chargesCentimes ?? 0) / max) * 100}%`, minHeight: m.chargesCentimes ? 2 : 0, background: '#C9A27A' }} />
+          </div>
+        ))}
+      </div>
+      <div className="tb-mois">{s.mois.map((m) => <span key={m.mois}>{moisCourt(m.mois - 1)}</span>)}</div>
+    </section>
   )
 }

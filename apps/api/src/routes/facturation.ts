@@ -330,19 +330,56 @@ router.delete('/reglements/:id', requireAuth, sansSecretaire, async (req: AuthRe
   res.json({ ok: true })
 })
 
+// ─── Charges du cabinet (comptabilité : bénéfice = encaissements − charges) ──
+const CATEGORIES_CHARGE = ['LOYER', 'SALAIRES', 'FRAIS_JUSTICE', 'DEPLACEMENTS', 'FOURNITURES', 'LOGICIELS', 'IMPOTS', 'AUTRE'] as const
+const ChargeSchema = z.object({
+  date: z.string().datetime({ offset: true }),
+  categorie: z.enum(CATEGORIES_CHARGE),
+  libelle: z.string().trim().min(2).max(200),
+  montantCentimes: z.number().int().positive().max(1_000_000_000),
+})
+
+router.get('/charges', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
+  const annee = typeof req.query.annee === 'string' && /^\d{4}$/.test(req.query.annee) ? Number(req.query.annee) : anneeMaroc(new Date())
+  const c = await prisma.chargeCabinet.findMany({
+    where: { userId: { in: req.equipe! }, date: { gte: new Date(Date.UTC(annee, 0, 1)), lt: new Date(Date.UTC(annee + 1, 0, 1)) } },
+    orderBy: { date: 'desc' }, take: 2000,
+  })
+  res.json(c)
+})
+
+router.post('/charges', requireAuth, sansSecretaire, async (req: AuthRequest, res: Response): Promise<void> => {
+  const parse = ChargeSchema.safeParse(req.body)
+  if (!parse.success) { res.status(400).json({ error: parse.error.flatten() }); return }
+  const c = await prisma.chargeCabinet.create({ data: { ...parse.data, date: new Date(parse.data.date), userId: req.userId!, cabinetId: req.cabinetId ?? null } })
+  res.status(201).json(c)
+})
+
+router.delete('/charges/:id', requireAuth, sansSecretaire, async (req: AuthRequest, res: Response): Promise<void> => {
+  const n = await prisma.chargeCabinet.deleteMany({ where: { id: req.params.id, userId: { in: req.equipe! } } })
+  if (!n.count) { res.status(404).json({ error: 'Charge non trouvée' }); return }
+  res.json({ ok: true })
+})
+
 // ─── Synthèse (tableau de bord de la facturation) ────────────────────────────
 router.get('/synthese', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
   const annee = typeof req.query.annee === 'string' && /^\d{4}$/.test(req.query.annee) ? Number(req.query.annee) : anneeMaroc(new Date())
   const debut = new Date(Date.UTC(annee, 0, 1)), fin = new Date(Date.UTC(annee + 1, 0, 1))
   const equipe = { in: req.equipe! }
-  const [factures, reglements, provisions, ouvertes] = await Promise.all([
+  const [factures, reglements, provisions, ouvertes, charges] = await Promise.all([
     prisma.facture.findMany({ where: { userId: equipe, statut: { not: 'BROUILLON' }, dateEmission: { gte: debut, lt: fin } }, select: { dateEmission: true, totalHtCentimes: true, tvaCentimes: true, totalTtcCentimes: true } }),
     prisma.reglement.findMany({ where: { userId: equipe, date: { gte: debut, lt: fin } }, select: { date: true, montantCentimes: true } }),
     prisma.reglement.aggregate({ where: { userId: equipe, factureId: null }, _sum: { montantCentimes: true } }),
     // Impayés : factures émises (toutes années) non soldées
     prisma.facture.findMany({ where: { userId: equipe, statut: 'EMISE', type: { not: 'AVOIR' } }, include: INCLURE, orderBy: { dateEmission: 'asc' } }),
+    prisma.chargeCabinet.findMany({ where: { userId: equipe, date: { gte: debut, lt: fin } }, select: { date: true, montantCentimes: true, categorie: true } }),
   ])
-  const mois = Array.from({ length: 12 }, (_, i) => ({ mois: i + 1, factureCentimes: 0, encaisseCentimes: 0 }))
+  const mois = Array.from({ length: 12 }, (_, i) => ({ mois: i + 1, factureCentimes: 0, encaisseCentimes: 0, chargesCentimes: 0 }))
+  for (const c of charges) mois[c.date.getUTCMonth()].chargesCentimes += c.montantCentimes
+  const parCategorie: Record<string, number> = {}
+  for (const c of charges) parCategorie[c.categorie] = (parCategorie[c.categorie] ?? 0) + c.montantCentimes
+  const encaisse = reglements.reduce((s, r) => s + r.montantCentimes, 0)
+  const totalCharges = charges.reduce((s, c) => s + c.montantCentimes, 0)
   for (const f of factures) mois[f.dateEmission!.getUTCMonth()].factureCentimes += f.totalTtcCentimes
   for (const r of reglements) mois[r.date.getUTCMonth()].encaisseCentimes += r.montantCentimes
   const impayes = ouvertes.map(presenter).filter((f) => f.resteCentimes > 0)
@@ -351,7 +388,10 @@ router.get('/synthese', requireAuth, async (req: AuthRequest, res: Response): Pr
     factureTtcCentimes: factures.reduce((s, f) => s + f.totalTtcCentimes, 0),
     factureHtCentimes: factures.reduce((s, f) => s + f.totalHtCentimes, 0),
     tvaCentimes: factures.reduce((s, f) => s + f.tvaCentimes, 0),
-    encaisseCentimes: reglements.reduce((s, r) => s + r.montantCentimes, 0),
+    encaisseCentimes: encaisse,
+    chargesCentimes: totalCharges,
+    beneficeCentimes: encaisse - totalCharges,
+    chargesParCategorie: parCategorie,
     provisionsNonImputeesCentimes: provisions._sum.montantCentimes ?? 0,
     impayesCentimes: impayes.reduce((s, f) => s + f.resteCentimes, 0),
     impayes: impayes.slice(0, 50),

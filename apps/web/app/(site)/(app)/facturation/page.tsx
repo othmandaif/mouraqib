@@ -8,15 +8,17 @@ import { useApi } from '@/hooks/useApi'
 import { apiFetch } from '@/lib/api'
 import { useToast, useActionAnnulable } from '@/components/Toast'
 import { EtatVide } from '@/components/ui/Visuels'
+import { ChampDate } from '@/components/ui/ChampDate'
 import { Attente, ErreurChargement, SqueletteListe, useEnvoi } from '@/components/ui/Chargement'
 import { BTN, fmtDate } from '@/components/legal/DeadlineCard'
-import { CARTE, H2, INPUT, LABEL, MODE, TAUX_TVA, TYPE_FACTURE, dh, etatFacture, type Facture, type Profil, type Reglement } from '@/lib/facturation'
+import { CARTE, H2, INPUT, LABEL, MODE, TAUX_TVA, TYPE_FACTURE, dh, etatFacture, versCentimes, CATEGORIE_CHARGE, type Facture, type Profil, type Reglement } from '@/lib/facturation'
 import { t as tr } from '@/lib/langue'
 
-type Onglet = 'factures' | 'reglements' | 'synthese' | 'profil'
+type Onglet = 'factures' | 'reglements' | 'charges' | 'synthese' | 'profil'
 interface Synthese {
   annee: number; factureTtcCentimes: number; factureHtCentimes: number; tvaCentimes: number; encaisseCentimes: number
-  provisionsNonImputeesCentimes: number; impayesCentimes: number; impayes: Facture[]; mois: { mois: number; factureCentimes: number; encaisseCentimes: number }[]
+  provisionsNonImputeesCentimes: number; impayesCentimes: number; impayes: Facture[]; mois: { mois: number; factureCentimes: number; encaisseCentimes: number; chargesCentimes?: number }[]
+  chargesCentimes?: number; beneficeCentimes?: number
 }
 const MOIS = [tr('يناير'), tr('فبراير'), tr('مارس'), tr('أبريل'), tr('ماي'), tr('يونيو'), tr('يوليوز'), tr('غشت'), tr('شتنبر'), tr('أكتوبر'), tr('نونبر'), tr('دجنبر')]
 const CSS = `.fa-tbl th{font-size:13px;font-weight:600;color:#5E6B67;text-align:start;padding:12px 14px;border-bottom:1px solid #E4E0D6;white-space:nowrap}
@@ -32,7 +34,7 @@ function Facturation() {
   const router = useRouter()
   const [onglet, setOnglet] = useState<Onglet>((params.get('onglet') as Onglet) || 'factures')
   useEffect(() => { router.replace(`/facturation${onglet === 'factures' ? '' : `?onglet=${onglet}`}`, { scroll: false }) }, [onglet, router])
-  const ONGLETS: [Onglet, string][] = [['factures', tr('الفواتير')], ['reglements', tr('الأداءات')], ['synthese', tr('الحصيلة')], ['profil', tr('معلومات المكتب')]]
+  const ONGLETS: [Onglet, string][] = [['factures', tr('الفواتير')], ['reglements', tr('الأداءات')], ['charges', tr('المصاريف')], ['synthese', tr('الحصيلة')], ['profil', tr('معلومات المكتب')]]
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
@@ -51,6 +53,7 @@ function Facturation() {
       </div>
       {onglet === 'factures' && <ListeFactures />}
       {onglet === 'reglements' && <ListeReglements />}
+      {onglet === 'charges' && <ListeCharges />}
       {onglet === 'synthese' && <VueSynthese />}
       {onglet === 'profil' && <ProfilCabinet />}
     </div>
@@ -130,30 +133,94 @@ function ListeReglements() {
   )
 }
 
+interface Charge { id: string; date: string; categorie: string; libelle: string; montantCentimes: number }
+const aujourdHui = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+
+/** Charges du cabinet : loyer, salaires, frais de justice… (le bénéfice = encaissements − charges, onglet Synthèse). */
+function ListeCharges() {
+  const { toast } = useToast()
+  const [annee, setAnnee] = useState(new Date().getFullYear())
+  const { data, loading, error, refetch } = useApi<Charge[]>(`/facturation/charges?annee=${annee}`)
+  const { masques, differer } = useActionAnnulable()
+  const { cle, lancer } = useEnvoi()
+  const [f, setF] = useState({ date: aujourdHui(), categorie: 'LOYER', libelle: '', montant: '' })
+  const ajouter = (e: React.FormEvent) => {
+    e.preventDefault()
+    const montantCentimes = versCentimes(f.montant)
+    if (!montantCentimes || montantCentimes <= 0) { toast(tr('أدخلوا مبلغاً صحيحاً.'), 'error'); return }
+    lancer('ajout', async () => {
+      try {
+        await apiFetch('/facturation/charges', { method: 'POST', body: JSON.stringify({ date: new Date(`${f.date}T12:00:00`).toISOString(), categorie: f.categorie, libelle: f.libelle.trim(), montantCentimes }) })
+        toast(tr('سُجّل المصروف.'), 'success'); setF((x) => ({ ...x, libelle: '', montant: '' })); refetch()
+      } catch { toast(tr('تحقّقوا من الحقول.'), 'error') }
+    })
+  }
+  const supprimer = (id: string) => differer([id], tr('حُذف المصروف.'), () => apiFetch(`/facturation/charges/${id}`, { method: 'DELETE' }), refetch)
+  const liste = (data ?? []).filter((c) => !masques.has(c.id))
+  const total = liste.reduce((s, c) => s + c.montantCentimes, 0)
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <form onSubmit={ajouter} style={{ ...CARTE, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', alignItems: 'end', gap: 12 }}>
+        <h2 style={{ ...H2, gridColumn: '1 / -1' }}>{tr('تسجيل مصروف')}</h2>
+        <label style={LABEL}>{tr('التاريخ *')}<ChampDate required value={f.date} max={aujourdHui()} onChange={(v) => setF((x) => ({ ...x, date: v }))} style={INPUT} /></label>
+        <label style={LABEL}>{tr('النوع')}<select value={f.categorie} onChange={(e) => setF((x) => ({ ...x, categorie: e.target.value }))} style={INPUT}>{Object.entries(CATEGORIE_CHARGE).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+        <label style={LABEL}>{tr('البيان *')}<input required minLength={2} maxLength={200} value={f.libelle} onChange={(e) => setF((x) => ({ ...x, libelle: e.target.value }))} placeholder={tr('مثال: كراء المكتب لشهر دجنبر')} style={INPUT} /></label>
+        <label style={LABEL}>{tr('المبلغ (درهم) *')}<input required inputMode="decimal" className="num" value={f.montant} onChange={(e) => setF((x) => ({ ...x, montant: e.target.value }))} style={INPUT} /></label>
+        <button type="submit" className="mp-action" disabled={cle === 'ajout'} style={{ ...BTN, background: 'var(--mp-action)', color: 'var(--mp-action-texte)', border: 0, minHeight: 46 }}><Attente actif={cle === 'ajout'} texte={tr('جارٍ الحفظ…')}>{tr('إضافة')}</Attente></button>
+      </form>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+        <label style={{ ...LABEL, flexDirection: 'row', alignItems: 'center', gap: 10 }}>{tr('السنة')}
+          <select value={annee} onChange={(e) => setAnnee(Number(e.target.value))} style={{ ...INPUT, width: 120 }}>{[0, 1, 2, 3].map((i) => new Date().getFullYear() - i).map((a) => <option key={a} value={a}>{a}</option>)}</select>
+        </label>
+        <span style={{ fontSize: 15 }}>{tr('مجموع المصاريف:')}{' '}<strong className="num">{dh(total)}</strong></span>
+      </div>
+      {loading && !data ? <section style={CARTE}><SqueletteListe n={4} /></section> : error && !data ? <ErreurChargement quoi={tr('المصاريف')} onReessayer={refetch} /> : !liste.length ? (
+        <section style={CARTE}><EtatVide Icon={Wallet} texte={tr('لا مصاريف مسجلة لهذه السنة. سجّلوا الكراء والأجور ومصاريف المحكمة لمعرفة ربح المكتب.')} /></section>
+      ) : (
+        <div style={{ ...CARTE, padding: 0, overflowX: 'auto' }}>
+          <table className="fa-tbl" style={{ width: '100%', minWidth: 560, borderCollapse: 'collapse' }}>
+            <thead><tr><th>{tr('التاريخ')}</th><th>{tr('النوع')}</th><th>{tr('البيان')}</th><th>{tr('المبلغ')}</th><th><span className="sr-only">{tr('إجراءات')}</span></th></tr></thead>
+            <tbody>{liste.map((c) => (
+              <tr key={c.id} style={{ cursor: 'default' }}>
+                <td className="num" style={{ textAlign: 'start' }}>{fmtDate(c.date)}</td>
+                <td>{CATEGORIE_CHARGE[c.categorie] ?? c.categorie}</td>
+                <td>{c.libelle}</td>
+                <td className="num" style={{ textAlign: 'start', fontWeight: 600 }}>{dh(c.montantCentimes, false)}</td>
+                <td><button type="button" onClick={() => supprimer(c.id)} aria-label={tr('حذف المصروف')} style={{ ...BTN, minHeight: 40, fontSize: 13 }}>{tr('حذف')}</button></td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  )
+}
+
 function VueSynthese() {
   const [annee, setAnnee] = useState(new Date().getFullYear())
   const { data: s, loading, error, refetch } = useApi<Synthese>(`/facturation/synthese?annee=${annee}`)
   if (loading && !s) return <section style={CARTE}><SqueletteListe n={4} /></section>
   if (!s) return error ? <ErreurChargement quoi={tr('الحصيلة')} onReessayer={refetch} /> : null
-  const max = Math.max(1, ...s.mois.map((m) => Math.max(m.factureCentimes, m.encaisseCentimes)))
+  const max = Math.max(1, ...s.mois.map((m) => Math.max(m.factureCentimes, m.encaisseCentimes, m.chargesCentimes ?? 0)))
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <label style={{ ...LABEL, flexDirection: 'row', alignItems: 'center', gap: 10 }}>{tr('السنة')}
         <select value={annee} onChange={(e) => setAnnee(Number(e.target.value))} style={{ ...INPUT, width: 120 }}>{[0, 1, 2, 3].map((i) => new Date().getFullYear() - i).map((a) => <option key={a} value={a}>{a}</option>)}</select>
       </label>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 }}>
-        {[[tr('مفوتر (مع الرسوم)'), s.factureTtcCentimes], [tr('منها الرسم على القيمة المضافة'), s.tvaCentimes], [tr('مُحصّل'), s.encaisseCentimes], [tr('غير مؤدى'), s.impayesCentimes], [tr('تسبيقات غير مخصومة'), s.provisionsNonImputeesCentimes]].map(([l, v]) => (
+        {[[tr('مفوتر (مع الرسوم)'), s.factureTtcCentimes], [tr('منها الرسم على القيمة المضافة'), s.tvaCentimes], [tr('مُحصّل'), s.encaisseCentimes], [tr('المصاريف'), s.chargesCentimes ?? 0], [tr('النتيجة (المحصّل ناقص المصاريف)'), s.beneficeCentimes ?? s.encaisseCentimes], [tr('غير مؤدى'), s.impayesCentimes], [tr('تسبيقات غير مخصومة'), s.provisionsNonImputeesCentimes]].map(([l, v]) => (
           <div key={l as string} style={{ ...CARTE, padding: 16, gap: 4 }}><span style={{ fontSize: 13, color: '#5E6B67' }}>{l as string}</span><strong className="num" style={{ fontSize: 21, textAlign: 'start' }}>{dh(v as number)}</strong></div>
         ))}
       </div>
       <section style={CARTE}>
         <h2 style={H2}>{tr('حسب الشهر')}</h2>
-        <div style={{ display: 'flex', gap: 14, fontSize: 13, color: '#3B4A47' }}><span><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 3, background: '#0E5A4E', marginInlineEnd: 6 }} />{tr('مفوتر')}</span><span><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 3, background: '#9FC9BE', marginInlineEnd: 6 }} />{tr('مُحصّل')}</span></div>
+        <div style={{ display: 'flex', gap: 14, fontSize: 13, color: '#3B4A47' }}><span><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 3, background: '#0E5A4E', marginInlineEnd: 6 }} />{tr('مفوتر')}</span><span><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 3, background: '#9FC9BE', marginInlineEnd: 6 }} />{tr('مُحصّل')}</span><span><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 3, background: '#C9A27A', marginInlineEnd: 6 }} />{tr('المصاريف')}</span></div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(12, minmax(0, 1fr))', gap: 6, alignItems: 'end', height: 180 }} role="img" aria-label={tr('المفوتر والمحصل حسب الشهر')}>
           {s.mois.map((m) => (
-            <div key={m.mois} title={`${MOIS[m.mois - 1]}: ${dh(m.factureCentimes)} / ${dh(m.encaisseCentimes)}`} style={{ display: 'flex', gap: 2, alignItems: 'flex-end', height: '100%' }}>
+            <div key={m.mois} title={`${MOIS[m.mois - 1]}: ${dh(m.factureCentimes)} / ${dh(m.encaisseCentimes)} / ${dh(m.chargesCentimes ?? 0)}`} style={{ display: 'flex', gap: 2, alignItems: 'flex-end', height: '100%' }}>
               <span style={{ flex: 1, height: `${(m.factureCentimes / max) * 100}%`, minHeight: m.factureCentimes ? 2 : 0, background: '#0E5A4E', borderRadius: '4px 4px 0 0' }} />
               <span style={{ flex: 1, height: `${(m.encaisseCentimes / max) * 100}%`, minHeight: m.encaisseCentimes ? 2 : 0, background: '#9FC9BE', borderRadius: '4px 4px 0 0' }} />
+              <span style={{ flex: 1, height: `${((m.chargesCentimes ?? 0) / max) * 100}%`, minHeight: m.chargesCentimes ? 2 : 0, background: '#C9A27A', borderRadius: '4px 4px 0 0' }} />
             </div>
           ))}
         </div>

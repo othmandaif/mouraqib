@@ -823,6 +823,31 @@ enum ModeReglement {
   AUTRE
 }
 
+/// Charges du cabinet de l'avocat (loyer, salaires, frais de greffe…) : avec les encaissements, donnent le bénéfice.
+model ChargeCabinet {
+  id              String   @id @default(cuid())
+  userId          String // créateur
+  cabinetId       String?
+  date            DateTime
+  categorie       CategorieCharge
+  libelle         String
+  montantCentimes Int
+  createdAt       DateTime @default(now())
+
+  @@index([userId, date])
+}
+
+enum CategorieCharge {
+  LOYER
+  SALAIRES
+  FRAIS_JUSTICE
+  DEPLACEMENTS
+  FOURNITURES
+  LOGICIELS
+  IMPOTS
+  AUTRE
+}
+
 // ─── Comptabilité du service (panneau admin) ───────────────────────────────────
 model Depense {
   id         String   @id @default(cuid())

@@ -72,7 +72,7 @@ export default function ClientsPage() {
               <tbody>{data.map((c) => (
                 <tr key={c.id} onClick={() => router.push(`/clients/${c.id}`)}>
                   <td><Link href={`/clients/${c.id}`} style={{ display: 'flex', alignItems: 'center', gap: 10, color: '#15201E', fontWeight: 600, textDecoration: 'none' }}>{c.type === 'SOCIETE' ? <Building2 size={18} color="#22476A" aria-hidden /> : <UserRound size={18} color="#0E5A4E" aria-hidden />}{c.nom}</Link></td>
-                  <td className="num" style={{ textAlign: 'start' }}>{c.telephone ?? <Link href={`/clients/${c.id}?modifier=1`} style={{ fontSize: 13, fontWeight: 600, color: '#7A4E06' }}>{tr('إضافة الهاتف')}</Link>}</td>
+                  <td style={{ textAlign: 'start' }}>{c.telephone ? <span className="num">{c.telephone}</span> : <Link href={`/clients/${c.id}?modifier=1`} style={{ fontSize: 13, fontWeight: 600, color: '#7A4E06' }}>{tr('إضافة الهاتف')}</Link>}</td>
                   <td>{c.ville ?? '—'}</td>
                   <td className="num" style={{ textAlign: 'start' }}>{c.nbDossiers}</td>
                   <td className="num" style={{ textAlign: 'start' }}>{dh(c.factureCentimes, false)}</td>

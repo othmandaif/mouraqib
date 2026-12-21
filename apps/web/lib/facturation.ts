@@ -77,3 +77,9 @@ export const INPUT: CSSProperties = { fontFamily: 'inherit', fontSize: 15, color
 export const LABEL: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 6, fontSize: 13, fontWeight: 600, color: '#3B4A47', minWidth: 0 }
 export const CARTE: CSSProperties = { background: '#FFFFFF', border: '1px solid #E4E0D6', borderRadius: 16, padding: 22, display: 'flex', flexDirection: 'column', gap: 14 }
 export const H2: CSSProperties = { margin: 0, fontSize: 18, fontWeight: 600 }
+
+/** Catégories des charges du cabinet (onglet المصاريف). */
+export const CATEGORIE_CHARGE: Record<string, string> = {
+  LOYER: tr('الكراء'), SALAIRES: tr('الأجور'), FRAIS_JUSTICE: tr('مصاريف المحكمة والمفوضين'), DEPLACEMENTS: tr('التنقل'),
+  FOURNITURES: tr('اللوازم المكتبية'), LOGICIELS: tr('البرامج والاشتراكات'), IMPOTS: tr('الضرائب والرسوم'), AUTRE: tr('أخرى'),
+}

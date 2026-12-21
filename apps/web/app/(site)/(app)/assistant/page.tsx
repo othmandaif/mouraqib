@@ -23,7 +23,7 @@ const groupe = (d: string) => { const age = Date.now() - new Date(d).getTime(); 
 
 const CSS = `
 .as-hist a:hover,.as-hist button.conv:hover{background:#FFFFFF}
-.as-hist-btn{display:none}
+.as-hist-btn{display:none !important}
 @media (max-width: 900px){.as-hist-bureau{display:none !important}}
 @media (max-width: 900px){.as-hist{display:none !important}.as-hist-btn{display:inline-flex !important}.as-pad{padding-left:0 !important;padding-right:0 !important}}
 `

@@ -83,7 +83,7 @@ const CSS = `
 .mp-replier:hover{background:#F5F3EE;color:#15201E}
 .mp-replier:active{transform:scale(.92)}
 .mp-side.replie .mp-tete{flex-direction:column;gap:10px}
-.mp-side.replie .mp-marque-txt,.mp-side.replie .mp-lib,.mp-side.replie .mp-sec,.mp-side.replie .mp-devise,.mp-side.replie .mp-qui,.mp-side.replie .mp-sortie{display:none}
+.mp-side.replie .mp-marque-txt,.mp-side.replie .mp-lib,.mp-side.replie .mp-sec,.mp-side.replie .mp-devise,.mp-side.replie .mp-qui,.mp-side.replie .mp-sortie{display:none !important}
 .mp-nav{position:relative}
 .mp-nav a{position:relative;z-index:1;display:flex;align-items:center;gap:11px;padding:0 12px;min-height:44px;border-radius:12px;color:#3B4A47;text-decoration:none;font-size:14.5px;transition:background .18s,color .18s,transform .12s}
 .mp-nav a svg{flex:none;transition:transform .22s cubic-bezier(.2,.8,.2,1)}
