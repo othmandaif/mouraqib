@@ -89,6 +89,15 @@ export default function EcheancesPage() {
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'flex-start' }}>
         <div style={{ flex: '999 1 560px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 22 }}>
           {!actives && error ? <ErreurChargement quoi={tr('الآجال')} onReessayer={refetch} /> : loading ? <SqueletteCartes n={3} /> : onglet === 'agir' ? <>
+            {aAgir.length === 0 && (
+              <div style={{ background: '#FFFFFF', border: '1px solid #E4E0D6', borderRadius: 16 }}>
+                <EtatVide Icon={Check} texte={tr('لا أجل مفتوح عليكم. تُحسب الآجال تلقائياً عند تسجيل تاريخ تبليغ حكم أو عند نشر إجراء على محاكم.')}
+                  action={<div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
+                    <Link href="/dossiers?onglet=notification" className="mp-action" style={{ fontSize: 14, fontWeight: 600, background: 'var(--mp-action)', color: 'var(--mp-action-texte)', borderRadius: 999, padding: '0 16px', minHeight: 42, display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }}>{tr('تسجيل تاريخ تبليغ')}</Link>
+                    <Link href="/dossiers?ajouter=1" style={{ fontSize: 14, fontWeight: 600, background: '#FFFFFF', color: '#0E5A4E', border: '1px solid #8C877C', borderRadius: 999, padding: '0 16px', minHeight: 42, display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }}>{tr('إضافة ملف')}</Link>
+                  </div>} />
+              </div>
+            )}
             {groupes.filter((g) => g.k !== 'tard' && g.l.length > 0).map((g) => (
               <section key={g.k} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600, color: g.couleur }}>{g.titre}</h2>
@@ -96,8 +105,8 @@ export default function EcheancesPage() {
               </section>
             ))}
             <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600, color: '#0B4A40' }}>{tr('لاحقاً')}</h2>
-              {groupes[2].l.length === 0 || dans30 === 0 ? (
+              {aAgir.length > 0 && <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600, color: '#0B4A40' }}>{tr('لاحقاً')}</h2>}
+              {aAgir.length > 0 && (groupes[2].l.length === 0 || dans30 === 0) ? (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: '#FFFFFF', border: '1px solid #E4E0D6', borderRadius: 16, padding: '16px 18px', color: '#3B4A47', fontSize: 15 }}>
                   <span style={{ width: 32, height: 32, borderRadius: '50%', background: '#E3F0EC', color: '#0E5A4E', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><Check size={16} strokeWidth={2.4} aria-hidden /></span>
                   {tr('لا أجل آخر عليكم خلال الثلاثين يوماً القادمة.')}
