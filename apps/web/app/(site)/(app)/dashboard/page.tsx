@@ -14,7 +14,7 @@ import {
 } from '@/components/legal/DeadlineCard'
 import { StatsCabinet } from '@/components/legal/StatsCabinet'
 import { SquelettePage, ErreurChargement } from '@/components/ui/Chargement'
-import { useLangue, motDossiers, pluriel } from '@/lib/langue'
+import { useLangue, motDossiers, pluriel, partiesLisibles } from '@/lib/langue'
 
 type RefDossier = { id: string; numeroDossier: string; tribunal: string; titreAffaire: string | null }
 interface Overview {
@@ -47,7 +47,8 @@ const CSS = `
 .tb-carte>header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid #EEEAE1}
 .tb-carte h2{margin:0;font-size:16px;font-weight:600}
 .tb-carte>header a{font-size:13.5px;font-weight:600;text-decoration:none;color:#0E5A4E}
-.tb-t{width:100%;border-collapse:collapse;font-size:14px}
+.tb-t{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed}
+.tb-t th:nth-child(1){width:96px}.tb-t th:nth-child(2){width:24%}.tb-t th:nth-child(4){width:124px}
 .tb-t th{font-size:12px;font-weight:600;color:#5E6B67;text-align:start;padding:8px 12px;background:#FBFAF7;border-bottom:1px solid #EEEAE1;white-space:nowrap}
 .tb-t td{padding:10px 12px;border-bottom:1px solid #F1EFEA;vertical-align:middle}
 .tb-t tr:last-child td{border-bottom:0}
@@ -56,7 +57,7 @@ const CSS = `
 .tb-dos{display:flex;flex-direction:column;gap:2px;min-width:0}
 .tb-dos a{font-weight:600;color:#15201E;text-decoration:none}
 .tb-dos a:hover{text-decoration:underline}
-.tb-partie{font-size:12.5px;color:#5E6B67;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:280px;unicode-bidi:plaintext;text-align:start}
+.tb-partie{font-size:12.5px;color:#5E6B67;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;unicode-bidi:plaintext;text-align:start}
 .tb-ac{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
 .tb-btn{display:inline-flex;align-items:center;gap:6px;font-family:inherit;font-size:13px;font-weight:600;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid #CFCAC0;background:#FFFFFF;color:#15201E;cursor:pointer;text-decoration:none;white-space:nowrap}
 .tb-btn:hover{border-color:#0E5A4E;color:#0B4A40}
@@ -69,6 +70,9 @@ const CSS = `
 .tb-date{flex:none;width:52px;text-align:center;font-size:11.5px;color:#5E6B67;line-height:1.3}
 .tb-date b{display:block;font-size:17px;color:#15201E}
 .tb-acte{font-size:14px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;unicode-bidi:plaintext;text-align:start}
+html[dir=ltr] .tb-partie,html[dir=ltr] .tb-acte{text-align:left}
+.tb-quoi{font-weight:600}
+.tb-quoi small{display:block;font-size:12.5px;font-weight:400;color:#5E6B67;line-height:1.45;margin-top:2px}
 @media (max-width: 1180px){.tb-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.tb-kpi:nth-child(4){border-inline-start:0}.tb-kpi:nth-child(n+4){border-top:1px solid #EEEAE1}}
 @media (max-width: 980px){.tb-grille{grid-template-columns:minmax(0,1fr)}}
 @media (max-width: 640px){
@@ -80,7 +84,10 @@ const CSS = `
   .tb-t thead{display:none}
   .tb-t tr{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;padding:10px 12px;border-bottom:1px solid #F1EFEA}
   .tb-t td{padding:0;border:0}
-  .tb-t td.col-ac{grid-column:1/-1}
+  .tb-t{table-layout:auto}
+  .tb-t tbody{display:block}
+  .tb-t td:nth-child(2){align-self:center;min-width:0}
+  .tb-t td:nth-child(3),.tb-t td.col-ac{grid-column:1/-1}
   .tb-ac{justify-content:flex-start}
   .tb-partie{max-width:none}
 }
@@ -119,7 +126,7 @@ export default function DashboardPage() {
     { href: '/dossiers?onglet=notification', v: n(ov?.kpi.notificationsASaisir), l: t('تبليغات يجب تسجيلها'), note: t('أحكام صدرت دون تاريخ تبليغ'), ton: (ov?.kpi.notificationsASaisir ?? 0) > 0 ? 'attention' : undefined },
     { href: '/calendrier', v: n(ov?.kpi.audiencesSemaine), l: t('جلسات خلال 7 أيام'), note: audiences[0] ? <>{t('الأقرب')} {jourSemaine(audiences[0].date)} <span className="num">{fmtJM(audiences[0].date)}</span></> : t('لا جلسة قريبة') },
     { href: '/alertes', v: n(ov?.kpi.alertesNonLues), l: t('مستجدات غير مقروءة'), note: ov ? tx('في {n} {m}', { n: <span className="num">{ov.kpi.dossiersNonLus}</span>, m: motDossiers(ov.kpi.dossiersNonLus) }) : '' },
-    { href: '/dossiers', v: n(ov?.kpi.dossiersActifs), l: ov ? pluriel(ov.kpi.dossiersActifs, { un: 'ملف قيد المتابعة', deux: 'ملفان قيد المتابعة', pl: 'ملفات قيد المتابعة', acc: 'ملفاً قيد المتابعة' }, { un: 'dossier suivi', pl: 'dossiers suivis' }) : t('ملفات قيد المتابعة'), note: ov ? tx('+{n} هذا الشهر', { n: <span className="num">{ov.kpi.nouveauxCeMois}</span> }) : '' },
+    { href: '/dossiers', v: n(ov?.kpi.dossiersActifs), l: ov ? pluriel(ov.kpi.dossiersActifs, { un: 'ملف قيد المتابعة', deux: 'ملفان قيد المتابعة', pl: 'ملفات قيد المتابعة', acc: 'ملفاً قيد المتابعة' }, { un: 'Dossier suivi', pl: 'Dossiers suivis' }) : t('ملفات قيد المتابعة'), note: ov ? tx('+{n} هذا الشهر', { n: <span className="num">{ov.kpi.nouveauxCeMois}</span> }) : '' },
     { href: '/dossiers?onglet=dormants', v: n(ov?.kpi.dossiersDormants), l: t('ملفات بلا حركة'), note: t('لا إجراء منذ 90 يوماً') },
   ]
 
@@ -177,7 +184,7 @@ export default function DashboardPage() {
                     {notifs.map((x) => (
                       <tr key={x.evenementId}>
                         <td><span className="tb-type" style={{ background: '#FDF1DC', color: '#7A4E06' }}>{t('تبليغ')}</span></td>
-                        <td>{t('حكم صادر يوم')} <span className="num">{fmtDate(x.date)}</span> · {t('سجّلوا تاريخ التبليغ لحساب آجال الطعن')}</td>
+                        <td className="tb-quoi">{t('تبليغ يجب تسجيله')}<small>{t('حكم صادر يوم')} <span className="num">{fmtDate(x.date)}</span>{t('، آجال الطعن تُحسب من تاريخ التبليغ')}</small></td>
                         <td><Dossier d={x.dossier} tribunalAr={tribunalAr} /></td>
                         <td className="col-ac"><span className="tb-ac"><Link href={`/dossiers/${x.dossier.id}#jug-${x.evenementId}`} className="tb-btn p mp-action">{t('تسجيل التبليغ')}</Link></span></td>
                       </tr>
@@ -185,7 +192,7 @@ export default function DashboardPage() {
                     {qualites.map((d) => (
                       <tr key={`q${d.id}`}>
                         <td><span className="tb-type" style={{ background: '#EAF0F5', color: '#22476A' }}>{t('صفة الموكل')}</span></td>
-                        <td>{t('حدّدوا هل موكلكم مدعٍ أو مدعى عليه: بدونها لا نفرّق آجالكم عن آجال الخصم')}</td>
+                        <td className="tb-quoi">{t('صفة الموكل غير محددة')}<small>{t('حدّدوا هل موكلكم مدعٍ أو مدعى عليه: بدونها لا نفرّق آجالكم عن آجال الخصم')}</small></td>
                         <td><Dossier d={d} tribunalAr={tribunalAr} /></td>
                         <td className="col-ac"><span className="tb-ac"><Link href={`/dossiers/${d.id}`} className="tb-btn">{t('تحديد')}</Link></span></td>
                       </tr>
@@ -227,10 +234,10 @@ export default function DashboardPage() {
                     <span className="tb-date"><b className="num">{new Date(a.date).getDate()}</b>{jourSemaine(a.date)}</span>
                     <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
                       <Link href={`/dossiers/${a.dossierId}`} style={{ fontWeight: 600, fontSize: 14, color: '#15201E', textDecoration: 'none' }}>
-                        {heure(a.date) && <span className="num">{heure(a.date)} · </span>}<span className="num">{a.numeroDossier}</span>
+                        {heure(a.date) && <><bdi className="num">{heure(a.date)}</bdi>{' · '}</>}<bdi className="num">{a.numeroDossier}</bdi>
                       </Link>
                       <span style={{ fontSize: 12.5, color: '#5E6B67' }}>{tribunalAr(a.tribunal)}</span>
-                      {a.titreAffaire && <span className="tb-partie">{a.titreAffaire}</span>}
+                      {a.titreAffaire && <span className="tb-partie" lang="ar">{partiesLisibles(a.titreAffaire)}</span>}
                     </span>
                   </li>
                 ))}
@@ -272,7 +279,7 @@ function Dossier({ d, tribunalAr }: { d: { id?: string; numeroDossier: string; t
     <span className="tb-dos">
       {d.id ? <Link href={`/dossiers/${d.id}`} className="num">{d.numeroDossier}</Link> : <span className="num" style={{ fontWeight: 600 }}>{d.numeroDossier}</span>}
       <span style={{ fontSize: 12.5, color: '#5E6B67' }}>{tribunalAr(d.tribunal)}</span>
-      {d.titreAffaire && <span className="tb-partie" lang="ar" title={d.titreAffaire}>{d.titreAffaire}</span>}
+      {d.titreAffaire && <span className="tb-partie" lang="ar" title={d.titreAffaire}>{partiesLisibles(d.titreAffaire)}</span>}
     </span>
   )
 }

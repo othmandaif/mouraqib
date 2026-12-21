@@ -88,6 +88,9 @@ export const motDossiers = (n: number) => pluriel(n, { un: 'ملف', deux: 'مل
 /** Libellé d'un dossier dans une liste déroulante : en français, numéro d'abord et « ضد » → « c/ » (noms des parties gardés tels quels). */
 export function libelleDossier(d: { numeroDossier: string; titreAffaire?: string | null }): string {
   if (!d.titreAffaire) return d.numeroDossier
-  if (langueCourante() === 'fr') return `${d.numeroDossier} · ${d.titreAffaire.replace(/\s+ضد\s+/g, ' c/ ')}`
+  if (langueCourante() === 'fr') return `${d.numeroDossier} · ${partiesLisibles(d.titreAffaire)}`
   return `${d.titreAffaire} · ${d.numeroDossier}`
 }
+
+/** « X ضد Y » : en français « X c/ Y » (les noms restent en arabe, seul le mot de liaison est traduit). */
+export const partiesLisibles = (titre: string) => (langueCourante() === 'fr' ? titre.replace(/\s+ضد\s+/g, ' c/ ') : titre)

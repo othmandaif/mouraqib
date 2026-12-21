@@ -14,7 +14,7 @@ import { useToast, useActionAnnulable } from '@/components/Toast'
 import { IconeRonde, EtatVide, IllusCalendrier } from '@/components/ui/Visuels'
 import { ErreurChargement, useEnvoi, Attente } from '@/components/ui/Chargement'
 import { joursRestants, fmtJM, heure, unitJours, JOURS, JOUR_MS } from '@/components/legal/DeadlineCard'
-import { t as tr, libelleDossier } from '@/lib/langue'
+import { t as tr, libelleDossier, langueCourante, partiesLisibles } from '@/lib/langue'
 
 type Dossier = { id: string; numeroDossier: string; tribunal?: string; titreAffaire: string | null }
 interface Mois {
@@ -29,7 +29,7 @@ interface Mois {
   }
 }
 type Genre = 'audience' | 'agir' | 'surveiller' | 'rdv' | 'fait'
-type Item = { id: string; date: string; genre: Genre; court: string; texte: string; sous: string; dossierId?: string; rdvId?: string }
+type Item = { id: string; date: string; genre: Genre; court: string; texte: string; sous: string; dossierId?: string; rdvId?: string; ref?: string }
 type Vue = 'mois' | 'semaine' | 'liste'
 
 const MOIS_AR = [tr('يناير'), tr('فبراير'), tr('مارس'), tr('أبريل'), tr('ماي'), tr('يونيو'), tr('يوليوز'), tr('غشت'), tr('شتنبر'), tr('أكتوبر'), tr('نونبر'), tr('دجنبر')]
@@ -125,7 +125,7 @@ export default function CalendrierPage() {
   const items: Item[] = useMemo(() => {
     if (!data) return []
     return [
-      ...data.audiences.map((a) => ({ id: `a${a.id}`, date: a.date, genre: 'audience' as const, court: tr('جلسة'), texte: tr('جلسة · {v0}', { v0: tribunalAr(a.dossier.tribunal) }), sous: a.dossier.titreAffaire ?? a.dossier.numeroDossier, dossierId: a.dossier.id })),
+      ...data.audiences.map((a) => ({ id: `a${a.id}`, date: a.date, genre: 'audience' as const, court: tr('جلسة'), texte: tr('جلسة · {v0}', { v0: tribunalAr(a.dossier.tribunal) }), sous: a.dossier.titreAffaire ?? a.dossier.numeroDossier, ref: a.dossier.numeroDossier, dossierId: a.dossier.id })),
       ...data.echeances.map((e) => {
         const titre = e.titre.split(' - ')[0]
         const genre: Genre = e.estComplete ? 'fait' : e.camp === 'SURVEILLER' ? 'surveiller' : 'agir'
@@ -133,10 +133,10 @@ export default function CalendrierPage() {
           id: `e${e.id}`, date: e.date, genre,
           court: genre === 'fait' ? tr('منجز') : genre === 'surveiller' ? tr('أجل الخصم') : tr('آخر أجل'),
           texte: genre === 'fait' ? tr('منجز · {titre}', { titre }) : genre === 'surveiller' ? tr('{titre} (الخصم)', { titre }) : tr('آخر أجل · {titre}', { titre }),
-          sous: e.dossier.titreAffaire ?? e.dossier.numeroDossier, dossierId: e.dossier.id,
+          sous: e.dossier.titreAffaire ?? e.dossier.numeroDossier, ref: e.dossier.numeroDossier, dossierId: e.dossier.id,
         }
       }),
-      ...data.rendezVous.map((r) => ({ id: `r${r.id}`, rdvId: r.id, date: r.date, genre: 'rdv' as const, court: r.titre, texte: r.titre, sous: [r.lieu, r.dossier?.titreAffaire ?? r.dossier?.numeroDossier].filter(Boolean).join(' · '), dossierId: r.dossier?.id })),
+      ...data.rendezVous.map((r) => ({ id: `r${r.id}`, rdvId: r.id, date: r.date, genre: 'rdv' as const, court: r.titre, texte: r.titre, sous: [r.lieu, r.dossier?.titreAffaire ?? r.dossier?.numeroDossier].filter(Boolean).join(' · '), ref: r.dossier?.numeroDossier, dossierId: r.dossier?.id })),
     ].filter((x) => !masques.has(x.id)).sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
   }, [data, tribunalAr, masques])
 
@@ -203,12 +203,13 @@ export default function CalendrierPage() {
 
   // Pastille d'un élément dans la grille : icône + libellé court, heure dessous
   const Pastille = ({ it }: { it: Item }) => {
+    const fr = langueCourante() === 'fr'
     const { cls, Icon } = styleEv(it)
     const h = hItem(it)
     return (
       <span className="ev-wrap">
         <Link href={it.dossierId ? `/dossiers/${it.dossierId}` : '#'} className={cls} title={`${it.texte} — ${it.sous}`} onClick={(e) => e.stopPropagation()}>
-          <Icon size={13} strokeWidth={2} aria-hidden /><span>{it.court}{it.sous && it.sous !== it.court ? <em className="ev-sous"> · {it.sous}</em> : null}</span>
+          <Icon size={13} strokeWidth={2} aria-hidden /><span>{it.court}{fr ? (it.ref ? <em className="ev-sous num"> · {it.ref}</em> : null) : it.sous && it.sous !== it.court ? <em className="ev-sous"> · {it.sous}</em> : null}</span>
         </Link>
         {h && <span className="ev-h num">{h}</span>}
       </span>
@@ -322,7 +323,7 @@ export default function CalendrierPage() {
                       <Link key={x.id} href={x.dossierId ? `/dossiers/${x.dossierId}` : '#'} className={cls} style={{ whiteSpace: 'normal', alignItems: 'flex-start', display: 'flex' }}>
                         <Icon size={13} strokeWidth={2} aria-hidden style={{ marginTop: 2 }} />
                         <span style={{ display: 'flex', flexDirection: 'column' }}>
-                          {hItem(x) && <span className="num">{hItem(x)}</span>}{x.texte}<span style={{ fontWeight: 400, opacity: 0.85 }}>{x.sous}</span>
+                          {hItem(x) && <span className="num">{hItem(x)}</span>}{x.texte}<span style={{ fontWeight: 400, opacity: 0.85 }}>{partiesLisibles(x.sous)}</span>
                         </span>
                       </Link>
                     )
@@ -350,7 +351,7 @@ export default function CalendrierPage() {
                     <span className={cls} aria-hidden style={{ padding: 6, flex: 'none' }}><Icon size={16} strokeWidth={2} /></span>
                     <Link href={x.dossierId ? `/dossiers/${x.dossierId}` : '#'} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2, textDecoration: 'none', color: '#15201E' }}>
                       <span style={{ fontSize: 14, fontWeight: x.genre === 'agir' ? 600 : 400 }}>{x.texte}</span>
-                      {x.sous && <span style={{ fontSize: 12, color: '#5E6B67' }}>{x.sous}</span>}
+                      {x.sous && <span style={{ fontSize: 12, color: '#5E6B67' }}>{partiesLisibles(x.sous)}</span>}
                     </Link>
                     {x.rdvId && <button type="button" aria-label={tr('حذف الموعد')} onClick={() => supprimerRdv(x.rdvId!)} style={{ ...ROND, width: 36, height: 36 }}><X size={14} aria-hidden /></button>}
                   </li>
@@ -419,7 +420,7 @@ export default function CalendrierPage() {
                     <span className={cls} aria-hidden style={{ padding: 6, flex: 'none' }}><Icon size={14} strokeWidth={2} /></span>
                     <Link href={x.dossierId ? `/dossiers/${x.dossierId}` : '#'} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', textDecoration: 'none', color: '#15201E' }}>
                       <span style={{ fontSize: 14, fontWeight: 600 }}>{x.texte}</span>
-                      {x.sous && <span style={{ fontSize: 12, color: '#5E6B67' }}>{x.sous}</span>}
+                      {x.sous && <span style={{ fontSize: 12, color: '#5E6B67' }}>{partiesLisibles(x.sous)}</span>}
                     </Link>
                     {hItem(x) && <span className="num" style={{ fontSize: 13, color: '#3B4A47', flex: 'none' }}>{hItem(x)}</span>}
                   </li>

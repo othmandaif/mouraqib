@@ -2035,4 +2035,6 @@ export const FR: Record<string, string> = {
   'الأدوات': 'Outils',
   'لا أجل مفتوح عليكم. تُحسب الآجال تلقائياً عند تسجيل تاريخ تبليغ حكم أو عند نشر إجراء على محاكم.': 'Aucun délai ouvert à votre charge. Les délais sont calculés automatiquement dès qu’une date de notification est saisie ou qu’un acte est publié sur mahakim.',
   'تسجيل تاريخ تبليغ': 'Saisir une date de notification',
+  '، آجال الطعن تُحسب من تاريخ التبليغ': ' ; les délais de recours courent à partir de la notification',
+  'صفة الموكل غير محددة': 'Qualité du client non indiquée',
 }

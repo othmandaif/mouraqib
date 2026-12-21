@@ -17,7 +17,8 @@ export type Fonction = {
 // Captures des fonctions : zone de contenu seule (sans barre latérale ni recherche), 1200×853 ; héros : app complète, 1200×750
 const capture = (nom: string, h = 853): Ecran => ({ src: `/landing/ecrans/${nom}-1200.webp`, srcPetit: `/landing/ecrans/${nom}-640.webp`, l: 1200, h })
 
-export const ECRAN_HERO = capture('tableau', 750)
+/** Capture du héros dans la langue de la page (rapport du 21 déc. : la page française montrait l'interface arabe). */
+export const ECRAN_HERO = { ar: capture('tableau', 750), fr: capture('tableau-fr', 750) }
 
 export const FONCTIONS: Fonction[] = [
   {

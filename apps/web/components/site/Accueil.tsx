@@ -55,7 +55,7 @@ export function Accueil({ lang, restants }: { lang: Langue; restants: number | n
             <BoutonEssai lang={lang} />
             <a href={lienWa(t.wa.demo)} target="_blank" rel="noopener noreferrer" className="st-btn blanc">{WA}{x.demo}</a>
           </div>
-          <Capture e={ECRAN_HERO} alt={x.altHero} prioritaire />
+          <Capture e={ECRAN_HERO[lang]} alt={x.altHero} prioritaire />
         </div>
       </section>
 

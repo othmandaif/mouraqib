@@ -13,7 +13,7 @@ import { labelProcedure } from '@/lib/labels'
 import { AjoutDossier } from '@/components/legal/AjoutDossier'
 import { joursRestants, tone, fmtJM, fmtDate, jourSemaine, heure, titreDelai, JOUR_MS } from '@/components/legal/DeadlineCard'
 import { SqueletteListe, Nombre, ErreurChargement, useEnvoi, Attente } from '@/components/ui/Chargement'
-import { t as tr, pluriel } from '@/lib/langue'
+import { t as tr, pluriel, partiesLisibles } from '@/lib/langue'
 
 interface Dossier {
   id: string
@@ -323,7 +323,7 @@ export default function DossiersPage() {
                     <td><input type="checkbox" aria-label={tr('تحديد الملف {numeroDossier}', { numeroDossier: d.numeroDossier })} checked={selection.has(d.id)} onChange={() => basculer(d.id)} style={{ width: 20, height: 20, margin: 0, accentColor: '#0E5A4E', cursor: 'pointer' }} /></td>
                     <td>
                       <Link href={`/dossiers/${d.id}`} className="num ds-num">{d.numeroDossier}</Link>
-                      <span className="ds-sec ds-ar" lang="ar" title={d.titreAffaire ?? undefined}>{d.titreAffaire || '—'}</span>
+                      <span className="ds-sec ds-ar" lang="ar" title={d.titreAffaire ?? undefined}>{d.titreAffaire ? partiesLisibles(d.titreAffaire) : '—'}</span>
                       {d.roleClient && d.roleClient !== 'INCONNU' && <span className="ds-sec">{d.roleClient === 'DEMANDEUR' ? tr('موكلكم مدعٍ') : tr('موكلكم مدعى عليه')}</span>}
                     </td>
                     <td><span className="ds-trib" title={tribunalAr(d.tribunal)}>{tribunalAr(d.tribunal)}</span></td>
@@ -343,7 +343,7 @@ export default function DossiersPage() {
               <li key={d.id}>
                 <Link href={`/dossiers/${d.id}`} style={{ display: 'flex', flexDirection: 'column', gap: 8, background: '#FFFFFF', border: '1px solid #E4E0D6', borderRadius: 14, padding: '12px 14px', color: '#15201E', textDecoration: 'none' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'baseline' }}><strong className="num" style={{ fontSize: 15, fontWeight: 700 }}>{d.numeroDossier}</strong><span className="ds-mat">{labelProcedure(d.typeProcedure)}</span></div>
-                  {d.titreAffaire && <span className="ds-ar" lang="ar" style={{ fontSize: 14 }}>{d.titreAffaire}</span>}
+                  {d.titreAffaire && <span className="ds-ar" lang="ar" style={{ fontSize: 14 }}>{partiesLisibles(d.titreAffaire)}</span>}
                   <span className="ds-sec" style={{ marginTop: 0 }}>{tribunalAr(d.tribunal)}</span>
                   {d.dernierEvenement && <span className="ds-acte" lang="ar" dir="rtl"><span className="num" style={{ fontWeight: 600 }}>{fmtJM(d.dernierEvenement.datePublicationGreffe)}</span> · {d.dernierEvenement.texteArabe}</span>}
                   <span style={{ alignSelf: 'flex-start' }}><Prochain d={d} /></span>
