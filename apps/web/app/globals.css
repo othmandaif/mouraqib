@@ -81,6 +81,10 @@ a:hover { color: var(--green-deep); }
   unicode-bidi: isolate;
 }
 
+/* Un bloc .num (cellule, ligne) en page arabe : le texte forcé de gauche à droite s'alignerait à gauche ;
+   on le cale à droite comme le reste de la colonne (spécificité d'une classe, une règle de page l'emporte). */
+:where(html[dir=rtl]) :where(div, p, td, th, li).num { text-align: right; }
+
 .nb {
   /* Montant avec devise (« 1 500,00 درهم ») : chiffres latins sans forcer le sens, la devise suit la langue */
   font-family: var(--font-plex), var(--font-plex-ar), sans-serif;

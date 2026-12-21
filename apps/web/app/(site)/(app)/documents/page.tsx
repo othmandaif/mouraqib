@@ -11,6 +11,7 @@ import { useTribunaux } from '@/hooks/useTribunaux'
 import { useToast } from '@/components/Toast'
 import { joursRestants, tone, fmtDate, fmtJM, lireTitre, RoleClient } from '@/components/legal/DeadlineCard'
 import { Markdown } from '../assistant/Markdown'
+import { ChampDate } from '@/components/ui/ChampDate'
 import { Indicateur, useEnvoi, Attente } from '@/components/ui/Chargement'
 import { t as tr, langueCourante, libelleDossier } from '@/lib/langue'
 
@@ -24,11 +25,14 @@ interface DossierInfo {
 }
 
 const CAT_AR: Record<string, string> = { REQUETE: tr('مقالات ومذكرات'), CORRESPONDANCE: tr('مراسلات وإنذارات'), CONTRAT: tr('عقود'), SOCIETE: tr('الشركات'), AUTRE: tr('أخرى') }
-const ACTE_POUR_DELAI: Record<string, string> = { APPEL: 'REQUETE_APPEL' }
+// Délai (typeDelai des échéances) ou ?acte= → modèle structuré, pour que les champs se remplissent depuis le dossier
+// (avant : cassation et exécution ouvraient un « طلب حر » sans aucun champ du dossier, et EXECUTION_JUGEMENT ne menait nulle part).
+const ACTE_POUR_DELAI: Record<string, string> = {
+  APPEL: 'REQUETE_APPEL', CASSATION: 'REQUETE_CASSATION',
+  EXECUTION: 'DEMANDE_EXECUTION', EXECUTION_JUGEMENT: 'DEMANDE_EXECUTION', NOTIFICATION_JUGEMENT: 'DEMANDE_NOTIFICATION',
+}
 const PROMPT_POUR_DELAI: Record<string, string> = {
   OPPOSITION: tr('مقال تعرّض على حكم غيابي، مع عرض أسباب التعرّض والطلبات.'),
-  CASSATION: tr('مقال طعن بالنقض أمام محكمة النقض، مع وسائل النقض.'),
-  EXECUTION: tr('طلب الحصول على الصيغة التنفيذية وفتح ملف التنفيذ.'),
 }
 
 const CSS = `
@@ -113,19 +117,32 @@ export default function DocumentsPage() {
     ]
   }, [dossier, tribunalAr])
 
-  // Pré-remplissage des variables du modèle à partir du dossier
+  // Pré-remplissage des variables du modèle à partir du dossier.
+  // Corrigé (déc. 2026) : l'acte est rédigé pour NOTRE client, donc « الطالب / المدعي » = le client et « المطلوب / المدعى عليه » = l'adversaire
+  // (avant : l'ordre du titre mahakim, faux quand le client est défendeur) ; « requerant » et « decision » (cassation) étaient vides ;
+  // changer de dossier laissait les valeurs de l'ancien. Une valeur tapée par l'avocat n'est jamais écrasée.
+  const dernierAuto = useRef<Record<string, string>>({})
   useEffect(() => {
     if (!dossier) return
     const t = lireTitre(dossier.titreAffaire)
+    const connu = dossier.roleClient !== 'INCONNU'
     const client = dossier.roleClient === 'DEFENDEUR' ? t.defendeur : t.demandeur
     const adv = dossier.roleClient === 'DEFENDEUR' ? t.demandeur : t.defendeur
     const jugement = dossier.evenements.find((e) => e.typeEvenement === 'JUGEMENT_RENDU' || e.typeEvenement === 'ORDONNANCE_RENDUE')
+    const refJugement = jugement ? tr('{texteArabe} · {v1} · ملف {numeroDossier}', { texteArabe: jugement.texteArabe, v1: fmtDate(jugement.datePublicationGreffe), numeroDossier: dossier.numeroDossier }) : ''
     const auto: Record<string, string> = {
-      demandeur: t.demandeur, defendeur: t.defendeur, tribunal: tribunalAr(dossier.tribunal), numero_dossier: dossier.numeroDossier,
+      demandeur: connu ? client : t.demandeur, defendeur: connu ? adv : t.defendeur, requerant: client,
+      tribunal: tribunalAr(dossier.tribunal), numero_dossier: dossier.numeroDossier,
       partie: client, adversaire: adv, appelant: client, intime: adv,
-      jugement: jugement ? tr('{texteArabe} · {v1} · ملف {numeroDossier}', { texteArabe: jugement.texteArabe, v1: fmtDate(jugement.datePublicationGreffe), numeroDossier: dossier.numeroDossier }) : '',
+      jugement: refJugement, decision: refJugement,
     }
-    setVariables((v) => ({ ...Object.fromEntries(Object.entries(auto).filter(([, x]) => x)), ...v }))
+    const avant = dernierAuto.current
+    dernierAuto.current = auto
+    setVariables((v) => {
+      const n = { ...v }
+      for (const [k, x] of Object.entries(auto)) if (!n[k] || n[k] === avant[k]) { if (x) n[k] = x; else delete n[k] }
+      return n
+    })
   }, [dossier, tribunalAr])
 
   const typeActif = types.find((t) => t.cle === typeChoisi)
@@ -287,7 +304,9 @@ export default function DocumentsPage() {
                       {tr(v.label)}{!v.requis && <span style={{ fontWeight: 400, color: '#5E6B67' }}>{tr('(اختياري)')}</span>}
                       {v.type === 'textarea'
                         ? <textarea className="ed-in" rows={3} value={variables[v.cle] ?? ''} onChange={(e) => setVariables((x) => ({ ...x, [v.cle]: e.target.value }))} />
-                        : <input className="ed-in" type={v.type === 'date' ? 'date' : 'text'} value={variables[v.cle] ?? ''} onChange={(e) => setVariables((x) => ({ ...x, [v.cle]: e.target.value }))} style={variables[v.cle] && dossier ? { background: '#E3F0EC' } : undefined} />}
+                        : v.type === 'date'
+                          ? <ChampDate className="ed-in" value={variables[v.cle] ?? ''} onChange={(iso) => setVariables((x) => ({ ...x, [v.cle]: iso }))} />
+                          : <input className="ed-in" type="text" inputMode={v.type === 'number' ? 'decimal' : undefined} value={variables[v.cle] ?? ''} onChange={(e) => setVariables((x) => ({ ...x, [v.cle]: e.target.value }))} style={variables[v.cle] && dossier ? { background: '#E3F0EC' } : undefined} />}
                     </label>
                   ))}
                 </div>

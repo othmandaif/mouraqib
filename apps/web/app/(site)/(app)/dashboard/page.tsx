@@ -5,36 +5,35 @@
 // Pas de graphique décoratif : chaque chiffre est un lien vers la liste qui le détaille.
 import { useMemo } from 'react'
 import Link from 'next/link'
-import { Check, FileText, Plus, Clock, Gavel, Scale, Bell, FolderOpen, Moon, ChevronLeft, Wallet, type LucideIcon } from 'lucide-react'
+import { Plus, Clock, Gavel, Scale, Bell, FolderOpen, Moon, ChevronLeft, Wallet, type LucideIcon } from 'lucide-react'
 import { IconeRonde } from '@/components/ui/Visuels'
 import { useAuth, aDroit } from '@/hooks/useAuth'
 import { dh } from '@/lib/facturation'
 import { useApi } from '@/hooks/useApi'
 import { useTribunaux } from '@/hooks/useTribunaux'
 import {
-  EcheanceItem, joursRestants, tone, fmtDate, fmtJM, jourSemaine, heure, titreDelai,
-  useCompleteWithUndo, lienRediger, adversaire, BTN,
+  EcheanceItem, joursRestants, fmtDate, fmtJM, jourSemaine, heure, titreDelai,
+  useCompleteWithUndo, adversaire, BTN,
 } from '@/components/legal/DeadlineCard'
 import { StatsCabinet } from '@/components/legal/StatsCabinet'
 import { SquelettePage, ErreurChargement } from '@/components/ui/Chargement'
 import { useLangue, motDossiers, pluriel, partiesLisibles } from '@/lib/langue'
+import { AujourdHui, CetteNuit, PhraseFinale, CSS_JOURNEE, type RefDossier, type ActeNuit, type Audience } from '@/components/dashboard/Journee'
 
-type RefDossier = { id: string; numeroDossier: string; tribunal: string; titreAffaire: string | null }
 interface Overview {
   kpi: {
     dossiersActifs: number; nouveauxCeMois: number; audiencesSemaine: number; alertesNonLues: number; dossiersNonLus: number
     dossiersDormants: number; notificationsASaisir?: number; qualitesManquantes?: number
   }
   aFaire?: { notifications: { evenementId: string; date: string; dossier: RefDossier }[]; qualites: RefDossier[] }
+  cetteNuit?: ActeNuit[]
 }
 interface Dossier { id: string; numeroDossier: string; tribunal: string; titreAffaire?: string | null; updatedAt: string; dernierEvenement?: { texteArabe: string; datePublicationGreffe: string | null } | null }
-interface Semaine { items: { id: string; type: 'audience' | 'echeance'; date: string; titre: string; numeroDossier: string; tribunal: string; titreAffaire: string | null; dossierId: string }[] }
+interface Semaine { items: (Audience & { type: 'audience' | 'echeance'; titre: string })[] }
 interface Sync { derniereVerif: string | null }
 
 const CSS = `
 .tb{display:flex;flex-direction:column;gap:20px}
-.tb-tete{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px}
-.tb-tete h1{margin:0;font-size:30px;font-weight:600;line-height:1.3}
 .tb-meta{font-size:13px;color:#5E6B67;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .tb-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
 .tb-kpi{position:relative;display:flex;flex-direction:column;gap:6px;padding:16px 16px 14px;text-decoration:none;color:#15201E;background:#FFFFFF;border:1px solid #E4E0D6;border-radius:16px;min-width:0;transition:border-color .15s,box-shadow .15s,transform .15s}
@@ -61,23 +60,25 @@ const CSS = `
 .tb-barres>div{display:flex;gap:2px;align-items:flex-end;height:100%}
 .tb-barres i{flex:1;border-radius:3px 3px 0 0;display:block}
 .tb-mois{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;padding:4px 18px 14px;font-size:11px;color:#5E6B67;text-align:center}
+.tb-argent{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid #EEEAE1}
+.tb-argent>div{padding:14px 18px;border-inline-start:1px solid #EEEAE1;min-width:0}
+.tb-argent>div:first-child{border-inline-start:0}
+.tb-argent h3{margin:0 0 8px;font-size:14px;font-weight:600;display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;justify-content:space-between}
+.tb-argent h3 small{font-size:12px;font-weight:400;color:#5E6B67}
+.tb-argent p{margin:0;font-size:13px;color:#5E6B67}
+.tb-argent ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.tb-argent li{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:13px;padding-bottom:6px}
+.tb-argent li .q{flex:1 1 100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#3B4A47;text-decoration:none}
+.tb-argent li strong{font-weight:600;white-space:nowrap;margin-inline-end:auto}
+.tb-argent li .tb-btn{min-height:30px;padding:0 10px;font-size:12.5px}
+.tb-argent li .bar{position:absolute;bottom:0;inset-inline-start:0;height:3px;border-radius:2px;background:#0E5A4E;opacity:.55}
+@media (max-width: 980px){.tb-argent{grid-template-columns:minmax(0,1fr)}.tb-argent>div{border-inline-start:0;border-top:1px solid #EEEAE1}.tb-argent>div:first-child{border-top:0}}
 .tb-carte>header a{font-size:13.5px;font-weight:600;text-decoration:none;color:#0E5A4E}
-.tb-t{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed}
-.tb-t th:nth-child(1){width:96px}.tb-t th:nth-child(2){width:24%}.tb-t th:nth-child(4){width:124px}
-.tb-t th{font-size:12px;font-weight:600;color:#5E6B67;text-align:start;padding:8px 12px;background:#FBFAF7;border-bottom:1px solid #EEEAE1;white-space:nowrap}
-.tb-t td{padding:10px 12px;border-bottom:1px solid #F1EFEA;vertical-align:middle}
-.tb-t tr:last-child td{border-bottom:0}
-.tb-t tbody tr:hover{background:#FAF8F3}
-.tb-j{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:56px;height:26px;padding:0 8px;border-radius:999px;font-size:12.5px;font-weight:700;white-space:nowrap}
-.tb-dos{display:flex;flex-direction:column;gap:2px;min-width:0}
-.tb-dos a{font-weight:600;color:#15201E;text-decoration:none}
-.tb-dos a:hover{text-decoration:underline}
 .tb-partie{font-size:12.5px;color:#5E6B67;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;unicode-bidi:plaintext;text-align:start}
 .tb-ac{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
 .tb-btn{display:inline-flex;align-items:center;gap:6px;font-family:inherit;font-size:13px;font-weight:600;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid #CFCAC0;background:#FFFFFF;color:#15201E;cursor:pointer;text-decoration:none;white-space:nowrap}
 .tb-btn:hover{border-color:#0E5A4E;color:#0B4A40}
 .tb-btn.p{background:var(--mp-action);color:var(--mp-action-texte);border-color:var(--mp-action)}
-.tb-type{display:inline-block;font-size:11.5px;font-weight:700;border-radius:6px;padding:2px 7px;white-space:nowrap}
 .tb-vide{padding:18px 16px;font-size:14px;color:#3B4A47;display:flex;align-items:center;gap:10px}
 .tb-liste{list-style:none;margin:0;padding:0}
 .tb-liste li{display:flex;gap:12px;align-items:flex-start;padding:10px 16px;border-bottom:1px solid #F1EFEA}
@@ -91,8 +92,6 @@ const CSS = `
 .tb-cal small{display:block;font-size:10.5px;color:#5E6B67;padding-bottom:4px}
 .tb-acte{font-size:14px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;unicode-bidi:plaintext;text-align:start}
 html[dir=ltr] .tb-partie,html[dir=ltr] .tb-acte{text-align:left}
-.tb-quoi{font-weight:600}
-.tb-quoi small{display:block;font-size:12.5px;font-weight:400;color:#5E6B67;line-height:1.45;margin-top:2px}
 @media (max-width: 1280px){.tb-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width: 760px){.tb-compta{grid-template-columns:repeat(2,minmax(0,1fr))}.tb-compta>div:nth-child(3){border-inline-start:0}.tb-compta>div:nth-child(n+3){border-top:1px solid #EEEAE1}}
 @media (max-width: 980px){.tb-grille{grid-template-columns:minmax(0,1fr)}}
@@ -101,13 +100,6 @@ html[dir=ltr] .tb-partie,html[dir=ltr] .tb-acte{text-align:left}
   .tb-kpis{gap:10px}
   .tb-kpi{padding:14px}
   .tb-kpi .v{font-size:24px}
-  .tb-t thead{display:none}
-  .tb-t tr{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;padding:10px 12px;border-bottom:1px solid #F1EFEA}
-  .tb-t td{padding:0;border:0}
-  .tb-t{table-layout:auto}
-  .tb-t tbody{display:block}
-  .tb-t td:nth-child(2){align-self:center;min-width:0}
-  .tb-t td:nth-child(3),.tb-t td.col-ac{grid-column:1/-1}
   .tb-ac{justify-content:flex-start}
   .tb-partie{max-width:none}
 }
@@ -157,7 +149,7 @@ export default function DashboardPage() {
 
   return (
     <div className="tb">
-      <style>{CSS}</style>
+      <style>{CSS + CSS_JOURNEE}</style>
       <div className="tb-tete">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           <h1>{t('لوحة القيادة')}</h1>
@@ -183,51 +175,10 @@ export default function DashboardPage() {
 
       <div className="tb-grille">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
-          <section className="tb-carte" aria-labelledby="tb-afaire">
-            <header><h2 id="tb-afaire">{t('للإنجاز')}</h2><Link href="/echeances">{t('كل الآجال')}</Link></header>
-            {!echeances && erreurEch ? <ErreurChargement quoi={t('آجالكم')} onReessayer={refetch} />
-              : aAgir.length === 0 && notifs.length === 0 && qualites.length === 0 ? (
-                <div className="tb-vide"><Check size={18} color="#0E5A4E" aria-hidden />{loadingEch ? t('جارٍ تحميل آجالكم…') : t('لا شيء ينتظركم: لا أجل عليكم، وكل الأحكام مسجلة التبليغ.')}</div>
-              ) : (
-                <table className="tb-t">
-                  <thead><tr><th>{t('الأجل')}</th><th>{t('ما يجب فعله')}</th><th>{t('الملف')}</th><th><span className="sr-only">{t('إجراءات')}</span></th></tr></thead>
-                  <tbody>
-                    {aAgir.slice(0, 8).map((e) => {
-                      const j = joursRestants(e.dateLimite)
-                      const c = j <= 7 ? tone(j) : { bg: '#EEF5F2', fg: '#0B4A40' }
-                      return (
-                        <tr key={e.id}>
-                          <td><span className="tb-j" style={{ background: c.bg, color: c.fg }}>{j === 0 ? t('اليوم') : j === 1 ? t('غداً') : j === 2 && langue !== 'fr' ? 'يومان' : <><span className="num">{j}</span>{' '}{pluriel(j, { un: 'يوم', deux: 'يومان', pl: 'أيام', acc: 'يوماً' }, { un: 'jour', pl: 'jours' })}</>}</span><div className="num" style={{ fontSize: 12, color: '#5E6B67', marginTop: 3 }}>{fmtDate(e.dateLimite)}</div></td>
-                          <td style={{ fontWeight: 600 }}>{titreDelai(e)}</td>
-                          <td><Dossier d={e.dossier} tribunalAr={tribunalAr} /></td>
-                          <td className="col-ac"><span className="tb-ac">
-                            <Link href={lienRediger(e)} className="tb-btn"><FileText size={14} aria-hidden />{t('تحرير')}</Link>
-                            <button type="button" className="tb-btn" onClick={() => complete(e)}><Check size={14} aria-hidden />{t('أُنجز')}</button>
-                          </span></td>
-                        </tr>
-                      )
-                    })}
-                    {notifs.map((x) => (
-                      <tr key={x.evenementId}>
-                        <td><span className="tb-type" style={{ background: '#FDF1DC', color: '#7A4E06' }}>{t('تبليغ')}</span></td>
-                        <td className="tb-quoi">{t('تبليغ يجب تسجيله')}<small>{t('حكم صادر يوم')} <span className="num">{fmtDate(x.date)}</span>{t('، آجال الطعن تُحسب من تاريخ التبليغ')}</small></td>
-                        <td><Dossier d={x.dossier} tribunalAr={tribunalAr} /></td>
-                        <td className="col-ac"><span className="tb-ac"><Link href={`/dossiers/${x.dossier.id}#jug-${x.evenementId}`} className="tb-btn p mp-action">{t('تسجيل التبليغ')}</Link></span></td>
-                      </tr>
-                    ))}
-                    {qualites.map((d) => (
-                      <tr key={`q${d.id}`}>
-                        <td><span className="tb-type" style={{ background: '#EAF0F5', color: '#22476A' }}>{t('صفة الموكل')}</span></td>
-                        <td className="tb-quoi">{t('صفة الموكل غير محددة')}<small>{t('حدّدوا هل موكلكم مدعٍ أو مدعى عليه: بدونها لا نفرّق آجالكم عن آجال الخصم')}</small></td>
-                        <td><Dossier d={d} tribunalAr={tribunalAr} /></td>
-                        <td className="col-ac"><span className="tb-ac"><Link href={`/dossiers/${d.id}`} className="tb-btn">{t('تحديد')}</Link></span></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            {aAgir.length > 8 && <div style={{ padding: '10px 16px', borderTop: '1px solid #EEEAE1', fontSize: 13.5 }}><Link href="/echeances" style={{ fontWeight: 600, textDecoration: 'none' }}>{tx('و{n} آجال أخرى', { n: <span className="num">{aAgir.length - 8}</span> })}</Link></div>}
-          </section>
+          {!echeances && erreurEch ? <section className="tb-carte"><ErreurChargement quoi={t('آجالكم')} onReessayer={refetch} /></section>
+            : <AujourdHui aAgir={aAgir} audiences={audiences} notifs={notifs} qualites={qualites} tribunalAr={tribunalAr} complete={complete} peutRediger={!!user && aDroit(user, 'IA')} />}
+
+          <CetteNuit actes={ov?.cetteNuit ?? []} tribunalAr={tribunalAr} />
 
           <section className="tb-carte" aria-labelledby="tb-actes">
             <header><h2 id="tb-actes">{t('آخر الإجراءات المنشورة على محاكم')}</h2><Link href="/dossiers?tri=recent">{t('كل الملفات')}</Link></header>
@@ -239,7 +190,7 @@ export default function DashboardPage() {
                     <li key={d.id}>
                       <Cal date={date} couleur="#0E5A4E" locale={locale} />
                       <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                        <Link href={`/dossiers/${d.id}`} className="num" style={{ fontWeight: 600, fontSize: 13.5, color: '#15201E', textDecoration: 'none' }}>{d.numeroDossier} <span style={{ fontWeight: 400, color: '#5E6B67' }}>· {tribunalAr(d.tribunal)}</span></Link>
+                        <Link href={`/dossiers/${d.id}`} style={{ fontWeight: 600, fontSize: 13.5, color: '#15201E', textDecoration: 'none' }}><bdi className="num">{d.numeroDossier}</bdi> <span style={{ fontWeight: 400, color: '#5E6B67' }}>· {tribunalAr(d.tribunal)}</span></Link>
                         <span className="tb-acte" lang="ar" dir="rtl" title={d.dernierEvenement!.texteArabe}>{d.dernierEvenement!.texteArabe}</span>
                       </span>
                     </li>
@@ -297,26 +248,25 @@ export default function DashboardPage() {
 
       {/* Statistiques utiles seulement à partir de 5 dossiers (sinon des 0 % et des graphiques vides) */}
       {(ov?.kpi.dossiersActifs ?? 0) >= 5 && <StatsCabinet tribunauxLabels={tribunauxLabels} />}
+
+      <PhraseFinale aAgir={aAgir} notifs={notifs.length} pret={!!echeances && !!ov} />
     </div>
   )
 }
 
-/** Cellule « dossier » : numéro (repère commun aux deux langues), tribunal, puis les parties (arabe, isolé du sens de la page). */
-function Dossier({ d, tribunalAr }: { d: { id?: string; numeroDossier: string; tribunal: string; titreAffaire?: string | null }; tribunalAr: (c: string) => string }) {
-  return (
-    <span className="tb-dos">
-      {d.id ? <Link href={`/dossiers/${d.id}`} className="num">{d.numeroDossier}</Link> : <span className="num" style={{ fontWeight: 600 }}>{d.numeroDossier}</span>}
-      <span style={{ fontSize: 12.5, color: '#5E6B67' }}>{tribunalAr(d.tribunal)}</span>
-      {d.titreAffaire && <span className="tb-partie" lang="ar" title={d.titreAffaire}>{partiesLisibles(d.titreAffaire)}</span>}
-    </span>
-  )
-}
 
-interface Synthese { annee: number; encaisseCentimes: number; chargesCentimes?: number; beneficeCentimes?: number; impayesCentimes: number; factureTtcCentimes: number; mois: { mois: number; encaisseCentimes: number; chargesCentimes?: number }[] }
+type RefFact = { id: string; numeroDossier: string; titreAffaire: string | null }
+interface Synthese {
+  annee: number; encaisseCentimes: number; chargesCentimes?: number; beneficeCentimes?: number; impayesCentimes: number; factureTtcCentimes: number
+  mois: { mois: number; encaisseCentimes: number; chargesCentimes?: number }[]
+  impayes?: { id: string; numero: string | null; resteCentimes: number; dateEmission: string | null; client: { nom: string } | null; dossier: { id: string; numeroDossier: string } | null }[]
+  aFacturerCentimes?: number; aFacturer?: { dossier: RefFact; client: string | null; clientId: string | null; resteCentimes: number }[]
+  parDossier?: { dossier: RefFact; encaisseCentimes: number }[]
+}
 
 /** Comptabilité du cabinet sur l'année : encaissé, charges, bénéfice (encaissé − charges), impayés, puis les mois. */
 function Comptabilite() {
-  const { t, locale } = useLangue()
+  const { t, tx, locale } = useLangue()
   const { data: s } = useApi<Synthese>('/facturation/synthese')
   if (!s) return null
   const charges = s.chargesCentimes ?? 0
@@ -344,6 +294,44 @@ function Comptabilite() {
         ))}
       </div>
       <div className="tb-mois">{s.mois.map((m) => <span key={m.mois}>{moisCourt(m.mois - 1)}</span>)}</div>
+      <div className="tb-argent">
+        <div>
+          <h3>{t('للفوترة')} <strong className="nb">{dh(s.aFacturerCentimes ?? 0)}</strong></h3>
+          {(s.aFacturer ?? []).length === 0 ? <p>{t('كل الأتعاب المتفق عليها مفوترة.')}</p> : (
+            <ul>{s.aFacturer!.slice(0, 4).map((x) => (
+              <li key={x.dossier.id}>
+                <span className="q"><bdi className="num">{x.dossier.numeroDossier}</bdi>{x.client && <> · <bdi>{x.client}</bdi></>}</span>
+                <strong className="nb">{dh(x.resteCentimes)}</strong>
+                <Link className="tb-btn" href={`/facturation/nouvelle?${x.clientId ? `client=${x.clientId}&` : ''}dossier=${x.dossier.id}`}>{t('فوترة')}</Link>
+              </li>
+            ))}</ul>
+          )}
+        </div>
+        <div>
+          <h3>{t('فواتير غير مؤداة')} <strong className="nb" style={{ color: s.impayesCentimes > 0 ? '#8A5A00' : undefined }}>{dh(s.impayesCentimes)}</strong></h3>
+          {(s.impayes ?? []).length === 0 ? <p>{t('لا فاتورة تنتظر الأداء.')}</p> : (
+            <ul>{s.impayes!.slice(0, 4).map((f) => (
+              <li key={f.id}>
+                <span className="q">{f.numero && <bdi className="num">{f.numero}</bdi>}{f.client && <> · <bdi>{f.client.nom}</bdi></>}{f.dateEmission && <> · {tx('منذ {n} يوماً', { n: <span className="num">{Math.max(0, -joursRestants(f.dateEmission))}</span> })}</>}</span>
+                <strong className="nb">{dh(f.resteCentimes)}</strong>
+                <Link className="tb-btn" href={`/facturation/${f.id}`}>{t('فتح')}</Link>
+              </li>
+            ))}</ul>
+          )}
+        </div>
+        <div>
+          <h3>{t('ما يدرّه كل ملف')} <small>{t('المحصّل هذه السنة')}</small></h3>
+          {(s.parDossier ?? []).length === 0 ? <p>{t('لا أداء مرتبط بملف بعد.')}</p> : (
+            <ul>{s.parDossier!.map((x) => (
+              <li key={x.dossier.id}>
+                <Link className="q" href={`/dossiers/${x.dossier.id}`}><bdi className="num">{x.dossier.numeroDossier}</bdi>{x.dossier.titreAffaire && <> · <bdi lang="ar">{partiesLisibles(x.dossier.titreAffaire)}</bdi></>}</Link>
+                <strong className="nb">{dh(x.encaisseCentimes)}</strong>
+                <i className="bar" style={{ width: `${Math.round((x.encaisseCentimes / Math.max(1, s.parDossier![0].encaisseCentimes)) * 100)}%` }} aria-hidden />
+              </li>
+            ))}</ul>
+          )}
+        </div>
+      </div>
     </section>
   )
 }

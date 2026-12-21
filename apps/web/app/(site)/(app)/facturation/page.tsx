@@ -84,10 +84,10 @@ function ListeFactures() {
                   <td><Link href={`/facturation/${f.id}`} className="num" style={{ fontWeight: 600, color: '#15201E' }}>{f.numero ?? '—'}</Link></td>
                   <td>{TYPE_FACTURE[f.type]}</td>
                   <td>{f.client.nom}</td>
-                  <td className="num" style={{ textAlign: 'start' }}>{f.dossier?.numeroDossier ?? '—'}</td>
-                  <td className="num" style={{ textAlign: 'start' }}>{fmtDate(f.dateEmission ?? f.createdAt)}</td>
-                  <td className="num" style={{ textAlign: 'start', fontWeight: 600 }}>{dh(f.totalTtcCentimes, false)}</td>
-                  <td className="num" style={{ textAlign: 'start', color: f.statut === 'EMISE' && f.resteCentimes > 0 ? '#7A4E06' : '#5E6B67' }}>{f.statut === 'EMISE' && f.type !== 'AVOIR' ? dh(f.resteCentimes, false) : '—'}</td>
+                  <td className="num">{f.dossier?.numeroDossier ?? '—'}</td>
+                  <td className="num">{fmtDate(f.dateEmission ?? f.createdAt)}</td>
+                  <td className="num" style={{ fontWeight: 600 }}>{dh(f.totalTtcCentimes, false)}</td>
+                  <td className="num" style={{ color: f.statut === 'EMISE' && f.resteCentimes > 0 ? '#7A4E06' : '#5E6B67' }}>{f.statut === 'EMISE' && f.type !== 'AVOIR' ? dh(f.resteCentimes, false) : '—'}</td>
                   <td><span style={{ fontSize: 12, fontWeight: 600, borderRadius: 999, padding: '2px 10px', background: e.bg, color: e.fg, whiteSpace: 'nowrap' }}>{e.label}</span></td>
                 </tr>
               )
@@ -118,11 +118,11 @@ function ListeReglements() {
             <thead><tr><th>{tr('التاريخ')}</th><th>{tr('الموكل')}</th><th>{tr('عن')}</th><th>{tr('الطريقة')}</th><th>{tr('المبلغ')}</th><th /></tr></thead>
             <tbody>{data.filter((r) => !masques.has(r.id)).map((r) => (
               <tr key={r.id} style={{ cursor: 'default' }}>
-                <td className="num" style={{ textAlign: 'start' }}>{fmtDate(r.date)}</td>
+                <td className="num">{fmtDate(r.date)}</td>
                 <td>{r.client ? <Link href={`/clients/${r.client.id}`} style={{ color: '#15201E', fontWeight: 600 }}>{r.client.nom}</Link> : '—'}</td>
                 <td>{r.facture?.numero ? <Link href={`/facturation/${r.facture.id}`}>{tr('فاتورة')}{' '}<span className="num">{r.facture.numero}</span></Link> : <>{tr('تسبيق')}{r.dossier ? <> · <span className="num">{r.dossier.numeroDossier}</span></> : ''}</>}</td>
                 <td>{MODE[r.mode]}{r.reference ? <> · <span className="num">{r.reference}</span></> : ''}</td>
-                <td className="num" style={{ textAlign: 'start', fontWeight: 600 }}>{dh(r.montantCentimes, false)}</td>
+                <td className="num" style={{ fontWeight: 600 }}>{dh(r.montantCentimes, false)}</td>
                 <td><button type="button" onClick={() => supprimer(r.id)} aria-label={tr('حذف أداء {m}', { m: dh(r.montantCentimes) })} style={{ ...BTN, minHeight: 44, fontSize: 13 }}>{tr('حذف')}</button></td>
               </tr>
             ))}</tbody>
@@ -182,10 +182,10 @@ function ListeCharges() {
             <thead><tr><th>{tr('التاريخ')}</th><th>{tr('النوع')}</th><th>{tr('البيان')}</th><th>{tr('المبلغ')}</th><th><span className="sr-only">{tr('إجراءات')}</span></th></tr></thead>
             <tbody>{liste.map((c) => (
               <tr key={c.id} style={{ cursor: 'default' }}>
-                <td className="num" style={{ textAlign: 'start' }}>{fmtDate(c.date)}</td>
+                <td className="num">{fmtDate(c.date)}</td>
                 <td>{CATEGORIE_CHARGE[c.categorie] ?? c.categorie}</td>
                 <td>{c.libelle}</td>
-                <td className="num" style={{ textAlign: 'start', fontWeight: 600 }}>{dh(c.montantCentimes, false)}</td>
+                <td className="num" style={{ fontWeight: 600 }}>{dh(c.montantCentimes, false)}</td>
                 <td><button type="button" onClick={() => supprimer(c.id)} aria-label={tr('حذف المصروف')} style={{ ...BTN, minHeight: 40, fontSize: 13 }}>{tr('حذف')}</button></td>
               </tr>
             ))}</tbody>

@@ -94,7 +94,7 @@ router.get('/overview', requireAuth, async (req: AuthRequest, res: Response): Pr
     parProcedure, renvoisCetteSemaine, delaisTotal, delaisComplets, delaisExpires,
     parStatut, dossiersDormants, audiencesSemaine, parTribunalRaw,
     alertesNonLues, dossiersNonLusGroupes, nouveauxCeMois,
-    jugementsSansNotif, qualiteManquante,
+    jugementsSansNotif, qualiteManquante, cetteNuit,
   ] = await Promise.all([
     prisma.dossier.count({ where: filtreActif }),
     prisma.dossier.count({ where: filtreArchive }),
@@ -123,10 +123,20 @@ router.get('/overview', requireAuth, async (req: AuthRequest, res: Response): Pr
     // et dossiers dont la qualité du client (demandeur/défendeur) manque.
     prisma.evenement.findMany({
       where: { dossier: filtreActif, typeEvenement: { in: ['JUGEMENT_RENDU', 'ORDONNANCE_RENDUE'] as any }, dateNotification: null, datePublicationGreffe: { gte: new Date(today0.getTime() - 365 * DAY_MS) } },
-      select: { id: true, datePublicationGreffe: true, dossier: { select: { id: true, numeroDossier: true, tribunal: true, titreAffaire: true } } },
+      select: { id: true, datePublicationGreffe: true, dossier: { select: { id: true, numeroDossier: true, tribunal: true, titreAffaire: true, roleClient: true } } },
       orderBy: { datePublicationGreffe: 'desc' }, take: 50,
     }),
     prisma.dossier.findMany({ where: { AND: [filtreActif, { roleClient: 'INCONNU' }] }, select: { id: true, numeroDossier: true, tribunal: true, titreAffaire: true }, orderBy: { updatedAt: 'desc' }, take: 20 }),
+    // « Cette nuit » : actes trouvés sur mahakim depuis 24 h dans des dossiers déjà suivis
+    // (pas l'historique importé à l'ajout d'un dossier). Le texte reste en base : jamais loggé.
+    prisma.evenement.findMany({
+      where: { createdAt: { gte: new Date(now.getTime() - DAY_MS) }, dossier: { AND: [filtreActif, { createdAt: { lt: new Date(now.getTime() - DAY_MS) } }] } },
+      select: {
+        id: true, typeEvenement: true, dateAudience: true, datePublicationGreffe: true, texteArabe: true,
+        dossier: { select: { id: true, numeroDossier: true, tribunal: true, titreAffaire: true, roleClient: true, client: { select: { nom: true, telephone: true } } } },
+      },
+      orderBy: { datePublicationGreffe: 'desc' }, take: 12,
+    }),
   ])
   // Un seul rappel par dossier (le jugement le plus récent)
   const vus = new Set<string>()
@@ -166,6 +176,7 @@ router.get('/overview', requireAuth, async (req: AuthRequest, res: Response): Pr
       notificationsASaisir: notificationsASaisir.length, qualitesManquantes: qualiteManquante.length,
     },
     aFaire: { notifications: notificationsASaisir.slice(0, 10), qualites: qualiteManquante.slice(0, 10) },
+    cetteNuit,
     statutsIA,
     parTribunal,
     evenements: { semaine: evtSemaine, evolutionPct: evolutionEvt, heatmap },

@@ -26,7 +26,7 @@ router.get('/critiques', requireAuth, async (req: AuthRequest, res: Response): P
       camp: 'AGIR',
     },
     include: {
-      dossier: { select: { id: true, numeroDossier: true, tribunal: true, titreAffaire: true } },
+      dossier: { select: { id: true, numeroDossier: true, tribunal: true, titreAffaire: true, roleClient: true } },
     },
     orderBy: { dateLimite: 'asc' },
   })

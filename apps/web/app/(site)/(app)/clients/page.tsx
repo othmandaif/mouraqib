@@ -74,10 +74,10 @@ export default function ClientsPage() {
                   <td><Link href={`/clients/${c.id}`} style={{ display: 'flex', alignItems: 'center', gap: 10, color: '#15201E', fontWeight: 600, textDecoration: 'none' }}>{c.type === 'SOCIETE' ? <Building2 size={18} color="#22476A" aria-hidden /> : <UserRound size={18} color="#0E5A4E" aria-hidden />}{c.nom}</Link></td>
                   <td style={{ textAlign: 'start' }}>{c.telephone ? <span className="num">{c.telephone}</span> : <Link href={`/clients/${c.id}?modifier=1`} style={{ fontSize: 13, fontWeight: 600, color: '#7A4E06' }}>{tr('إضافة الهاتف')}</Link>}</td>
                   <td>{c.ville ?? '—'}</td>
-                  <td className="num" style={{ textAlign: 'start' }}>{c.nbDossiers}</td>
-                  <td className="num" style={{ textAlign: 'start' }}>{dh(c.factureCentimes, false)}</td>
-                  <td className="num" style={{ textAlign: 'start' }}>{dh(c.regleCentimes, false)}</td>
-                  <td className="num" style={{ textAlign: 'start', fontWeight: 600, color: c.resteCentimes > 0 ? '#7A4E06' : '#0B4A40' }}>{dh(c.resteCentimes, false)}</td>
+                  <td className="num">{c.nbDossiers}</td>
+                  <td className="num">{dh(c.factureCentimes, false)}</td>
+                  <td className="num">{dh(c.regleCentimes, false)}</td>
+                  <td className="num" style={{ fontWeight: 600, color: c.resteCentimes > 0 ? '#7A4E06' : '#0B4A40' }}>{dh(c.resteCentimes, false)}</td>
                 </tr>
               ))}</tbody>
             </table>

@@ -45,7 +45,7 @@ router.get('/semaine', requireAuth, async (req: AuthRequest, res: Response): Pro
       id: true,
       texteArabe: true,
       dateAudience: true,
-      dossier: { select: { id: true, numeroDossier: true, tribunal: true, titreAffaire: true } },
+      dossier: { select: { id: true, numeroDossier: true, tribunal: true, titreAffaire: true, client: { select: { nom: true, telephone: true } } } },
     },
     orderBy: { dateAudience: 'asc' },
   })
@@ -82,6 +82,8 @@ router.get('/semaine', requireAuth, async (req: AuthRequest, res: Response): Pro
         tribunal: e.dossier.tribunal,
         titreAffaire: e.dossier.titreAffaire ?? null,
         dossierId: e.dossier.id,
+        // Pour le message au client en un clic (WhatsApp) depuis le tableau de bord
+        client: e.dossier.client ? { nom: e.dossier.client.nom, telephone: e.dossier.client.telephone } : null,
         critique: false,
       })),
     ...echeances.map((d) => ({

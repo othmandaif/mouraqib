@@ -366,13 +366,21 @@ router.get('/synthese', requireAuth, async (req: AuthRequest, res: Response): Pr
   const annee = typeof req.query.annee === 'string' && /^\d{4}$/.test(req.query.annee) ? Number(req.query.annee) : anneeMaroc(new Date())
   const debut = new Date(Date.UTC(annee, 0, 1)), fin = new Date(Date.UTC(annee + 1, 0, 1))
   const equipe = { in: req.equipe! }
-  const [factures, reglements, provisions, ouvertes, charges] = await Promise.all([
+  const [factures, reglements, provisions, ouvertes, charges, convenus, parDossierRaw] = await Promise.all([
     prisma.facture.findMany({ where: { userId: equipe, statut: { not: 'BROUILLON' }, dateEmission: { gte: debut, lt: fin } }, select: { dateEmission: true, totalHtCentimes: true, tvaCentimes: true, totalTtcCentimes: true } }),
     prisma.reglement.findMany({ where: { userId: equipe, date: { gte: debut, lt: fin } }, select: { date: true, montantCentimes: true } }),
     prisma.reglement.aggregate({ where: { userId: equipe, factureId: null }, _sum: { montantCentimes: true } }),
     // Impayés : factures émises (toutes années) non soldées
     prisma.facture.findMany({ where: { userId: equipe, statut: 'EMISE', type: { not: 'AVOIR' } }, include: INCLURE, orderBy: { dateEmission: 'asc' } }),
     prisma.chargeCabinet.findMany({ where: { userId: equipe, date: { gte: debut, lt: fin } }, select: { date: true, montantCentimes: true, categorie: true } }),
+    // À facturer : honoraires convenus pas encore facturés (factures émises nettes des avoirs, une facture annulée et son avoir s'annulent)
+    prisma.dossier.findMany({
+      where: { userId: equipe, estActif: true, honorairesConvenusCentimes: { gt: 0 } },
+      select: { id: true, numeroDossier: true, titreAffaire: true, honorairesConvenusCentimes: true, client: { select: { id: true, nom: true } }, factures: { where: { statut: { not: 'BROUILLON' } }, select: { totalHtCentimes: true } } },
+      take: 300,
+    }),
+    // Ce que chaque dossier rapporte vraiment : règlements encaissés de l'année, par dossier
+    prisma.reglement.groupBy({ by: ['dossierId'], where: { userId: equipe, date: { gte: debut, lt: fin }, dossierId: { not: null } }, _sum: { montantCentimes: true } }),
   ])
   const mois = Array.from({ length: 12 }, (_, i) => ({ mois: i + 1, factureCentimes: 0, encaisseCentimes: 0, chargesCentimes: 0 }))
   for (const c of charges) mois[c.date.getUTCMonth()].chargesCentimes += c.montantCentimes
@@ -383,7 +391,18 @@ router.get('/synthese', requireAuth, async (req: AuthRequest, res: Response): Pr
   for (const f of factures) mois[f.dateEmission!.getUTCMonth()].factureCentimes += f.totalTtcCentimes
   for (const r of reglements) mois[r.date.getUTCMonth()].encaisseCentimes += r.montantCentimes
   const impayes = ouvertes.map(presenter).filter((f) => f.resteCentimes > 0)
+  const aFacturer = convenus
+    .map((d) => ({ dossier: { id: d.id, numeroDossier: d.numeroDossier, titreAffaire: d.titreAffaire }, client: d.client?.nom ?? null, clientId: d.client?.id ?? null, resteCentimes: d.honorairesConvenusCentimes! - d.factures.reduce((s, f) => s + f.totalHtCentimes, 0) }))
+    .filter((x) => x.resteCentimes > 0)
+    .sort((a, b) => b.resteCentimes - a.resteCentimes)
+  const topDossiers = parDossierRaw.filter((r) => r.dossierId && (r._sum.montantCentimes ?? 0) > 0)
+    .sort((a, b) => (b._sum.montantCentimes ?? 0) - (a._sum.montantCentimes ?? 0)).slice(0, 5)
+  const refs = topDossiers.length ? await prisma.dossier.findMany({ where: { id: { in: topDossiers.map((r) => r.dossierId!) } }, select: { id: true, numeroDossier: true, titreAffaire: true } }) : []
+  const parDossier = topDossiers.flatMap((r) => { const d = refs.find((x) => x.id === r.dossierId); return d ? [{ dossier: d, encaisseCentimes: r._sum.montantCentimes ?? 0 }] : [] })
   res.json({
+    aFacturerCentimes: aFacturer.reduce((s, x) => s + x.resteCentimes, 0),
+    aFacturer: aFacturer.slice(0, 5),
+    parDossier,
     annee,
     factureTtcCentimes: factures.reduce((s, f) => s + f.totalTtcCentimes, 0),
     factureHtCentimes: factures.reduce((s, f) => s + f.totalHtCentimes, 0),
