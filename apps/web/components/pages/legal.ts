@@ -68,8 +68,6 @@ export const PAGES_LEGALES: Record<PageLegaleId, { ar: PageLegaleTexte; fr: Page
       intro: 'يخضع موقع malafipro.ma والتطبيق المرتبط به للقانون المغربي.',
       sections: [
         { titre: 'الناشر', paras: ['__EDITEUR__'] },
-        { titre: 'الاستضافة', paras: ['Contabo GmbH، Aschauer Straße 32a، 81549 ميونيخ، ألمانيا.'] },
-        { titre: 'الملكية الفكرية', paras: ['العلامة «ملفاتي / MalafiPro» والشعار والواجهات ملك للناشر. المعطيات المأخوذة من بوابة محاكم معطيات عمومية تعرض كما نشرتها وزارة العدل، ولا يتحمل الناشر مسؤولية خطأ في مصدرها.'] },
         { titre: 'التواصل', paras: ['__CONTACT__'] },
       ],
     },
@@ -79,8 +77,6 @@ export const PAGES_LEGALES: Record<PageLegaleId, { ar: PageLegaleTexte; fr: Page
       intro: 'Le site malafipro.ma et l’application associée sont soumis au droit marocain.',
       sections: [
         { titre: 'Éditeur', paras: ['__EDITEUR__'] },
-        { titre: 'Hébergement', paras: ['Contabo GmbH, Aschauer Straße 32a, 81549 Munich, Allemagne.'] },
-        { titre: 'Propriété intellectuelle', paras: ['La marque « MalafiPro / ملفاتي », le logo et les interfaces appartiennent à l’éditeur. Les données issues de mahakim.ma sont des données publiques reproduites telles que publiées par le ministère de la Justice ; l’éditeur ne répond pas d’une erreur à la source.'] },
         { titre: 'Contact', paras: ['__CONTACT__'] },
       ],
     },
