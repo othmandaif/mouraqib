@@ -125,7 +125,7 @@ export function HubJuridictions({ lang }: { lang: Langue }) {
     ? `${JURIDICTIONS.length} محكمة ومركزاً قضائياً كما تعرضها بوابة محاكم: الاسم الدقيق الذي تختارونه في البوابة، ومحكمة الاستئناف التابعة لها، ورمز الملف الذي يحدد اللائحة.`
     : `${JURIDICTIONS.length} juridictions et centres judiciaires, tels que les liste le portail mahakim : le libellé exact à choisir, la cour d’appel de rattachement et le code de dossier qui décide de la liste.`
   return (
-    <Coquille lang={lang} json={jsonLdHubJur(lang)} pastille={T[lang].pastille} h1={h1} lead={lead} meta={T[lang].maj} autre={cheminHubJur(ar ? 'fr' : 'ar')}
+    <Coquille rubrique="tribunaux" lang={lang} json={jsonLdHubJur(lang)} pastille={T[lang].pastille} h1={h1} lead={lead} meta={T[lang].maj} autre={cheminHubJur(ar ? 'fr' : 'ar')}
       fil={[filBase(lang)[0], { nom: T[lang].hub }]}>
       <style>{CSS_JUR}</style>
       <BlocCodes lang={lang} />
@@ -161,7 +161,7 @@ export function PageType({ type, lang }: { type: TypeJur; lang: Langue }) {
     ? `${js.length} من ${ty.ar} كما تعرضها بوابة محاكم، مرتبة حسب محكمة الاستئناف. اختاروا المحكمة لمعرفة اسمها الدقيق في البوابة ولائحة الرموز التي تظهر فيها.`
     : `${js.length} ${ty.fr.toLowerCase()} ${/^(Cours|Sections)/.test(ty.fr) ? 'telles' : 'tels'} que les liste le portail mahakim, classés par cour d’appel. Choisissez la juridiction pour connaître son libellé exact sur le portail et les listes où elle figure.`
   return (
-    <Coquille lang={lang} json={jsonLdType(type, lang)} pastille={T[lang].pastille} h1={h1} lead={lead} meta={T[lang].maj} autre={cheminType(type, ar ? 'fr' : 'ar')}
+    <Coquille rubrique="tribunaux" lang={lang} json={jsonLdType(type, lang)} pastille={T[lang].pastille} h1={h1} lead={lead} meta={T[lang].maj} autre={cheminType(type, ar ? 'fr' : 'ar')}
       fil={[...filBase(lang), { nom: ty[lang] }]}>
       <style>{CSS_JUR}</style>
       <section aria-labelledby="liste" className="pg-bloc">
@@ -202,7 +202,7 @@ export function PageJuridiction({ j, lang }: { j: Juridiction; lang: Langue }) {
   const ty = TYPES[j.type]
   const un = ar ? ty.un.ar : ty.un.fr.charAt(0).toUpperCase() + ty.un.fr.slice(1)
   return (
-    <Coquille lang={lang} json={jsonLdJuridiction(j, lang)} pastille={un} h1={h1} lead={lead} meta={T[lang].maj} autre={cheminJur(j, ar ? 'fr' : 'ar')}
+    <Coquille rubrique="tribunaux" lang={lang} json={jsonLdJuridiction(j, lang)} pastille={un} h1={h1} lead={lead} meta={T[lang].maj} autre={cheminJur(j, ar ? 'fr' : 'ar')}
       fil={[...filBase(lang), { nom: ty[lang], href: cheminType(j.type, lang) }, { nom: n }]}>
       <style>{CSS_JUR}</style>
 
@@ -326,7 +326,7 @@ export function PageCassation({ lang }: { lang: Langue }) {
     ? 'محكمة النقض بالرباط أعلى محكمة في التنظيم القضائي المغربي. لا تظهر في لوائح «تتبع الملفات» ببوابة محاكم، لذلك يُتابع الطعن انطلاقاً من ملف الاستئناف.'
     : 'La Cour de cassation, à Rabat, est la juridiction suprême de l’ordre judiciaire marocain. Elle ne figure pas dans les listes du suivi de dossiers de mahakim : un pourvoi se suit à partir du dossier d’appel.'
   return (
-    <Coquille lang={lang} json={jsonLdCassation(lang, faq)} pastille={T[lang].pastille} h1={h1} lead={lead} meta={T[lang].maj} autre={cheminJur(CASSATION, ar ? 'fr' : 'ar')}
+    <Coquille rubrique="tribunaux" lang={lang} json={jsonLdCassation(lang, faq)} pastille={T[lang].pastille} h1={h1} lead={lead} meta={T[lang].maj} autre={cheminJur(CASSATION, ar ? 'fr' : 'ar')}
       fil={[...filBase(lang), { nom: ar ? CASSATION.nomAr : CASSATION.nomFr }]}>
       <style>{CSS_JUR}</style>
       <section className="pg-bloc">

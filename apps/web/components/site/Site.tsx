@@ -56,7 +56,8 @@ export function BoutonEssai({ lang, className = 'st-btn action', children }: { l
   )
 }
 
-function EnTete({ lang, autre, rubrique }: { lang: Langue; autre: string; rubrique?: Rubrique }) {
+/** En-tête unique du site public (accueil, fonctions, blog, guides, tribunaux, pages légales) : mêmes 6 entrées partout. */
+export function EnTete({ lang, autre, rubrique }: { lang: Langue; autre: string; rubrique?: Rubrique }) {
   const t = TXT[lang]
   const autreLang = lang === 'ar' ? 'fr' : 'ar'
   const liens: [Rubrique, string, string][] = [
@@ -164,7 +165,8 @@ export function Site({ lang, autre, rubrique, json, children }: { lang: Langue; 
       <EnTete lang={lang} autre={autre} rubrique={rubrique} />
       <main>{children}</main>
       <PiedDePage lang={lang} autre={autre} />
-      <BoutonEssai lang={lang} className="st-btn action st-flot" />
+      {/* Page des tarifs : chaque offre a déjà son bouton, la barre flottante masquerait les prix */}
+      {rubrique !== 'tarifs' && <BoutonEssai lang={lang} className="st-btn action st-flot" />}
     </div>
   )
 }

@@ -1,7 +1,7 @@
 // Page de confiance (À propos, mentions légales, confidentialité, CGU), en arabe ou en français.
 // Composant serveur, sans JavaScript client. Contenu : ./legal.ts.
 import Link from 'next/link'
-import { PiedDePage } from '@/components/site/Site'
+import { PiedDePage, EnTete } from '@/components/site/Site'
 import { CSS_SITE } from '@/components/site/styles'
 import { Globe, UserRound } from 'lucide-react'
 import { AR, FR, type Langue } from '@/components/landing/contenu'
@@ -47,17 +47,10 @@ export function PageLegale({ id, lang }: { id: PageLegaleId; lang: Langue }) {
     <div className="lp" lang={lang} dir={ar ? 'rtl' : 'ltr'} style={{ background: '#F5F3EE', color: '#15201E', fontFamily: POLICE[lang], minHeight: '100vh' }}>
       <style>{CSS}</style>
       <style>{CSS_PAGE}</style>
+      <style>{CSS_SITE}</style>
+      <EnTete lang={lang} autre={ar ? conf.fr : conf.ar} />
       <header className="lp-hero lp-sec pg-hero">
         <div className="lp-wrap" style={{ position: 'relative' }}>
-          <nav aria-label={ar ? 'القائمة' : 'Menu'} className="lp-barre">
-            <Link href={accueil} aria-label="MalafiPro"><Logo sombre /></Link>
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              <Link href={ar ? conf.fr : conf.ar} hrefLang={autre} lang={autre} prefetch={false} className="lp-langue" aria-label={`${t.autreLangue.court} · ${t.autreLangue.label}`}>
-                <Globe size={17} aria-hidden /><span className="lp-langue-long">{t.autreLangue.label}</span><span className="lp-langue-court">{t.autreLangue.court}</span>
-              </Link>
-              <Link href={ar ? '/login' : '/fr/login'} prefetch={false} rel="nofollow" className="lp-connexion" aria-label={t.nav.connexion}><UserRound size={18} aria-hidden /><span>{t.nav.connexion}</span></Link>
-            </div>
-          </nav>
           <div className="pg-corps">
             <h1 className="lp-h1" style={{ fontSize: 'clamp(30px, 4.2vw, 44px)' }}>{p.titre}</h1>
             <p className="lp-sous" style={{ margin: 0 }}>{p.intro}</p>
@@ -81,7 +74,6 @@ export function PageLegale({ id, lang }: { id: PageLegaleId; lang: Langue }) {
       </main>
 
       {/* Pied de page commun au site public : liens vers les fonctions, le blog, les guides et les tribunaux */}
-      <style>{CSS_SITE}</style>
       <PiedDePage lang={lang} autre={ar ? conf.fr : conf.ar} />
     </div>
   )

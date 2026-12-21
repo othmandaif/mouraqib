@@ -43,6 +43,7 @@ export const CSS_SITE = `
 .st-menu[open]>div{position:absolute;inset-inline-end:0;top:52px;z-index:50;min-width:250px;display:flex;flex-direction:column;background:#FFFFFF;border:1px solid #E4E0D6;border-radius:16px;padding:8px;box-shadow:0 24px 48px -24px rgba(8,59,52,.45)}
 .st-menu a{font-size:16px;min-height:44px;display:flex;align-items:center;padding:0 12px;border-radius:10px;color:#15201E}
 .st-menu a:hover{background:#F5F3EE}
+.st-menu a[aria-current=page]{background:#E3F0EC;color:#083B34;font-weight:700;box-shadow:inset 3px 0 0 #0E5A4E}
 
 /* Héros */
 .st-hero{padding-top:56px;padding-bottom:72px}
@@ -250,10 +251,18 @@ a.st-carte:hover{border-color:#0E5A4E;transform:translateY(-2px)}
   .st-h1,.st-hero-centre .st-h1{font-size:34px}.st-fonc-texte h2{font-size:26px}.st-parcours{grid-template-columns:1fr}.st-fonc{padding-top:40px;padding-bottom:40px}.st-h2{font-size:27px}.st-page-h1{font-size:30px}
   .st-sous,.st-lead{font-size:16px}
   .st-sombre{padding:26px;border-radius:22px}.st-sombre h2{font-size:25px}
-  .st-connexion span,.st-langue span.long{display:none}
+  .st-langue span.long{display:none}
+  .st-connexion{padding:0 10px;font-size:14px}
   .st-barre .st-btn.action{display:none}
   .st-flot{display:inline-flex;position:fixed;bottom:16px;inset-inline:16px;z-index:45;box-shadow:0 14px 30px -10px rgba(0,0,0,.45)}
   .st-pied{padding-bottom:96px}
+  /* La barre « Essai gratuit » ne doit rien masquer : marge sous le contenu, et elle n'apparaît qu'après le haut de page
+     (où les boutons du hero et des offres sont déjà visibles). Navigateurs sans animation au défilement : toujours affichée. */
+  .st main{padding-bottom:84px}
+  @supports (animation-timeline: scroll()){
+    .st-flot{animation:st-flot linear both;animation-timeline:scroll(root);animation-range:0 520px}
+    @keyframes st-flot{0%,80%{opacity:0;transform:translateY(120%);visibility:hidden}100%{opacity:1;transform:none;visibility:visible}}
+  }
   .st-pied-grille{grid-template-columns:1fr 1fr;gap:24px}
 }
 @media (prefers-reduced-motion:reduce){.st-btn,.st-carte,.st-art,a.st-carte{transition:none}.st-btn:hover,.st-art:hover,a.st-carte:hover{transform:none}}

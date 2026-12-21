@@ -1,7 +1,7 @@
 // Guides pratiques : page d'un guide (GuideSeo) et index des guides (HubGuides), en arabe ou en français.
 // Composants serveur : aucun JavaScript client, FAQ en <details>. Même habillage que les pages « fonction » (classes lp-* / pg-*).
 import Link from 'next/link'
-import { PiedDePage } from '@/components/site/Site'
+import { PiedDePage, EnTete, type Rubrique } from '@/components/site/Site'
 import { CSS_SITE } from '@/components/site/styles'
 import type { ReactNode } from 'react'
 import { ArrowLeft, Check, ExternalLink, Globe, Plus, UserRound } from 'lucide-react'
@@ -32,9 +32,9 @@ const CSS_GUIDE = `
 `
 
 /** Habillage commun : en-tête (navigation, fil d'Ariane, H1, accroche), contenu, pied de page. Réutilisé par l'annuaire des juridictions. */
-export function Coquille({ lang, json, fil, pastille, h1, lead, meta, autre, children }: {
+export function Coquille({ lang, json, fil, pastille, h1, lead, meta, autre, rubrique = 'guides', children }: {
   lang: Langue; json: object; fil: { nom: string; href?: string }[]; pastille: string; h1: string; lead: string; meta: string
-  autre: string; children: ReactNode
+  autre: string; rubrique?: Rubrique; children: ReactNode
 }) {
   const ar = lang === 'ar'
   const t = ar ? AR : FR
@@ -51,24 +51,11 @@ export function Coquille({ lang, json, fil, pastille, h1, lead, meta, autre, chi
       <style>{CSS_GUIDE}</style>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: script }} />
 
+      <style>{CSS_SITE}</style>
+      <EnTete lang={lang} autre={autre} rubrique={rubrique} />
       <header className="lp-hero lp-sec pg-hero">
         <div className="lp-grille-fond" aria-hidden />
         <div className="lp-wrap" style={{ position: 'relative' }}>
-          <nav aria-label={ar ? 'القائمة' : 'Menu'} className="lp-barre">
-            <Link href={accueil} aria-label="MalafiPro"><Logo sombre /></Link>
-            <div className="pg-nav">
-              <Link href={cheminPage('suivi', lang)}>{PAGES.suivi[lang].nav}</Link>
-              <Link href={cheminPage('alertes', lang)}>{PAGES.alertes[lang].nav}</Link>
-              <Link href={cheminHubJur(lang)}>{ar ? 'محاكم المغرب' : 'Tribunaux'}</Link>
-              <Link href={cheminHub(lang)} style={{ color: '#FFFFFF', fontWeight: 700 }}>{ui.hubNav}</Link>
-            </div>
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              <Link href={autre} hrefLang={autreLang} lang={autreLang} prefetch={false} className="lp-langue" aria-label={`${t.autreLangue.court} · ${t.autreLangue.label}`}>
-                <Globe size={17} aria-hidden /><span className="lp-langue-long">{t.autreLangue.label}</span><span className="lp-langue-court">{t.autreLangue.court}</span>
-              </Link>
-              <Link href="/login" rel="nofollow" className="lp-connexion" prefetch={false} aria-label={t.nav.connexion}><UserRound size={18} aria-hidden /><span>{t.nav.connexion}</span></Link>
-            </div>
-          </nav>
 
           <div className="pg-corps">
             <ol className="pg-fil" aria-label={ui.fil}>
@@ -96,7 +83,7 @@ export function Coquille({ lang, json, fil, pastille, h1, lead, meta, autre, chi
               <p style={{ margin: 0, fontSize: 16, color: '#CFE5DD' }}>{t.pied.slogan}</p>
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-              <Link href="/register" className="lp-btn action mp-action" prefetch={false}>{ui.essai}<Fleche size={18} aria-hidden /></Link>
+              <Link href={ar ? '/register' : '/fr/register'} className="lp-btn action mp-action" prefetch={false} rel="nofollow">{ui.essai}<Fleche size={18} aria-hidden /></Link>
               <a href={DEMO} target="_blank" rel="noopener noreferrer" className="lp-btn fantome">{WA}{ui.demo}</a>
             </div>
           </div>
@@ -104,7 +91,6 @@ export function Coquille({ lang, json, fil, pastille, h1, lead, meta, autre, chi
       </main>
 
       {/* Pied de page commun au site public : liens vers les fonctions, le blog, les guides et les tribunaux */}
-      <style>{CSS_SITE}</style>
       <PiedDePage lang={lang} autre={autre} />
     </div>
   )
