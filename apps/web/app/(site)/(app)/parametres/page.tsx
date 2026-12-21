@@ -16,7 +16,9 @@ import { useToast } from '@/components/Toast'
 import { useEnvoi, Attente } from '@/components/ui/Chargement'
 import type { Preferences } from '@/components/legal/preferences'
 
-const BARREAUX = ['هيئة الدار البيضاء', 'هيئة الرباط', 'هيئة مراكش', 'هيئة فاس', 'هيئة طنجة', 'هيئة أكادير', 'هيئة مكناس', 'هيئة وجدة', 'هيئة تطوان', 'هيئة القنيطرة', 'هيئة الجديدة', 'هيئة سطات', 'هيئة بني ملال', 'هيئة آسفي', 'هيئة خريبكة', 'هيئة تازة', 'هيئة الناظور', 'هيئة الحسيمة', 'هيئة العيون', 'هيئة ورزازات', 'هيئة الرشيدية', 'هيئة كلميم']
+// Les 17 barreaux du Maroc (un barreau par ressort de cour d'appel ou groupe de cours : Agadir couvre Guelmim et Laâyoune,
+// Marrakech couvre Ouarzazate, Meknès couvre Errachidia, Nador couvre Al Hoceïma). Un ancien choix hors liste reste affiché.
+const BARREAUX = ['هيئة أكادير', 'هيئة بني ملال', 'هيئة الدار البيضاء', 'هيئة الجديدة', 'هيئة فاس', 'هيئة القنيطرة', 'هيئة خريبكة', 'هيئة مراكش', 'هيئة مكناس', 'هيئة الناظور', 'هيئة وجدة', 'هيئة الرباط', 'هيئة آسفي', 'هيئة سطات', 'هيئة طنجة', 'هيئة تازة', 'هيئة تطوان']
 // `texte` : libellé en clair pour les lecteurs d'écran (« واتساب، بداية أجل جديد »)
 const LIGNES: { k: keyof Preferences['matrice']; label: React.ReactNode; texte: string; verrou?: boolean }[] = [
   { k: 'delai48h', label: <>{tr('أجل عليكم خلال')}{' '}<span className="num">48</span>{' '}{tr('ساعة')}</>, texte: tr('أجل عليكم خلال 48 ساعة'), verrou: true },
@@ -61,9 +63,11 @@ html[dir=ltr] .pr-sub a[aria-current]{box-shadow:inset 3px 0 0 #0E5A4E}
 .pr-sw[aria-checked="true"]{background-color:var(--mp-action)}
 .pr-sw[aria-checked="true"]::after{inset-inline-start:auto;inset-inline-end:3px}
 .pr-sw:disabled{opacity:.55;cursor:not-allowed}
+.pr-sw-attente[aria-checked="true"]{background-color:#C9C4B8;background-image:repeating-linear-gradient(45deg,transparent 0 4px,rgba(255,255,255,.55) 4px 8px)}
 .pr-chip{font-family:inherit;font-size:14px;font-weight:600;background:#FFFFFF;color:#3B4A47;border:1px solid #8C877C;border-radius:999px;padding:0 14px;min-height:44px;cursor:pointer}
 .pr-chip[aria-pressed="true"]{background:var(--mp-choix-fond);color:var(--mp-choix-texte);border-color:var(--mp-choix-bord);box-shadow:inset 0 0 0 1px var(--mp-choix-bord)}
 .pr-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #EEEAE1}
+.pr-sessions{flex:1 1 100%;list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}.pr-sessions li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;background:#F5F3EE;border-radius:12px;padding:10px 14px}.pr-sessions li>div{display:flex;flex-direction:column;gap:2px;font-size:14px}.pr-sessions li span{font-size:13px;color:#5E6B67}.pr-ici{margin-inline-start:8px;font-size:12px!important;font-weight:600;color:#0B4A40!important;background:#E3F0EC;border-radius:999px;padding:2px 8px}
 .pr-row:last-child{border-bottom:0}
 .pr-row>div{flex:1 1 260px;display:flex;flex-direction:column;gap:3px;min-width:0}
 .pr-row strong{font-size:15px;font-weight:600}
@@ -79,8 +83,8 @@ export default function ParametresPage() {
   const { data: prefsData } = useApi<{ whatsappNumero: string | null; whatsappVerifie: boolean; preferences: Preferences }>('/alertes/preferences')
   const { data: sync, refetch: refetchSync } = useApi<{ actifs: number; derniereVerif: string | null; prochaineVerif: string | null }>('/dossiers/sync-statut')
   const { data: equipe, refetch: refetchEquipe } = useApi<{ membres: { id: string; nom: string; prenom: string; email: string; role: string; droitsRetires?: string[]; doitChangerMdp?: boolean }[]; invitations: { id: string; email: string; role: string; token: string }[]; places?: { max: number; utilisees: number } | null; peutInviter?: boolean }>('/auth/equipe')
-  const { data: sessions, refetch: refetchSessions } = useApi<{ id: string; userAgent: string | null; createdAt: string; actuelle: boolean }[]>('/auth/sessions')
-  const [section, setSection] = useState('notif')
+  const { data: sessions, refetch: refetchSessions } = useApi<{ id: string; userAgent: string | null; createdAt: string; ip?: string | null; actuelle: boolean }[]>('/auth/sessions')
+  const [section, setSection] = useState('acc')
   const [prefs, setPrefs] = useState<Preferences | null>(null)
   const [prefsOrigine, setPrefsOrigine] = useState('')
   const [profil, setProfil] = useState({ nom: '', prenom: '', barreau: '' })
@@ -180,6 +184,14 @@ export default function ParametresPage() {
   const ilYa = (d: string) => { const m = Math.max(0, Math.round((Date.now() - new Date(d).getTime()) / 60000)); return m < 60 ? <>{tr('قبل')}{' '}<span className="num">{m}</span>{' '}{tr('دقيقة')}</> : <>{tr('قبل')}{' '}<span className="num">{Math.round(m / 60)}</span>{' '}{tr('ساعة')}</> }
   const dans = (d: string) => { const m = Math.max(0, Math.round((new Date(d).getTime() - Date.now()) / 60000)); return <>{tr('بعد')}{' '}<span className="num">{Math.floor(m / 60)}</span>{' '}{tr('ساعات و')}<span className="num">{m % 60}</span>{' '}{tr('دقيقة')}</> }
   const appareil = (ua: string | null) => !ua ? tr('جهاز غير معروف') : /iPhone|Android|Mobile/i.test(ua) ? tr('هاتف') : /iPad|Tablet/i.test(ua) ? tr('لوحي') : tr('حاسوب')
+  // « Chrome sur Windows » : de quoi reconnaître sa propre session dans la liste
+  const navigateur = (ua: string | null) => {
+    if (!ua) return ''
+    const n = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : ''
+    const os = /Windows/.test(ua) ? 'Windows' : /iPhone|iPad/.test(ua) ? 'iOS' : /Mac OS X/.test(ua) ? 'macOS' : /Android/.test(ua) ? 'Android' : /Linux/.test(ua) ? 'Linux' : ''
+    return [n, os].filter(Boolean).join(' · ')
+  }
+  const fermerSession = (id: string) => run(async () => { await apiFetch(`/auth/sessions/${id}`, { method: 'DELETE' }); await refetchSessions() }, tr('أُنهيت الجلسة.'), `s:${id}`)
   const moisDepuis = user?.motDePasseChangeAt ?? user?.createdAt
   const mois = moisDepuis ? Math.floor((Date.now() - new Date(moisDepuis).getTime()) / (30 * 86_400_000)) : null
   const calme = CALME.some(([a, b]) => a === prefs?.calmeDebut && b === prefs?.calmeFin) ? CALME : prefs ? [...CALME, [prefs.calmeDebut, prefs.calmeFin] as [string, string]] : CALME
@@ -226,7 +238,7 @@ export default function ParametresPage() {
             <div className="pr-g2">
               <label className="pr-l">{tr('الاسم الشخصي')}<input className="pr-in" value={profil.prenom} onChange={(e) => setProfil({ ...profil, prenom: e.target.value })} /></label>
               <label className="pr-l">{tr('الاسم العائلي')}<input className="pr-in" value={profil.nom} onChange={(e) => setProfil({ ...profil, nom: e.target.value })} /></label>
-              <label className="pr-l">{tr('هيئة المحامين')}<select className="pr-in" value={profil.barreau} onChange={(e) => setProfil({ ...profil, barreau: e.target.value })}><option value="">{tr('اختاروا الهيئة')}</option>{BARREAUX.map((b) => <option key={b} value={b}>{tr(b)}</option>)}</select></label>
+              <label className="pr-l">{tr('هيئة المحامين')}<select className="pr-in" value={profil.barreau} onChange={(e) => setProfil({ ...profil, barreau: e.target.value })}><option value="">{tr('اختاروا الهيئة')}</option>{[...BARREAUX, ...(profil.barreau && !BARREAUX.includes(profil.barreau) ? [profil.barreau] : [])].sort((a, b) => tr(a).localeCompare(tr(b), langue)).map((b) => <option key={b} value={b}>{tr(b)}</option>)}</select></label>
               <label className="pr-l">{tr('البريد الإلكتروني')}<input className="pr-in" readOnly dir="ltr" value={user?.email ?? ''} style={{ textAlign: 'start' }} /></label>
               <label className="pr-l" style={{ gridColumn: '1 / -1' }}>{tr('الهاتف (واتساب)')}
                 <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
@@ -263,6 +275,11 @@ export default function ParametresPage() {
             <h2 style={{ display: 'flex', alignItems: 'center', gap: 10 }}><IconeRonde Icon={Bell} taille={40} />{tr('التنبيهات')}</h2>
             <p style={{ margin: 0, fontSize: 14, color: '#3B4A47', lineHeight: 1.6 }}>{tr('اختاروا ما يصلكم وأين. الآجال القريبة تصل دائماً على واتساب.')}</p>
             {prefs && <>
+              {/* Même vérité que la page Alertes : sans numéro confirmé, le canal WhatsApp est inactif (interrupteurs hachurés) */}
+              {!prefsData?.whatsappVerifie && <div role="status" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, background: '#FDF1DC', border: '1px solid #E8C27A', borderRadius: 12, padding: '10px 14px', fontSize: 14, color: '#5C3A04' }}>
+                <strong>{tr('واتساب غير مفعّل: رقمكم غير مؤكد.')}</strong><span>{tr('الاختيارات أسفله محفوظة، وتبدأ الرسائل فور التأكيد.')}</span>
+                <Link href="/parametres/whatsapp" className="pr-btn p mp-action" style={{ textDecoration: 'none' }}>{tr('تأكيد رقمي')}</Link>
+              </div>}
               <table className="pr-mx">
                 <thead><tr><th scope="col" style={{ textAlign: 'start' }}>{tr('الحدث')}</th>{CANAUX.map(([c, l]) => <th key={c} scope="col">{l}</th>)}</tr></thead>
                 <tbody>
@@ -270,13 +287,13 @@ export default function ParametresPage() {
                     <tr key={l.k}>
                       <th scope="row">{l.label}</th>
                       {CANAUX.map(([c, nomCanal]) => (
-                        <td key={c}><button type="button" className="pr-sw" role="switch" aria-checked={!!prefs.matrice[l.k][c]} disabled={l.verrou} aria-label={`${nomCanal}، ${l.texte}${l.verrou ? tr('، دائماً مفعّل') : ''}`} onClick={() => setCanal(l.k, c)} /></td>
+                        <td key={c}><button type="button" className={`pr-sw${c === 'whatsapp' && !prefsData?.whatsappVerifie ? ' pr-sw-attente' : ''}`} title={c === 'whatsapp' && !prefsData?.whatsappVerifie ? tr('مفعّل، لكن لن يُرسل قبل تأكيد رقمكم') : undefined} role="switch" aria-checked={!!prefs.matrice[l.k][c]} disabled={l.verrou} aria-label={`${nomCanal}، ${l.texte}${l.verrou ? tr('، دائماً مفعّل') : ''}`} onClick={() => setCanal(l.k, c)} /></td>
                       ))}
                     </tr>
                   ))}
                 </tbody>
               </table>
-              {!prefsData?.whatsappVerifie && <span style={{ fontSize: 13, color: '#7A4E06' }}>{tr('رسائل واتساب لا تُرسل قبل')}{' '}<Link href="/parametres/whatsapp">{tr('تأكيد رقمكم')}</Link>.</span>}
+
               <div className="pr-g2">
                 <label className="pr-l">{tr('الملخص اليومي')}
                   <select className="pr-in" value={prefs.digestActif ? prefs.digestHeure : ''} onChange={(e) => setPrefs({ ...prefs, digestActif: !!e.target.value, digestHeure: e.target.value || prefs.digestHeure })}>
@@ -429,8 +446,19 @@ export default function ParametresPage() {
               )}
             </div>
             <div className="pr-row">
-              <div><strong>{tr('الأجهزة المتصلة')}</strong><span>{[...new Set((sessions ?? []).map((s) => s.actuelle ? tr('هذا ال{v0}', { v0: appareil(s.userAgent).replace(/^جهاز غير معروف$/, 'جهاز') }) : appareil(s.userAgent)))].join(' · ') || '—'} · <span className="num">{sessions?.length ?? 0}</span>{' '}{tr('جلسات نشطة')}</span></div>
+              <div><strong>{tr('الأجهزة المتصلة')}</strong><span><span className="num">{sessions?.length ?? 0}</span>{' '}{tr('جلسات نشطة')}</span></div>
               <button type="button" className="pr-btn" disabled={(sessions?.length ?? 0) < 2 || occupe} aria-busy={cle === 'sessions'} onClick={() => run(async () => { await apiFetch('/auth/sessions/autres', { method: 'DELETE' }); await refetchSessions() }, tr('أُنهيت الجلسات الأخرى.'), 'sessions')}>{att('sessions', tr('إنهاء الجلسات الأخرى'), tr('جارٍ الإنهاء…'))}</button>
+              <ul className="pr-sessions" aria-label={tr('الجلسات النشطة')}>
+                {(sessions ?? []).map((x) => (
+                  <li key={x.id}>
+                    <div>
+                      <strong>{appareil(x.userAgent)}{navigateur(x.userAgent) ? <span className="num"> · {navigateur(x.userAgent)}</span> : null}{x.actuelle && <span className="pr-ici">{tr('هذا الجهاز')}</span>}</strong>
+                      <span>{tr('فُتحت يوم')}{' '}<span className="num">{new Date(x.createdAt).toLocaleString(langue === 'fr' ? 'fr-MA' : 'ar-MA', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>{x.ip ? <> · IP <span className="num" dir="ltr">{x.ip}</span></> : null}</span>
+                    </div>
+                    {!x.actuelle && <button type="button" className="pr-btn" disabled={occupe} aria-busy={cle === `s:${x.id}`} onClick={() => fermerSession(x.id)}>{att(`s:${x.id}`, tr('إنهاء'), tr('جارٍ الإنهاء…'))}</button>}
+                  </li>
+                ))}
+              </ul>
             </div>
           </section>
 

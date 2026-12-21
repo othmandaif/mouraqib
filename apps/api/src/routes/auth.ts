@@ -422,14 +422,23 @@ router.post('/mot-de-passe', requireAuth, async (req: AuthRequest, res: Response
 router.get('/sessions', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
   const sessions = await prisma.session.findMany({
     where: { userId: req.userId!, expiresAt: { gt: new Date() } },
-    select: { id: true, userAgent: true, createdAt: true, expiresAt: true },
+    select: { id: true, userAgent: true, createdAt: true, expiresAt: true, ipAddress: true },
     orderBy: { createdAt: 'desc' },
   })
-  res.json(sessions.map((s) => ({ ...s, actuelle: s.id === req.sessionId })))
+  // IP masquée (dernier octet / derniers groupes) : assez pour reconnaître son réseau, sans exposer l'adresse complète
+  const masquer = (ip: string | null) => !ip ? null : ip.includes(':') && !ip.startsWith('::ffff:') ? ip.split(':').slice(0, 3).join(':') + ':…' : ip.replace(/^::ffff:/, '').replace(/\.\d+$/, '.…')
+  res.json(sessions.map(({ ipAddress, ...s }) => ({ ...s, ip: masquer(ipAddress), actuelle: s.id === req.sessionId })))
 })
 
 router.delete('/sessions/autres', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
   const r = await prisma.session.deleteMany({ where: { userId: req.userId!, NOT: { id: req.sessionId } } })
+  res.json({ ok: true, fermees: r.count })
+})
+
+// Fermer UNE session (appareil perdu, ordinateur du tribunal) : jamais la session courante (c'est « Déconnexion »)
+router.delete('/sessions/:id', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
+  if (req.params.id === req.sessionId) { res.status(400).json({ error: 'Session courante : utilisez la déconnexion' }); return }
+  const r = await prisma.session.deleteMany({ where: { id: req.params.id, userId: req.userId! } })
   res.json({ ok: true, fermees: r.count })
 })
 

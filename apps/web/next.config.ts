@@ -49,7 +49,14 @@ const nextConfig: NextConfig = {
   // Pages « fonction » : l'adresse publique arabe (ex. /متابعة-ملفات-محاكم) est servie par le dossier interne latin (arRoute) ;
   // l'adresse latine redirige vers l'arabe (une seule adresse par page : pas de contenu en double). Source : lib/pagesPubliques.ts
   async redirects() {
-    return ROUTES_AR.map((p) => ({ source: p.arRoute, destination: encodeURI(p.ar), permanent: true }))
+    // Application : adresses « naturelles » et préfixées /fr (l'app est à la racine, sa langue est celle du compte)
+    const APP = ['dashboard', 'dossiers', 'echeances', 'calendrier', 'assistant', 'documents', 'alertes', 'clients', 'facturation', 'parametres', 'abonnement']
+    const raccourcis: [string, string][] = [['dossiers/nouveau', '/dossiers?ajouter=1'], ['agenda', '/calendrier'], ['delais', '/echeances'], ['notifications', '/alertes'], ['redaction', '/documents'], ['tableau-de-bord', '/dashboard']]
+    const alias = [
+      ...raccourcis.flatMap(([a, d]) => [`/${a}`, `/fr/${a}`].map((source) => ({ source, destination: d, permanent: false }))),
+      ...APP.map((a) => ({ source: `/fr/${a}/:rest*`, destination: `/${a}/:rest*`, permanent: false })),
+    ]
+    return [...alias, ...ROUTES_AR.map((p) => ({ source: p.arRoute, destination: encodeURI(p.ar), permanent: true }))]
   },
   async rewrites() { 
     return [
