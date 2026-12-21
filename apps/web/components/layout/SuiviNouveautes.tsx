@@ -5,7 +5,7 @@
 // resynchronisé, délai), les données de l'écran se mettent à jour sur place (« mp:maj », voir useApi),
 // et une nouvelle alerte s'annonce par un bandeau discret, comme une notification.
 import { useEffect, useRef } from 'react'
-import { usePathname, useRouter } from 'next/navigation'
+import { usePathname } from 'next/navigation'
 import { useToast } from '@/components/Toast'
 import { t } from '@/lib/langue'
 
@@ -15,7 +15,6 @@ const INTERVALLE_MS = 30_000
 
 export function SuiviNouveautes({ compteurs, recompter }: { compteurs: Compteurs | null; recompter: () => Promise<void> }) {
   const { toast } = useToast()
-  const router = useRouter()
   const pathname = usePathname()
   const precedent = useRef<Compteurs | null>(null)
   const ici = useRef(pathname)
@@ -51,9 +50,9 @@ export function SuiviNouveautes({ compteurs, recompter }: { compteurs: Compteurs
     if (!change) return
     window.dispatchEvent(new Event('mp:maj'))
     if (nouvelles > 0 && ici.current !== '/alertes') {
-      toast(nouvelles === 1 ? t('تنبيه جديد في ملفاتكم.') : t('{n} تنبيهات جديدة في ملفاتكم.', { n: nouvelles }), 'info', { label: t('عرض'), onClick: () => router.push('/alertes') })
+      toast(nouvelles === 1 ? t('تنبيه جديد في ملفاتكم.') : t('{n} تنبيهات جديدة في ملفاتكم.', { n: nouvelles }), 'info', { label: t('عرض'), onClick: () => window.dispatchEvent(new Event('mp:notifications')) })
     }
-  }, [compteurs, toast, router])
+  }, [compteurs, toast])
 
   return null
 }

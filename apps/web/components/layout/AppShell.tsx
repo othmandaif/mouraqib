@@ -14,6 +14,7 @@ import { BarreProgression } from '@/components/layout/BarreProgression'
 import { useRaccourcis, AideRaccourcis } from '@/components/layout/Raccourcis'
 import { InviteInstallation } from '@/components/layout/InviteInstallation'
 import { SuiviNouveautes, type Compteurs } from '@/components/layout/SuiviNouveautes'
+import { MenuNotifications } from '@/components/layout/MenuNotifications'
 import {
   Home, FolderOpen, Clock, Bell, Calendar, Menu, X, Sparkles, FileText, SlidersHorizontal, LogOut, Search, Users, Inbox, Wallet, Activity, ShieldCheck,
   Contact, Receipt, Plus, ChevronRight, ChevronLeft,
@@ -332,10 +333,7 @@ export function AppShell({ children }: AppShellProps) {
           {brand(false)}
           <div style={{ display: 'flex', gap: 8 }}>
             {!estAdmin && <button type="button" onClick={() => setRecherche(true)} className="mp-icon-btn" aria-label={t('بحث')}><Search size={20} strokeWidth={1.8} aria-hidden /></button>}
-            {!estAdmin && <Link href="/alertes" className="mp-icon-btn" aria-label={nbNonLues ? t('التنبيهات، {n} غير مقروءة', { n: nbNonLues }) : t('التنبيهات')} style={{ position: 'relative' }}>
-              <Bell size={20} strokeWidth={1.8} aria-hidden />
-              {nbNonLues > 0 && <span className="num" aria-hidden style={{ position: 'absolute', top: -2, insetInlineEnd: -2, minWidth: 18, height: 18, borderRadius: 999, background: '#C0392B', color: '#FFFFFF', fontSize: 11, fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '0 4px', border: '2px solid #F5F3EE' }}>{nbNonLues}</span>}
-            </Link>}
+            {!estAdmin && <MenuNotifications id="mobile" nonLues={nbNonLues} onLu={recompter} />}
           </div>
         </header>
 
@@ -346,10 +344,7 @@ export function AppShell({ children }: AppShellProps) {
                 <Search size={18} strokeWidth={1.8} aria-hidden />{t('ابحث عن ملف، موكل، فاتورة…')}<kbd aria-hidden>Ctrl K</kbd>
               </button>
             )}
-            {!estAdmin && <Link href="/alertes" className="mp-icon-btn" aria-label={nbNonLues ? t('التنبيهات، {n} غير مقروءة', { n: nbNonLues }) : t('التنبيهات')} style={{ position: 'relative', marginInlineStart: 'auto' }}>
-              <Bell size={20} strokeWidth={1.8} aria-hidden />
-              {nbNonLues > 0 && <span className="num" aria-hidden style={{ position: 'absolute', top: -2, insetInlineEnd: -2, minWidth: 18, height: 18, borderRadius: 999, background: '#C0392B', color: '#FFFFFF', fontSize: 11, fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '0 4px', border: '2px solid #F5F3EE' }}>{nbNonLues}</span>}
-            </Link>}
+            {!estAdmin && <span style={{ marginInlineStart: 'auto' }}><MenuNotifications id="bureau" nonLues={nbNonLues} onLu={recompter} /></span>}
           </div>
           {abo?.abonnement && ['A_RENOUVELER', 'GRACE', 'EXPIRE'].includes(abo.abonnement.etat) && !aboMasque && pathname !== '/abonnement' && (
             <div role="status" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, background: '#FFFFFF', border: '1px solid #E4E0D6', borderRadius: 12, padding: '10px 14px', marginBottom: 16, fontSize: 14 }}>
@@ -377,7 +372,8 @@ export function AppShell({ children }: AppShellProps) {
 
         <nav className="mp-bnav" aria-label={t('التنقل السفلي')}>
           {(estAdmin ? BOTTOM_ADMIN : BOTTOM.filter((i) => !i.droit || aDroit(user, i.droit))).map(({ href, label, Icon }) => (
-            <Link key={href} href={href} aria-current={isActive(href) ? 'page' : undefined}>
+            <Link key={href} href={href} aria-current={isActive(href) ? 'page' : undefined}
+              onClick={href === '/alertes' ? (e) => { e.preventDefault(); window.dispatchEvent(new Event('mp:notifications')) } : undefined}>
               <span style={{ position: 'relative', display: 'inline-flex' }}>
                 <Icon size={22} strokeWidth={1.8} aria-hidden />
                 {href === '/echeances' && nbCritiques > 0 && (
