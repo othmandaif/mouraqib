@@ -101,7 +101,7 @@ export default function FicheClientPage({ params }: { params: Promise<{ id: stri
 
       <section aria-label={tr('الحساب')} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 12 }}>
         {[[tr('مفوتر'), s.factureCentimes, '#15201E'], [tr('مؤدى'), s.regleCentimes, '#0B4A40'], [tr('الباقي على الفواتير'), s.resteCentimes, s.resteCentimes > 0 ? '#7A4E06' : '#0B4A40'], ...(s.resteSurConvenuCentimes != null ? [[tr('الباقي من المتفق عليه'), s.resteSurConvenuCentimes, s.resteSurConvenuCentimes > 0 ? '#7A4E06' : '#0B4A40']] : [])].map(([l, v, col]) => (
-          <div key={l as string} style={{ ...CARTE, padding: 16, gap: 4 }}><span style={{ fontSize: 13, color: '#5E6B67' }}>{l as string}</span><strong className="num" style={{ fontSize: 22, color: col as string, textAlign: 'start' }}>{dh(v as number)}</strong></div>
+          <div key={l as string} style={{ ...CARTE, padding: 16, gap: 4 }}><span style={{ fontSize: 13, color: '#5E6B67' }}>{l as string}</span><strong className="nb" style={{ fontSize: 22, color: col as string, textAlign: 'start' }}>{dh(v as number)}</strong></div>
         ))}
       </section>
 
@@ -121,7 +121,7 @@ export default function FicheClientPage({ params }: { params: Promise<{ id: stri
                   <strong className="num" style={{ textAlign: 'start' }}>{d.numeroDossier}</strong>
                   <span style={{ fontSize: 13, color: '#5E6B67' }}>{tribunalAr(d.tribunal)}{d.titreAffaire ? ` · ${d.titreAffaire.slice(0, 70)}` : ''}{!d.estActif ? tr(' · مؤرشف') : ''}</span>
                 </Link>
-                {d.honorairesConvenusCentimes != null && <span className="num" style={{ fontSize: 13, color: '#3B4A47' }}>{dh(d.honorairesConvenusCentimes)}</span>}
+                {d.honorairesConvenusCentimes != null && <span className="nb" style={{ fontSize: 13, color: '#3B4A47' }}>{dh(d.honorairesConvenusCentimes)}</span>}
                 <button type="button" aria-label={tr('فك الربط')} title={tr('فك الربط')} disabled={occupe} onClick={() => action(`delier:${d.id}`, () => apiFetch(`/clients/${id}/dossiers/${d.id}`, { method: 'DELETE' }), tr('فُك الربط.'))} style={{ ...BTN, padding: 0, width: 40, minHeight: 40, justifyContent: 'center', borderRadius: '50%' }}><X size={16} aria-hidden /></button>
               </div>
             ))}
@@ -136,7 +136,7 @@ export default function FicheClientPage({ params }: { params: Promise<{ id: stri
                 <Link key={f.id} href={`/facturation/${f.id}`} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 12, borderRadius: 12, background: '#F5F3EE', color: '#15201E', textDecoration: 'none', flexWrap: 'wrap' }}>
                   <span style={{ flex: 1, minWidth: 140 }}><strong>{TYPE_FACTURE[f.type]}</strong> {f.numero ? <span className="num">{f.numero}</span> : <span style={{ color: '#5E6B67' }}>{tr('(مسودة)')}</span>}<br /><span className="num" style={{ fontSize: 13, color: '#5E6B67' }}>{fmtDate(f.dateEmission ?? f.createdAt)}</span></span>
                   <span style={{ fontSize: 12, fontWeight: 600, borderRadius: 999, padding: '2px 10px', background: etat.bg, color: etat.fg }}>{etat.label}</span>
-                  <strong className="num">{dh(f.totalTtcCentimes)}</strong>
+                  <strong className="nb">{dh(f.totalTtcCentimes)}</strong>
                 </Link>
               )
             })}
@@ -171,7 +171,7 @@ export default function FicheClientPage({ params }: { params: Promise<{ id: stri
             {c.reglements.length === 0 ? <span style={{ fontSize: 14, color: '#5E6B67' }}>{tr('لا أداءات بعد.')}</span> : c.reglements.map((r) => (
               <div key={r.id} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14 }}>
                 <span style={{ flex: 1 }}>{MODE[r.mode]}{r.reference ? <> · <span className="num">{r.reference}</span></> : ''}<br /><span style={{ fontSize: 12, color: '#5E6B67' }}><span className="num">{fmtDate(r.date)}</span> · {r.facture?.numero ? <>{tr('فاتورة')}{' '}<span className="num">{r.facture.numero}</span></> : tr('تسبيق')}</span></span>
-                <strong className="num">{dh(r.montantCentimes)}</strong>
+                <strong className="nb">{dh(r.montantCentimes)}</strong>
               </div>
             ))}
           </section>

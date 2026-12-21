@@ -40,7 +40,7 @@ export default function ClientsPage() {
         <div>
           <h1 style={{ margin: 0, fontSize: 30, fontWeight: 600 }}>{tr('الموكلون')}</h1>
           <p style={{ margin: '6px 0 0', fontSize: 15, color: '#3B4A47' }}>
-            {data ? <><span className="num">{data.length}</span>{' '}{pluriel(data.length, { un: 'موكل', deux: 'موكلان', pl: 'موكلين', acc: 'موكلاً' }, { un: 'client', pl: 'clients' })}{totalReste > 0 && <>{' '}{tr('· باقي الأداء:')}{' '}<strong className="num">{dh(totalReste)}</strong></>}</> : tr('بطاقات الموكلين، ملفاتهم وأتعابهم')}
+            {data ? <><span className="nb">{data.length}</span>{' '}{pluriel(data.length, { un: 'موكل', deux: 'موكلان', pl: 'موكلين', acc: 'موكلاً' }, { un: 'client', pl: 'clients' })}{totalReste > 0 && <>{' '}{tr('· باقي الأداء:')}{' '}<strong className="nb">{dh(totalReste)}</strong></>}</> : tr('بطاقات الموكلين، ملفاتهم وأتعابهم')}
           </p>
         </div>
         <button type="button" className="mp-action" onClick={() => setAjout(true)} style={{ ...BTN, background: 'var(--mp-action)', color: 'var(--mp-action-texte)', border: 0, gap: 8, minHeight: 48, padding: '0 20px' }}><Plus size={18} aria-hidden />{tr('موكل جديد')}</button>
@@ -87,7 +87,7 @@ export default function ClientsPage() {
               <Link key={c.id} href={`/clients/${c.id}`} style={{ ...CARTE, padding: 16, gap: 6, color: '#15201E', textDecoration: 'none' }}>
                 <strong style={{ fontSize: 16, display: 'flex', alignItems: 'center', gap: 8 }}>{c.type === 'SOCIETE' ? <Building2 size={18} color="#22476A" aria-hidden /> : <UserRound size={18} color="#0E5A4E" aria-hidden />}{c.nom}</strong>
                 <span style={{ fontSize: 13, color: '#5E6B67' }}><span className="num">{c.nbDossiers}</span>{' '}{tr('ملف')}{c.telephone ? <> · <span className="num">{c.telephone}</span></> : null}</span>
-                {c.resteCentimes > 0 && <span style={{ fontSize: 14, fontWeight: 600, color: '#7A4E06' }}>{tr('الباقي:')}{' '}<span className="num">{dh(c.resteCentimes)}</span></span>}
+                {c.resteCentimes > 0 && <span style={{ fontSize: 14, fontWeight: 600, color: '#7A4E06' }}>{tr('الباقي:')}{' '}<span className="nb">{dh(c.resteCentimes)}</span></span>}
               </Link>
             ))}
           </div>

@@ -172,7 +172,7 @@ function ListeCharges() {
         <label style={{ ...LABEL, flexDirection: 'row', alignItems: 'center', gap: 10 }}>{tr('السنة')}
           <select value={annee} onChange={(e) => setAnnee(Number(e.target.value))} style={{ ...INPUT, width: 120 }}>{[0, 1, 2, 3].map((i) => new Date().getFullYear() - i).map((a) => <option key={a} value={a}>{a}</option>)}</select>
         </label>
-        <span style={{ fontSize: 15 }}>{tr('مجموع المصاريف:')}{' '}<strong className="num">{dh(total)}</strong></span>
+        <span style={{ fontSize: 15 }}>{tr('مجموع المصاريف:')}{' '}<strong className="nb">{dh(total)}</strong></span>
       </div>
       {loading && !data ? <section style={CARTE}><SqueletteListe n={4} /></section> : error && !data ? <ErreurChargement quoi={tr('المصاريف')} onReessayer={refetch} /> : !liste.length ? (
         <section style={CARTE}><EtatVide Icon={Wallet} texte={tr('لا مصاريف مسجلة لهذه السنة. سجّلوا الكراء والأجور ومصاريف المحكمة لمعرفة ربح المكتب.')} /></section>
@@ -209,7 +209,7 @@ function VueSynthese() {
       </label>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 }}>
         {[[tr('مفوتر (مع الرسوم)'), s.factureTtcCentimes], [tr('منها الرسم على القيمة المضافة'), s.tvaCentimes], [tr('مُحصّل'), s.encaisseCentimes], [tr('المصاريف'), s.chargesCentimes ?? 0], [tr('النتيجة (المحصّل ناقص المصاريف)'), s.beneficeCentimes ?? s.encaisseCentimes], [tr('غير مؤدى'), s.impayesCentimes], [tr('تسبيقات غير مخصومة'), s.provisionsNonImputeesCentimes]].map(([l, v]) => (
-          <div key={l as string} style={{ ...CARTE, padding: 16, gap: 4 }}><span style={{ fontSize: 13, color: '#5E6B67' }}>{l as string}</span><strong className="num" style={{ fontSize: 21, textAlign: 'start' }}>{dh(v as number)}</strong></div>
+          <div key={l as string} style={{ ...CARTE, padding: 16, gap: 4 }}><span style={{ fontSize: 13, color: '#5E6B67' }}>{l as string}</span><strong className="nb" style={{ fontSize: 21, textAlign: 'start' }}>{dh(v as number)}</strong></div>
         ))}
       </div>
       <section style={CARTE}>
@@ -231,7 +231,7 @@ function VueSynthese() {
         {s.impayes.length === 0 ? <span style={{ fontSize: 14, color: '#5E6B67' }}>{tr('لا فواتير غير مؤداة.')}</span> : s.impayes.map((f) => (
           <Link key={f.id} href={`/facturation/${f.id}`} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 12, borderRadius: 12, background: '#F5F3EE', color: '#15201E', textDecoration: 'none' }}>
             <span style={{ flex: 1 }}><strong className="num">{f.numero}</strong> · {f.client.nom}<br /><span style={{ fontSize: 12, color: '#5E6B67' }}>{tr('منذ')}{' '}<span className="num">{fmtDate(f.dateEmission!)}</span></span></span>
-            <strong className="num" style={{ color: '#7A4E06' }}>{dh(f.resteCentimes)}</strong>
+            <strong className="nb" style={{ color: '#7A4E06' }}>{dh(f.resteCentimes)}</strong>
           </Link>
         ))}
       </section>

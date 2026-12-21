@@ -81,6 +81,13 @@ a:hover { color: var(--green-deep); }
   unicode-bidi: isolate;
 }
 
+.nb {
+  /* Montant avec devise (« 1 500,00 درهم ») : chiffres latins sans forcer le sens, la devise suit la langue */
+  font-family: var(--font-plex), var(--font-plex-ar), sans-serif;
+  font-variant-numeric: tabular-nums;
+  unicode-bidi: isolate;
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
   font-feature-settings: 'tnum' 1;

@@ -52,7 +52,7 @@ export const etatFacture = (f: Pick<Facture, 'statut' | 'etatPaiement'>) => ETAT
 export function dh(centimes: number | null | undefined, avecDevise = true): string {
   if (centimes == null) return '—'
   const s = (centimes / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/[  ]/g, ' ')
-  return avecDevise ? tr('{s} درهم', { s }) : s
+  return avecDevise ? tr('{s} درهم', { s: `\u2066${s}\u2069` }) : s // nombre isolé : reste « 1 500,00 » dans une phrase arabe
 }
 
 /** Saisie « 1 500,50 » → 150050 ; null si illisible. */

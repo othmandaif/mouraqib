@@ -401,7 +401,7 @@ function FicheCompte({ compte, onFermer, onSupprime }: { compte: Compte; onFerme
         {f.cabinet && f.cabinet.membres.length > 1 && <div style={{ fontSize: 14 }}><strong>{tr('أعضاء المكتب')}</strong>
           <ul style={{ margin: '6px 0 0', paddingInlineStart: 18, lineHeight: 1.8 }}>{f.cabinet.membres.map((m) => <li key={m.id}>{m.prenom} {m.nom} · <span dir="ltr">{m.email}</span> · {m.role}</li>)}</ul></div>}
         {f.paiements.length > 0 && <div style={{ fontSize: 14 }}><strong>{tr('الدفعات المسجّلة')}</strong>
-          <ul style={{ margin: '6px 0 0', paddingInlineStart: 18, lineHeight: 1.8 }}>{f.paiements.map((p) => <li key={p.id}><span className="num">{fmtDate(p.createdAt)} · {dh(p.montant)} DH</span> · {METHODE[p.methode] ?? p.methode}{p.referenceExterne ? ` · ${p.referenceExterne}` : ''}</li>)}</ul></div>}
+          <ul style={{ margin: '6px 0 0', paddingInlineStart: 18, lineHeight: 1.8 }}>{f.paiements.map((p) => <li key={p.id}><span className="nb">{fmtDate(p.createdAt)} · {dh(p.montant)} DH</span> · {METHODE[p.methode] ?? p.methode}{p.referenceExterne ? ` · ${p.referenceExterne}` : ''}</li>)}</ul></div>}
 
         <button type="button" className="ad-btn" style={{ alignSelf: 'flex-start' }} aria-expanded={voirDossiers} onClick={() => setVoirDossiers((v) => !v)}>
           <FolderOpen size={15} aria-hidden />{voirDossiers ? tr('إخفاء الملفات') : tr('عرض الملفات ({n})', { n: f.totaux.dossiers })}
@@ -542,9 +542,9 @@ function OngletCompta({ mensuel }: { mensuel: number }) {
               {(c?.mois ?? []).filter((m) => m.mois - 1 <= moisCourant && m.mois - 1 >= premierMois).map((m) => (
                 <tr key={m.mois}>
                   <td>{MOIS_AR[m.mois - 1]}</td>
-                  <td className="num">{dh(m.recettes)}</td>
-                  <td className="num">{dh(m.depenses)}</td>
-                  <td className="num" style={{ fontWeight: 600, color: m.resultat < 0 ? '#9B2C20' : '#0B4A40' }}>{dh(m.resultat)}</td>
+                  <td className="nb">{dh(m.recettes)}</td>
+                  <td className="nb">{dh(m.depenses)}</td>
+                  <td className="nb" style={{ fontWeight: 600, color: m.resultat < 0 ? '#9B2C20' : '#0B4A40' }}>{dh(m.resultat)}</td>
                   <td aria-hidden><div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                     <span style={{ height: 7, borderRadius: 4, background: '#0E5A4E', width: `${(m.recettes / max) * 100}%` }} />
                     <span style={{ height: 7, borderRadius: 4, background: '#9FB5AE', width: `${(m.depenses / max) * 100}%` }} />
@@ -565,7 +565,7 @@ function OngletCompta({ mensuel }: { mensuel: number }) {
           {c && Object.keys(c.parCategorie).length > 0 && (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               {Object.entries(c.parCategorie).sort((a, b) => b[1] - a[1]).map(([k, v]) => (
-                <span key={k} style={{ fontSize: 13, background: '#F1EFEA', color: '#3B4A47', borderRadius: 999, padding: '4px 12px' }}>{CATEGORIES[k] ?? k} · <span className="num">{dh(v)}</span></span>
+                <span key={k} style={{ fontSize: 13, background: '#F1EFEA', color: '#3B4A47', borderRadius: 999, padding: '4px 12px' }}>{CATEGORIES[k] ?? k} · <span className="nb">{dh(v)}</span></span>
               ))}
             </div>
           )}
@@ -578,7 +578,7 @@ function OngletCompta({ mensuel }: { mensuel: number }) {
                   <span style={{ fontSize: 14, fontWeight: 600 }}>{d.libelle}{d.recurrente && <span style={{ marginInlineStart: 6, fontSize: 11, fontWeight: 600, color: '#0B4A40', background: '#E3F0EC', borderRadius: 999, padding: '1px 8px' }}>{tr('شهري')}</span>}</span>
                   <span style={{ fontSize: 12, color: '#5E6B67' }}>{CATEGORIES[d.categorie] ?? d.categorie}{d.note ? ` · ${d.note}` : ''}</span>
                 </span>
-                <span className="num" style={{ fontWeight: 600 }}>{dh(d.montant)}</span>
+                <span className="nb" style={{ fontWeight: 600 }}>{dh(d.montant)}</span>
                 <button type="button" aria-label={tr('حذف {libelle}', { libelle: d.libelle })} className="ad-btn" style={{ width: 36, minHeight: 36, padding: 0, justifyContent: 'center' }} onClick={() => supprimer(d)}><Trash2 size={15} aria-hidden /></button>
               </li>
             ))}
@@ -599,7 +599,7 @@ function OngletCompta({ mensuel }: { mensuel: number }) {
                   <span style={{ fontSize: 14, fontWeight: 600 }}>{p.avocat ? tr('ذ. {avocat}', { avocat: p.avocat }) : '—'}</span>
                   <span style={{ fontSize: 12, color: '#5E6B67' }}>{OFFRES[p.plan as Plan]?.nom ?? p.plan} · {METHODE[p.methode] ?? p.methode}{p.reference ? ` · ${p.reference}` : ''}</span>
                 </span>
-                <span className="num" style={{ fontWeight: 600, color: '#0B4A40' }}>+{dh(p.montant)}</span>
+                <span className="nb" style={{ fontWeight: 600, color: '#0B4A40' }}>+{dh(p.montant)}</span>
               </li>
             ))}
           </ul>

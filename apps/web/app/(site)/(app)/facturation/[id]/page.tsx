@@ -167,15 +167,15 @@ function Editeur({ facture, onChange }: { facture?: Facture; onChange?: () => vo
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
           <label style={LABEL}>{tr('خصم على المجموع (درهم)')}<input value={remise} onChange={(e) => setRemise(e.target.value)} inputMode="decimal" className="num" placeholder="0" style={{ ...INPUT, textAlign: 'start' }} /></label>
           <label style={LABEL}>{tr('تسبيق سبق أداؤه (درهم)')}<input value={provision} onChange={(e) => setProvision(e.target.value)} inputMode="decimal" className="num" placeholder="0" style={{ ...INPUT, textAlign: 'start' }} />
-            {provisionProposee > 0 && !provision && <button type="button" onClick={() => setProvision(centimesVersSaisie(provisionProposee))} style={{ ...BTN, minHeight: 36, fontSize: 13, alignSelf: 'flex-start' }}>{tr('خصم التسبيقات المسجّلة:')}{' '}<span className="num">{dh(provisionProposee)}</span></button>}
+            {provisionProposee > 0 && !provision && <button type="button" onClick={() => setProvision(centimesVersSaisie(provisionProposee))} style={{ ...BTN, minHeight: 36, fontSize: 13, alignSelf: 'flex-start' }}>{tr('خصم التسبيقات المسجّلة:')}{' '}<span className="nb">{dh(provisionProposee)}</span></button>}
           </label>
         </div>
         <dl style={{ margin: 0, alignSelf: 'flex-end', minWidth: 260, display: 'grid', gridTemplateColumns: '1fr auto', gap: '6px 18px', fontSize: 15 }}>
-          {remiseC > 0 && <><dt>{tr('المجموع قبل الخصم')}</dt><dd className="num" style={{ margin: 0 }}>{dh(t.brut)}</dd><dt>{tr('الخصم على المجموع')}</dt><dd className="num" style={{ margin: 0 }}>− {dh(t.brut - t.ht)}</dd></>}
-          <dt>{tr('المجموع دون رسوم')}</dt><dd className="num" style={{ margin: 0 }}>{dh(t.ht)}</dd>
-          <dt>{tr('الرسم (')}{taux || '—'} %)</dt><dd className="num" style={{ margin: 0 }}>{dh(t.tva)}</dd>
-          <dt style={{ fontWeight: 700 }}>{tr('المجموع مع الرسوم')}</dt><dd className="num" style={{ margin: 0, fontWeight: 700 }}>{dh(t.ttc)}</dd>
-          {provisionC > 0 && <><dt>{tr('تسبيق مؤدى')}</dt><dd className="num" style={{ margin: 0 }}>− {dh(provisionC)}</dd><dt style={{ fontWeight: 700 }}>{tr('الباقي للأداء')}</dt><dd className="num" style={{ margin: 0, fontWeight: 700 }}>{dh(Math.max(0, t.ttc - provisionC))}</dd></>}
+          {remiseC > 0 && <><dt>{tr('المجموع قبل الخصم')}</dt><dd className="nb" style={{ margin: 0 }}>{dh(t.brut)}</dd><dt>{tr('الخصم على المجموع')}</dt><dd className="nb" style={{ margin: 0 }}>− {dh(t.brut - t.ht)}</dd></>}
+          <dt>{tr('المجموع دون رسوم')}</dt><dd className="nb" style={{ margin: 0 }}>{dh(t.ht)}</dd>
+          <dt>{tr('الرسم (')}{taux || '—'} %)</dt><dd className="nb" style={{ margin: 0 }}>{dh(t.tva)}</dd>
+          <dt style={{ fontWeight: 700 }}>{tr('المجموع مع الرسوم')}</dt><dd className="nb" style={{ margin: 0, fontWeight: 700 }}>{dh(t.ttc)}</dd>
+          {provisionC > 0 && <><dt>{tr('تسبيق مؤدى')}</dt><dd className="nb" style={{ margin: 0 }}>− {dh(provisionC)}</dd><dt style={{ fontWeight: 700 }}>{tr('الباقي للأداء')}</dt><dd className="nb" style={{ margin: 0, fontWeight: 700 }}>{dh(Math.max(0, t.ttc - provisionC))}</dd></>}
         </dl>
         {t.ttc > 0 && <p style={{ margin: 0, fontSize: 14, color: '#3B4A47', lineHeight: 1.7 }}>{tr('بالحروف:')}{' '}<strong style={{ fontWeight: 600 }}>{langueCourante() === 'fr' ? montantEnLettresFr(t.ttc) : montantEnLettresAr(t.ttc)}</strong></p>}
       </section>
@@ -251,14 +251,14 @@ function Emise({ f, onChange }: { f: Facture; onChange: () => void }) {
 
       {f.type !== 'AVOIR' && (
         <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 12 }}>
-          {[[tr('المبلغ'), f.totalTtcCentimes], [tr('مؤدى'), f.regleCentimes], [tr('الباقي'), f.resteCentimes]].map(([l, v]) => <div key={l as string} style={{ ...CARTE, padding: 16, gap: 4 }}><span style={{ fontSize: 13, color: '#5E6B67' }}>{l as string}</span><strong className="num" style={{ fontSize: 21, textAlign: 'start' }}>{dh(v as number)}</strong></div>)}
+          {[[tr('المبلغ'), f.totalTtcCentimes], [tr('مؤدى'), f.regleCentimes], [tr('الباقي'), f.resteCentimes]].map(([l, v]) => <div key={l as string} style={{ ...CARTE, padding: 16, gap: 4 }}><span style={{ fontSize: 13, color: '#5E6B67' }}>{l as string}</span><strong className="nb" style={{ fontSize: 21, textAlign: 'start' }}>{dh(v as number)}</strong></div>)}
         </section>
       )}
 
       {f.reglements.length > 0 && (
         <section style={CARTE}>
           <h2 style={H2}>{tr('الأداءات')}</h2>
-          {f.reglements.map((r) => <div key={r.id} style={{ display: 'flex', gap: 10, fontSize: 14 }}><span className="num" style={{ flex: 1 }}>{fmtDate(r.date)}</span><span>{MODE[r.mode]}{r.reference ? <> · <span className="num">{r.reference}</span></> : ''}</span><strong className="num">{dh(r.montantCentimes)}</strong></div>)}
+          {f.reglements.map((r) => <div key={r.id} style={{ display: 'flex', gap: 10, fontSize: 14 }}><span className="nb" style={{ flex: 1 }}>{fmtDate(r.date)}</span><span>{MODE[r.mode]}{r.reference ? <> · <span className="nb">{r.reference}</span></> : ''}</span><strong className="nb">{dh(r.montantCentimes)}</strong></div>)}
         </section>
       )}
 

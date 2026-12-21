@@ -99,7 +99,7 @@ export function PackDossier({ dossierId }: { dossierId: string }) {
         {p.factures.length > 0 && (
           <div style={{ fontSize: 14, color: '#3B4A47', display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
             {tr('فواتير الملف المصدرة:')}
-            {p.factures.map((f) => <Link key={f.id} href={`/facturation/${f.id}`} style={{ fontWeight: 600, color: '#0E5A4E' }}><span className="num">{f.numero}</span> ({dh(f.totalTtcCentimes)})</Link>)}
+            {p.factures.map((f) => <Link key={f.id} href={`/facturation/${f.id}`} style={{ fontWeight: 600, color: '#0E5A4E' }}><span className="nb">{f.numero}</span> ({dh(f.totalTtcCentimes)})</Link>)}
           </div>
         )}
       </section>

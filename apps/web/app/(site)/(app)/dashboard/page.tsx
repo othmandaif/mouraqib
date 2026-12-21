@@ -41,7 +41,7 @@ const CSS = `
 .tb-kpi:hover{border-color:#CDE5DD;box-shadow:0 10px 24px -18px rgba(8,59,52,.45);transform:translateY(-1px)}
 .tb-kpi-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .tb-kpi-h svg.chev{color:#8C877C;flex:none}
-.tb-kpi .v{font-size:30px;font-weight:600;line-height:1.1}
+.tb-kpi .v{font-size:30px;font-weight:600;line-height:1.1;align-self:flex-start}
 .tb-kpi .l{font-size:13px;color:#3B4A47;line-height:1.4}
 .tb-kpi .n{font-size:12px;color:#5E6B67;line-height:1.4}
 .tb-kpi.alerte{border-color:#F0C9C2}
@@ -56,7 +56,7 @@ const CSS = `
 .tb-compta>div{padding:14px 18px;border-inline-start:1px solid #EEEAE1;display:flex;flex-direction:column;gap:4px;min-width:0}
 .tb-compta>div:first-child{border-inline-start:0}
 .tb-compta span{font-size:13px;color:#5E6B67}
-.tb-compta strong{font-size:20px;font-weight:600;text-align:start}
+.tb-compta strong{font-size:20px;font-weight:600;text-align:start;align-self:flex-start}
 .tb-barres{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;align-items:end;height:84px;padding:4px 18px 0}
 .tb-barres>div{display:flex;gap:2px;align-items:flex-end;height:100%}
 .tb-barres i{flex:1;border-radius:3px 3px 0 0;display:block}
@@ -325,10 +325,10 @@ function Comptabilite() {
         <Link href="/facturation?onglet=synthese">{t('الحصيلة الكاملة')}</Link>
       </header>
       <div className="tb-compta">
-        <div><span>{t('مُحصّل')}</span><strong className="num">{dh(s.encaisseCentimes)}</strong></div>
-        <div><span>{t('المصاريف')}</span><strong className="num">{dh(charges)}</strong>{charges === 0 && <Link href="/facturation?onglet=charges" style={{ fontSize: 12.5, fontWeight: 600, textDecoration: 'none' }}>{t('تسجيل المصاريف')}</Link>}</div>
-        <div><span>{t('ربح المكتب')}</span><strong className="num" style={{ color: benefice < 0 ? '#B03A2E' : '#0B4A40' }}>{dh(benefice)}</strong></div>
-        <div><span>{t('غير مؤدى')}</span><strong className="num" style={{ color: s.impayesCentimes > 0 ? '#8A5A00' : undefined }}>{dh(s.impayesCentimes)}</strong></div>
+        <div><span>{t('مُحصّل')}</span><strong className="nb">{dh(s.encaisseCentimes)}</strong></div>
+        <div><span>{t('المصاريف')}</span><strong className="nb">{dh(charges)}</strong>{charges === 0 && <Link href="/facturation?onglet=charges" style={{ fontSize: 12.5, fontWeight: 600, textDecoration: 'none' }}>{t('تسجيل المصاريف')}</Link>}</div>
+        <div><span>{t('ربح المكتب')}</span><strong className="nb" style={{ color: benefice < 0 ? '#B03A2E' : '#0B4A40' }}>{dh(benefice)}</strong></div>
+        <div><span>{t('غير مؤدى')}</span><strong className="nb" style={{ color: s.impayesCentimes > 0 ? '#8A5A00' : undefined }}>{dh(s.impayesCentimes)}</strong></div>
       </div>
       <div className="tb-barres" role="img" aria-label={t('المحصّل والمصاريف حسب الشهر')}>
         {s.mois.map((m) => (
