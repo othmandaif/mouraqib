@@ -2030,4 +2030,6 @@ export const FR: Record<string, string> = {
   'موكلكم مدعٍ': 'Votre client est demandeur',
   'موكلكم مدعى عليه': 'Votre client est défendeur',
   'لا إجراء بعد': 'Aucun acte pour l’instant',
+  'جلسة سابقة أو أجل منجز': 'Audience passée ou délai traité',
+  'إضافة موعد في هذا اليوم': 'Ajouter un rendez-vous ce jour',
 }

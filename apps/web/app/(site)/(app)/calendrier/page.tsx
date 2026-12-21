@@ -76,6 +76,11 @@ const CSS = `
 .ev{max-width:100%;box-sizing:border-box;display:inline-flex;align-items:flex-start;gap:5px;font-size:12px;font-weight:600;line-height:1.3;border-radius:8px;padding:4px 8px;text-decoration:none;overflow:hidden}
 .ev span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .ev svg{flex:none}
+.ev-sous{font-style:normal;font-weight:400;opacity:.9}
+.cal-plus{position:absolute;top:8px;inset-inline-end:6px;width:26px;height:26px;border-radius:50%;border:1px solid #CDE5DD;background:#FFFFFF;color:#0E5A4E;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;opacity:0;transition:opacity .15s}
+.cal-d:hover .cal-plus,.cal-d.sel .cal-plus,.cal-plus:focus-visible{opacity:1}
+@media (hover: none){.cal-plus{opacity:1}}
+.cal-leg .ev{padding:0;width:14px;height:12px;border-radius:4px}
 .ev-h{font-size:11px;color:#5E6B67}
 .ev.aud{background:#EAF0F5;color:#22476A}
 .ev.aud.passe,.ev.fait{background:#F1EFEA;color:#5E6B67}
@@ -203,7 +208,7 @@ export default function CalendrierPage() {
     return (
       <span className="ev-wrap">
         <Link href={it.dossierId ? `/dossiers/${it.dossierId}` : '#'} className={cls} title={`${it.texte} — ${it.sous}`} onClick={(e) => e.stopPropagation()}>
-          <Icon size={13} strokeWidth={2} aria-hidden /><span>{it.court}</span>
+          <Icon size={13} strokeWidth={2} aria-hidden /><span>{it.court}{it.sous && it.sous !== it.court ? <em className="ev-sous"> · {it.sous}</em> : null}</span>
         </Link>
         {h && <span className="ev-h num">{h}</span>}
       </span>
@@ -236,7 +241,7 @@ export default function CalendrierPage() {
       </div>
 
       {form && (
-        <form onSubmit={ajouterRdv} style={{ background: '#FFFFFF', border: '1px solid #E4E0D6', borderRadius: 16, padding: 20, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12, alignItems: 'end' }}>
+        <form key={cle(jourSel)} onSubmit={ajouterRdv} style={{ background: '#FFFFFF', border: '1px solid #E4E0D6', borderRadius: 16, padding: 20, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12, alignItems: 'end' }}>
           <label style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 14, fontWeight: 600, gridColumn: '1 / -1' }}>{tr('الموعد')}<input name="titre" required minLength={2} placeholder={tr('مثال: موعد مع موكل')} style={INPUT} /></label>
           <label style={LBL}>{tr('التاريخ')}<ChampDate name="date" required defaultValue={`${jourSel.getFullYear()}-${String(jourSel.getMonth() + 1).padStart(2, '0')}-${String(jourSel.getDate()).padStart(2, '0')}`} style={INPUT} /></label>
           <label style={LBL}>{tr('الساعة')}<input name="heure" type="time" defaultValue="09:00" style={INPUT} /></label>
@@ -264,11 +269,13 @@ export default function CalendrierPage() {
             <button type="button" onClick={allerAujourdhui} style={{ ...BTN, color: '#0E5A4E', minHeight: 40, marginInlineStart: 4 }}>{tr('اليوم')}</button>
           </div>
           <div className="cal-leg" aria-label={tr('دليل الألوان')}>
-            <span><i style={{ background: '#22476A' }} />{tr('جلسة')}</span>
-            <span><i style={{ background: '#C0392B' }} />{tr('أجل عليكم ≤')}{' '}<span className="num">48</span>{' '}{tr('س')}</span>
-            <span><i style={{ background: '#F2A93B' }} />{tr('أجل عليكم ≤')}{' '}<span className="num">7</span>{' '}{tr('أيام')}</span>
-            <span><i style={{ background: '#FFFFFF', border: '1.5px dashed #8C877C' }} />{tr('أجل الخصم')}</span>
-            <span><i style={{ background: '#2E8B6E' }} />{tr('موعد')}</span>
+            <span><i className="ev aud" style={{ border: '1px solid #22476A' }} />{tr('جلسة')}</span>
+            <span><i className="ev rouge" style={{ border: '1px solid #C0392B' }} />{tr('أجل عليكم ≤')}{' '}<span className="num">48</span>{' '}{tr('س')}</span>
+            <span><i className="ev ambre" style={{ border: '1px solid #F2A93B' }} />{tr('أجل عليكم ≤')}{' '}<span className="num">7</span>{' '}{tr('أيام')}</span>
+            <span><i className="ev agir" />{tr('أجل عليكم')}</span>
+            <span><i className="ev surv" />{tr('أجل الخصم')}</span>
+            <span><i className="ev rdv" style={{ border: '1px solid #2E8B6E' }} />{tr('موعد')}</span>
+            <span><i className="ev fait" style={{ border: '1px solid #8C877C' }} />{tr('جلسة سابقة أو أجل منجز')}</span>
           </div>
         </div>
 
@@ -285,8 +292,10 @@ export default function CalendrierPage() {
                   return (
                     <div key={cle(d)} className={cls} role="gridcell" tabIndex={0} aria-selected={cle(d) === cle(jourSel)} aria-current={cle(d) === cle(now) ? 'date' : undefined}
                       aria-label={`${JOURS[d.getDay()]} ${d.getDate()} ${MOIS_AR[d.getMonth()]}${it.length ? tr('، {length} عناصر', { length: it.length }) : ''}`}
-                      onClick={() => setJourSel(d)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setJourSel(d) } }}>
+                      onClick={() => setJourSel(d)} onDoubleClick={() => { setJourSel(d); setForm(true); window.scrollTo({ top: 0, behavior: 'smooth' }) }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setJourSel(d) } }}>
                       <b className="num">{d.getDate()}</b>
+                      <button type="button" className="cal-plus" aria-label={tr('إضافة موعد في هذا اليوم')} title={tr('إضافة موعد في هذا اليوم')}
+                        onClick={(e) => { e.stopPropagation(); setJourSel(d); setForm(true); window.scrollTo({ top: 0, behavior: 'smooth' }) }}><Plus size={14} aria-hidden /></button>
                       {it.slice(0, 2).map((x) => <Pastille key={x.id} it={x} />)}
                       {it.length > 2 && <span style={{ fontSize: 12, color: '#5E6B67', textAlign: 'center' }}>+<span className="num">{it.length - 2}</span></span>}
                     </div>
