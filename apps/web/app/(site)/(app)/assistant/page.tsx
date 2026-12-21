@@ -25,7 +25,7 @@ const CSS = `
 .as-hist a:hover,.as-hist button.conv:hover{background:#FFFFFF}
 .as-hist-btn{display:none !important}
 @media (max-width: 900px){.as-hist-bureau{display:none !important}}
-@media (max-width: 900px){.as-hist{display:none !important}.as-hist-btn{display:inline-flex !important}.as-pad{padding-left:0 !important;padding-right:0 !important}}
+@media (max-width: 900px){.as-hist{display:none !important}.as-hist-btn{display:inline-flex !important}.as-pad{padding-left:16px !important;padding-right:16px !important}}
 `
 const BTN: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 6, fontFamily: 'inherit', fontSize: 14, fontWeight: 600, background: '#FFFFFF', color: '#15201E', border: '1px solid #8C877C', borderRadius: 999, padding: '0 16px', minHeight: 44, cursor: 'pointer', textDecoration: 'none' }
 const ROND: React.CSSProperties = { width: 44, height: 44, borderRadius: '50%', border: '1px solid #E4E0D6', background: '#FFFFFF', color: '#3B4A47', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }
@@ -47,6 +47,26 @@ export default function AssistantPage() {
   const [etape, setEtape] = useState<string | null>(null)
   const [listOpen, setListOpen] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
+  // Comme ChatGPT : la page ne défile pas ; l'historique et la conversation ont chacun leur propre défilement.
+  // Hauteur = écran − barre du haut (− barre du bas sur téléphone), recalculée au redimensionnement.
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const [hauteur, setHauteur] = useState<number | null>(null)
+  useEffect(() => {
+    const calculer = () => {
+      const el = wrapRef.current
+      if (!el) return
+      const haut = el.getBoundingClientRect().top + window.scrollY
+      const bas = (document.querySelector('.mp-bnav') as HTMLElement | null)?.offsetHeight ?? 0
+      const basVisible = bas && getComputedStyle(document.querySelector('.mp-bnav')!).display !== 'none' ? bas : 0
+      setHauteur(Math.max(360, window.innerHeight - haut - basVisible))
+    }
+    window.scrollTo(0, 0)
+    calculer()
+    window.addEventListener('resize', calculer)
+    return () => window.removeEventListener('resize', calculer)
+  }, [])
+  // Historique : les 15 plus récentes d'abord, puis « عرض المزيد » (comme ChatGPT)
+  const [nbVisibles, setNbVisibles] = useState(15)
   const zone = useRef<HTMLTextAreaElement>(null)
 
   const chargerConvs = useCallback(async () => {
@@ -174,14 +194,15 @@ export default function AssistantPage() {
   }
   const copier = async (texte: string) => { await navigator.clipboard?.writeText(texte).catch(() => {}); toast(tr('نُسخت الإجابة.'), 'success') }
 
+  const convsVisibles = useMemo(() => convs.filter((c) => !masques.has(c.id)), [convs, masques])
   const groupes = useMemo(() => {
     const g = new Map<string, Conv[]>()
-    for (const c of convs) { if (masques.has(c.id)) continue; const k = groupe(c.updatedAt); g.set(k, [...(g.get(k) ?? []), c]) }
+    for (const c of convsVisibles.slice(0, nbVisibles)) { const k = groupe(c.updatedAt); g.set(k, [...(g.get(k) ?? []), c]) }
     return Array.from(g.entries())
-  }, [convs, masques])
+  }, [convsVisibles, nbVisibles])
 
   const historique = (dansTiroir: boolean) => (
-    <section className={dansTiroir ? undefined : 'as-hist'} aria-label={tr('المحادثات السابقة')} style={{ flex: dansTiroir ? '1 1 auto' : '0 0 280px', borderInlineEnd: '1px solid #E4E0D6', background: '#FAF8F4', padding: '24px 16px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 14, overflowY: 'auto' }}>
+    <section className={dansTiroir ? undefined : 'as-hist'} aria-label={tr('المحادثات السابقة')} style={{ flex: dansTiroir ? '1 1 auto' : '0 0 280px', height: '100%', overscrollBehavior: 'contain', borderInlineEnd: '1px solid #E4E0D6', background: '#FAF8F4', padding: '24px 16px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 14, overflowY: 'auto' }}>
       <button className="mp-action" type="button" onClick={nouvelleConv} style={{ ...BTN, justifyContent: 'center', gap: 8, fontSize: 15, background: 'var(--mp-action)', color: 'var(--mp-action-texte)', border: 0, minHeight: 46 }}><Plus size={18} aria-hidden />{tr('سؤال جديد')}</button>
       {convs.length === 0 && <span style={{ fontSize: 13, color: '#5E6B67', padding: '8px' }}>{tr('لا محادثات بعد.')}</span>}
       {groupes.map(([titre, liste]) => (
@@ -198,6 +219,9 @@ export default function AssistantPage() {
           ))}
         </div>
       ))}
+      {convsVisibles.length > nbVisibles && (
+        <button type="button" onClick={() => setNbVisibles((n) => n + 15)} style={{ ...BTN, justifyContent: 'center', minHeight: 40, fontSize: 14, color: '#0E5A4E' }}>{tr('عرض المزيد')}</button>
+      )}
       <div style={{ marginTop: 'auto', display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 13, color: '#3B4A47', lineHeight: 1.6, background: '#FFFFFF', border: '1px solid #E4E0D6', borderRadius: 12, padding: 12 }}>
         <Lock size={18} color="#0E5A4E" style={{ flex: 'none', marginTop: 2 }} aria-hidden />
         <span>{tr('محادثاتكم خاصة بكم ولا تُستعمل لتدريب أي نموذج.')}</span>
@@ -208,8 +232,8 @@ export default function AssistantPage() {
   const suggestions = dossier ? SUGGESTIONS_DOSSIER : SUGGESTIONS
 
   return (
-    <div style={{ display: 'flex', alignItems: 'stretch', margin: '-28px -32px -48px', minHeight: 'calc(100vh)', background: '#F5F3EE' }} className="as-wrap">
-      <style>{CSS + '@media (max-width: 900px){.as-wrap{margin:-12px -16px -96px !important;min-height:calc(100vh - 140px) !important}}'}</style>
+    <div ref={wrapRef} style={{ display: 'flex', alignItems: 'stretch', margin: '-28px -32px -48px', height: hauteur ?? 'calc(100vh - 76px)', overflow: 'hidden', background: '#F5F3EE' }} className="as-wrap">
+      <style>{CSS + '@media (max-width: 900px){.as-wrap{margin:-12px -16px -96px !important}}'}</style>
       {histOuvert && historique(false)}
       {listOpen && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 50 }} role="dialog" aria-modal="true" aria-label={tr('المحادثات السابقة')}>
@@ -218,7 +242,7 @@ export default function AssistantPage() {
         </div>
       )}
 
-      <section aria-label={tr('المحادثة')} style={{ flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+      <section aria-label={tr('المحادثة')} style={{ flex: '1 1 0', minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
         <header style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '20px 32px', borderBottom: '1px solid #E4E0D6', background: '#F5F3EE' }} className="as-pad">
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <button type="button" className="as-hist-btn" onClick={() => setListOpen(true)} aria-label={tr('المحادثات السابقة')} style={ROND}><Menu size={18} aria-hidden /></button>
@@ -247,7 +271,7 @@ export default function AssistantPage() {
           )}
         </header>
 
-        <div ref={scrollRef} style={{ flex: '1 1 auto', overflowY: 'auto', padding: '28px 32px' }} className="as-pad">
+        <div ref={scrollRef} style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', padding: '28px 32px' }} className="as-pad">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 22, maxWidth: 860, margin: '0 auto' }}>
             {messages.length === 0 && (
               <div style={{ margin: '40px auto', textAlign: 'center', maxWidth: 460, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
