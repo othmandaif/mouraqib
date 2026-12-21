@@ -129,11 +129,11 @@ router.get('/archives', requireAuth, async (req: AuthRequest, res: Response): Pr
 /**
  * Liste paginée (page Dossiers, tableau de bord, recherche Ctrl K) : filtres, tri et onglets calculés en base.
  * Un grand cabinet (plusieurs milliers de dossiers) ne reçoit que la page affichée, avec les compteurs des onglets.
- * GET /dossiers/liste?onglet=tous|agir|surveiller|semaine|dormants|archives&q=&tribunal=&procedure=&tri=urgence|recent
+ * GET /dossiers/liste?onglet=tous|agir|surveiller|semaine|notification|dormants|archives&q=&tribunal=&procedure=&tri=urgence|recent
  *   &page=1&taille=50&ids=a,b&avecActe=1
  */
 const ListeSchema = z.object({
-  onglet: z.enum(['tous', 'agir', 'surveiller', 'semaine', 'dormants', 'archives']).default('tous'),
+  onglet: z.enum(['tous', 'agir', 'surveiller', 'semaine', 'notification', 'dormants', 'archives']).default('tous'),
   q: z.string().trim().max(100).optional(),
   tribunal: z.string().max(120).optional(),
   procedure: z.nativeEnum(TypeProcedure).optional(),
@@ -151,6 +151,8 @@ const ONGLET_SQL = {
   agir: Prisma.sql`pe_camp = 'AGIR' AND pe_type <> 'AUTRE'`,
   surveiller: Prisma.sql`pe_camp = 'SURVEILLER'`,
   semaine: Prisma.sql`pa_date < now() + interval '7 days'`,
+  // Jugement des 12 derniers mois sans date de notification : aucun délai de recours ne peut être calculé
+  notification: Prisma.sql`jn_id IS NOT NULL`,
   dormants: Prisma.sql`COALESCE(de_date, "updatedAt") <= now() - interval '90 days'`,
 }
 
@@ -161,7 +163,8 @@ function baseDossiers(conds: Prisma.Sql[]) {
       d."derniereVerif", d."updatedAt", t."nomAr" AS tribunal_ar,
       pe.id AS pe_id, pe."typeDelai"::text AS pe_type, pe."descriptionAr" AS pe_desc_ar, pe.description AS pe_desc,
       pe."dateLimite" AS pe_date, pe.camp::text AS pe_camp,
-      pa."dateAudience" AS pa_date, de."texteArabe" AS de_texte, de."datePublicationGreffe" AS de_date
+      pa."dateAudience" AS pa_date, de."texteArabe" AS de_texte, de."datePublicationGreffe" AS de_date,
+      jn.id AS jn_id, jn."datePublicationGreffe" AS jn_date
     FROM "Dossier" d
     LEFT JOIN "Tribunal" t ON t.code = d.tribunal
     LEFT JOIN LATERAL (SELECT e.id, e."typeDelai", e."descriptionAr", e.description, e."dateLimite", e.camp FROM "Echeance" e
@@ -170,6 +173,9 @@ function baseDossiers(conds: Prisma.Sql[]) {
       WHERE v."dossierId" = d.id AND v."dateAudience" >= now() ORDER BY v."dateAudience" LIMIT 1) pa ON TRUE
     LEFT JOIN LATERAL (SELECT v."texteArabe", v."datePublicationGreffe" FROM "Evenement" v
       WHERE v."dossierId" = d.id ORDER BY v."datePublicationGreffe" DESC LIMIT 1) de ON TRUE
+    LEFT JOIN LATERAL (SELECT v.id, v."datePublicationGreffe" FROM "Evenement" v
+      WHERE v."dossierId" = d.id AND v."typeEvenement"::text IN ('JUGEMENT_RENDU', 'ORDONNANCE_RENDUE') AND v."dateNotification" IS NULL
+        AND v."datePublicationGreffe" >= now() - interval '365 days' ORDER BY v."datePublicationGreffe" DESC LIMIT 1) jn ON TRUE
     WHERE ${Prisma.join(conds, ' AND ')}`
 }
 
@@ -180,11 +186,11 @@ const motsRecherche = (q: string) => normaliserArabe(q).split(/\s+/).filter(Bool
 const normSql = (col: Prisma.Sql) =>
   Prisma.sql`translate(regexp_replace(lower(coalesce(${col}, '')), '[\u064B-\u0652\u0640]', '', 'g'), 'أإآةى', 'اااهي')`
 
-type Compteurs = { c_tous: bigint; c_agir: bigint; c_surveiller: bigint; c_semaine: bigint; c_dormants: bigint }
+type Compteurs = { c_tous: bigint; c_agir: bigint; c_surveiller: bigint; c_semaine: bigint; c_notification: bigint; c_dormants: bigint }
 type LigneListe = {
   id: string; numeroDossier: string; tribunal: string; typeProcedure: string; titreAffaire: string | null; roleClient: string
   statutIA: string; derniereVerif: Date | null; updatedAt: Date; pe_id: string | null; pe_type: string | null; pe_desc_ar: string | null
-  pe_desc: string | null; pe_date: Date | null; pe_camp: string | null; pa_date: Date | null; de_texte: string | null; de_date: Date | null; total: bigint
+  pe_desc: string | null; pe_date: Date | null; pe_camp: string | null; pa_date: Date | null; de_texte: string | null; de_date: Date | null; jn_id: string | null; jn_date: Date | null; total: bigint
 }
 
 router.get('/liste', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
@@ -221,7 +227,7 @@ router.get('/liste', requireAuth, async (req: AuthRequest, res: Response): Promi
   // Une seule passe sur les dossiers : les compteurs des onglets sont calculés (fenêtres) avant les filtres de la page
   const COMPTEURS = Prisma.sql`count(*) OVER () AS c_tous, count(*) FILTER (WHERE ${ONGLET_SQL.agir}) OVER () AS c_agir,
     count(*) FILTER (WHERE ${ONGLET_SQL.surveiller}) OVER () AS c_surveiller, count(*) FILTER (WHERE ${ONGLET_SQL.semaine}) OVER () AS c_semaine,
-    count(*) FILTER (WHERE ${ONGLET_SQL.dormants}) OVER () AS c_dormants`
+    count(*) FILTER (WHERE ${ONGLET_SQL.notification}) OVER () AS c_notification, count(*) FILTER (WHERE ${ONGLET_SQL.dormants}) OVER () AS c_dormants`
   const compterActifs = () => prisma.$queryRaw<Compteurs[]>`SELECT ${COMPTEURS} FROM (${baseDossiers([Prisma.sql`d."userId" = ANY(${equipe})`, Prisma.sql`d."estActif" = TRUE`])}) b LIMIT 1`
   const [lignes, archives, options, compteursArchives] = await Promise.all([
     prisma.$queryRaw<(LigneListe & Compteurs)[]>`
@@ -237,7 +243,7 @@ router.get('/liste', requireAuth, async (req: AuthRequest, res: Response): Promi
   const c = compteurs?.[0]
   res.json({
     total: Number(lignes[0]?.total ?? 0), page, taille,
-    compteurs: { tous: Number(c?.c_tous ?? 0), agir: Number(c?.c_agir ?? 0), surveiller: Number(c?.c_surveiller ?? 0), semaine: Number(c?.c_semaine ?? 0), dormants: Number(c?.c_dormants ?? 0), archives },
+    compteurs: { tous: Number(c?.c_tous ?? 0), agir: Number(c?.c_agir ?? 0), surveiller: Number(c?.c_surveiller ?? 0), semaine: Number(c?.c_semaine ?? 0), notification: Number(c?.c_notification ?? 0), dormants: Number(c?.c_dormants ?? 0), archives },
     tribunaux: [...new Set(options.map((o) => o.tribunal))],
     procedures: [...new Set(options.map((o) => o.typeProcedure))],
     items: lignes.map((l) => ({
@@ -246,6 +252,7 @@ router.get('/liste', requireAuth, async (req: AuthRequest, res: Response): Promi
       dernierEvenement: l.de_date ? { texteArabe: l.de_texte, datePublicationGreffe: l.de_date } : null,
       prochaineEcheance: l.pe_id ? { id: l.pe_id, typeDelai: l.pe_type, descriptionAr: l.pe_desc_ar, description: l.pe_desc, dateLimite: l.pe_date, camp: l.pe_camp } : null,
       prochaineAudience: l.pa_date ? { dateAudience: l.pa_date } : null,
+      notificationASaisir: l.jn_id ? { evenementId: l.jn_id, dateJugement: l.jn_date } : null,
     })),
   })
 })

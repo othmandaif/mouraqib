@@ -11,9 +11,9 @@ import { useToast, useActionAnnulable } from '@/components/Toast'
 import { useRestaurerDefilement } from '@/hooks/useDefilement'
 import { labelProcedure } from '@/lib/labels'
 import { AjoutDossier } from '@/components/legal/AjoutDossier'
-import { joursRestants, tone, fmtJM, jourSemaine, heure, titreDelai, JOUR_MS } from '@/components/legal/DeadlineCard'
+import { joursRestants, tone, fmtJM, fmtDate, jourSemaine, heure, titreDelai, JOUR_MS } from '@/components/legal/DeadlineCard'
 import { SqueletteListe, Nombre, ErreurChargement, useEnvoi, Attente } from '@/components/ui/Chargement'
-import { t as tr, motDossiers } from '@/lib/langue'
+import { t as tr, pluriel } from '@/lib/langue'
 
 interface Dossier {
   id: string
@@ -26,9 +26,11 @@ interface Dossier {
   dernierEvenement?: { texteArabe: string; datePublicationGreffe: string } | null
   prochaineEcheance?: { id: string; typeDelai: string; descriptionAr: string | null; description: string; dateLimite: string; camp: 'AGIR' | 'SURVEILLER' } | null
   prochaineAudience?: { dateAudience: string } | null
+  notificationASaisir?: { evenementId: string; dateJugement: string } | null
+  roleClient?: 'DEMANDEUR' | 'DEFENDEUR' | 'INCONNU'
 }
 
-type Onglet = 'tous' | 'agir' | 'surveiller' | 'semaine' | 'dormants' | 'archives'
+type Onglet = 'tous' | 'agir' | 'surveiller' | 'semaine' | 'notification' | 'dormants' | 'archives'
 interface PageDossiers { total: number; compteurs: Record<Onglet, number>; tribunaux: string[]; procedures: string[]; items: Dossier[] }
 const TAILLE = 50
 const DELAI_COURT: Record<string, string> = { APPEL: tr('استئناف'), OPPOSITION: tr('تعرّض'), CASSATION: tr('نقض'), TIERCE_OPPOSITION: tr('تعرّض الغير'), REQUETE_CIVILE: tr('إعادة النظر'), EXECUTION_JUGEMENT: tr('تنفيذ'), EXPERTISE: tr('خبرة'), NOTIFICATION_JUGEMENT: tr('تبليغ'), AUTRE: tr('أجل') }
@@ -37,8 +39,20 @@ const CSS = `
 .ds-champ:focus-within{border-color:#0E5A4E !important;outline:2px solid #0E5A4E}
 .ds-fab{display:none}
 @media (max-width: 900px){.ds-fab{display:inline-flex;position:fixed;inset-inline-end:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:45;width:56px;height:56px;border-radius:50%;border:0;background:var(--mp-action);color:var(--mp-action-texte);align-items:center;justify-content:center;box-shadow:0 12px 24px -10px rgba(156,82,10,.6);cursor:pointer}}
-.mp-tbl th{font-size:13px;font-weight:600;color:#5E6B67;text-align:start;padding:12px 14px;border-bottom:1px solid #E4E0D6;white-space:nowrap}
-.mp-tbl td{padding:14px;border-bottom:1px solid #EEEAE1;vertical-align:middle;font-size:14px}
+.mp-tbl th{position:sticky;top:0;z-index:1;font-size:12px;font-weight:600;letter-spacing:.01em;color:#5E6B67;text-align:start;padding:10px 12px;background:#FBFAF7;border-bottom:1px solid #E4E0D6;white-space:nowrap}
+.mp-tbl td{padding:10px 12px;border-bottom:1px solid #F1EFEA;vertical-align:top;font-size:14px}
+.ds-ligne{cursor:pointer}
+.ds-num{display:block;font-weight:700;color:#15201E;text-decoration:none;font-size:14.5px}
+.ds-num:hover{text-decoration:underline}
+.ds-sec{display:block;font-size:12.5px;color:#5E6B67;margin-top:2px}
+/* Texte mahakim (arabe) isolé du sens de la page : aligné au début de la cellule, coupé proprement */
+.ds-ar,.ds-acte{unicode-bidi:plaintext;text-align:start;overflow:hidden}
+.ds-ar{white-space:nowrap;text-overflow:ellipsis;color:#3B4A47}
+.ds-acte{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:13.5px;line-height:1.5;color:#3B4A47}
+html[dir=ltr] .ds-acte,html[dir=ltr] .ds-ar{text-align:left}
+.ds-date{display:block;font-size:12px;font-weight:600;color:#5E6B67;margin-bottom:2px}
+.ds-trib{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13.5px;color:#3B4A47}
+.ds-mat{display:inline-block;font-size:12px;font-weight:600;color:#22476A;background:#EAF0F5;border-radius:6px;padding:2px 8px}
 .mp-tbl tbody tr:hover{background:#FAF8F3}
 .mp-tbl tbody tr:last-child td{border-bottom:0}
 .mp-cards{display:none}
@@ -51,7 +65,6 @@ const SELECT: React.CSSProperties = { fontSize: 14, background: '#FFFFFF', color
 const SELECT_ON: React.CSSProperties = { ...SELECT, background: 'var(--mp-choix-fond)', border: '1px solid var(--mp-choix-bord)', boxShadow: 'inset 0 0 0 1px var(--mp-choix-bord)', fontWeight: 600 }
 const BARRE_BTN: React.CSSProperties = { fontFamily: 'inherit', fontSize: 14, fontWeight: 600, background: 'transparent', color: '#FFFFFF', border: '1px solid #5E6B67', borderRadius: 999, padding: '0 14px', minHeight: 40, cursor: 'pointer' }
 const sansMouvement = (d: Dossier) => Math.floor((Date.now() - new Date(d.dernierEvenement?.datePublicationGreffe ?? d.updatedAt).getTime()) / JOUR_MS)
-const resumeEvenement = (t: string) => (t.length > 42 ? `${t.slice(0, 40)}…` : t)
 
 /** Badge « الأجل أو الموعد القادم » (maquette Liste des dossiers) */
 function Prochain({ d }: { d: Dossier }) {
@@ -81,6 +94,9 @@ function Prochain({ d }: { d: Dossier }) {
     const a = d.prochaineAudience.dateAudience
     return <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: '#EAF0F5', color: '#22476A', borderRadius: 999, padding: '6px 12px', fontSize: 13, fontWeight: 600 }}>{tr('جلسة')}{' '}{jourSemaine(a)} <span className="num">{fmtJM(a)}{heure(a) ? ` · ${heure(a)}` : ''}</span></span>
   }
+  if (d.notificationASaisir) return (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: '#FDF1DC', color: '#7A4E06', border: '1px solid #E8C27A', borderRadius: 999, padding: '5px 12px', fontSize: 13, fontWeight: 600 }}>{tr('تبليغ يجب تسجيله')}</span>
+  )
   const n = sansMouvement(d)
   if (n >= 90) return <span style={{ fontSize: 13, color: '#4D5B57' }}>{tr('بلا حركة منذ')}{' '}<span className="num">{n}</span>{' '}{tr('يوماً')}</span>
   return <span style={{ fontSize: 13, color: '#5E6B67' }}>—</span>
@@ -108,7 +124,7 @@ export default function DossiersPage() {
     const p = new URLSearchParams(window.location.search)
     if (p.get('q')) setQ(p.get('q')!)
     const o = p.get('onglet') as Onglet | null
-    if (o && ['tous', 'agir', 'surveiller', 'semaine', 'dormants', 'archives'].includes(o)) setOnglet(o)
+    if (o && ['tous', 'agir', 'surveiller', 'semaine', 'notification', 'dormants', 'archives'].includes(o)) setOnglet(o)
     if (p.get('tribunal')) setTribunal(p.get('tribunal')!)
     if (p.get('procedure')) setProcedure(p.get('procedure')!)
     if (p.get('tri') === 'recent') setTri('recent')
@@ -212,8 +228,9 @@ export default function DossiersPage() {
   const ONGLETS: { k: Onglet; label: string; dot?: boolean }[] = [
     { k: 'tous', label: tr('الكل') },
     { k: 'agir', label: tr('أجل عليكم'), dot: true },
-    { k: 'surveiller', label: tr('تحت المراقبة') },
+    { k: 'surveiller', label: tr('تحت المراقبة (الخصم)') },
     { k: 'semaine', label: tr('جلسة هذا الأسبوع') },
+    { k: 'notification', label: tr('تبليغ يجب تسجيله'), dot: true },
     { k: 'dormants', label: tr('بلا حركة') },
   ]
 
@@ -225,7 +242,7 @@ export default function DossiersPage() {
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           <h1 style={{ margin: 0, fontSize: 30, fontWeight: 600 }}>{tr('الملفات')}</h1>
-          <span style={{ fontSize: 15, color: '#3B4A47' }}><Nombre v={compteurs?.tous} />{' '}{motDossiers(compteurs?.tous ?? 0)}{' '}{tr('قيد المتابعة · مرتبة حسب')}{' '}{tri === 'urgence' ? tr('الاستعجال') : tr('آخر مستجد')}</span>
+          <span style={{ fontSize: 15, color: '#3B4A47' }}><Nombre v={compteurs?.tous} />{' '}{pluriel(compteurs?.tous ?? 0, { un: 'ملف قيد المتابعة', deux: 'ملفان قيد المتابعة', pl: 'ملفات قيد المتابعة', acc: 'ملفاً قيد المتابعة' }, { un: 'dossier suivi', pl: 'dossiers suivis' })}{' · '}{tr('مرتبة حسب')}{' '}{tri === 'urgence' ? tr('الاستعجال') : tr('آخر مستجد')}</span>
         </div>
         <button className="mp-action" type="button" onClick={() => setAjout(true)} style={{ ...CHIP_ON, gap: 8, fontSize: 15, background: 'var(--mp-action)', color: 'var(--mp-action-texte)', padding: '0 20px', minHeight: 46 }}><Plus size={18} aria-hidden />{tr('إضافة ملف')}</button>
       </div>
@@ -293,21 +310,29 @@ export default function DossiersPage() {
         </div>
       ) : (
         <>
-          <div className="mp-tblw" style={{ background: '#FFFFFF', border: '1px solid #E4E0D6', borderRadius: 16, overflowX: 'auto' }}>
-            <table className="mp-tbl" style={{ width: '100%', minWidth: 920, borderCollapse: 'collapse' }}>
+          <div className="mp-tblw" style={{ background: '#FFFFFF', border: '1px solid #E4E0D6', borderRadius: 14, overflowX: 'auto' }}>
+            <table className="mp-tbl" style={{ width: '100%', minWidth: 980, borderCollapse: 'collapse', tableLayout: 'fixed' }}>
+              <colgroup><col style={{ width: 44 }} /><col style={{ width: '24%' }} /><col style={{ width: '17%' }} /><col style={{ width: 92 }} /><col /><col style={{ width: 210 }} /></colgroup>
               <thead><tr>
-                <th style={{ width: 44 }}><span className="sr-only-ar">{tr('تحديد')}</span><input type="checkbox" aria-label={tr('تحديد الكل')} checked={tousCoches} onChange={() => setSelection(tousCoches ? new Set() : new Set(liste.map((d) => d.id)))} style={{ width: 24, height: 24, margin: 0, accentColor: '#0E5A4E', cursor: 'pointer' }} /></th>
-                <th>{tr('الملف')}</th><th>{tr('المحكمة')}</th><th>{tr('آخر مستجد')}</th><th>{tr('الأجل أو الموعد القادم')}</th><th><span className="sr-only-ar">{tr('فتح')}</span></th>
+                <th><span className="sr-only-ar">{tr('تحديد')}</span><input type="checkbox" aria-label={tr('تحديد الكل')} checked={tousCoches} onChange={() => setSelection(tousCoches ? new Set() : new Set(liste.map((d) => d.id)))} style={{ width: 20, height: 20, margin: 0, accentColor: '#0E5A4E', cursor: 'pointer' }} /></th>
+                <th>{tr('الملف والأطراف')}</th><th>{tr('المحكمة')}</th><th>{tr('المادة')}</th><th>{tr('آخر إجراء على محاكم')}</th><th>{tr('الأجل أو الموعد القادم')}</th>
               </tr></thead>
               <tbody>
                 {liste.map((d) => (
-                  <tr key={d.id}>
-                    <td><input type="checkbox" aria-label={tr('تحديد الملف {numeroDossier}', { numeroDossier: d.numeroDossier })} checked={selection.has(d.id)} onChange={() => basculer(d.id)} style={{ width: 24, height: 24, margin: 0, accentColor: '#0E5A4E', cursor: 'pointer' }} /></td>
-                    <td><Link href={`/dossiers/${d.id}`} style={{ display: 'flex', flexDirection: 'column', gap: 2, color: '#15201E', textDecoration: 'none' }}><strong style={{ fontWeight: 600 }}>{d.titreAffaire || labelProcedure(d.typeProcedure)}</strong><span className="num" style={{ fontSize: 13, color: '#5E6B67', textAlign: 'start' }}>{d.numeroDossier}</span></Link></td>
-                    <td style={{ color: '#3B4A47' }}>{tribunalAr(d.tribunal)}</td>
-                    <td style={{ color: '#3B4A47' }}>{d.dernierEvenement ? <>{resumeEvenement(d.dernierEvenement.texteArabe)} · <span className="num">{fmtJM(d.dernierEvenement.datePublicationGreffe)}</span></> : '—'}</td>
+                  <tr key={d.id} className="ds-ligne" onClick={(e) => { if (!(e.target as HTMLElement).closest('a, button, input, label')) router.push(`/dossiers/${d.id}`) }}>
+                    <td><input type="checkbox" aria-label={tr('تحديد الملف {numeroDossier}', { numeroDossier: d.numeroDossier })} checked={selection.has(d.id)} onChange={() => basculer(d.id)} style={{ width: 20, height: 20, margin: 0, accentColor: '#0E5A4E', cursor: 'pointer' }} /></td>
+                    <td>
+                      <Link href={`/dossiers/${d.id}`} className="num ds-num">{d.numeroDossier}</Link>
+                      <span className="ds-sec ds-ar" lang="ar" title={d.titreAffaire ?? undefined}>{d.titreAffaire || '—'}</span>
+                      {d.roleClient && d.roleClient !== 'INCONNU' && <span className="ds-sec">{d.roleClient === 'DEMANDEUR' ? tr('موكلكم مدعٍ') : tr('موكلكم مدعى عليه')}</span>}
+                    </td>
+                    <td><span className="ds-trib" title={tribunalAr(d.tribunal)}>{tribunalAr(d.tribunal)}</span></td>
+                    <td><span className="ds-mat">{labelProcedure(d.typeProcedure)}</span></td>
+                    <td>{d.dernierEvenement ? <>
+                      <span className="num ds-date">{fmtDate(d.dernierEvenement.datePublicationGreffe)}</span>
+                      <span className="ds-acte" lang="ar" dir="rtl" title={d.dernierEvenement.texteArabe}>{d.dernierEvenement.texteArabe}</span>
+                    </> : <span className="ds-sec">{tr('لا إجراء بعد')}</span>}</td>
                     <td><Prochain d={d} /></td>
-                    <td><Link href={`/dossiers/${d.id}`} aria-label={tr('فتح الملف')} style={{ display: 'inline-flex', width: 40, height: 40, alignItems: 'center', justifyContent: 'center', color: '#3B4A47', textDecoration: 'none', fontSize: 20 }}>‹</Link></td>
                   </tr>
                 ))}
               </tbody>
@@ -316,9 +341,11 @@ export default function DossiersPage() {
           <ul className="mp-cards" aria-label={tr('الملفات')} style={{ listStyle: 'none', margin: 0, padding: 0, flexDirection: 'column', gap: 10 }}>
             {liste.map((d) => (
               <li key={d.id}>
-                <Link href={`/dossiers/${d.id}`} style={{ display: 'flex', flexDirection: 'column', gap: 10, background: '#FFFFFF', border: '1px solid #E4E0D6', borderRadius: 16, padding: '14px 16px', color: '#15201E', textDecoration: 'none' }}>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}><strong style={{ fontSize: 15, fontWeight: 600 }}>{d.titreAffaire || labelProcedure(d.typeProcedure)}</strong><span style={{ fontSize: 13, color: '#5E6B67' }}><span className="num">{d.numeroDossier}</span> · {tribunalAr(d.tribunal)}</span></div>
-                  {d.dernierEvenement && <span style={{ fontSize: 13, color: '#3B4A47' }}>{resumeEvenement(d.dernierEvenement.texteArabe)} · <span className="num">{fmtJM(d.dernierEvenement.datePublicationGreffe)}</span></span>}
+                <Link href={`/dossiers/${d.id}`} style={{ display: 'flex', flexDirection: 'column', gap: 8, background: '#FFFFFF', border: '1px solid #E4E0D6', borderRadius: 14, padding: '12px 14px', color: '#15201E', textDecoration: 'none' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'baseline' }}><strong className="num" style={{ fontSize: 15, fontWeight: 700 }}>{d.numeroDossier}</strong><span className="ds-mat">{labelProcedure(d.typeProcedure)}</span></div>
+                  {d.titreAffaire && <span className="ds-ar" lang="ar" style={{ fontSize: 14 }}>{d.titreAffaire}</span>}
+                  <span className="ds-sec" style={{ marginTop: 0 }}>{tribunalAr(d.tribunal)}</span>
+                  {d.dernierEvenement && <span className="ds-acte" lang="ar" dir="rtl"><span className="num" style={{ fontWeight: 600 }}>{fmtJM(d.dernierEvenement.datePublicationGreffe)}</span> · {d.dernierEvenement.texteArabe}</span>}
                   <span style={{ alignSelf: 'flex-start' }}><Prochain d={d} /></span>
                 </Link>
               </li>

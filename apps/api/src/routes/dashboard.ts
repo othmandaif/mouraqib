@@ -94,6 +94,7 @@ router.get('/overview', requireAuth, async (req: AuthRequest, res: Response): Pr
     parProcedure, renvoisCetteSemaine, delaisTotal, delaisComplets, delaisExpires,
     parStatut, dossiersDormants, audiencesSemaine, parTribunalRaw,
     alertesNonLues, dossiersNonLusGroupes, nouveauxCeMois,
+    jugementsSansNotif, qualiteManquante,
   ] = await Promise.all([
     prisma.dossier.count({ where: filtreActif }),
     prisma.dossier.count({ where: filtreArchive }),
@@ -118,7 +119,19 @@ router.get('/overview', requireAuth, async (req: AuthRequest, res: Response): Pr
     prisma.alerte.count({ where: { userId, canal: 'IN_APP', luAt: null } }),
     prisma.alerte.groupBy({ by: ['dossierId'], where: { userId, canal: 'IN_APP', luAt: null, dossierId: { not: null } } }),
     prisma.dossier.count({ where: { ...filtreActif, createdAt: { gte: new Date(now.getFullYear(), now.getMonth(), 1) } } }),
+    // Travail en attente de l'avocat (rien ne se calcule sans lui) : jugements des 12 derniers mois sans date de notification,
+    // et dossiers dont la qualité du client (demandeur/défendeur) manque.
+    prisma.evenement.findMany({
+      where: { dossier: filtreActif, typeEvenement: { in: ['JUGEMENT_RENDU', 'ORDONNANCE_RENDUE'] as any }, dateNotification: null, datePublicationGreffe: { gte: new Date(today0.getTime() - 365 * DAY_MS) } },
+      select: { id: true, datePublicationGreffe: true, dossier: { select: { id: true, numeroDossier: true, tribunal: true, titreAffaire: true } } },
+      orderBy: { datePublicationGreffe: 'desc' }, take: 50,
+    }),
+    prisma.dossier.findMany({ where: { AND: [filtreActif, { roleClient: 'INCONNU' }] }, select: { id: true, numeroDossier: true, tribunal: true, titreAffaire: true }, orderBy: { updatedAt: 'desc' }, take: 20 }),
   ])
+  // Un seul rappel par dossier (le jugement le plus récent)
+  const vus = new Set<string>()
+  const notificationsASaisir = jugementsSansNotif.filter((j) => !vus.has(j.dossier.id) && vus.add(j.dossier.id))
+    .map((j) => ({ evenementId: j.id, date: j.datePublicationGreffe, dossier: j.dossier }))
 
   const heatmap = Array(7).fill(0)
   for (const e of evtsRecents) {
@@ -150,7 +163,9 @@ router.get('/overview', requireAuth, async (req: AuthRequest, res: Response): Pr
       dossiersActifs, dossiersArchives, delaisCritiques,
       evenementsAujourdhui: evtAujourdhui, renvoisCetteSemaine,
       dossiersDormants, audiencesSemaine, delaisExpires: delaisExpiresCount,
+      notificationsASaisir: notificationsASaisir.length, qualitesManquantes: qualiteManquante.length,
     },
+    aFaire: { notifications: notificationsASaisir.slice(0, 10), qualites: qualiteManquante.slice(0, 10) },
     statutsIA,
     parTribunal,
     evenements: { semaine: evtSemaine, evolutionPct: evolutionEvt, heatmap },

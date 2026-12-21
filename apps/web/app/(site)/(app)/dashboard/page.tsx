@@ -1,396 +1,278 @@
 'use client'
-
+// Tableau de bord (déc. 2026, version « pro ») : dire en trois secondes ce qui est urgent, avec des chiffres qui
+// appellent une action. Une ligne de compteurs, puis « À faire » (délais à votre charge, notifications à saisir,
+// qualité du client manquante), les audiences des 14 prochains jours et les derniers actes publiés sur mahakim.
+// Pas de graphique décoratif : chaque chiffre est un lien vers la liste qui le détaille.
 import { useMemo } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
-import { Check, FileText, Plus, Send, FolderOpen, Scale, BellRing, FileClock, ChevronLeft, CalendarDays, Newspaper, Sparkles, CalendarRange } from 'lucide-react'
-import { IconeRonde, IllusCalendrier, EtatVide } from '@/components/ui/Visuels'
+import { Check, FileText, Plus } from 'lucide-react'
 import { useApi } from '@/hooks/useApi'
 import { useTribunaux } from '@/hooks/useTribunaux'
 import {
-  EcheanceItem, CountdownBadge, joursRestants, tone, fmtDate, fmtJM, jourSemaine, heure, titreDelai,
-  useCompleteWithUndo, lienRediger, roleTexte, adversaire, EyeIcon, BTN, JOUR_MS,
+  EcheanceItem, joursRestants, tone, fmtDate, fmtJM, jourSemaine, heure, titreDelai,
+  useCompleteWithUndo, lienRediger, adversaire, BTN,
 } from '@/components/legal/DeadlineCard'
 import { StatsCabinet } from '@/components/legal/StatsCabinet'
 import { SquelettePage, ErreurChargement } from '@/components/ui/Chargement'
-import { t as tr, motDossiers } from '@/lib/langue'
+import { useLangue, motDossiers, pluriel } from '@/lib/langue'
 
+type RefDossier = { id: string; numeroDossier: string; tribunal: string; titreAffaire: string | null }
 interface Overview {
-  kpi: { dossiersActifs: number; nouveauxCeMois: number; audiencesSemaine: number; alertesNonLues: number; dossiersNonLus: number; dossiersDormants: number; renvoisCetteSemaine?: number }
-  evenements?: { semaine: number; evolutionPct: number | null }
-  procedures?: { type: string; count: number }[]
-  delais?: { total: number; completsPct: number; expiresPct: number }
+  kpi: {
+    dossiersActifs: number; nouveauxCeMois: number; audiencesSemaine: number; alertesNonLues: number; dossiersNonLus: number
+    dossiersDormants: number; notificationsASaisir?: number; qualitesManquantes?: number
+  }
+  aFaire?: { notifications: { evenementId: string; date: string; dossier: RefDossier }[]; qualites: RefDossier[] }
 }
 interface Dossier { id: string; numeroDossier: string; tribunal: string; titreAffaire?: string | null; updatedAt: string; dernierEvenement?: { texteArabe: string; datePublicationGreffe: string | null } | null }
 interface Semaine { items: { id: string; type: 'audience' | 'echeance'; date: string; titre: string; numeroDossier: string; tribunal: string; titreAffaire: string | null; dossierId: string }[] }
-interface Alerte { dossierId: string | null; luAt: string | null }
 interface Sync { derniereVerif: string | null }
 
-const CARD: React.CSSProperties = { background: '#FFFFFF', border: '1px solid #E4E0D6', borderRadius: 16 }
-const BLEU = '#22476A' // audiences (maquette)
-const JOURS_COURTS = [tr('أحد'), tr('إثنين'), tr('ثلاثاء'), tr('أربعاء'), tr('خميس'), tr('جمعة'), tr('سبت')]
-const PROC: Record<string, string> = { CIVILE: 'المدني', PENALE: 'الجنائي', COMMERCIALE: 'التجاري', ADMINISTRATIVE: 'الإداري', TRAVAIL: 'الشغل', FAMILLE: 'الأسرة', REFERE: 'الاستعجالي' }
-const minutesDepuis = (d: string) => Math.max(0, Math.round((Date.now() - new Date(d).getTime()) / 60000))
-// Résumé d'une ligne d'un acte du greffe : première phrase, coupée proprement (texte complet au survol et sur la fiche)
-const resumeActe = (t: string) => {
-  const propre = t.replace(/\s+/g, ' ').trim()
-  const phrase = propre.split(/(?<=[.؛:])\s/)[0]
-  return phrase.length <= 90 ? phrase : `${phrase.slice(0, 90).replace(/\s+\S*$/, '')}…`
-}
-const debutJour = (d = new Date()) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x }
-
 const CSS = `
-.tl-mob{display:none}
-.mp-news:hover{background:#FAF8F3}
-.mp-insight{display:flex;gap:12px;align-items:flex-start;padding:14px 0;border-top:1px solid #EEEAE1;text-decoration:none;color:#15201E}.mp-insight:first-of-type{border-top:0}
-.mp-insight b{font-weight:600}.mp-insight:hover .mp-insight-lien{text-decoration:underline}
-.mp-kpi{transition:box-shadow .15s,transform .15s}.mp-kpi:hover{box-shadow:0 12px 28px -18px rgba(8,59,52,.45);transform:translateY(-1px)}
-@media (max-width: 760px){.tl-desk{display:none !important}.tl-mob{display:flex !important}.kbd{display:none !important}.mp-hero{padding:18px !important}}
+.tb{display:flex;flex-direction:column;gap:20px}
+.tb-tete{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px}
+.tb-tete h1{margin:0;font-size:26px;font-weight:600;line-height:1.3}
+.tb-meta{font-size:13px;color:#5E6B67;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.tb-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:#FFFFFF;border:1px solid #E4E0D6;border-radius:14px;overflow:hidden}
+.tb-kpi{display:flex;flex-direction:column;gap:4px;padding:14px 16px;text-decoration:none;color:#15201E;border-inline-start:1px solid #EEEAE1;min-width:0;transition:background .15s}
+.tb-kpi:first-child{border-inline-start:0}
+.tb-kpi:hover{background:#FAF8F3}
+.tb-kpi .v{font-size:28px;font-weight:600;line-height:1.1}
+.tb-kpi .l{font-size:13px;color:#3B4A47;line-height:1.4}
+.tb-kpi .n{font-size:12px;color:#5E6B67;line-height:1.4}
+.tb-kpi.alerte .v{color:#B03A2E}
+.tb-kpi.attention .v{color:#8A5A00}
+.tb-grille{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;align-items:start}
+.tb-carte{background:#FFFFFF;border:1px solid #E4E0D6;border-radius:14px;overflow:hidden}
+.tb-carte>header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid #EEEAE1}
+.tb-carte h2{margin:0;font-size:16px;font-weight:600}
+.tb-carte>header a{font-size:13.5px;font-weight:600;text-decoration:none;color:#0E5A4E}
+.tb-t{width:100%;border-collapse:collapse;font-size:14px}
+.tb-t th{font-size:12px;font-weight:600;color:#5E6B67;text-align:start;padding:8px 12px;background:#FBFAF7;border-bottom:1px solid #EEEAE1;white-space:nowrap}
+.tb-t td{padding:10px 12px;border-bottom:1px solid #F1EFEA;vertical-align:middle}
+.tb-t tr:last-child td{border-bottom:0}
+.tb-t tbody tr:hover{background:#FAF8F3}
+.tb-j{display:inline-flex;align-items:center;justify-content:center;min-width:56px;height:26px;padding:0 8px;border-radius:999px;font-size:12.5px;font-weight:700;white-space:nowrap}
+.tb-dos{display:flex;flex-direction:column;gap:2px;min-width:0}
+.tb-dos a{font-weight:600;color:#15201E;text-decoration:none}
+.tb-dos a:hover{text-decoration:underline}
+.tb-partie{font-size:12.5px;color:#5E6B67;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:280px;unicode-bidi:plaintext;text-align:start}
+.tb-ac{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.tb-btn{display:inline-flex;align-items:center;gap:6px;font-family:inherit;font-size:13px;font-weight:600;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid #CFCAC0;background:#FFFFFF;color:#15201E;cursor:pointer;text-decoration:none;white-space:nowrap}
+.tb-btn:hover{border-color:#0E5A4E;color:#0B4A40}
+.tb-btn.p{background:var(--mp-action);color:var(--mp-action-texte);border-color:var(--mp-action)}
+.tb-type{display:inline-block;font-size:11.5px;font-weight:700;border-radius:6px;padding:2px 7px;white-space:nowrap}
+.tb-vide{padding:18px 16px;font-size:14px;color:#3B4A47;display:flex;align-items:center;gap:10px}
+.tb-liste{list-style:none;margin:0;padding:0}
+.tb-liste li{display:flex;gap:12px;align-items:flex-start;padding:10px 16px;border-bottom:1px solid #F1EFEA}
+.tb-liste li:last-child{border-bottom:0}
+.tb-date{flex:none;width:52px;text-align:center;font-size:11.5px;color:#5E6B67;line-height:1.3}
+.tb-date b{display:block;font-size:17px;color:#15201E}
+.tb-acte{font-size:14px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;unicode-bidi:plaintext;text-align:start}
+@media (max-width: 1180px){.tb-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.tb-kpi:nth-child(4){border-inline-start:0}.tb-kpi:nth-child(n+4){border-top:1px solid #EEEAE1}}
+@media (max-width: 980px){.tb-grille{grid-template-columns:minmax(0,1fr)}}
+@media (max-width: 640px){
+  .tb-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tb-kpi{border-inline-start:0;border-top:1px solid #EEEAE1}
+  .tb-kpi:nth-child(even){border-inline-start:1px solid #EEEAE1}
+  .tb-kpi:nth-child(-n+2){border-top:0}
+  .tb-kpi .v{font-size:24px}
+  .tb-t thead{display:none}
+  .tb-t tr{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;padding:10px 12px;border-bottom:1px solid #F1EFEA}
+  .tb-t td{padding:0;border:0}
+  .tb-t td.col-ac{grid-column:1/-1}
+  .tb-ac{justify-content:flex-start}
+  .tb-partie{max-width:none}
+}
 `
 
 export default function DashboardPage() {
-  const router = useRouter()
+  const { t, tx, locale } = useLangue()
   const { tribunalAr, map: tribunauxMap } = useTribunaux()
-  const { data: ov } = useApi<Overview>('/dashboard/overview')
+  const { data: ov, error: erreurOv } = useApi<Overview>('/dashboard/overview')
   const { data: echeances, loading: loadingEch, error: erreurEch, refetch } = useApi<EcheanceItem[]>('/echeances')
   const { data: semaine } = useApi<Semaine>('/calendrier/semaine?offset=0')
   const { data: semaineSuiv } = useApi<Semaine>('/calendrier/semaine?offset=1')
-  // Derniers mouvements : 4 dossiers seulement, triés en base (pas tout le portefeuille)
-  const { data: recentsPage } = useApi<{ items: Dossier[] }>('/dossiers/liste?tri=recent&taille=4&avecActe=1')
-  const dossiers = recentsPage?.items
-  const { data: alertes } = useApi<Alerte[]>('/alertes?vue=a-traiter&taille=100')
+  const { data: recentsPage } = useApi<{ items: Dossier[] }>('/dossiers/liste?tri=recent&taille=6&avecActe=1')
   const { data: sync } = useApi<Sync>('/dossiers/sync-statut')
   const { hidden, complete } = useCompleteWithUndo(refetch)
-
-
-  const tous = (echeances ?? []).filter((e) => !hidden.has(e.id))
-  const aAgir = tous.filter((e) => e.camp !== 'SURVEILLER')
-  const aSurveiller = tous.filter((e) => e.camp === 'SURVEILLER')
-  const [first, ...rest] = aAgir
-  const sous7 = aAgir.filter((e) => joursRestants(e.dateLimite) <= 7).length
-  const audiences = [...(semaine?.items ?? []), ...(semaineSuiv?.items ?? [])].filter((i) => i.type === 'audience')
-  const audiencesSemaine = (semaine?.items ?? []).filter((i) => i.type === 'audience')
-
-  const nonLus = useMemo(() => new Set((alertes ?? []).filter((a) => !a.luAt && a.dossierId).map((a) => a.dossierId!)), [alertes])
-  const derniers = useMemo(() =>
-    [...(dossiers ?? [])].filter((d) => d.dernierEvenement)
-      .sort((a, b) => new Date(b.dernierEvenement!.datePublicationGreffe ?? b.updatedAt).getTime() - new Date(a.dernierEvenement!.datePublicationGreffe ?? a.updatedAt).getTime())
-      .slice(0, 4),
-  [dossiers])
   const tribunauxLabels = useMemo(() => Object.fromEntries(Object.entries(tribunauxMap || {}).map(([c, i]: any) => [c, i.nomAr])), [tribunauxMap])
 
-  // Frise « الأسبوعان القادمان » : 14 colonnes à partir d'aujourd'hui
-  const j0 = debutJour()
-  const jours14 = Array.from({ length: 14 }, (_, i) => new Date(j0.getTime() + i * JOUR_MS))
-  const col = (d: string) => Math.floor((debutJour(new Date(d)).getTime() - j0.getTime()) / JOUR_MS) // 0..13
-  const lignesFrise = tous.filter((e) => { const c = col(e.dateLimite); return c >= 0 && c < 14 })
-  const audiencesFrise = audiences.filter((a) => { const c = col(a.date); return c >= 0 && c < 14 })
-  const listeMobile = [
-    ...lignesFrise.map((e) => ({ date: e.dateLimite, k: e.id, couleur: e.camp === 'SURVEILLER' ? '#4D5B57' : tone(joursRestants(e.dateLimite)).bg, titre: `${e.camp === 'SURVEILLER' ? tr('على الخصم') : tr('عليكم')} · ${titreDelai(e)}`, sous: e.dossier.titreAffaire || e.dossier.numeroDossier })),
-    ...audiencesFrise.map((a) => ({ date: a.date, k: a.id, couleur: BLEU, titre: tr('جلسة{v0} · {v1}', { v0: heure(a.date) ? ` ${heure(a.date)}` : '', v1: tribunalAr(a.tribunal) }), sous: a.titreAffaire || a.numeroDossier })),
-  ].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()).slice(0, 6)
+  if (!ov && !erreurOv && loadingEch) return <SquelettePage />
 
-  // Premier chargement sans rien en cache : squelette à la forme de la page (pas de valeurs vides)
-  if (!ov && loadingEch) return <SquelettePage />
+  const tous = (echeances ?? []).filter((e) => !hidden.has(e.id) && joursRestants(e.dateLimite) >= 0)
+  const aAgir = tous.filter((e) => e.camp !== 'SURVEILLER')
+  const aSurveiller = tous.filter((e) => e.camp === 'SURVEILLER')
+  const sous7 = aAgir.filter((e) => joursRestants(e.dateLimite) <= 7).length
+  const sous30 = aAgir.filter((e) => joursRestants(e.dateLimite) <= 30).length
+  const audiences = [...(semaine?.items ?? []), ...(semaineSuiv?.items ?? [])]
+    .filter((i) => i.type === 'audience' && joursRestants(i.date) >= 0)
+    .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+  const notifs = ov?.aFaire?.notifications ?? []
+  const qualites = ov?.aFaire?.qualites ?? []
+  const derniers = (recentsPage?.items ?? []).filter((d) => d.dernierEvenement)
+  const minutes = sync?.derniereVerif ? Math.max(0, Math.round((Date.now() - new Date(sync.derniereVerif).getTime()) / 60000)) : null
+  const n = (v?: number) => (v === undefined ? '—' : v)
 
-  const kpis = [
-    { Icon: FolderOpen, ton: 'menthe' as const, href: '/dossiers', label: tr('ملفات قيد المتابعة'), value: ov?.kpi.dossiersActifs, note: <><span className="num">+{ov?.kpi.nouveauxCeMois ?? 0}</span>{' '}{tr('هذا الشهر')}</> },
-    { Icon: Scale, ton: 'vert' as const, href: '/calendrier', label: tr('جلسات هذا الأسبوع'), value: semaine ? audiencesSemaine.length : undefined, note: audiencesSemaine[0] ? <>{tr('الأقرب')}{' '}{jourSemaine(audiencesSemaine[0].date)} <span className="num">{heure(audiencesSemaine[0].date) || fmtJM(audiencesSemaine[0].date)}</span></> : tr('لا جلسة قادمة') },
-    { Icon: BellRing, ton: 'bleu' as const, href: '/alertes', label: tr('مستجدات غير مقروءة'), value: ov?.kpi.alertesNonLues, note: <>{tr('في')}{' '}<span className="num">{ov?.kpi.dossiersNonLus ?? 0}</span>{' '}{motDossiers(ov?.kpi.dossiersNonLus ?? 0)}</> },
-    { Icon: FileClock, ton: 'ardoise' as const, href: '/dossiers', label: tr('ملفات بلا حركة'), value: ov?.kpi.dossiersDormants, note: <>{tr('منذ أكثر من')}{' '}<span className="num">90</span>{' '}{tr('يوماً')}</> },
+  const kpis: { href: string; v: number | string; l: string; note: React.ReactNode; ton?: 'alerte' | 'attention' }[] = [
+    { href: '/echeances', v: echeances ? sous7 : '—', l: t('آجال عليكم خلال 7 أيام'), note: echeances ? tx('و{n} خلال 30 يوماً', { n: <span className="num">{sous30}</span> }) : '', ton: sous7 > 0 ? 'alerte' : undefined },
+    { href: '/dossiers?onglet=notification', v: n(ov?.kpi.notificationsASaisir), l: t('تبليغات يجب تسجيلها'), note: t('أحكام صدرت دون تاريخ تبليغ'), ton: (ov?.kpi.notificationsASaisir ?? 0) > 0 ? 'attention' : undefined },
+    { href: '/calendrier', v: n(ov?.kpi.audiencesSemaine), l: t('جلسات خلال 7 أيام'), note: audiences[0] ? <>{t('الأقرب')} {jourSemaine(audiences[0].date)} <span className="num">{fmtJM(audiences[0].date)}</span></> : t('لا جلسة قريبة') },
+    { href: '/alertes', v: n(ov?.kpi.alertesNonLues), l: t('مستجدات غير مقروءة'), note: ov ? tx('في {n} {m}', { n: <span className="num">{ov.kpi.dossiersNonLus}</span>, m: motDossiers(ov.kpi.dossiersNonLus) }) : '' },
+    { href: '/dossiers', v: n(ov?.kpi.dossiersActifs), l: ov ? pluriel(ov.kpi.dossiersActifs, { un: 'ملف قيد المتابعة', deux: 'ملفان قيد المتابعة', pl: 'ملفات قيد المتابعة', acc: 'ملفاً قيد المتابعة' }, { un: 'dossier suivi', pl: 'dossiers suivis' }) : t('ملفات قيد المتابعة'), note: ov ? tx('+{n} هذا الشهر', { n: <span className="num">{ov.kpi.nouveauxCeMois}</span> }) : '' },
+    { href: '/dossiers?onglet=dormants', v: n(ov?.kpi.dossiersDormants), l: t('ملفات بلا حركة'), note: t('لا إجراء منذ 90 يوماً') },
   ]
 
-  // Lecture du cabinet en phrases (insights) : seulement des faits calculés depuis les données, jamais de conseil inventé
-  const dans30 = aAgir.filter((e) => joursRestants(e.dateLimite) <= 30).length
-  const procTop = ov?.procedures?.[0]
-  const insights: { cle: string; texte: React.ReactNode; action: string; href: string; couleur: string }[] = []
-  if (dans30 > 0) insights.push({ cle: 'd30', couleur: sous7 > 0 ? '#F2A93B' : '#0E5A4E', href: '/echeances', action: tr('الآجال'),
-    texte: <><b className="num">{dans30}</b>{' '}{dans30 === 1 ? tr('أجل عليكم ينتهي خلال 30 يوماً') : tr('آجال عليكم تنتهي خلال 30 يوماً')}{sous7 > 0 && <>{tr('، منها')}{' '}<b className="num">{sous7}</b>{' '}{tr('هذا الأسبوع')}</>}.</> })
-  if (ov?.evenements && ov.evenements.semaine > 0) insights.push({ cle: 'evt', couleur: '#22476A', href: '/alertes', action: tr('المستجدات'),
-    texte: <><b className="num">{ov.evenements.semaine}</b>{' '}{tr('إجراءات جديدة نُشرت على محاكم هذا الأسبوع')}{ov.evenements.evolutionPct !== null && <>{' '}(<span className="num">{ov.evenements.evolutionPct > 0 ? '+' : ''}{Math.round(ov.evenements.evolutionPct)}%</span>{' '}{tr('مقارنة بالأسبوع الماضي')})</>}{(ov.kpi.renvoisCetteSemaine ?? 0) > 0 && <>{tr('، منها')}{' '}<b className="num">{ov.kpi.renvoisCetteSemaine}</b>{' '}{tr('تأخير')}</>}.</> })
-  if (ov?.delais && ov.delais.total > 0 && (ov.delais.completsPct > 0 || ov.delais.expiresPct > 0)) insights.push({ cle: 'fait', couleur: '#0E5A4E', href: '/echeances', action: tr('السجل'),
-    texte: <>{tr('أنجزتم')}{' '}<b className="num">{ov.delais.completsPct}%</b>{' '}{tr('من الآجال المسجّلة')}{ov.delais.expiresPct > 0 && <>{tr('، وفات')}{' '}<b className="num">{ov.delais.expiresPct}%</b></>}.</> })
-  if (procTop && (ov?.kpi.dossiersActifs ?? 0) > 0) insights.push({ cle: 'proc', couleur: '#5E6B67', href: '/dossiers', action: tr('الملفات'),
-    texte: <>{tr('أكثر ملفاتكم في المادة')}{' '}<b>{tr(PROC[procTop.type] ?? procTop.type)}</b>{': '}<span className="num">{procTop.count}</span>{' '}{tr('من')}{' '}<span className="num">{ov!.kpi.dossiersActifs}</span>.</> })
-  if ((ov?.kpi.dossiersDormants ?? 0) > 0) insights.push({ cle: 'dorm', couleur: '#8C877C', href: '/dossiers', action: tr('مراجعتها'),
-    texte: <><b className="num">{ov!.kpi.dossiersDormants}</b>{' '}{tr('ملفات بلا أي إجراء منذ 90 يوماً: تحققوا من أنها لم تُشطب أو تُحفظ.')}</> })
-
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+    <div className="tb">
       <style>{CSS}</style>
-
-      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12 }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <h1 style={{ margin: 0, fontSize: 28, fontWeight: 600, lineHeight: 1.3 }}>{tr('نظرة عامة')}</h1>
-          <p style={{ margin: 0, fontSize: 16, color: '#3B4A47', lineHeight: 1.6 }}>
-            {loadingEch ? tr('جارٍ تحميل آجالكم…') : <>
-              {sous7 > 0 ? <><span className="num">{sous7}</span> {sous7 === 1 ? tr('أجل') : tr('آجال')}{' '}{tr('عليكم هذا الأسبوع')}</> : tr('لا أجل عاجل عليكم هذا الأسبوع')}
-              {aSurveiller.length > 0 && <>{tr('، و')}<span className="num">{aSurveiller.length}</span> {aSurveiller.length === 1 ? tr('أجل للخصم') : tr('آجال للخصم')}{' '}{tr('تحت المراقبة')}</>}.
-            </>}
-          </p>
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 10 }}>
-          <Link className="mp-action" href="/dossiers?ajouter=1" style={{ ...BTN, gap: 8, fontSize: 15, background: 'var(--mp-action)', color: 'var(--mp-action-texte)', border: 0, padding: '0 20px', minHeight: 46 }}><Plus size={18} aria-hidden />{tr('إضافة ملف')}</Link>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, color: '#5E6B67' }}>
-            <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#2E8B6E' }} />
-            {jourSemaine(new Date())} <span className="num">{fmtDate(new Date())}</span>
-            {sync?.derniereVerif && <>{' '}{tr('· مزامنة محاكم قبل')}{' '}<span className="num">{minutesDepuis(sync.derniereVerif) < 120 ? minutesDepuis(sync.derniereVerif) : Math.round(minutesDepuis(sync.derniereVerif) / 60)}</span> {minutesDepuis(sync.derniereVerif) < 120 ? tr('دقيقة') : tr('ساعة')}</>}
+      <div className="tb-tete">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <h1>{t('لوحة القيادة')}</h1>
+          <span className="tb-meta">
+            <span>{jourSemaine(new Date())} <span className="num">{fmtDate(new Date())}</span></span>
+            {minutes !== null && <><span aria-hidden>·</span><span style={{ width: 8, height: 8, borderRadius: '50%', background: minutes < 360 ? '#2E8B6E' : '#C0392B' }} aria-hidden />
+              <span>{minutes < 60 ? tx('مزامنة محاكم قبل {n} دقيقة', { n: <span className="num">{minutes}</span> }) : tx('مزامنة محاكم قبل {n} ساعة', { n: <span className="num">{Math.round(minutes / 60)}</span> })}</span></>}
           </span>
         </div>
+        <Link className="mp-action" href="/dossiers?ajouter=1" style={{ ...BTN, gap: 8, fontSize: 15, background: 'var(--mp-action)', color: 'var(--mp-action-texte)', border: 0, padding: '0 18px', minHeight: 44 }}><Plus size={18} aria-hidden />{t('إضافة ملف')}</Link>
       </div>
 
-      {first ? (
-        <section className="mp-hero" aria-label={tr('عليكم: أقرب أجل')} style={{ background: '#083B34', color: '#E3F0EC', borderRadius: 20, padding: '24px 26px', display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'stretch' }}>
-          <div style={{ flex: '2 1 380px', minWidth: 0, display: 'flex', flexWrap: 'wrap', gap: 20, alignItems: 'center' }}>
-            <CountdownBadge j={joursRestants(first.dateLimite)} size={104} onDark />
-            <div style={{ flex: '1 1 240px', display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }}>
-              <span style={{ fontSize: 13, fontWeight: 600, color: '#F5F3EE', display: 'inline-flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-                <span style={{ background: '#F5F3EE', color: '#083B34', borderRadius: 999, padding: '2px 10px' }}>{tr('عليكم')}</span>
-                {tr('ينتهي')}{' '}{jourSemaine(first.dateLimite)} <span className="num">{fmtDate(first.dateLimite)}</span>
-              </span>
-              <strong style={{ fontSize: 23, fontWeight: 600, color: '#FFFFFF', lineHeight: 1.35 }}>{titreDelai(first)}</strong>
-              <span style={{ fontSize: 15, color: '#CFE5DD', lineHeight: 1.6 }}>
-                <span className="num">{first.dossier.numeroDossier}</span>{first.dossier.titreAffaire ? ` · ${first.dossier.titreAffaire}` : ` · ${tribunalAr(first.dossier.tribunal)}`}{roleTexte(first.dossier.roleClient) ? ` · ${roleTexte(first.dossier.roleClient)}` : ''}
-              </span>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px 24px', marginTop: 6 }}>
-                <Link href={lienRediger(first)} style={{ ...BTN, gap: 8, fontSize: 15, background: '#F5F3EE', color: '#083B34', border: 0, padding: '0 18px' }}><FileText size={18} aria-hidden />{tr('تحرير المقال')}</Link>
-                <button type="button" onClick={() => complete(first)} style={{ ...BTN, gap: 8, fontSize: 15, background: 'transparent', color: '#FFFFFF', border: '1px solid #6E9C90', padding: '0 18px' }}><Check size={18} aria-hidden />{tr('تم الإيداع')}</button>
-              </div>
-            </div>
-          </div>
-          {rest.length > 0 && (
-            <div style={{ flex: '1 1 240px', minWidth: 0, borderTop: '1px solid #1F5A4E', paddingTop: 16, display: 'flex', flexDirection: 'column', gap: 10, alignSelf: 'flex-end' }}>
-              <span style={{ fontSize: 13, color: '#9FC9BE' }}>{tr('التالي عليكم')}</span>
-              {rest.slice(0, 2).map((e) => {
-                const j = joursRestants(e.dateLimite)
-                const t = tone(j)
-                return (
-                  <Link key={e.id} href="/echeances" style={{ display: 'flex', alignItems: 'center', gap: 12, textDecoration: 'none' }}>
-                    <span className="num" style={{ flex: 'none', width: 44, height: 44, borderRadius: 12, background: j <= 7 ? t.bg : '#0B4A40', color: j <= 7 ? t.fg : '#FFFFFF', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 18 }}>{j}</span>
-                    <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-                      <span style={{ fontSize: 14, color: '#FFFFFF', fontWeight: 600 }}>{titreDelai(e)} · {jourSemaine(e.dateLimite)} <span className="num">{fmtJM(e.dateLimite)}</span></span>
-                      <span style={{ fontSize: 13, color: '#9FC9BE' }}><span className="num">{e.dossier.numeroDossier}</span>{e.dossier.titreAffaire ? ` · ${e.dossier.titreAffaire.split(/\s+[—-]\s+/)[0]}` : ''}</span>
-                    </span>
-                  </Link>
-                )
-              })}
-            </div>
-          )}
-        </section>
-      ) : !echeances && erreurEch ? (
-        // Jamais « لا أجل عليكم » quand les délais n'ont pas pu être chargés
-        <ErreurChargement quoi={tr('آجالكم')} onReessayer={refetch} />
-      ) : !loadingEch && echeances && (
-        <section style={{ background: '#F1F8F5', border: '1px solid #CDE5DD', borderRadius: 16, padding: '16px 20px', display: 'flex', alignItems: 'center', gap: 12, color: '#0B4A40', fontWeight: 500 }}>
-          <span style={{ width: 36, height: 36, borderRadius: '50%', background: '#0E5A4E', color: '#FFFFFF', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><Check size={18} aria-hidden /></span>
-          {tr('لا أجل عليكم حالياً. سننبهكم فور تسجيل أي تبليغ أو حكم.')}
-        </section>
-      )}
-
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 16 }}>
+      <nav className="tb-kpis" aria-label={t('المؤشرات')}>
         {kpis.map((k) => (
-          <Link key={k.label} href={k.href} className="mp-kpi" style={{ ...CARD, padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: 10, textDecoration: 'none', color: '#15201E' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
-              <span style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <span style={{ fontSize: 14, color: '#5E6B67' }}>{k.label}</span>
-                <span className="num" style={{ fontSize: 32, fontWeight: 600, lineHeight: 1, textAlign: 'start' }}>{k.value ?? '—'}</span>
-              </span>
-              <IconeRonde Icon={k.Icon} ton={k.ton} taille={48} />
-            </div>
-            <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13, color: '#3B4A47' }}>
-              <span>{k.note}</span><ChevronLeft size={16} color="#8C877C" aria-hidden />
-            </span>
+          <Link key={k.l} href={k.href} className={`tb-kpi${k.ton ? ` ${k.ton}` : ''}`}>
+            <span className="num v">{k.v}</span>
+            <span className="l">{k.l}</span>
+            {k.note && <span className="n">{k.note}</span>}
           </Link>
         ))}
-      </div>
+      </nav>
 
-      {insights.length > 0 && (
-        <section style={{ ...CARD, padding: '18px 22px' }} aria-labelledby="t-insights">
-          <h2 id="t-insights" style={{ margin: '0 0 4px', fontSize: 18, fontWeight: 600 }}>{tr('قراءة سريعة لمكتبكم')}</h2>
-          {insights.map((i) => (
-            <Link key={i.cle} href={i.href} className="mp-insight">
-              <span aria-hidden style={{ flex: 'none', width: 8, height: 8, borderRadius: '50%', marginTop: 9, background: i.couleur }} />
-              <span style={{ flex: 1, fontSize: 15, lineHeight: 1.7 }}>{i.texte}</span>
-              <span className="mp-insight-lien" style={{ flex: 'none', fontSize: 14, fontWeight: 600, color: '#0E5A4E', display: 'inline-flex', alignItems: 'center', gap: 4 }}>{i.action}<ChevronLeft size={15} aria-hidden /></span>
-            </Link>
-          ))}
-        </section>
-      )}
-
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'flex-start' }}>
-        <div style={{ flex: '999 1 520px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 24 }}>
-
-          <section style={{ ...CARD, padding: 22, display: 'flex', flexDirection: 'column', gap: 14, minWidth: 0 }}>
-            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-              <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 10 }}><IconeRonde Icon={CalendarRange} taille={36} />{tr('الأسبوعان القادمان')}</h2>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, fontSize: 12, color: '#3B4A47' }}>
-                <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}><span style={{ width: 18, height: 4, borderRadius: 2, background: '#C0392B' }} />{tr('عليكم ≤ يومان')}</span>
-                <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}><span style={{ width: 18, height: 4, borderRadius: 2, background: '#F2A93B' }} />{tr('عليكم ≤')}{' '}<span className="num">7</span>{' '}{tr('أيام')}</span>
-                <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}><span style={{ width: 18, borderTop: '2px dashed #4D5B57' }} />{tr('على الخصم')}</span>
-                <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}><span style={{ width: 9, height: 9, transform: 'rotate(45deg)', background: BLEU }} />{tr('جلسة')}</span>
-              </div>
-            </div>
-            {lignesFrise.length === 0 && audiencesFrise.length === 0 ? (
-              <EtatVide Icon={CalendarDays} texte={tr('لا آجال ولا جلسات خلال الأسبوعين القادمين.')} />
-            ) : (
-              <>
-                <div className="tl-desk" style={{ overflowX: 'auto' }}>
-                  <div style={{ minWidth: 820, display: 'grid', gridTemplateColumns: '170px repeat(14, minmax(0, 1fr))', rowGap: 6, fontSize: 13 }}>
-                    <span />
-                    {jours14.map((d, i) => {
-                      const we = d.getDay() === 0 || d.getDay() === 6
+      <div className="tb-grille">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
+          <section className="tb-carte" aria-labelledby="tb-afaire">
+            <header><h2 id="tb-afaire">{t('للإنجاز')}</h2><Link href="/echeances">{t('كل الآجال')}</Link></header>
+            {!echeances && erreurEch ? <ErreurChargement quoi={t('آجالكم')} onReessayer={refetch} />
+              : aAgir.length === 0 && notifs.length === 0 && qualites.length === 0 ? (
+                <div className="tb-vide"><Check size={18} color="#0E5A4E" aria-hidden />{loadingEch ? t('جارٍ تحميل آجالكم…') : t('لا شيء ينتظركم: لا أجل عليكم، وكل الأحكام مسجلة التبليغ.')}</div>
+              ) : (
+                <table className="tb-t">
+                  <thead><tr><th>{t('الأجل')}</th><th>{t('ما يجب فعله')}</th><th>{t('الملف')}</th><th><span className="sr-only">{t('إجراءات')}</span></th></tr></thead>
+                  <tbody>
+                    {aAgir.slice(0, 8).map((e) => {
+                      const j = joursRestants(e.dateLimite)
+                      const c = j <= 7 ? tone(j) : { bg: '#EEF5F2', fg: '#0B4A40' }
                       return (
-                        <span key={i} style={{ textAlign: 'center', fontSize: 12, padding: '4px 0', borderRadius: 8, ...(i === 0 ? { color: '#FFFFFF', background: '#15201E', fontWeight: 600 } : we ? { color: '#6B665C', background: '#F5F3EE' } : { color: '#3B4A47' }) }}>
-                          <span className="num" style={{ display: 'block', fontSize: 14 }}>{d.getDate()}</span>{JOURS_COURTS[d.getDay()]}
-                        </span>
+                        <tr key={e.id}>
+                          <td><span className="tb-j num" style={{ background: c.bg, color: c.fg }}>{j === 0 ? t('اليوم') : j === 1 ? t('غداً') : tx('{n} ي', { n: j })}</span><div className="num" style={{ fontSize: 12, color: '#5E6B67', marginTop: 3 }}>{fmtDate(e.dateLimite)}</div></td>
+                          <td style={{ fontWeight: 600 }}>{titreDelai(e)}</td>
+                          <td><Dossier d={e.dossier} tribunalAr={tribunalAr} /></td>
+                          <td className="col-ac"><span className="tb-ac">
+                            <Link href={lienRediger(e)} className="tb-btn"><FileText size={14} aria-hidden />{t('تحرير')}</Link>
+                            <button type="button" className="tb-btn" onClick={() => complete(e)}><Check size={14} aria-hidden />{t('أُنجز')}</button>
+                          </span></td>
+                        </tr>
                       )
                     })}
-                    {lignesFrise.map((e) => {
-                      const c = col(e.dateLimite)
-                      const watch = e.camp === 'SURVEILLER'
-                      const couleur = watch ? '#4D5B57' : joursRestants(e.dateLimite) > 7 ? '#0E5A4E' : tone(joursRestants(e.dateLimite)).bg
-                      const halo = joursRestants(e.dateLimite) <= 2 ? '#F7DCD8' : '#FBE3BC'
-                      return [
-                        <Link key={`l${e.id}`} href={e.dossier.id ? `/dossiers/${e.dossier.id}` : '/echeances'} style={{ gridColumn: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', borderTop: '1px solid #EEEAE1', padding: '10px 0', textDecoration: 'none', color: watch ? '#4D5B57' : '#15201E' }}>
-                          <strong title={titreDelai(e)} style={{ fontWeight: 600, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{watch ? tr('{v0} الخصم', { v0: titreDelai(e).split(' - ')[0] }) : titreDelai(e).split(' - ')[0]}</strong>
-                          <span className="num" style={{ fontSize: 12, color: watch ? '#4D5B57' : '#5E6B67', textAlign: 'start' }}>{e.dossier.numeroDossier}</span>
-                        </Link>,
-                        <div key={`b${e.id}`} style={{ gridColumn: `2 / span ${c + 1}`, display: 'flex', alignItems: 'center', borderTop: '1px solid #EEEAE1', padding: '10px 6px' }}>
-                          {watch ? <>
-                            <span style={{ flex: 1, borderTop: '2px dashed #4D5B57' }} />
-                            <span style={{ width: 14, height: 14, borderRadius: '50%', border: '2px solid #4D5B57', boxSizing: 'border-box', background: '#FFFFFF' }} />
-                          </> : <>
-                            <span style={{ flex: 1, height: 4, borderRadius: 2, background: couleur }} />
-                            <span style={{ width: 16, height: 16, borderRadius: '50%', background: couleur, boxShadow: `0 0 0 3px ${halo}` }} />
-                          </>}
-                        </div>,
-                        c < 13 ? <span key={`r${e.id}`} style={{ gridColumn: `${c + 3} / span ${13 - c}`, borderTop: '1px solid #EEEAE1' }} /> : null,
-                      ]
-                    })}
-                    {audiencesFrise.length > 0 && <>
-                      <span style={{ gridColumn: 1, display: 'flex', alignItems: 'center', borderTop: '1px solid #EEEAE1', padding: '10px 0', fontWeight: 600, color: BLEU }}>{tr('الجلسات')}</span>
-                      {jours14.map((d, i) => {
-                        const a = audiencesFrise.find((x) => col(x.date) === i)
-                        return (
-                          <div key={i} style={{ gridColumn: i + 2, borderTop: '1px solid #EEEAE1', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: a ? '10px 0' : 0 }}>
-                            {a && <Link href={`/dossiers/${a.dossierId}`} aria-label={tr('جلسة {v0}', { v0: fmtJM(a.date) })} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, textDecoration: 'none' }}>
-                              <span style={{ width: 11, height: 11, transform: 'rotate(45deg)', background: BLEU }} />
-                              {heure(a.date) && <span className="num" style={{ fontSize: 12, color: BLEU }}>{heure(a.date)}</span>}
-                            </Link>}
-                          </div>
-                        )
-                      })}
-                    </>}
-                  </div>
-                </div>
-                <ol className="tl-mob" aria-label={tr('الآجال والجلسات يوماً بيوم')} style={{ listStyle: 'none', margin: 0, padding: 0, flexDirection: 'column', gap: 10 }}>
-                  {listeMobile.map((x) => (
-                    <li key={x.k} style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-                      <span style={{ flex: 'none', width: 56, textAlign: 'center', fontSize: 12, color: '#3B4A47' }}><span className="num" style={{ display: 'block', fontSize: 17, fontWeight: 700, color: '#15201E' }}>{new Date(x.date).getDate()}</span>{JOURS_COURTS[new Date(x.date).getDay()]}</span>
-                      <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2, borderInlineStart: `4px solid ${x.couleur}`, paddingInlineStart: 10 }}>
-                        <strong style={{ fontSize: 14, fontWeight: 600 }}>{x.titre}</strong>
-                        <span style={{ fontSize: 12, color: '#3B4A47' }}>{x.sous}</span>
+                    {notifs.map((x) => (
+                      <tr key={x.evenementId}>
+                        <td><span className="tb-type" style={{ background: '#FDF1DC', color: '#7A4E06' }}>{t('تبليغ')}</span></td>
+                        <td>{t('حكم صادر يوم')} <span className="num">{fmtDate(x.date)}</span> · {t('سجّلوا تاريخ التبليغ لحساب آجال الطعن')}</td>
+                        <td><Dossier d={x.dossier} tribunalAr={tribunalAr} /></td>
+                        <td className="col-ac"><span className="tb-ac"><Link href={`/dossiers/${x.dossier.id}#jug-${x.evenementId}`} className="tb-btn p mp-action">{t('تسجيل التبليغ')}</Link></span></td>
+                      </tr>
+                    ))}
+                    {qualites.map((d) => (
+                      <tr key={`q${d.id}`}>
+                        <td><span className="tb-type" style={{ background: '#EAF0F5', color: '#22476A' }}>{t('صفة الموكل')}</span></td>
+                        <td>{t('حدّدوا هل موكلكم مدعٍ أو مدعى عليه: بدونها لا نفرّق آجالكم عن آجال الخصم')}</td>
+                        <td><Dossier d={d} tribunalAr={tribunalAr} /></td>
+                        <td className="col-ac"><span className="tb-ac"><Link href={`/dossiers/${d.id}`} className="tb-btn">{t('تحديد')}</Link></span></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            {aAgir.length > 8 && <div style={{ padding: '10px 16px', borderTop: '1px solid #EEEAE1', fontSize: 13.5 }}><Link href="/echeances" style={{ fontWeight: 600, textDecoration: 'none' }}>{tx('و{n} آجال أخرى', { n: <span className="num">{aAgir.length - 8}</span> })}</Link></div>}
+          </section>
+
+          <section className="tb-carte" aria-labelledby="tb-actes">
+            <header><h2 id="tb-actes">{t('آخر الإجراءات المنشورة على محاكم')}</h2><Link href="/dossiers?tri=recent">{t('كل الملفات')}</Link></header>
+            {derniers.length === 0 ? <div className="tb-vide">{t('لا مستجدات بعد. أضيفوا ملفاً لبدء المتابعة.')}</div> : (
+              <ul className="tb-liste">
+                {derniers.map((d) => {
+                  const date = d.dernierEvenement!.datePublicationGreffe ?? d.updatedAt
+                  return (
+                    <li key={d.id}>
+                      <span className="tb-date"><b className="num">{new Date(date).getDate()}</b>{new Date(date).toLocaleDateString(locale, { month: 'short' })}</span>
+                      <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                        <Link href={`/dossiers/${d.id}`} className="num" style={{ fontWeight: 600, fontSize: 13.5, color: '#15201E', textDecoration: 'none' }}>{d.numeroDossier} <span style={{ fontWeight: 400, color: '#5E6B67' }}>· {tribunalAr(d.tribunal)}</span></Link>
+                        <span className="tb-acte" lang="ar" dir="rtl" title={d.dernierEvenement!.texteArabe}>{d.dernierEvenement!.texteArabe}</span>
                       </span>
                     </li>
-                  ))}
-                </ol>
-              </>
+                  )
+                })}
+              </ul>
+            )}
+          </section>
+        </div>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
+          <section className="tb-carte" aria-labelledby="tb-aud">
+            <header><h2 id="tb-aud">{t('الجلسات · 14 يوماً')}</h2><Link href="/calendrier">{t('الأجندة')}</Link></header>
+            {audiences.length === 0 ? <div className="tb-vide">{t('لا جلسة خلال الأسبوعين القادمين.')}</div> : (
+              <ul className="tb-liste">
+                {audiences.slice(0, 8).map((a) => (
+                  <li key={a.id}>
+                    <span className="tb-date"><b className="num">{new Date(a.date).getDate()}</b>{jourSemaine(a.date)}</span>
+                    <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                      <Link href={`/dossiers/${a.dossierId}`} style={{ fontWeight: 600, fontSize: 14, color: '#15201E', textDecoration: 'none' }}>
+                        {heure(a.date) && <span className="num">{heure(a.date)} · </span>}<span className="num">{a.numeroDossier}</span>
+                      </Link>
+                      <span style={{ fontSize: 12.5, color: '#5E6B67' }}>{tribunalAr(a.tribunal)}</span>
+                      {a.titreAffaire && <span className="tb-partie">{a.titreAffaire}</span>}
+                    </span>
+                  </li>
+                ))}
+              </ul>
             )}
           </section>
 
-          <section style={{ ...CARD, display: 'flex', flexDirection: 'column' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '20px 22px 12px' }}>
-              <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 10 }}><IconeRonde Icon={Newspaper} taille={36} />{tr('آخر المستجدات من محاكم')}</h2>
-              <Link href="/alertes" style={{ fontSize: 14, fontWeight: 600, padding: '10px 0', textDecoration: 'none' }}>{tr('كل المستجدات')}</Link>
-            </div>
-            {derniers.length === 0 ? (
-              <div style={{ borderTop: '1px solid #EEEAE1' }}><EtatVide Icon={FileText} texte={tr('لا مستجدات بعد. أضيفوا ملفاً لبدء المتابعة.')} action={<Link href="/dossiers?ajouter=1" style={{ fontWeight: 600, fontSize: 14 }}>{tr('إضافة ملف')}</Link>} /></div>
-            ) : derniers.map((d, i) => {
-              const nouveau = nonLus.has(d.id)
-              return (
-                <Link key={d.id} className="mp-news" href={`/dossiers/${d.id}`} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: '6px 14px', padding: i === derniers.length - 1 ? '14px 22px 18px' : '14px 22px', borderTop: '1px solid #EEEAE1', color: '#15201E', textDecoration: 'none', borderRadius: i === derniers.length - 1 ? '0 0 16px 16px' : 0 }}>
-                  <span aria-hidden style={{ flex: 'none', width: 10, height: 10, borderRadius: '50%', background: nouveau ? '#0E5A4E' : '#8C877C', marginTop: 8 }} />
-                  <div style={{ flex: '1 1 240px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
-                    <span title={d.dernierEvenement!.texteArabe} style={{ fontSize: 15, fontWeight: nouveau ? 600 : 400 }}>{resumeActe(d.dernierEvenement!.texteArabe)}</span>
-                    <span style={{ fontSize: 13, color: '#5E6B67' }}>{d.titreAffaire || tr('ملف')} · {tribunalAr(d.tribunal)}</span>
-                  </div>
-                  <span style={{ display: 'flex', gap: 12, alignItems: 'center', fontSize: 13, color: '#5E6B67' }}>
-                    <span className="num" style={{ fontSize: 12, fontWeight: 600, color: '#15201E', background: '#F5F3EE', border: '1px solid #E4E0D6', borderRadius: 8, padding: '3px 8px' }}>{d.numeroDossier}</span>
-                    {d.dernierEvenement!.datePublicationGreffe && <span className="num">{fmtJM(d.dernierEvenement!.datePublicationGreffe)}</span>}
-                  </span>
-                </Link>
-              )
-            })}
-          </section>
-        </div>
-
-        <div style={{ flex: '1 1 300px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 24 }}>
           {aSurveiller.length > 0 && (
-            <section aria-label={tr('تحت المراقبة')} style={{ background: '#FFFFFF', border: '1.5px dashed #8C877C', borderRadius: 16, padding: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
-              <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 8 }}><EyeIcon size={20} />{tr('تحت المراقبة · آجال الخصم')}</h2>
-              {aSurveiller.slice(0, 3).map((e, i) => {
-                const adv = adversaire(e.dossier.titreAffaire, e.dossier.roleClient)
-                const j = joursRestants(e.dateLimite)
-                return (
-                  <Link key={e.id} href={e.dossier.id ? `/dossiers/${e.dossier.id}` : '/echeances'} style={{ display: 'flex', flexDirection: 'column', gap: 4, textDecoration: 'none', color: '#15201E', ...(i > 0 ? { borderTop: '1px solid #EEEAE1', paddingTop: 12 } : {}) }}>
-                    <strong style={{ fontSize: 15, fontWeight: 600 }}>{titreDelai(e).split(' - ')[0]}{adv ? ` ${adv}` : tr(' الخصم')} · {i === 0 ? <>{tr('ينتهي')}{' '}{jourSemaine(e.dateLimite)} </> : null}<span className="num">{fmtJM(e.dateLimite)}</span></strong>
-                    <span style={{ fontSize: 13, color: '#3B4A47', lineHeight: 1.6 }}>
-                      {i === 0 && e.typeDelai === 'OPPOSITION' ? tr('إن انتهى دون تعرّض، يصبح الحكم قابلاً للتنفيذ وننبهكم فوراً.')
-                        : <><span className="num">{e.dossier.numeroDossier}</span> · <span className="num">{Math.max(0, j)}</span> {j === 1 ? tr('يوم متبقٍّ') : tr('يوماً متبقية')}</>}
-                    </span>
-                  </Link>
-                )
-              })}
+            <section className="tb-carte" aria-labelledby="tb-adv" style={{ borderStyle: 'dashed', borderColor: '#B9B4A9' }}>
+              <header><h2 id="tb-adv">{t('آجال الخصم تحت المراقبة')}</h2><Link href="/echeances">{t('الكل')}</Link></header>
+              <ul className="tb-liste">
+                {aSurveiller.slice(0, 5).map((e) => {
+                  const adv = adversaire(e.dossier.titreAffaire, e.dossier.roleClient)
+                  return (
+                    <li key={e.id}>
+                      <span className="tb-date"><b className="num">{Math.max(0, joursRestants(e.dateLimite))}</b>{t('يوماً')}</span>
+                      <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                        <span style={{ fontWeight: 600, fontSize: 14 }}>{titreDelai(e).split(' - ')[0]}{adv ? ` · ${adv}` : ''}</span>
+                        <span style={{ fontSize: 12.5, color: '#5E6B67' }}><span className="num">{e.dossier.numeroDossier}</span> · {t('ينتهي')} <span className="num">{fmtDate(e.dateLimite)}</span></span>
+                      </span>
+                    </li>
+                  )
+                })}
+              </ul>
             </section>
           )}
-
-          <section style={{ position: 'relative', overflow: 'hidden', background: 'linear-gradient(135deg,#0E5A4E,#083B34)', color: '#E3F0EC', borderRadius: 16, padding: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600, color: '#FFFFFF' }}>{tr('جلسات الأسبوع')}</h2>
-                <span style={{ fontSize: 13, color: '#9FC9BE' }}>{audiencesSemaine.length === 0 ? tr('لا جلسات قادمة هذا الأسبوع.') : <><span className="num">{audiencesSemaine.length}</span> {audiencesSemaine.length === 1 ? tr('جلسة') : tr('جلسات')}</>}</span>
-              </div>
-              <IllusCalendrier taille={audiencesSemaine.length ? 64 : 92} />
-            </div>
-            {audiencesSemaine.slice(0, 4).map((a, i) => (
-              <Link key={a.id} href={`/dossiers/${a.dossierId}`} style={{ display: 'flex', gap: 14, alignItems: 'center', textDecoration: 'none', color: '#FFFFFF' }}>
-                <div style={{ flex: 'none', width: 56, borderRadius: 12, textAlign: 'center', padding: '6px 0', ...(i === 0 ? { background: '#FFFFFF', color: '#083B34' } : { background: 'rgba(255,255,255,.1)', border: '1px solid rgba(255,255,255,.18)' }) }}>
-                  <span style={{ display: 'block', fontSize: 12 }}>{jourSemaine(a.date)}</span>
-                  <span className="num" style={{ fontSize: 20, fontWeight: 700 }}>{new Date(a.date).getDate()}</span>
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-                  <strong style={{ fontSize: 15, fontWeight: 600 }}>{heure(a.date) && <><span className="num">{heure(a.date)}</span> · </>}{tribunalAr(a.tribunal)}</strong>
-                  <span style={{ fontSize: 13, color: '#CFE5DD' }}>{a.titreAffaire || <span className="num">{a.numeroDossier}</span>}</span>
-                </div>
-              </Link>
-            ))}
-            <Link href="/calendrier" style={{ alignSelf: 'flex-start', fontSize: 14, fontWeight: 600, color: '#FFFFFF', display: 'inline-flex', alignItems: 'center', gap: 4, minHeight: 36 }}>{tr('الأجندة')}{' '}<ChevronLeft size={16} aria-hidden /></Link>
-          </section>
-
-          <form
-            onSubmit={(ev) => {
-              ev.preventDefault()
-              const q = new FormData(ev.currentTarget).get('q')?.toString().trim()
-              router.push(q ? `/assistant?q=${encodeURIComponent(q)}` : '/assistant')
-            }}
-            style={{ background: '#E3F0EC', borderRadius: 16, padding: 20, display: 'flex', flexDirection: 'column', gap: 12 }}
-          >
-            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 10 }}><IconeRonde Icon={Sparkles} ton="vert" taille={36} />{tr('اسألوا المساعد القانوني')}</h2>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#FFFFFF', border: '1px solid #C9DED6', borderRadius: 12, padding: '6px 6px 6px 12px' }}>
-              <span className="sr-only-ar">{tr('سؤالكم')}</span>
-              <input name="q" type="text" placeholder={tr('مثال: ما أجل الطعن بالنقض؟')} style={{ flex: 1, minWidth: 0, border: 0, outline: 0, fontSize: 14, padding: '8px 6px', background: 'transparent' }} />
-              <button className="mp-action" type="submit" aria-label={tr('إرسال')} style={{ width: 44, height: 44, borderRadius: 10, border: 0, background: 'var(--mp-action)', color: 'var(--mp-action-texte)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
-                <Send size={18} aria-hidden style={{ transform: 'scaleX(-1)' }} />
-              </button>
-            </label>
-            <span style={{ fontSize: 13, color: '#23443C' }}>{tr('يذكر القانون والفصل مع كل جواب.')}</span>
-          </form>
-
         </div>
       </div>
 
       {/* Statistiques utiles seulement à partir de 5 dossiers (sinon des 0 % et des graphiques vides) */}
       {(ov?.kpi.dossiersActifs ?? 0) >= 5 && <StatsCabinet tribunauxLabels={tribunauxLabels} />}
     </div>
+  )
+}
+
+/** Cellule « dossier » : numéro (repère commun aux deux langues), tribunal, puis les parties (arabe, isolé du sens de la page). */
+function Dossier({ d, tribunalAr }: { d: { id?: string; numeroDossier: string; tribunal: string; titreAffaire?: string | null }; tribunalAr: (c: string) => string }) {
+  return (
+    <span className="tb-dos">
+      {d.id ? <Link href={`/dossiers/${d.id}`} className="num">{d.numeroDossier}</Link> : <span className="num" style={{ fontWeight: 600 }}>{d.numeroDossier}</span>}
+      <span style={{ fontSize: 12.5, color: '#5E6B67' }}>{tribunalAr(d.tribunal)}</span>
+      {d.titreAffaire && <span className="tb-partie" lang="ar" title={d.titreAffaire}>{d.titreAffaire}</span>}
+    </span>
   )
 }
