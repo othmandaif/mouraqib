@@ -108,6 +108,8 @@ a.st-carte:hover{border-color:#0E5A4E;transform:translateY(-2px)}
 .st-table .groupe th{background:#E3F0EC;color:#0B4A40;font-weight:700;font-size:14px}
 .st-table tr:last-child td,.st-table tr:last-child th{border-bottom:0}
 .st-oui{color:#0E5A4E}.st-non{color:#8C877C}
+.st-table.comp td{width:17%}
+@media (max-width:640px){.st-table.comp{min-width:0;font-size:13.5px}.st-table.comp th,.st-table.comp td{padding:10px 6px}.st-table.comp thead th{font-size:12.5px}}
 
 /* Bloc sombre (installation, appel final) */
 .st-sombre{background:radial-gradient(900px 460px at 85% -20%,#12705F 0%,#0A4A40 45%,#083B34 75%);color:#E3F0EC;border-radius:28px;padding:40px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:32px;align-items:center}

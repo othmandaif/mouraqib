@@ -22,6 +22,9 @@ const CSS = `
 .lo-carte h3{margin:6px 0 0;font-size:14px;color:#5E6B67;font-weight:600}
 .lo-themes{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 .lo-themes li{font-size:14px;padding:6px 12px;border-radius:999px;background:#F5F3EE;border:1px solid #EEEAE1}
+.lo-plan{margin:0;padding-inline-start:20px;display:flex;flex-direction:column;gap:4px;font-size:14.5px;line-height:1.7;color:#3B4A47}
+.lo-cabinet{margin:4px 0 0;padding:12px 14px;border-radius:12px;background:#E3F0EC;border:1px solid #CDE5DD;font-size:14.5px;line-height:1.8;color:#15201E}
+.lo-cabinet strong{color:#0B4A40}
 .lo-arts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .lo-arts a{display:inline-flex;align-items:center;gap:6px;color:#0E5A4E;font-weight:600;min-height:32px}
 .lo-src{margin-top:auto;padding-top:12px;border-top:1px solid #EEEAE1;font-size:14px}
@@ -76,6 +79,11 @@ export function PageLois({ lang }: { lang: Langue }) {
                 <p>{x.resume}</p>
                 <h3>{ui.themes}</h3>
                 <ul className="lo-themes">{x.themes.map((t) => <li key={t}>{t}</li>)}</ul>
+                {x.plan && <>
+                  <h3>{ui.plan}</h3>
+                  <ol className="lo-plan">{x.plan.map((t) => <li key={t}>{t}</li>)}</ol>
+                </>}
+                <p className="lo-cabinet"><strong>{ui.cabinet}{ar ? ':' : ' :'}</strong> {x.cabinet}</p>
                 {l.articles.length > 0 && <>
                   <h3>{ui.articles}</h3>
                   <ul className="lo-arts">{l.articles.map((a) => <li key={a}><Link href={cheminArticle(a, lang)}>{ARTICLES_TEXTES[lang][a].nav}<ArrowLeft size={15} aria-hidden /></Link></li>)}</ul>

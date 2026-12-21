@@ -3,7 +3,7 @@
 // → offres → blog → FAQ → appel final. Composant serveur, sans JavaScript ; captures en lazy-loading sauf le héros.
 // Textes : components/site/accueilContenu.ts. Pas de faux témoignages ni de chiffres inventés.
 import Link from 'next/link'
-import { ArrowLeft, Check, Plus } from 'lucide-react'
+import { ArrowLeft, Building2, Check, Database, Eye, KeyRound, Landmark, Lock, Minus, Plus, Server, ShieldCheck, UserRound, Users, X as Croix } from 'lucide-react'
 import { AR, FR, type Langue } from '@/components/landing/contenu'
 import { WA, lienWa } from '@/components/landing/commun'
 import { cheminPage } from '@/lib/pagesPubliques'
@@ -13,7 +13,7 @@ import { ARTICLES_TEXTES } from '@/components/blog/contenu'
 import { UI_BLOG } from '@/components/blog/types'
 import { BoutonEssai, Site } from './Site'
 import { Offres } from './Offres'
-import { ECRAN_HERO, FAQ_ACCUEIL, FONCTIONS, TXT_ACCUEIL, type Ecran, type Fonction } from './accueilContenu'
+import { ECRAN_HERO, FAQ_ACCUEIL, FONCTIONS, PLUS_ACCUEIL, TXT_ACCUEIL, type Ecran, type Fonction } from './accueilContenu'
 
 /** Questions de la landing : aussi utilisées par le JSON-LD FAQPage de la page. */
 export const faqAccueil = (lang: Langue) => FAQ_ACCUEIL[lang]
@@ -41,6 +41,7 @@ export function Accueil({ lang, restants }: { lang: Langue; restants: number | n
   const ub = UI_BLOG[lang]
   const autre = ar ? '/fr' : '/'
   const derniers = ARTICLES.slice(0, 3)
+  const pl = PLUS_ACCUEIL[lang]
 
   return (
     <Site lang={lang} autre={autre} rubrique="accueil">
@@ -103,8 +104,89 @@ export function Accueil({ lang, restants }: { lang: Langue; restants: number | n
         )
       })}
 
+      {/* ── Pour qui : trois profils de cabinet ── */}
+      <section className="st-sec blanc" aria-labelledby="t-qui">
+        <div className="st-wrap">
+          <div className="st-titre">
+            <span className="st-pastille">{pl.quiPastille}</span>
+            <h2 id="t-qui" className="st-h2">{pl.quiTitre}</h2>
+            <p className="st-lead">{pl.quiLead}</p>
+          </div>
+          <div className="st-grille3">
+            {pl.qui.map((q, i) => {
+              const Icone = [UserRound, Users, Building2][i]
+              return (
+                <div key={q.h} className="st-carte">
+                  <span className="st-ico"><Icone size={22} aria-hidden /></span>
+                  <h3>{q.h}</h3>
+                  <p>{q.p}</p>
+                  <ul className="st-coches">{q.puces.map((x) => <li key={x}><Check size={16} aria-hidden />{x}</li>)}</ul>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* ── Comparatif : MalafiPro, recherche manuelle sur mahakim, Excel ── */}
+      <section className="st-sec" aria-labelledby="t-comp">
+        <div className="st-wrap">
+          <div className="st-titre">
+            <span className="st-pastille">{pl.compPastille}</span>
+            <h2 id="t-comp" className="st-h2">{pl.compTitre}</h2>
+            <p className="st-lead">{pl.compLead}</p>
+          </div>
+          <div className="st-table-zone">
+            <table className="st-table comp">
+              <thead><tr>{pl.compCols.map((c, i) => <th key={i} scope="col">{c}</th>)}</tr></thead>
+              <tbody>
+                {pl.comp.map(([l, ...v]) => (
+                  <tr key={l}>
+                    <th scope="row">{l}</th>
+                    {v.map((n, j) => (
+                      <td key={j}>
+                        {n === 2 ? <Check size={20} className="st-oui" aria-label={pl.compOui} />
+                          : n === 1 ? <Minus size={20} className="st-non" aria-label={pl.compPartiel} />
+                            : <Croix size={18} className="st-non" aria-label={pl.compNon} />}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 20px', justifyContent: 'center', marginTop: 14, fontSize: 14, color: '#5E6B67' }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Check size={16} className="st-oui" aria-hidden />{pl.compOui}</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Minus size={16} className="st-non" aria-hidden />{pl.compPartiel}</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Croix size={16} className="st-non" aria-hidden />{pl.compNon}</span>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Confidentialité : seulement ce qui est en place ── */}
+      <section className="st-sec blanc" aria-labelledby="t-secu">
+        <div className="st-wrap">
+          <div className="st-titre">
+            <span className="st-pastille">{pl.secPastille}</span>
+            <h2 id="t-secu" className="st-h2">{pl.secTitre}</h2>
+            <p className="st-lead">{pl.secLead}</p>
+          </div>
+          <div className="st-grille3">
+            {pl.sec.map((b, i) => {
+              const Icone = [Lock, KeyRound, ShieldCheck, Eye, Database, Server][i] ?? Landmark
+              return (
+                <div key={b.h} className="st-carte" style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 14 }}>
+                  <span className="st-ico" style={{ width: 42, height: 42 }}><Icone size={20} aria-hidden /></span>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}><h3 style={{ fontSize: 17 }}>{b.h}</h3><p>{b.p}</p></div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      </section>
+
       {/* ── Offres (dont l'installation chez le cabinet) ── */}
-      <section id={ar ? 'الأسعار' : 'tarifs'} className="st-sec blanc" aria-labelledby="t-prix">
+      <section id={ar ? 'الأسعار' : 'tarifs'} className="st-sec" aria-labelledby="t-prix">
         <div className="st-wrap">
           <div className="st-titre">
             <span className="st-pastille">{x.prixPastille}</span>
@@ -117,7 +199,7 @@ export function Accueil({ lang, restants }: { lang: Langue; restants: number | n
       </section>
 
       {/* ── Derniers articles du blog ── */}
-      <section className="st-sec" aria-labelledby="t-blog">
+      <section className="st-sec blanc" aria-labelledby="t-blog">
         <div className="st-wrap">
           <div className="st-titre">
             <span className="st-pastille">{x.blogPastille}</span>
@@ -142,7 +224,7 @@ export function Accueil({ lang, restants }: { lang: Langue; restants: number | n
       </section>
 
       {/* ── Questions fréquentes ── */}
-      <section id={ar ? 'الأسئلة' : 'faq'} className="st-sec blanc" aria-labelledby="t-faq">
+      <section id={ar ? 'الأسئلة' : 'faq'} className="st-sec" aria-labelledby="t-faq">
         <div className="st-wrap">
           <div className="st-titre"><h2 id="t-faq" className="st-h2">{x.faqTitre}</h2></div>
           <div className="st-faq">

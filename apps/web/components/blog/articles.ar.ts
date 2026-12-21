@@ -1,8 +1,8 @@
 // مقالات المدونة بالعربية. النقاط المرقمة (آجال، مبالغ، مواد) يجب التحقق منها: docs/BLOG_VALIDATION.md.
-import type { ArticleId } from '@/lib/blog'
+import type { ArticleIdBase } from '@/lib/blog'
 import { source, type Article } from './types'
 
-export const ARTICLES_AR: Record<ArticleId, Article> = {
+export const ARTICLES_AR: Record<ArticleIdBase, Article> = {
   'cpc-58-25': {
     nav: 'قانون المسطرة المدنية الجديد 58.25',
     titre: 'قانون المسطرة المدنية الجديد 58.25: ما الذي تغيّر؟',

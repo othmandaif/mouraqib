@@ -11,7 +11,7 @@ export type LoiId = 'cpc' | 'moudawana' | 'doc' | 'commerce' | 'travail' | 'bail
 type Loi = { id: LoiId; cat: CategorieId; articles: ArticleId[] }
 
 export const LOIS: Loi[] = [
-  { id: 'cpc', cat: 'procedure', articles: ['cpc-58-25'] },
+  { id: 'cpc', cat: 'procedure', articles: ['cpc-58-25', 'notification-jugement', 'erreurs-calcul-delais'] },
   { id: 'moudawana', cat: 'famille', articles: ['divorce-chiqaq', 'pension-alimentaire', 'garde-enfants'] },
   { id: 'doc', cat: 'civil', articles: ['prescription-civile'] },
   { id: 'commerce', cat: 'affaires', articles: ['cheque-sans-provision'] },
@@ -20,5 +20,5 @@ export const LOIS: Loi[] = [
   { id: 'bail-commercial', cat: 'immobilier', articles: ['bail-commercial'] },
   { id: 'penal', cat: 'procedure', articles: [] },
   { id: 'cpp', cat: 'procedure', articles: [] },
-  { id: 'juridictions', cat: 'procedure', articles: [] },
+  { id: 'juridictions', cat: 'procedure', articles: ['suivre-dossier-mahakim', 'numero-dossier-mahakim', 'lire-actes-mahakim'] },
 ]

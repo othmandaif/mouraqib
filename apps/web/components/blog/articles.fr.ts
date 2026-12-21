@@ -1,8 +1,8 @@
 // Articles du blog en français. Points chiffrés à faire valider : docs/BLOG_VALIDATION.md.
-import type { ArticleId } from '@/lib/blog'
+import type { ArticleIdBase } from '@/lib/blog'
 import { source, type Article } from './types'
 
-export const ARTICLES_FR: Record<ArticleId, Article> = {
+export const ARTICLES_FR: Record<ArticleIdBase, Article> = {
   'cpc-58-25': {
     nav: 'Nouveau Code de procédure civile (loi 58-25)',
     titre: 'Nouveau Code de procédure civile : loi 58-25 | MalafiPro',

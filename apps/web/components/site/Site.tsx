@@ -123,7 +123,7 @@ export function PiedDePage({ lang, autre }: { lang: Langue; autre: string }) {
           <nav aria-labelledby="pied-blog">
             <h2 id="pied-blog">{p.blog}</h2>
             <ul>
-              {ARTICLES.map((a) => <li key={a.id}><Link href={cheminArticle(a.id, lang)}>{ARTICLES_TEXTES[lang][a.id].nav}</Link></li>)}
+              {ARTICLES.slice(0, 6).map((a) => <li key={a.id}><Link href={cheminArticle(a.id, lang)}>{ARTICLES_TEXTES[lang][a.id].nav}</Link></li>)}
               <li><Link href={cheminLois(lang)} style={{ fontWeight: 700 }}>{t.lois === 'Lois' ? 'Lois marocaines' : 'القوانين المغربية'}</Link></li>
               <li><Link href={cheminBlog(lang)} style={{ fontWeight: 700 }}>{p.tousArticles}</Link></li>
             </ul>

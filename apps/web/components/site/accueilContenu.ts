@@ -208,6 +208,8 @@ export const FAQ_ACCUEIL: Record<Langue, { q: string; r: string }[]> = {
     { q: 'هل تحتاجون إلى حسابي على محاكم؟', r: 'لا. يكفي رقم الملف والمحكمة: نقرأ المعطيات العمومية كما تظهر على بوابة محاكم.' },
     { q: 'كيف تُحسب الآجال؟', r: 'انطلاقاً من تاريخ التبليغ الذي تسجّلونه في الملف، حسب نوع الحكم والمادة، وفق قانون المسطرة المدنية. يظهر لكل أجل تاريخ بدايته وآخر يوم فيه ومرجعه القانوني.' },
     { q: 'هل بياناتي ومعطيات موكليّ محمية؟', r: 'الاتصال مشفّر، كلمات المرور محفوظة بشكل آمن، والتحقق بخطوتين متاح. لكل عضو في المكتب صلاحياته، ورسائل واتساب لا تتضمن أسماء الأطراف.' },
+    { q: 'ما المحاكم التي يغطيها ملفاتي؟', r: 'المحاكم المعروضة على بوابة محاكم: الابتدائية، الاستئناف، التجارية والإدارية، في كل جهات المملكة. تختارون المحكمة من اللائحة عند إضافة الملف.' },
+    { q: 'هل يمكنني استرجاع بياناتي إن توقفت؟', r: 'نعم. تصدّرون كل بياناتكم (الملفات، الآجال، الموكلين) من الإعدادات في أي وقت، دون المرور عبرنا.' },
     { q: 'كيف أبدأ؟', r: 'أنشئوا حساب مكتبكم في دقيقتين واختاروا الوقت المناسب للاتصال. نتصل بكم، نفعّل الحساب، ونضيف معكم ملفاتكم الأولى.' },
   ],
   fr: [
@@ -216,6 +218,8 @@ export const FAQ_ACCUEIL: Record<Langue, { q: string; r: string }[]> = {
     { q: 'Avez-vous besoin de mon compte mahakim ?', r: 'Non. Le numéro du dossier et le tribunal suffisent : nous lisons les informations publiques affichées sur mahakim.' },
     { q: 'Comment les délais sont-ils calculés ?', r: 'À partir de la date de notification que vous saisissez dans le dossier, selon la nature du jugement et la matière, conformément au Code de procédure civile. Chaque délai affiche sa date de départ, son dernier jour et sa référence.' },
     { q: 'Mes données et celles de mes clients sont-elles protégées ?', r: 'Connexion chiffrée, mots de passe protégés, double authentification disponible. Chaque membre du cabinet a ses droits, et les messages WhatsApp ne contiennent jamais le nom des parties.' },
+    { q: 'Quels tribunaux MalafiPro couvre-t-il ?', r: 'Les juridictions affichées sur le portail mahakim : première instance, appel, commerce et administratif, dans toutes les régions. Vous choisissez le tribunal dans la liste en ajoutant le dossier.' },
+    { q: 'Puis-je récupérer mes données si j’arrête ?', r: 'Oui. Vous exportez toutes vos données (dossiers, délais, clients) depuis les paramètres, à tout moment, sans passer par nous.' },
     { q: 'Comment commencer ?', r: 'Créez le compte du cabinet en deux minutes et choisissez le moment de l’appel. Nous vous appelons, activons le compte et ajoutons vos premiers dossiers avec vous.' },
   ],
 }
@@ -224,3 +228,80 @@ export const FAQ_ACCUEIL: Record<Langue, { q: string; r: string }[]> = {
 export const ECRANS_PAGES: Partial<Record<PageId, Ecran>> = Object.fromEntries(
   FONCTIONS.filter((f) => 'page' in f.lien).map((f) => [(f.lien as { page: PageId }).page, f.ecran]),
 )
+
+/**
+ * Sections ajoutées après la comparaison avec les concurrents (déc. 2026) : pour qui, comparatif, sécurité.
+ * Sécurité : uniquement des faits vérifiés dans le code (2FA WhatsApp `auth.ts`, export `/auth/export`,
+ * rôles par membre, sauvegardes `deploy/sauvegarde.sh`, installation sur serveur `deploy/INSTALLATION_VPS.md`).
+ */
+type Bloc = { h: string; p: string }
+export type PlusAccueil = {
+  quiPastille: string; quiTitre: string; quiLead: string; qui: (Bloc & { puces: string[] })[]
+  compPastille: string; compTitre: string; compLead: string; compCols: [string, string, string, string]
+  comp: [string, 0 | 1 | 2, 0 | 1 | 2, 0 | 1 | 2][] // 2 = oui, 1 = en partie, 0 = non
+  compOui: string; compPartiel: string; compNon: string
+  secPastille: string; secTitre: string; secLead: string; sec: Bloc[]
+}
+
+export const PLUS_ACCUEIL: Record<Langue, PlusAccueil> = {
+  ar: {
+    quiPastille: 'لمن ملفاتي؟', quiTitre: 'من المحامي المستقل إلى المكتب الكبير', quiLead: 'نفس البرنامج، ويتغيّر فقط عدد المستعملين وطريقة التثبيت.',
+    qui: [
+      { h: 'محامٍ مستقل', p: 'تترافعون في عدة محاكم وتتابعون ملفاتكم وحدكم.', puces: ['ملخص واتساب كل صباح', 'الآجال محسوبة من التبليغ', 'الأجندة على الهاتف في المحكمة'] },
+      { h: 'مكتب من عدة محامين', p: 'شركاء ومتمرنون وكاتب، وملفات موزّعة بينهم.', puces: ['ملف لكل مسؤول، وأجندة مشتركة', 'صلاحيات لكل عضو', 'الموكلون والفوترة في نفس المكان'] },
+      { h: 'مكتب كبير', p: 'مئات الملفات، ومتطلبات خاصة في السرية.', puces: ['تثبيت على خوادم المكتب', 'نسخ احتياطية يومية', 'مرافقة عند البداية وتكوين الفريق'] },
+    ],
+    compPastille: 'المقارنة', compTitre: 'ملفاتي، البحث اليدوي على محاكم، أو جدول Excel؟', compLead: 'ما يتغيّر فعلاً في يوم المكتب.',
+    compCols: ['', 'ملفاتي', 'البحث على محاكم', 'Excel أو مفكرة'],
+    comp: [
+      ['قراءة الإجراءات الجديدة على محاكم', 2, 1, 0],
+      ['تنبيه على واتساب عند كل جديد', 2, 0, 0],
+      ['الجلسات تدخل الأجندة تلقائياً', 2, 0, 0],
+      ['أجل الطعن محسوب من التبليغ مع مرجعه', 2, 0, 1],
+      ['الفصل بين آجالكم وآجال الخصم', 2, 0, 1],
+      ['الموكلون، المذكرات والفوترة', 2, 0, 1],
+      ['العمل الجماعي بصلاحيات لكل عضو', 2, 0, 1],
+      ['متابعة خمسين ملفاً في دقائق كل صباح', 2, 0, 0],
+    ],
+    compOui: 'نعم', compPartiel: 'جزئياً أو يدوياً', compNon: 'لا',
+    secPastille: 'السرية', secTitre: 'أسرار موكليكم تبقى أسراراً', secLead: 'ما نطبقه فعلاً، لا وعود عامة.',
+    sec: [
+      { h: 'اتصال مشفّر', p: 'كل الصفحات عبر HTTPS، وكلمات المرور محفوظة مشفّرة لا يمكن قراءتها.' },
+      { h: 'تحقق بخطوتين', p: 'رمز يصلكم على واتساب عند كل دخول، إن فعّلتموه.' },
+      { h: 'صلاحيات لكل عضو', p: 'الشريك المسيّر، المحامي والكاتب: لكل دور صلاحياته.' },
+      { h: 'لا أسماء في واتساب', p: 'رسائل التنبيه تذكر رقم الملف مختصراً والمحكمة، دون أسماء الأطراف.' },
+      { h: 'بياناتكم ملككم', p: 'تصدير كل بياناتكم في أي وقت من الإعدادات، وحذف الحساب عند الطلب.' },
+      { h: 'على خوادمكم إن أردتم', p: 'للمكاتب الكبيرة: تثبيت على خادم المكتب مع نسخ احتياطية يومية.' },
+    ],
+  },
+  fr: {
+    quiPastille: 'Pour qui ?', quiTitre: 'De l’avocat individuel au grand cabinet', quiLead: 'Le même logiciel ; seuls le nombre d’utilisateurs et le mode d’installation changent.',
+    qui: [
+      { h: 'Avocat individuel', p: 'Vous plaidez devant plusieurs juridictions et suivez vos dossiers seul.', puces: ['Récapitulatif WhatsApp chaque matin', 'Délais calculés depuis la notification', 'L’agenda sur le téléphone, au tribunal'] },
+      { h: 'Cabinet de plusieurs avocats', p: 'Associés, collaborateurs, stagiaires et secrétariat, avec des dossiers répartis.', puces: ['Un responsable par dossier, agenda partagé', 'Des droits par membre', 'Clients et facturation au même endroit'] },
+      { h: 'Grand cabinet', p: 'Des centaines de dossiers et des exigences particulières de confidentialité.', puces: ['Installation sur les serveurs du cabinet', 'Sauvegardes quotidiennes', 'Accompagnement au démarrage et formation de l’équipe'] },
+    ],
+    compPastille: 'Comparatif', compTitre: 'MalafiPro, la recherche manuelle sur mahakim ou un tableau Excel ?', compLead: 'Ce qui change vraiment dans la journée du cabinet.',
+    compCols: ['', 'MalafiPro', 'Recherche sur mahakim', 'Excel ou agenda'],
+    comp: [
+      ['Lecture des nouveaux actes mahakim', 2, 1, 0],
+      ['Alerte WhatsApp à chaque nouveauté', 2, 0, 0],
+      ['Audiences inscrites automatiquement à l’agenda', 2, 0, 0],
+      ['Délai de recours calculé depuis la notification, avec sa référence', 2, 0, 1],
+      ['Vos délais séparés de ceux de l’adversaire', 2, 0, 1],
+      ['Clients, notes d’honoraires et facturation', 2, 0, 1],
+      ['Travail en équipe avec des droits par membre', 2, 0, 1],
+      ['Suivre cinquante dossiers en quelques minutes chaque matin', 2, 0, 0],
+    ],
+    compOui: 'Oui', compPartiel: 'En partie ou à la main', compNon: 'Non',
+    secPastille: 'Confidentialité', secTitre: 'Le secret de vos clients reste un secret', secLead: 'Ce que nous appliquons réellement, pas des promesses générales.',
+    sec: [
+      { h: 'Connexion chiffrée', p: 'Toutes les pages en HTTPS ; les mots de passe sont stockés chiffrés et illisibles.' },
+      { h: 'Double authentification', p: 'Un code reçu sur WhatsApp à chaque connexion, si vous l’activez.' },
+      { h: 'Des droits par membre', p: 'Associé gérant, avocat, secrétariat : chaque rôle a ses droits.' },
+      { h: 'Pas de noms sur WhatsApp', p: 'Les alertes citent le numéro abrégé et le tribunal, jamais le nom des parties.' },
+      { h: 'Vos données vous appartiennent', p: 'Exportez toutes vos données à tout moment depuis les paramètres ; suppression du compte sur demande.' },
+      { h: 'Sur vos serveurs si vous voulez', p: 'Pour les grands cabinets : installation sur le serveur du cabinet, avec sauvegardes quotidiennes.' },
+    ],
+  },
+}
