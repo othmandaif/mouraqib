@@ -166,8 +166,14 @@ export function AppShell({ children }: AppShellProps) {
   const { data: abo } = useApi<AbonnementCourant>(user && user.role !== 'ADMIN' ? '/abonnements/current' : null)
   const [aboMasque, setAboMasque] = useState(false)
   // Barre latérale repliée (icônes seules) : préférence gardée sur cet appareil
-  const [replie, setReplie] = useState(() => { try { return localStorage.getItem('malafipro_menu_replie') === '1' } catch { return false } })
-  const basculerReplie = () => setReplie((r) => { try { localStorage.setItem('malafipro_menu_replie', r ? '0' : '1') } catch {} return !r })
+  const [repliePref, setReplie] = useState(() => { try { return localStorage.getItem('malafipro_menu_replie') === '1' } catch { return false } })
+  // Assistant : il a son propre menu (historique des conversations), la barre de l'app se replie en icônes
+  // pour n'afficher qu'un menu à la fois ; le bouton la rouvre pour cette visite seulement.
+  const pageAMenu = pathname === '/assistant' || pathname.startsWith('/assistant/')
+  const [deplieIci, setDeplieIci] = useState(false)
+  useEffect(() => { setDeplieIci(false) }, [pathname])
+  const replie = pageAMenu ? !deplieIci : repliePref
+  const basculerReplie = () => pageAMenu ? setDeplieIci((d) => !d) : setReplie((r) => { try { localStorage.setItem('malafipro_menu_replie', r ? '0' : '1') } catch {} return !r })
   // Indicateur orange qui glisse vers la rubrique active
   const navRef = useRef<HTMLElement>(null)
   const [indic, setIndic] = useState<{ y: number; h: number } | null>(null)

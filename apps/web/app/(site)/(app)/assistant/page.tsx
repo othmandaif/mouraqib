@@ -34,7 +34,7 @@ export default function AssistantPage() {
   const { toast } = useToast()
   const { masques, differer } = useActionAnnulable()
   // Historique replié par défaut (T-08) : la conversation occupe l'écran ; le choix est mémorisé
-  const [histOuvert, setHistOuvert] = useState(() => { try { return localStorage.getItem('mp:assistant-hist') === '1' } catch { return false } })
+  const [histOuvert, setHistOuvert] = useState(() => { try { return localStorage.getItem('mp:assistant-hist') !== '0' } catch { return false } })
   const basculerHist = () => setHistOuvert((v) => { try { localStorage.setItem('mp:assistant-hist', v ? '0' : '1') } catch {} return !v })
   // Sélecteur de dossier (T-08) : la question porte sur un dossier précis → l'assistant lit ses actes et ses délais
   const { data: mesDossiers } = useApi<{ id: string; numeroDossier: string; titreAffaire: string | null }[]>('/dossiers')
