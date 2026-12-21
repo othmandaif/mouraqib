@@ -14,9 +14,10 @@ const SECURITE = [
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
   { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=()' },
   // M-16 : CSP complète en production (scripts et connexions limités au site ; 'unsafe-inline' requis par les scripts
-  // de langue et les styles en ligne). En développement, React a besoin d'eval : on garde la version minimale.
+  // de langue et les styles en ligne). Cloudflare Web Analytics (beacon injecté par Cloudflare) autorisé : bloqué, il remplissait la
+  // console d'erreurs CSP (Bonnes pratiques 92 au lieu de 100). En développement, React a besoin d'eval : on garde la version minimale.
   { key: 'Content-Security-Policy', value: process.env.NODE_ENV === 'production'
-    ? "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; frame-src 'self' blob:; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"
+    ? "default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; frame-src 'self' blob:; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"
     : "frame-ancestors 'none'; base-uri 'self'; object-src 'none'" },
   ...(process.env.NODE_ENV === 'production' ? [{ key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' }] : []),
 ]
