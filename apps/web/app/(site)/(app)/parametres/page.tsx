@@ -437,7 +437,7 @@ export default function ParametresPage() {
           <section id="data" className="pr-card">
             <h2 style={{ display: 'flex', alignItems: 'center', gap: 10 }}><IconeRonde Icon={Database} taille={40} />{tr('البيانات والخصوصية')}</h2>
             <div className="pr-row"><div><strong>{tr('تصدير بياناتي')}</strong><span>{tr('كل الملفات والآجال والوثائق في ملف واحد.')}</span></div><button type="button" className="pr-btn" onClick={exporter} disabled={occupe} aria-busy={cle === 'export'}>{att('export', tr('تصدير'), tr('جارٍ التحضير…'))}</button></div>
-            <div className="pr-row"><div><strong>{tr('حماية المعطيات الشخصية')}</strong><span>{tr('معالجة المعطيات وفق القانون')}{' '}<span className="num">09.08</span>{tr('. لا نشارك بياناتكم مع أي طرف.')}</span></div></div>
+            <div className="pr-row"><div><strong>{tr('حماية المعطيات الشخصية')}</strong><span>{tr('معالجة المعطيات وفق القانون')}{' '}<span className="num">09.08</span>{tr('. لا نبيعها ولا نستعملها للإشهار. التفاصيل في')}{' '}<a href={langue === 'fr' ? '/fr/confidentialite' : '/confidentialite'} target="_blank" rel="noopener">{tr('سياسة الخصوصية')}</a>.</span></div></div>
             <div className="pr-row"><div><strong style={{ color: '#9B2C20' }}>{tr('حذف الحساب')}</strong><span>{tr('يُحذف كل شيء نهائياً بعد')}{' '}<span className="num">30</span>{' '}{tr('يوماً.')}</span></div><button type="button" className="pr-btn danger" onClick={supprimerCompte} disabled={occupe} aria-busy={cle === 'suppression'}>{att('suppression', tr('حذف الحساب'), tr('جارٍ الإرسال…'))}</button></div>
           </section>
 

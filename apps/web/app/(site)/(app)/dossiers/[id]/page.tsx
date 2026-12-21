@@ -51,8 +51,11 @@ type Onglet = 'apercu' | 'procedures' | 'delais' | 'travail' | 'documents' | 'co
 const STATUT: Record<string, { label: string; bg: string; fg: string }> = {
   OUVERT: { label: tr('قضية جارية'), bg: '#E3F0EC', fg: '#0B4A40' },
   EN_DELIBERE: { label: tr('حجز للمداولة'), bg: '#FDF1DC', fg: '#7A4E06' },
-  CLOS: { label: tr('قضية منتهية'), bg: '#F1EFEA', fg: '#3B4A47' },
+  CLOS: { label: tr('منتهية في هذه الدرجة'), bg: '#F1EFEA', fg: '#3B4A47' },
 }
+// Un jugement rendu ferme l'instance, pas le dossier : tant qu'un délai de recours peut courir (notification non saisie
+// ou délai ouvert), on n'affiche jamais « terminée » (un avocat range le dossier et rate le pourvoi).
+const STATUT_RECOURS = { label: tr('حكم صادر · آجال الطعن مفتوحة'), bg: '#FDF1DC', fg: '#7A4E06' }
 const CARD: React.CSSProperties = { background: '#FFFFFF', border: '1px solid #E4E0D6', borderRadius: 16, padding: 22, display: 'flex', flexDirection: 'column', gap: 14 }
 const H2: React.CSSProperties = { margin: 0, fontSize: 18, fontWeight: 600 }
 const LIEN_EDIT: React.CSSProperties = { fontFamily: 'inherit', fontSize: 13, fontWeight: 600, background: 'transparent', color: '#0E5A4E', border: 0, padding: '4px 8px', minHeight: 44, cursor: 'pointer', textDecoration: 'underline' }
@@ -71,8 +74,8 @@ function Choix({ options, onPick, attente, valeur }: { options: [string, string]
   return (
     <span role="group" style={{ display: 'inline-flex', flexWrap: 'wrap', gap: 8 }}>
       {options.map(([v, l]) => (
-        <button key={v} type="button" aria-pressed={valeur === v} className={valeur === v ? 'mp-choix' : undefined} onClick={() => onPick(v)} disabled={attente != null} aria-busy={attente === v} style={{ ...BTN, minHeight: 44, fontSize: 14 }}>
-          <Attente actif={attente === v} texte={tr('جارٍ الحفظ…')} sombre>{l}</Attente>
+        <button key={v} type="button" aria-pressed={valeur === v} className="mp-choix" onClick={() => onPick(v)} disabled={attente != null} aria-busy={attente === v} style={{ ...BTN, minHeight: 44, fontSize: 14 }}>
+          <Attente actif={attente === v} texte={tr('جارٍ الحفظ…')} sombre><span aria-hidden className="mp-radio" />{l}</Attente>
         </button>
       ))}
     </span>
@@ -116,7 +119,8 @@ export default function DossierDetailPage({ params }: { params: Promise<{ id: st
   const aSurveiller = ouvertes.filter((e) => e.camp === 'SURVEILLER')
   const dernierSurv = [...aSurveiller].sort((a, b) => new Date(b.dateLimite).getTime() - new Date(a.dateLimite).getTime())[0]
   const jugement = dossier.evenements.find((e) => estJugement(e.typeEvenement))
-  const statut = dossier.statutIA ? STATUT[dossier.statutIA] : undefined
+  const recoursPossible = !!jugement && (!jugement.dateNotification || ouvertes.length > 0)
+  const statut = dossier.statutIA === 'CLOS' && recoursPossible ? STATUT_RECOURS : dossier.statutIA ? STATUT[dossier.statutIA] : undefined
   const dernier = dossier.evenements[0]
   const parties = dossier.rawData?.parties ?? []
   // Titre « Partie A ضد Partie B » ; le type de procédure (titre mahakim sans parties) passe en sous-titre
@@ -209,9 +213,9 @@ export default function DossierDetailPage({ params }: { params: Promise<{ id: st
                   <>{tr('موكلكم:')}{' '}<strong style={{ color: '#15201E' }}>{client || (dossier.roleClient === 'DEMANDEUR' ? tr('المدعي') : tr('المدعى عليه'))}</strong> ({dossier.roleClient === 'DEMANDEUR' ? tr('مدعٍ') : tr('مدعى عليه')})
                     <button type="button" onClick={() => setEditRole(true)} style={LIEN_EDIT}>{tr('تعديل')}</button></>
                 ) : (
-                  <><strong style={{ color: '#15201E' }}>{tr('موكلكم في هذا الملف:')}</strong><Choix options={[['DEMANDEUR', tr('مدعٍ')], ['DEFENDEUR', tr('مدعى عليه')]]} valeur={dossier.roleClient} onPick={(v) => choisirRole(v as RoleClient)} attente={cle?.startsWith('role:') ? cle.slice(5) : null} />
+                  <span className={dossier.roleClient === 'INCONNU' ? 'mp-role-manquant' : undefined} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}><strong style={{ color: '#15201E' }}>{dossier.roleClient === 'INCONNU' ? tr('اختاروا صفة موكلكم: هي التي تحدد آجالكم') : tr('موكلكم في هذا الملف:')}</strong><Choix options={[['DEMANDEUR', tr('مدعٍ')], ['DEFENDEUR', tr('مدعى عليه')]]} valeur={dossier.roleClient} onPick={(v) => choisirRole(v as RoleClient)} attente={cle?.startsWith('role:') ? cle.slice(5) : null} />
                     {editRole && <button type="button" onClick={() => setEditRole(false)} style={LIEN_EDIT}>{tr('إلغاء')}</button>}
-                    {editRole && <span style={{ flexBasis: '100%', fontSize: 13, color: '#5E6B67' }}>{tr('تغيير الصفة يعيد تصنيف الآجال: ما كان «عليكم» قد يصبح «على الخصم».')}</span>}</>
+                    {editRole && <span style={{ flexBasis: '100%', fontSize: 13, color: '#5E6B67' }}>{tr('تغيير الصفة يعيد تصنيف الآجال: ما كان «عليكم» قد يصبح «على الخصم».')}</span>}</span>
                 )}
               </p>
             </div>
@@ -235,7 +239,7 @@ export default function DossierDetailPage({ params }: { params: Promise<{ id: st
             {jugement && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><dt style={{ fontSize: 13, color: '#5E6B67' }}>{tr('التبليغ')}</dt>
                 <dd style={{ margin: 0, fontSize: 15, fontWeight: 600, color: jugement.dateNotification ? '#15201E' : '#7A4E06' }}>
-                  {jugement.dateNotification ? <span className="num">{fmtDate(jugement.dateNotification)}</span> : tr('في انتظار التبليغ')}
+                  {jugement.dateNotification ? <span className="num">{fmtDate(jugement.dateNotification)}</span> : <a href={`#jug-${jugement.id}`} onClick={() => setOnglet('apercu')} style={{ color: '#7A4E06' }}>{tr('لم يُسجَّل بعد · سجّلوه أسفله')}</a>}
                 </dd>
               </div>
             )}

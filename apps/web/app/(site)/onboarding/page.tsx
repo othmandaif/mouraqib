@@ -10,7 +10,7 @@ import { AjoutDossier } from '@/components/legal/AjoutDossier'
 import { VerifWhatsApp } from '@/components/legal/VerifWhatsApp'
 import type { Preferences } from '@/components/legal/preferences'
 import { Attente } from '@/components/ui/Chargement'
-import { useLangue } from '@/lib/langue'
+import { useLangue, pageConnexion } from '@/lib/langue'
 
 const ETAPES = ['أول ملف', 'تفعيل واتساب', 'وقت الملخص الصباحي']
 const HEURES = ['06:00', '07:00', '08:00', '09:00', '10:00']
@@ -36,7 +36,7 @@ export default function OnboardingPage() {
   const [heure, setHeure] = useState('07:00')
   const [saving, setSaving] = useState(false)
 
-  useEffect(() => { if (!loading && !user) router.replace('/login') }, [loading, user, router])
+  useEffect(() => { if (!loading && !user) router.replace(pageConnexion()) }, [loading, user, router])
   useEffect(() => {
     const e = Number(new URLSearchParams(window.location.search).get('etape'))
     if (e >= 1 && e <= 3) setEtape(e - 1)

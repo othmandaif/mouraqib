@@ -21,6 +21,9 @@ export function langueCourante(): Langue {
   try { return localStorage.getItem(CLE) === 'fr' ? 'fr' : 'ar' } catch { return 'ar' }
 }
 
+/** Page de connexion dans la langue courante (sinon /login, désormais toujours arabe, afficherait l'arabe à un compte français). */
+export const pageConnexion = () => (langueCourante() === 'fr' ? '/fr/login' : '/login')
+
 export function changerLangue(l: Langue) {
   try { localStorage.setItem(CLE, l) } catch {}
   document.documentElement.lang = l

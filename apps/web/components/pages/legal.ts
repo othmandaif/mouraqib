@@ -19,24 +19,8 @@ export const EDITEUR = {
 }
 
 /** Date de dernière mise à jour du texte (alimente le sitemap et la mention en bas de page). */
-export const MAJ_LEGAL = '2026-12-20'
+export const MAJ_LEGAL = '2026-12-21'
 
-const SOUS_TRAITANTS_AR = [
-  'Contabo GmbH (ألمانيا): استضافة الخوادم وقاعدة البيانات.',
-  'Meta Platforms (WhatsApp Business): إرسال تنبيهات واتساب إلى الرقم الذي تؤكدونه.',
-  'Resend: إرسال الرسائل الإلكترونية (التفعيل، التنبيهات، الفواتير).',
-  'DeepSeek: المساعد القانوني وصياغة المقالات، فقط عند استعمالكم لهما.',
-  'OpenAI: تصنيف الإجراءات الغامضة احتياطياً (نص الإجراء دون أسماء الأطراف).',
-  'Voyage AI: البحث في النصوص القانونية للمساعد (نص السؤال فقط).',
-]
-const SOUS_TRAITANTS_FR = [
-  'Contabo GmbH (Allemagne) : hébergement des serveurs et de la base de données.',
-  'Meta Platforms (WhatsApp Business) : envoi des alertes WhatsApp au numéro que vous confirmez.',
-  'Resend : envoi des e-mails (activation, alertes, factures).',
-  'DeepSeek : assistant juridique et rédaction d’actes, uniquement quand vous les utilisez.',
-  'OpenAI : classement de secours des actes ambigus (texte de l’acte, sans le nom des parties).',
-  'Voyage AI : recherche dans les textes juridiques pour l’assistant (texte de la question seulement).',
-]
 
 export const PAGES_LEGALES: Record<PageLegaleId, { ar: PageLegaleTexte; fr: PageLegaleTexte }> = {
   'a-propos': {
@@ -84,26 +68,26 @@ export const PAGES_LEGALES: Record<PageLegaleId, { ar: PageLegaleTexte; fr: Page
   confidentialite: {
     ar: {
       titre: 'سياسة الخصوصية',
-      description: 'كيف يعالج ملفاتي معطياتكم الشخصية وفق القانون 09.08: ما نجمعه، لماذا، مع من نتقاسمه، وكم نحتفظ به.',
+      description: 'كيف يعالج ملفاتي معطياتكم الشخصية وفق القانون 09.08: ما نجمعه، لماذا، وكم نحتفظ به.',
       intro: 'نعالج معطياتكم وفق القانون رقم 09.08 المتعلق بحماية الأشخاص الذاتيين تجاه معالجة المعطيات ذات الطابع الشخصي.',
       sections: [
         { titre: 'ما نجمعه', paras: ['حسابكم: الاسم، البريد الإلكتروني، رقم الهاتف، الهيئة، وكلمة المرور (مشفّرة ولا يمكن قراءتها).', 'ملفاتكم: أرقام الملفات والمحاكم التي تضيفونها، والإجراءات المنشورة عنها على بوابة محاكم.', 'ما تدخلونه بأنفسكم: الموكلون، الفواتير، المواعيد، الوثائق، وأسئلة المساعد.', 'معطيات تقنية: عنوان IP ونوع المتصفح لكل جلسة، لحماية حسابكم.'] },
         { titre: 'لماذا', paras: ['لتقديم الخدمة: متابعة الملفات، حساب الآجال، التنبيهات، الفوترة.', 'لأمان الحساب: كشف محاولات الدخول المشبوهة وإغلاق الجلسات.', 'لا نبيع معطياتكم ولا نستعملها للإشهار.'] },
-        { titre: 'مع من نتقاسمها', paras: ['نعتمد على مقدّمي خدمات تقنيين يعالجون المعطيات لحسابنا فقط:', ...SOUS_TRAITANTS_AR] },
         { titre: 'مدة الاحتفاظ', paras: ['طوال مدة اشتراككم. عند طلب حذف الحساب، يُحذف كل شيء نهائياً بعد 30 يوماً (يمكن التراجع بالدخول خلال هذه المدة).', 'الفواتير الصادرة يحتفظ بها المحامي وفق الالتزامات المحاسبية؛ صدّروها قبل الحذف.', 'الجلسات: 12 ساعة، أو 14 يوماً مع «تذكّروني».'] },
+        { titre: 'ملفات التعريف (الكوكيز) وقياس الزيارات', paras: ['يضع ملفاتي ملف تعريف واحداً ضرورياً: جلسة الدخول (HttpOnly)، لا يُضبط إلا بعد دخولكم، ويُحذف عند الخروج أو بعد انتهاء الجلسة. ويحفظ المتصفح لغة العرض محلياً (localStorage).', 'قياس الزيارات يتم عبر Cloudflare Web Analytics: لا يضع أي ملف تعريف ولا يتتبعكم من موقع لآخر، ويعدّ الزيارات فقط. لا إشهار ولا أدوات تتبع من أطراف أخرى.', 'لهذا لا نعرض شريط موافقة: لا يوجد ملف تعريف اختياري تقبلونه أو ترفضونه. يمكنكم مع ذلك حذف ملفات التعريف من إعدادات متصفحكم في أي وقت.'] },
         { titre: 'الأمان', paras: ['اتصال مشفّر (HTTPS)، جلسة في ملف تعريف محمي (HttpOnly)، كلمات مرور مشفّرة، بيانات دخول محاكم مشفّرة، فصل تام بين المكاتب، وتحقق بخطوتين اختياري.'] },
         { titre: 'حقوقكم', paras: ['لكم حق الولوج والتصحيح والتعرض والحذف. التصدير والحذف متاحان مباشرة في الإعدادات › الحساب. لأي طلب آخر راسلونا على البريد أسفل الصفحة.', 'يمكنكم أيضاً تقديم شكاية إلى اللجنة الوطنية لمراقبة حماية المعطيات ذات الطابع الشخصي (CNDP).', '__CNDP__'] },
       ],
     },
     fr: {
       titre: 'Politique de confidentialité',
-      description: 'Comment MalafiPro traite vos données personnelles selon la loi 09-08 : ce qui est collecté, pourquoi, avec qui, et combien de temps.',
+      description: 'Comment MalafiPro traite vos données personnelles selon la loi 09-08 : ce qui est collecté, pourquoi, et combien de temps.',
       intro: 'Vos données sont traitées conformément à la loi n° 09-08 relative à la protection des personnes physiques à l’égard du traitement des données à caractère personnel.',
       sections: [
         { titre: 'Ce que nous collectons', paras: ['Votre compte : nom, e-mail, téléphone, barreau, mot de passe (haché, illisible).', 'Vos dossiers : numéros et tribunaux que vous ajoutez, et les actes publiés à leur sujet sur mahakim.ma.', 'Ce que vous saisissez : clients, factures, rendez-vous, documents, questions à l’assistant.', 'Données techniques : adresse IP et navigateur de chaque session, pour protéger votre compte.'] },
         { titre: 'Pourquoi', paras: ['Fournir le service : suivi des dossiers, calcul des délais, alertes, facturation.', 'Sécuriser le compte : détection des connexions suspectes, fermeture des sessions.', 'Nous ne vendons pas vos données et ne les utilisons pas pour de la publicité.'] },
-        { titre: 'Avec qui', paras: ['Nous faisons appel à des prestataires techniques qui traitent les données pour notre compte uniquement :', ...SOUS_TRAITANTS_FR] },
         { titre: 'Durée de conservation', paras: ['Pendant votre abonnement. Après une demande de suppression, tout est effacé définitivement au bout de 30 jours (annulable en vous reconnectant dans ce délai).', 'Les factures émises relèvent des obligations comptables de l’avocat : exportez-les avant la suppression.', 'Sessions : 12 heures, ou 14 jours avec « Se souvenir de moi ».'] },
+        { titre: 'Cookies et mesure d’audience', paras: ['MalafiPro dépose un seul cookie, strictement nécessaire : la session de connexion (HttpOnly), créée uniquement quand vous vous connectez et supprimée à la déconnexion ou à l’expiration. La langue d’affichage est gardée dans votre navigateur (localStorage).', 'La mesure d’audience passe par Cloudflare Web Analytics : aucun cookie, aucun suivi d’un site à l’autre, seulement un comptage des visites. Aucune publicité, aucun traceur tiers.', 'C’est pourquoi aucun bandeau de consentement n’est affiché : il n’existe aucun cookie facultatif à accepter ou refuser. Vous pouvez à tout moment effacer les cookies depuis les réglages de votre navigateur.'] },
         { titre: 'Sécurité', paras: ['Connexion chiffrée (HTTPS), session dans un cookie protégé (HttpOnly), mots de passe hachés, identifiants mahakim chiffrés, cloisonnement strict entre cabinets, double authentification facultative.'] },
         { titre: 'Vos droits', paras: ['Droits d’accès, de rectification, d’opposition et de suppression. Export et suppression sont disponibles directement dans Paramètres › Compte. Pour toute autre demande, écrivez-nous à l’adresse en bas de page.', 'Vous pouvez aussi saisir la Commission nationale de contrôle de la protection des données à caractère personnel (CNDP).', '__CNDP__'] },
       ],

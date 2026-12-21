@@ -16,7 +16,8 @@ import { AppealsTable } from '@/components/legal/AppealsTable'
 import { RelatedFilesTable } from '@/components/legal/RelatedFilesTable'
 import type { RoleClient } from '@/components/legal/DeadlineCard'
 import { Attente, EtapesAttente } from '@/components/ui/Chargement'
-import { t as tr } from '@/lib/langue'
+import { t as tr, langueCourante } from '@/lib/langue'
+import { nomFrancais, villeFrancaise } from '@/lib/juridictions/noms'
 
 const CSS = `
 .mp-add input,.mp-add select{font-family:inherit;font-size:16px;color:#15201E;background:#FFFFFF;border:1px solid #8C877C;border-radius:10px;min-height:48px;padding:0 14px;box-sizing:border-box;width:100%;outline:none}
@@ -85,15 +86,21 @@ export function AjoutDossier({ titre = tr('أضيفوا ملفاً'), sousTitre 
   // Type d'affaire proposé d'après le code, à confirmer (il fixe les délais : 15 j en commercial, 30 j en civil…)
   useEffect(() => { if (jur?.procedure) setTypeProcedure(jur.procedure) }, [jur?.procedure])
   // Recherche d'une juridiction dans TOUTES les cours (M-03) : on tape « سلا » et on trouve le tribunal et sa cour
+  const fr = langueCourante() === 'fr'
+  // Interface française : nom usuel (« Cour d’appel de Casablanca »), tri alphabétique ; recherche en arabe ou en français
+  const nomJur = (x: string) => (fr && nomFrancais(x)) || x
+  const coursTriees = useMemo(() => [...(jur?.cours ?? [])].sort((a, b) => fr
+    ? (villeFrancaise(a.nom) ?? a.nom).localeCompare(villeFrancaise(b.nom) ?? b.nom, 'fr')
+    : a.nom.localeCompare(b.nom, 'ar')), [jur, fr])
   const choixTribunaux = useMemo(() => (jur?.cours ?? []).flatMap((c) => [
-    { cour: c.nom, tribunal: '', libelle: c.nom },
-    ...(c.tribunaux ?? []).map((t) => ({ cour: c.nom, tribunal: t, libelle: `${t} — ${c.nom.replace(/^محكمة ال[اإ]ستئناف\s*/, 'استئنافية ')}` })),
-  ]), [jur])
-  const sansAccents = (x: string) => x.replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
+    { cour: c.nom, tribunal: '', libelle: nomJur(c.nom), cle: `${c.nom} ${villeFrancaise(c.nom) ?? ''}` },
+    ...(c.tribunaux ?? []).map((t) => ({ cour: c.nom, tribunal: t, libelle: fr ? `${nomJur(t)} — ${nomJur(c.nom)}` : `${t} — ${c.nom.replace(/^محكمة ال[اإ]ستئناف\s*/, 'استئنافية ')}`, cle: `${t} ${villeFrancaise(t) ?? ''}` })),
+  ]), [jur, fr]) // eslint-disable-line react-hooks/exhaustive-deps
+  const sansAccents = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
   const trouves = useMemo(() => {
     const q = sansAccents(rechercheTribunal.trim())
     if (q.length < 2) return []
-    return choixTribunaux.filter((x) => sansAccents(x.libelle).includes(q)).slice(0, 8)
+    return choixTribunaux.filter((x) => sansAccents(`${x.libelle} ${x.cle}`).includes(q)).slice(0, 8)
   }, [rechercheTribunal, choixTribunaux])
   const nomTribunaux = jur?.type === 'commerce' ? tr('المحكمة التجارية') : jur?.type === 'administratif' ? tr('المحكمة الإدارية') : tr('المحكمة الابتدائية')
   const peutChercher = /^\d{4}$/.test(annee) && !!codeRole && !!numero && !!courAppel
@@ -101,6 +108,7 @@ export function AjoutDossier({ titre = tr('أضيفوا ملفاً'), sousTitre 
   const chercher = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!peutChercher) { setErreur(tr('أكملوا رقم الملف واختاروا محكمة الاستئناف.')); return }
+    if (role === 'INCONNU') { setErreur(tr('اختاروا صفة موكلكم (مدعٍ أو مدعى عليه): هي التي تحدد آجالكم.')); return }
     setErreur('')
     setSearching(true)
     setResultat(null)
@@ -126,6 +134,7 @@ export function AjoutDossier({ titre = tr('أضيفوا ملفاً'), sousTitre 
 
   const ajouter = async () => {
     if (!resultat?.trouve && !manuel) return
+    if (role === 'INCONNU') { setErreur(tr('اختاروا صفة موكلكم (مدعٍ أو مدعى عليه): هي التي تحدد آجالكم.')); return }
     if (manuel && (!parties.demandeur.trim() || !parties.defendeur.trim())) { setErreur(tr('اكتبوا اسم المدعي واسم المدعى عليه.')); return }
     setErreur(''); setExistant(null)
     setSubmitting(true)
@@ -282,9 +291,9 @@ export function AjoutDossier({ titre = tr('أضيفوا ملفاً'), sousTitre 
           <fieldset style={{ border: 0, margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
             <legend style={{ fontSize: 14, fontWeight: 600, marginBottom: 8 }}>{tr('رقم الملف')}</legend>
             <input inputMode="text" className="num" dir="ltr" autoComplete="off" aria-label={tr('رقم الملف: السنة/الرمز/الرقم')} value={numeroComplet}
-              placeholder="2026/1201/845" onChange={(e) => setNumeroComplet(e.target.value.slice(0, 24))} style={{ textAlign: 'center', fontSize: 18, letterSpacing: '.04em' }}
+              placeholder="2025/1201/1487" onChange={(e) => setNumeroComplet(e.target.value.slice(0, 24))} style={{ textAlign: 'center', fontSize: 18, letterSpacing: '.04em' }}
               aria-invalid={!!numeroComplet && !codeRole} />
-            {numeroComplet && !codeRole && <span role="alert" style={{ fontSize: 13, fontWeight: 600, color: '#9B2C20' }}>{tr('اكتبوا الرقم كاملاً بثلاثة أجزاء: السنة/الرمز/الرقم، مثلاً 2026/1201/845.')}</span>}
+            {numeroComplet && !codeRole && <span role="alert" style={{ fontSize: 13, fontWeight: 600, color: '#9B2C20' }}>{tr('اكتبوا الرقم كاملاً بثلاثة أجزاء: السنة/الرمز/الرقم، مثلاً 2025/1201/1487.')}</span>}
             <span style={{ fontSize: 13, color: '#5E6B67' }}>
               {jur ? <>{tr('نوع الملف حسب الرمز:')}{' '}<strong style={{ color: '#15201E' }}>{jur.libelle}</strong></> : <>{tr('السنة/الرمز/الرقم، كما يظهر على بوابة محاكم أو على الاستدعاء.')}</>}
             </span>
@@ -316,24 +325,24 @@ export function AjoutDossier({ titre = tr('أضيفوا ملفاً'), sousTitre 
             <label>{tr('محكمة الاستئناف')}
               <select value={courAppel} onChange={(e) => { setCourAppel(e.target.value); setTribunalPrimaire('') }} required disabled={!jur}>
                 <option value="">{!codeComplet ? tr('اكتبوا الرمز أولاً') : chargeJur ? tr('جارٍ التحميل…') : tr('اختاروا المحكمة')}</option>
-                {jur?.cours.map((c) => <option key={c.nom} value={c.nom}>{c.nom.replace(/^محكمة ال[اإ]ستئناف\s*(ب(?=\S))?/, '')}</option>)}
+                {coursTriees.map((c) => <option key={c.nom} value={c.nom}>{fr ? (villeFrancaise(c.nom) ?? c.nom) : c.nom.replace(/^محكمة ال[اإ]ستئناف\s*(ب(?=\S))?/, '')}</option>)}
               </select>
             </label>
             <label><span>{nomTribunaux} <span style={{ fontWeight: 400, color: '#5E6B67' }}>{tr('(اختياري)')}</span></span>
               <select value={tribunalPrimaire} onChange={(e) => setTribunalPrimaire(e.target.value)} disabled={!ca?.tribunaux?.length}>
                 <option value="">{tr('الملف بمحكمة الاستئناف')}</option>
-                {ca?.tribunaux?.map((t) => <option key={t} value={t}>{t}</option>)}
+                {ca?.tribunaux?.map((t) => <option key={t} value={t}>{nomJur(t)}</option>)}
               </select>
             </label>
           </div>
 
           <fieldset style={{ border: 0, margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <legend style={{ fontSize: 14, fontWeight: 600, marginBottom: 8 }}>{tr('موكلكم في هذا الملف')}</legend>
-            <div role="radiogroup" aria-label={tr('موكلكم في هذا الملف')} style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+            <legend style={{ fontSize: 14, fontWeight: 600, marginBottom: 8 }}>{tr('موكلكم في هذا الملف')} <span aria-hidden style={{ color: '#9B2C20' }}>*</span><span className="sr-only">{tr('(إجباري)')}</span></legend>
+            <div role="radiogroup" aria-required="true" aria-label={tr('موكلكم في هذا الملف')} style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
               {(['DEMANDEUR', 'DEFENDEUR'] as const).map((r) => (
                 <button key={r} type="button" role="radio" className="mp-choix" aria-checked={role === r} onClick={() => setRole(r)}
-                  style={{ fontFamily: 'inherit', fontSize: 15, fontWeight: 600, borderRadius: 12, padding: '0 18px', minHeight: 48, cursor: 'pointer', ...(role === r ? { background: '#E3F0EC', color: '#0B4A40', border: '1.5px solid #0E5A4E' } : { background: '#FFFFFF', color: '#15201E', border: '1px solid #8C877C' }) }}>
-                  {r === 'DEMANDEUR' ? tr('مدعٍ') : tr('مدعى عليه')}
+                  style={{ display: 'inline-flex', alignItems: 'center', fontFamily: 'inherit', fontSize: 15, fontWeight: 600, borderRadius: 12, padding: '0 18px', minHeight: 48, cursor: 'pointer', ...(role === r ? { background: '#E3F0EC', color: '#0B4A40', border: '1.5px solid #0E5A4E' } : { background: '#FFFFFF', color: '#15201E', border: '1px solid #8C877C' }) }}>
+                  <span aria-hidden className="mp-radio" />{r === 'DEMANDEUR' ? tr('مدعٍ') : tr('مدعى عليه')}
                 </button>
               ))}
             </div>
@@ -344,7 +353,7 @@ export function AjoutDossier({ titre = tr('أضيفوا ملفاً'), sousTitre 
             {/* Toujours cliquable : un champ manquant est expliqué au clic (un bouton grisé ne dit pas pourquoi) */}
             <button className="mp-action" type="submit" disabled={searching} style={BTN_P}>{tr('البحث في محاكم')}</button>
             {/* M-04 : un dossier pas encore publié peut entrer tout de suite, sans attendre l'échec d'une recherche */}
-            <button type="button" disabled={searching} onClick={() => { if (!peutChercher) { setErreur(tr('اكتبوا رقم الملف واختاروا المحكمة أولاً.')); return } setErreur(''); setManuel(true) }} style={BTN_S}>{tr('إضافة يدوية دون بحث')}</button>
+            <button type="button" disabled={searching} onClick={() => { if (!peutChercher) { setErreur(tr('اكتبوا رقم الملف واختاروا المحكمة أولاً.')); return } if (role === 'INCONNU') { setErreur(tr('اختاروا صفة موكلكم (مدعٍ أو مدعى عليه): هي التي تحدد آجالكم.')); return } setErreur(''); setManuel(true) }} style={BTN_S}>{tr('إضافة يدوية دون بحث')}</button>
             {onAnnuler && <button type="button" onClick={onAnnuler} style={BTN_S}>{tr('إلغاء')}</button>}
             <span style={{ fontSize: 13, color: '#5E6B67' }}>{tr('نقرأ المعطيات العمومية للملف فقط، دون حسابكم على البوابة.')}</span>
           </div>

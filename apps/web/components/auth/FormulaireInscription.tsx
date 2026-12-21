@@ -32,6 +32,7 @@ const CSS = `
 .ins-groupe{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;min-width:0}
 .ins-groupe legend{font-size:14px;font-weight:600;padding:0;margin-bottom:8px}
 .ins-aide{font-size:13px;font-weight:400;color:#5E6B67}
+.ins-essai{margin:6px auto 0;max-width:440px;font-size:14px;line-height:1.6;color:#0B4A40;background:#E3F0EC;border-radius:10px;padding:8px 12px}
 .ins-info{display:flex;gap:10px;align-items:flex-start;background:#F1F8F5;border:1px solid #CDE5DD;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.7;color:#0B4A40}
 .ins-info svg{flex:none;margin-top:3px}
 .ins-actions{display:flex;gap:10px}
@@ -57,7 +58,7 @@ function Puces({ options, valeur, multiple, onChange, t }: { options: [string, s
 export function FormulaireInscription({ invitation = '', titre = 'h1' }: { invitation?: string; titre?: 'h1' | 'h2' }) {
   const Titre = titre
   const [etape, setEtape] = useState<1 | 2>(1)
-  const [form, setForm] = useState({ email: '', password: '', nomComplet: '', telephone: '', cabinet: '', ville: '' })
+  const [form, setForm] = useState({ email: '', password: '', confirmation: '', nomComplet: '', telephone: '', cabinet: '', ville: '' })
   const [specialites, setSpecialites] = useState<string[]>([])
   const [volume, setVolume] = useState<string[]>([])
   const [jours, setJours] = useState<string[]>([])
@@ -80,7 +81,8 @@ export function FormulaireInscription({ invitation = '', titre = 'h1' }: { invit
     mots.length < 2 || mots.some((m) => m.length < 2) ? t('اكتبوا الاسم الشخصي والعائلي، مثلاً: سعيد العلوي.')
       : !/^\+212[5-8]\d{8}$/.test(normaliserMaroc(form.telephone)) ? t('اكتبوا رقم هاتف صحيحاً من 10 أرقام، مثلاً 06 61 23 45 67.')
       : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()) ? t('اكتبوا بريداً إلكترونياً صحيحاً.')
-      : form.password.length < 8 ? t('كلمة المرور يجب أن تتضمن 8 أحرف على الأقل.') : ''
+      : form.password.length < 8 ? t('كلمة المرور يجب أن تتضمن 8 أحرف على الأقل.')
+      : form.confirmation !== form.password ? t('كلمتا المرور غير متطابقتين.') : ''
   const erreurEtape2 = () =>
     form.cabinet.trim().length < 2 ? t('اكتبوا اسم مكتبكم.')
       : specialites.length === 0 ? t('اختاروا تخصصاً واحداً على الأقل.')
@@ -148,6 +150,7 @@ export function FormulaireInscription({ invitation = '', titre = 'h1' }: { invit
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6, textAlign: 'center' }}>
         <Titre style={{ margin: 0, fontSize: 26, fontWeight: 600 }}>{t(invitation ? 'إنشاء حساب' : 'أنشئوا حساب مكتبكم')}</Titre>
         <p style={{ margin: 0, fontSize: 15, color: '#5E6B67' }}>{t(invitation ? 'تمت دعوتكم للانضمام إلى مكتب على ملفاتي.' : 'أقل من دقيقتين · مخصص للمحامين')}</p>
+        {!invitation && <p className="ins-essai">{tx('تجربة مجانية {n} يوماً، دون بطاقة بنكية. في نهايتها لا يُقتطع أي مبلغ: نتصل بكم، وتختارون الاشتراك أو التوقف.', { n: <span className="num">30</span> })}</p>}
       </div>
 
       {!invitation && (
@@ -160,7 +163,7 @@ export function FormulaireInscription({ invitation = '', titre = 'h1' }: { invit
 
       {etape === 1 && (
         <form onSubmit={suivant} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <label className="mp-field">{t('الاسم الكامل (الأستاذ)')}<input className="mp-input" autoComplete="name" value={form.nomComplet} onChange={set('nomComplet')} required maxLength={160} placeholder={t('مثلاً: سعيد العلوي')} /></label>
+          <label className="mp-field">{t('الاسم الكامل')}<input className="mp-input" autoComplete="name" value={form.nomComplet} onChange={set('nomComplet')} required maxLength={160} placeholder={t('مثلاً: سعيد العلوي')} /></label>
           <label className="mp-field">{t('رقم الهاتف (واتساب)')}
             <input className="mp-input num" type="tel" dir="ltr" inputMode="tel" autoComplete="tel-national" value={form.telephone} onChange={set('telephone')} required maxLength={16} placeholder="06 61 23 45 67" style={{ textAlign: fr ? 'left' : 'right' }} />
           </label>
@@ -171,7 +174,12 @@ export function FormulaireInscription({ invitation = '', titre = 'h1' }: { invit
           </label>
           <label className="mp-field">{t('كلمة المرور')}
             <PasswordInput autoComplete="new-password" value={form.password} onChange={set('password')} required minLength={8} aria-describedby="pw-hint" />
-            <span id="pw-hint" className="ins-aide">{tx('{a} أحرف على الأقل', { a: <span className="num">8</span> })}</span>
+            <Robustesse mdp={form.password} t={t} tx={tx} />
+          </label>
+          <label className="mp-field">{t('تأكيد كلمة المرور')}
+            <PasswordInput autoComplete="new-password" value={form.confirmation} onChange={set('confirmation')} required minLength={8}
+              aria-invalid={!!form.confirmation && form.confirmation !== form.password} />
+            {form.confirmation && form.confirmation !== form.password && <span className="ins-aide" style={{ color: '#9B2C20' }}>{t('كلمتا المرور غير متطابقتين.')}</span>}
           </label>
           {invitation && consentement}
           {error && <FormAlert>{error}</FormAlert>}
@@ -205,5 +213,18 @@ export function FormulaireInscription({ invitation = '', titre = 'h1' }: { invit
         {t('لديكم حساب؟')} <Link href={fr ? '/fr/login' : '/login'} style={{ fontWeight: 600, padding: '8px 4px', display: 'inline-block', textDecoration: 'none' }}>{t('الدخول')}</Link>
       </p>
     </div>
+  )
+}
+
+/** Robustesse du mot de passe : longueur, chiffres, majuscules, symboles (indication, jamais bloquante au-delà de 8 caractères). */
+function Robustesse({ mdp, t, tx }: { mdp: string; t: (s: string) => string; tx: (s: string, v: Record<string, React.ReactNode>) => React.ReactNode }) {
+  if (!mdp) return <span id="pw-hint" className="ins-aide">{tx('{a} أحرف على الأقل', { a: <span className="num">8</span> })}</span>
+  const score = mdp.length < 8 ? 0 : [mdp.length >= 12, /\d/.test(mdp), /[A-Z]/.test(mdp) && /[a-z]/.test(mdp), /[^\w\s]/.test(mdp)].filter(Boolean).length
+  const niv = score <= 1 ? { l: t('ضعيفة'), c: '#9B2C20', w: '33%' } : score <= 2 ? { l: t('متوسطة'), c: '#8A5A00', w: '66%' } : { l: t('قوية'), c: '#0E5A4E', w: '100%' }
+  return (
+    <span id="pw-hint" className="ins-aide" style={{ display: 'flex', alignItems: 'center', gap: 10 }} aria-live="polite">
+      <span aria-hidden style={{ flex: 1, height: 4, borderRadius: 2, background: '#EEEAE1', overflow: 'hidden' }}><span style={{ display: 'block', height: '100%', width: mdp.length < 8 ? '12%' : niv.w, background: niv.c }} /></span>
+      <span style={{ color: niv.c, fontWeight: 600 }}>{mdp.length < 8 ? tx('{a} أحرف على الأقل', { a: <span className="num">8</span> }) : <>{t('قوة كلمة المرور:')} {niv.l}</>}</span>
+    </span>
   )
 }

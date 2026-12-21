@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { apiFetch, apiGet, lireCache, marquerConnecte, marquerDeconnecte, estConnecte } from '@/lib/api'
-import { changerLangue, langueCourante, type Langue } from '@/lib/langue'
+import { changerLangue, langueCourante, type Langue, pageConnexion } from '@/lib/langue'
 
 export interface User {
   id: string
@@ -95,7 +95,7 @@ export function useAuth() {
     await apiFetch('/auth/logout', { method: 'POST' }).catch(() => {})
     marquerDeconnecte()
     setUser(null)
-    window.location.href = window.location.pathname.startsWith('/fr') ? '/fr/login' : '/login'
+    window.location.href = pageConnexion()
   }
 
   return { user, loading, login, verifier2fa, logout, refresh }

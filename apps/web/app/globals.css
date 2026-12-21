@@ -182,3 +182,8 @@ button:disabled:not([aria-busy="true"]) { cursor: not-allowed; opacity: .6; }
 
 /* Français (ltr) : les flèches et chevrons « suivant / retour » pointent dans le sens de lecture */
 html[dir=ltr] .lucide-chevron-left,html[dir=ltr] .lucide-chevron-right,html[dir=ltr] .lucide-arrow-left,html[dir=ltr] .lucide-arrow-right{transform:scaleX(-1)}
+
+/* Choix exclusif lisible comme un choix (pas une étiquette) : pastille radio devant le libellé */
+.mp-radio { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #8C877C; box-sizing: border-box; display: inline-block; flex: none; margin-inline-end: 8px; background: #FFFFFF; }
+[aria-pressed="true"] > .mp-radio, [aria-pressed="true"] .mp-radio, [aria-checked="true"] .mp-radio { border: 5px solid var(--mp-choix-bord); }
+.mp-role-manquant { width: 100%; background: #FDF1DC; border: 1px solid #E8C27A; border-radius: 12px; padding: 10px 12px; box-sizing: border-box; }

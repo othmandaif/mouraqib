@@ -9,7 +9,7 @@ import { apiFetch } from '@/lib/api'
 import { erreurAr } from '@/lib/erreurs'
 import { AuthSplit, PasswordInput, FormAlert, submitStyle } from '@/components/auth/AuthSplit'
 import { EnCours } from '@/components/ui/Chargement'
-import { useLangue } from '@/lib/langue'
+import { useLangue, pageConnexion } from '@/lib/langue'
 
 export default function MotDePasseProvisoirePage() {
   const { user, loading, refresh, logout } = useAuth()
@@ -20,7 +20,7 @@ export default function MotDePasseProvisoirePage() {
   const [enCours, setEnCours] = useState(false)
   const min = user?.role === 'ADMIN' ? 12 : 8
 
-  useEffect(() => { if (!loading && !user) router.replace('/login') }, [loading, user, router])
+  useEffect(() => { if (!loading && !user) router.replace(pageConnexion()) }, [loading, user, router])
   // Mot de passe déjà changé (ex. page rechargée pour appliquer la langue du compte) : on entre dans l'app
   // au lieu de rester bloqué sur ce formulaire
   useEffect(() => {

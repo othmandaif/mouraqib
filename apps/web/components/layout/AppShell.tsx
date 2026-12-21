@@ -4,7 +4,7 @@ import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useAuth, aDroit } from '@/hooks/useAuth'
-import { useLangue } from '@/lib/langue'
+import { useLangue, pageConnexion } from '@/lib/langue'
 import { RechercheGlobale } from '@/components/layout/RechercheGlobale'
 import type { AbonnementCourant } from '@/lib/abonnement'
 import { useApi } from '@/hooks/useApi'
@@ -182,7 +182,7 @@ export function AppShell({ children }: AppShellProps) {
   }, [recompter])
 
   useEffect(() => {
-    if (!loading && !user) router.push('/login')
+    if (!loading && !user) router.push(pageConnexion())
   }, [user, loading, router])
 
   useEffect(() => { setMenuOpen(false); setRecherche(false) }, [pathname])
