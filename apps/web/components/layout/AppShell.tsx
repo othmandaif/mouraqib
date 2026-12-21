@@ -32,9 +32,9 @@ const NAV: { section?: string; items: NavItem[] }[] = [
     { href: '/alertes', label: 'التنبيهات', Icon: Bell, badge: 'alertes' },
   ] },
   // Rédaction : outil de travail (modèles, documents enregistrés), l'IA n'en est qu'une aide ; même nom que le titre de la page
-  { section: 'الأدوات', items: [
-    { href: '/documents', label: 'محرّر الوثائق', Icon: FileText, droit: 'IA' },
+  { section: 'الذكاء الاصطناعي', items: [
     { href: '/assistant', label: 'المساعد القانوني', Icon: Sparkles, droit: 'IA' },
+    { href: '/documents', label: 'محرّر الوثائق', Icon: FileText, droit: 'IA' },
   ] },
   // CRM et facturation : visibles seulement avec le droit correspondant (Paramètres › الفريق)
   { section: 'المكتب', items: [
@@ -121,9 +121,10 @@ const CSS = `
 .mp-ajout:active{transform:scale(.98)}
 .mp-ajout svg{transition:transform .3s cubic-bezier(.2,.8,.2,1)}
 .mp-ajout:hover svg{transform:rotate(90deg)}
-.mp-moi{display:flex;align-items:center;gap:10px;padding:8px;background:#F7F5F0;border:1px solid #EEEAE1;border-radius:14px;transition:background .18s}
+.mp-moi{display:flex;align-items:center;gap:10px;padding:4px 4px 4px 4px;padding-inline-start:4px;background:#FFFFFF;border:1px solid #E4E0D6;border-radius:999px;transition:background .18s;max-width:300px}
+.mp-moi .mp-qui{max-width:190px}
 .mp-moi:hover{background:#F1EFEA}
-.mp-side.replie .mp-moi{flex-direction:column;padding:6px;background:transparent;border-color:transparent}
+
 .mp-avatar{position:relative;flex:none;text-decoration:none}
 .mp-avatar::after{content:'';position:absolute;bottom:0;inset-inline-end:0;width:9px;height:9px;border-radius:50%;background:#2E8B6E;border:2px solid #FFFFFF}
 /* Tiroir mobile : glisse depuis le bord, fond qui s'assombrit */
@@ -239,7 +240,7 @@ export function AppShell({ children }: AppShellProps) {
   }
   if (!user) return null
 
-  const initials = `${(user.prenom?.[0] ?? '')} ${(user.nom?.[0] ?? '')}`.trim() || 'م'
+  const initials = `${(user.prenom?.[0] ?? '')}${(user.nom?.[0] ?? '')}`.toUpperCase() || 'م'
   const isActive = (href: string) =>
     pathname === href || (href !== '/admin' && pathname.startsWith(href + '/'))
   const estAdmin = user.role === 'ADMIN'
@@ -294,7 +295,7 @@ export function AppShell({ children }: AppShellProps) {
         <span title={`${user.prenom} ${user.nom}`} style={{ color: '#15201E', fontSize: 14, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{estAdmin ? '' : t('ذ. ')}{user.prenom} {user.nom}</span>
         <span title={user.barreau || user.cabinet?.nom || user.email} style={{ fontSize: 12, color: '#5E6B67', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user.barreau || user.cabinet?.nom || user.email}</span>
       </div>
-      <button onClick={logout} className="mp-sortie" aria-label={t('خروج')} title={t('خروج')} style={{ width: 44, height: 44, borderRadius: 12, border: '1px solid #E4E0D6', background: '#FFFFFF', color: '#5E6B67', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flex: 'none' }}>
+      <button onClick={logout} className="mp-sortie" aria-label={t('خروج')} title={t('خروج')} style={{ width: 38, height: 38, borderRadius: '50%', border: '1px solid #E4E0D6', background: '#FFFFFF', color: '#5E6B67', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flex: 'none' }}>
         <LogOut size={18} aria-hidden />
       </button>
     </div>
@@ -328,9 +329,6 @@ export function AppShell({ children }: AppShellProps) {
             {indic && <span className="mp-indic" aria-hidden style={{ transform: `translateY(${indic.y}px)`, height: indic.h }} />}
             {navLinks(undefined, replie)}
           </nav>
-          <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 14 }}>
-            {userBlock}
-          </div>
         </aside>
 
         <header className={`mp-top${enteteCache ? ' cache' : ''}${defile ? ' ombre' : ''}`}>
@@ -338,6 +336,12 @@ export function AppShell({ children }: AppShellProps) {
           <div style={{ display: 'flex', gap: 8 }}>
             {!estAdmin && <button type="button" onClick={() => setRecherche(true)} className="mp-icon-btn" aria-label={t('بحث')}><Search size={20} strokeWidth={1.8} aria-hidden /></button>}
             {!estAdmin && <MenuNotifications id="mobile" nonLues={nbNonLues} onLu={recompter} />}
+            <Link href={estAdmin ? '/admin' : '/parametres'} className="mp-icon-btn" aria-label={t('الإعدادات')} title={`${user.prenom} ${user.nom}`} style={{ padding: 0, overflow: 'hidden' }}>
+              {user.avatar
+                // eslint-disable-next-line @next/next/no-img-element
+                ? <img src={user.avatar} alt="" width={44} height={44} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                : <span aria-hidden style={{ fontWeight: 700, fontSize: 14, color: '#083B34' }}>{initials}</span>}
+            </Link>
           </div>
         </header>
 
@@ -348,7 +352,11 @@ export function AppShell({ children }: AppShellProps) {
                 <Search size={18} strokeWidth={1.8} aria-hidden />{t('ابحث عن ملف، موكل، فاتورة…')}<kbd aria-hidden>Ctrl K</kbd>
               </button>
             )}
-            {!estAdmin && <span style={{ marginInlineStart: 'auto' }}><MenuNotifications id="bureau" nonLues={nbNonLues} onLu={recompter} /></span>}
+            {/* Barre du haut : notifications, puis le compte (photo, nom, cabinet) et la déconnexion */}
+            <span style={{ marginInlineStart: 'auto', display: 'inline-flex', alignItems: 'center', gap: 12 }}>
+              {!estAdmin && <MenuNotifications id="bureau" nonLues={nbNonLues} onLu={recompter} />}
+              {userBlock}
+            </span>
           </div>
           {abo?.abonnement && ['A_RENOUVELER', 'GRACE', 'EXPIRE'].includes(abo.abonnement.etat) && !aboMasque && pathname !== '/abonnement' && (
             <div role="status" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, background: '#FFFFFF', border: '1px solid #E4E0D6', borderRadius: 12, padding: '10px 14px', marginBottom: 16, fontSize: 14 }}>
