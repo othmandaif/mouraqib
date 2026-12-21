@@ -180,10 +180,10 @@ export const TXT_ACCUEIL = {
   },
   fr: {
     pastille: 'Le logiciel de l’avocat au Maroc',
-    h1a: 'Suivi', h1b: 'mahakim', h1c: ' : vos dossiers suivis, vos délais calculés avant qu’ils ne tombent.',
+    h1a: 'Vos dossiers', h1b: 'mahakim', h1c: ' suivis, vos délais calculés à temps.',
     sous: 'Saisissez le numéro et le tribunal. MalafiPro relève chaque nouveauté publiée sur mahakim, inscrit les audiences, calcule le délai de recours depuis la notification et vous envoie chaque matin un récapitulatif sur WhatsApp.',
     demo: 'Démo sur WhatsApp',
-    altHero: 'Tableau de bord MalafiPro : délai le plus proche, audiences de la semaine et lecture rapide du cabinet',
+    altHero: 'Tableau de bord MalafiPro : délais à venir, audiences de la semaine et derniers actes publiés sur mahakim',
     sommaire: 'Sur cette page',
     parcoursPastille: 'Pour commencer', parcoursTitre: 'De l’inscription à la première alerte', parcoursLead: 'Rien à installer, aucun réglage compliqué. Nous vous accompagnons au départ.',
     parcours: [

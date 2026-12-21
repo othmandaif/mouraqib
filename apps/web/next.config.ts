@@ -55,6 +55,8 @@ const nextConfig: NextConfig = {
     const alias = [
       ...raccourcis.flatMap(([a, d]) => [`/${a}`, `/fr/${a}`].map((source) => ({ source, destination: d, permanent: false }))),
       ...APP.map((a) => ({ source: `/fr/${a}/:rest*`, destination: `/${a}/:rest*`, permanent: false })),
+      // comparatifs : une seule page (tarifs, tableau comparatif détaillé)
+      ...['/fr/comparatif-logiciels-avocat', '/fr/vs-avocatpro', '/fr/comparatif'].map((source) => ({ source, destination: '/fr/tarifs-logiciel-avocat#t-cmp', permanent: true })),
     ]
     return [...alias, ...ROUTES_AR.map((p) => ({ source: p.arRoute, destination: encodeURI(p.ar), permanent: true }))]
   },

@@ -64,9 +64,9 @@ const LOCAL = {
   },
 }
 
-function Case({ v }: { v: Cellule }) {
-  if (v === true) return <Check size={18} strokeWidth={3} className="st-oui" aria-label="✓" />
-  if (v === false) return <Minus size={18} className="st-non" aria-label="—" />
+function Case({ v, ar }: { v: Cellule; ar: boolean }) {
+  if (v === true) return <Check size={18} strokeWidth={3} className="st-oui" role="img" aria-label={ar ? 'مشمول' : 'Inclus'} />
+  if (v === false) return <Minus size={18} className="st-non" role="img" aria-label={ar ? 'غير مشمول' : 'Non inclus'} />
   return <span>{v}</span>
 }
 
@@ -106,7 +106,7 @@ export function PageTarifs({ lang, restants }: { lang: Langue; restants: number 
                 {c.groupes.map((g) => [
                   <tr key={g.nom} className="groupe"><th colSpan={4} scope="colgroup">{g.nom}</th></tr>,
                   ...g.lignes.map(([nom, a, b, d]) => (
-                    <tr key={nom}><th scope="row">{nom}</th><td><Case v={a} /></td><td><Case v={b} /></td><td><Case v={d} /></td></tr>
+                    <tr key={nom}><th scope="row">{nom}</th><td><Case v={a} ar={ar} /></td><td><Case v={b} ar={ar} /></td><td><Case v={d} ar={ar} /></td></tr>
                   )),
                 ])}
               </tbody>

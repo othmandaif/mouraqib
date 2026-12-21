@@ -50,7 +50,7 @@ export const UI_BLOG: Record<Langue, {
   },
   fr: {
     nav: 'Blog',
-    titre: 'Blog MalafiPro : le droit marocain expliqué clairement',
+    titre: 'Le droit marocain expliqué clairement : le blog | MalafiPro',
     description: 'Des articles qui expliquent le droit marocain simplement : procédure civile, Moudawana, chèque, travail, baux, prescription. Pour avocats et justiciables.',
     h1: 'Le droit marocain, expliqué clairement',
     lead: 'Des articles courts sur les textes que l’avocat utilise chaque jour : ce que dit la loi, les délais importants et les points de vigilance.',
