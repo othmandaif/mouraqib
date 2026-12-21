@@ -3,13 +3,10 @@
 // - app/fr/layout.tsx     → <html lang="fr" dir="ltr"> (landing française et futures pages /fr/…).
 // lang/dir sont ainsi corrects dans le HTML envoyé par le serveur (SEO), sans attendre le JavaScript.
 // Passer d'une racine à l'autre (/ ↔ /fr) recharge la page entière : normal pour un changement de langue.
-import { EtatConnexion } from '@/components/layout/EtatConnexion'
-import { TitreTraduit } from '@/components/layout/TitreTraduit'
 import type { Metadata, Viewport } from 'next'
 import { SITE, PAGES_FONCTIONS, PAGES_CONFIANCE } from '@/lib/pagesPubliques'
 import { HUB_GUIDES } from '@/lib/guidesPublics'
 import { HUB_BLOG } from '@/lib/blog'
-import { classesPolices } from '@/lib/polices'
 
 // Pages publiques arabes : leur langue est dans l'adresse, comme / et /fr. Le script n'y applique jamais la langue
 // mémorisée (avant, un visiteur passé par /fr voyait une page arabe en gauche à droite).
@@ -55,14 +52,16 @@ export const metadataRacine: Metadata = {
 
 export const viewportRacine: Viewport = { themeColor: '#083B34', width: 'device-width', initialScale: 1, viewportFit: 'cover' }
 
-export function Racine({ lang, children }: { lang: 'ar' | 'fr'; children: React.ReactNode }) {
+/** `polices` : classes de lib/polices/ar.ts ou fr.ts, importées par chaque layout pour que seule sa langue précharge sa police. */
+export function Racine({ lang, polices, children }: { lang: 'ar' | 'fr'; polices: string; children: React.ReactNode }) {
   return (
-    <html lang={lang} dir={lang === 'fr' ? 'ltr' : 'rtl'} className={classesPolices} suppressHydrationWarning>
+    <html lang={lang} dir={lang === 'fr' ? 'ltr' : 'rtl'} className={polices} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: SCRIPT_LANGUE }} />
         <script dangerouslySetInnerHTML={{ __html: SCRIPT_VALIDATION }} />
       </head>
-      <body>{children}<EtatConnexion /><TitreTraduit /></body>
+      {/* Bandeau de connexion et titre traduit : seulement dans les écrans de l'application (components/layout/OutilsApp.tsx) */}
+      <body>{children}</body>
     </html>
   )
 }

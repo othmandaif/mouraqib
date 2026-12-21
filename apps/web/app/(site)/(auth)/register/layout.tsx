@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { OutilsApp } from '@/components/layout/OutilsApp'
 
 // Formulaire de demande d'accès : page publique mais sans intérêt dans les résultats de recherche
 // (contenu mince) → noindex, follow ; absente du sitemap, non bloquée dans robots.txt pour que le noindex soit lu.
@@ -10,5 +11,5 @@ export const metadata: Metadata = {
 }
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return children
+  return <>{children}<OutilsApp /></>
 }

@@ -70,21 +70,25 @@ function EnTete({ lang, autre, rubrique }: { lang: Langue; autre: string; rubriq
   return (
     <header className="st-tete">
       <div className="st-wrap st-barre">
-        <Link href={accueil(lang)} aria-label="MalafiPro"><Logo /></Link>
+        {/* prefetch={false} sur les liens vers l'accueil (logo, « fonctions ») : sur l'accueil, ils préchargeaient la page elle-même 4 fois */}
+        <Link href={accueil(lang)} prefetch={false} aria-label="MalafiPro"><Logo /></Link>
         <nav aria-label={t.menu} className="st-nav">
-          {liens.map(([r, href, l]) => <Link key={r} href={href} aria-current={rubrique === r ? 'page' : undefined}>{l}</Link>)}
+          {liens.map(([r, href, l]) => <Link key={r} href={href} prefetch={r === 'fonctions' ? false : undefined} aria-current={rubrique === r ? 'page' : undefined}>{l}</Link>)}
         </nav>
         <div className="st-actions">
-          <Link href={autre} hrefLang={autreLang} lang={autreLang} className="st-langue" aria-label={t.autre}>
+          {/* prefetch={false} : l'autre langue a son propre layout racine, la page est rechargée de toute façon */}
+          <Link href={autre} prefetch={false} hrefLang={autreLang} lang={autreLang} className="st-langue" aria-label={t.autre}>
             <Globe size={17} aria-hidden /><span className="long">{t.autre}</span>
           </Link>
-          <Link href={lang === 'ar' ? '/login' : '/fr/login'} rel="nofollow" className="st-connexion"><UserRound size={18} aria-hidden /><span>{t.connexion}</span></Link>
+          {/* aria-label : sur mobile seule l'icône reste visible (audit link-name). prefetch={false} : /login n'est chargé qu'au clic
+              (avant, chaque page publique préchargeait /login et /register en RSC, avec leurs fichiers JavaScript). */}
+          <Link href={lang === 'ar' ? '/login' : '/fr/login'} prefetch={false} rel="nofollow" className="st-connexion" aria-label={t.connexion}><UserRound size={18} aria-hidden /><span>{t.connexion}</span></Link>
           <BoutonEssai lang={lang} className="st-btn action petit" />
           <details className="st-menu">
             <summary aria-label={t.menu}><Menu size={20} aria-hidden /></summary>
             <div>
-              {liens.map(([r, href, l]) => <Link key={r} href={href} aria-current={rubrique === r ? 'page' : undefined}>{l}</Link>)}
-              <Link href={lang === 'ar' ? '/login' : '/fr/login'} rel="nofollow">{t.connexion}</Link>
+              {liens.map(([r, href, l]) => <Link key={r} href={href} prefetch={r === 'fonctions' ? false : undefined} aria-current={rubrique === r ? 'page' : undefined}>{l}</Link>)}
+              <Link href={lang === 'ar' ? '/login' : '/fr/login'} prefetch={false} rel="nofollow">{t.connexion}</Link>
             </div>
           </details>
         </div>

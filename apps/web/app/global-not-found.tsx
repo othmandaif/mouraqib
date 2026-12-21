@@ -2,7 +2,7 @@
 // layout commun pour ces adresses : ce fichier fournit le document complet (option experimental.globalNotFound).
 import type { Metadata } from 'next'
 import { metadataRacine, viewportRacine } from '@/components/layout/Racine'
-import { classesPolices } from '@/lib/polices'
+import { classesPolices } from '@/lib/polices/ar'
 import './globals.css'
 
 export const metadata: Metadata = { ...metadataRacine, title: 'الصفحة غير موجودة · Page introuvable', robots: { index: false, follow: true } }

@@ -52,10 +52,10 @@ export function PageLegale({ id, lang }: { id: PageLegaleId; lang: Langue }) {
           <nav aria-label={ar ? 'القائمة' : 'Menu'} className="lp-barre">
             <Link href={accueil} aria-label="MalafiPro"><Logo sombre /></Link>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              <Link href={ar ? conf.fr : conf.ar} hrefLang={autre} lang={autre} className="lp-langue" aria-label={t.autreLangue.label}>
+              <Link href={ar ? conf.fr : conf.ar} hrefLang={autre} lang={autre} prefetch={false} className="lp-langue" aria-label={`${t.autreLangue.court} · ${t.autreLangue.label}`}>
                 <Globe size={17} aria-hidden /><span className="lp-langue-long">{t.autreLangue.label}</span><span className="lp-langue-court">{t.autreLangue.court}</span>
               </Link>
-              <Link href={ar ? '/login' : '/fr/login'} rel="nofollow" className="lp-connexion"><UserRound size={18} aria-hidden /><span>{t.nav.connexion}</span></Link>
+              <Link href={ar ? '/login' : '/fr/login'} prefetch={false} rel="nofollow" className="lp-connexion" aria-label={t.nav.connexion}><UserRound size={18} aria-hidden /><span>{t.nav.connexion}</span></Link>
             </div>
           </nav>
           <div className="pg-corps">

@@ -63,10 +63,10 @@ export function Coquille({ lang, json, fil, pastille, h1, lead, meta, autre, chi
               <Link href={cheminHub(lang)} style={{ color: '#FFFFFF', fontWeight: 700 }}>{ui.hubNav}</Link>
             </div>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              <Link href={autre} hrefLang={autreLang} lang={autreLang} className="lp-langue" aria-label={t.autreLangue.label}>
+              <Link href={autre} hrefLang={autreLang} lang={autreLang} prefetch={false} className="lp-langue" aria-label={`${t.autreLangue.court} · ${t.autreLangue.label}`}>
                 <Globe size={17} aria-hidden /><span className="lp-langue-long">{t.autreLangue.label}</span><span className="lp-langue-court">{t.autreLangue.court}</span>
               </Link>
-              <Link href="/login" rel="nofollow" className="lp-connexion"><UserRound size={18} aria-hidden /><span>{t.nav.connexion}</span></Link>
+              <Link href="/login" rel="nofollow" className="lp-connexion" prefetch={false} aria-label={t.nav.connexion}><UserRound size={18} aria-hidden /><span>{t.nav.connexion}</span></Link>
             </div>
           </nav>
 
@@ -96,7 +96,7 @@ export function Coquille({ lang, json, fil, pastille, h1, lead, meta, autre, chi
               <p style={{ margin: 0, fontSize: 16, color: '#CFE5DD' }}>{t.pied.slogan}</p>
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-              <Link href="/register" className="lp-btn action mp-action">{ui.essai}<Fleche size={18} aria-hidden /></Link>
+              <Link href="/register" className="lp-btn action mp-action" prefetch={false}>{ui.essai}<Fleche size={18} aria-hidden /></Link>
               <a href={DEMO} target="_blank" rel="noopener noreferrer" className="lp-btn fantome">{WA}{ui.demo}</a>
             </div>
           </div>

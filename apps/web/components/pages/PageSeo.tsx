@@ -53,10 +53,10 @@ export function PageSeo({ id, lang }: { id: PageId; lang: Langue }) {
               ))}
             </div>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              <Link href={cheminPage(id, autre)} hrefLang={autre} lang={autre} className="lp-langue" aria-label={t.autreLangue.label}>
+              <Link href={cheminPage(id, autre)} hrefLang={autre} lang={autre} prefetch={false} className="lp-langue" aria-label={`${t.autreLangue.court} · ${t.autreLangue.label}`}>
                 <Globe size={17} aria-hidden /><span className="lp-langue-long">{t.autreLangue.label}</span><span className="lp-langue-court">{t.autreLangue.court}</span>
               </Link>
-              <Link href="/login" rel="nofollow" className="lp-connexion"><UserRound size={18} aria-hidden /><span>{t.nav.connexion}</span></Link>
+              <Link href="/login" rel="nofollow" className="lp-connexion" prefetch={false} aria-label={t.nav.connexion}><UserRound size={18} aria-hidden /><span>{t.nav.connexion}</span></Link>
               <details className="lp-menu-mob">
                 <summary aria-label={ui.menu}><Menu size={20} aria-hidden /></summary>
                 <div>
@@ -77,7 +77,7 @@ export function PageSeo({ id, lang }: { id: PageId; lang: Langue }) {
             <h1 className="lp-h1" style={{ fontSize: 'clamp(30px, 4.2vw, 44px)' }}>{p.h1}</h1>
             <p className="lp-sous" style={{ maxWidth: 720 }}>{p.lead}</p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-              <Link href="/register" className="lp-btn action mp-action">{ui.essai}<Fleche size={18} aria-hidden /></Link>
+              <Link href="/register" className="lp-btn action mp-action" prefetch={false}>{ui.essai}<Fleche size={18} aria-hidden /></Link>
               <a href={DEMO} target="_blank" rel="noopener noreferrer" className="lp-btn fantome">{WA}{ui.demo}</a>
             </div>
           </div>
@@ -152,7 +152,7 @@ export function PageSeo({ id, lang }: { id: PageId; lang: Langue }) {
               <p style={{ margin: 0, fontSize: 16, color: '#CFE5DD' }}>{ui.ctaTexte}</p>
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-              <Link href="/register" className="lp-btn action mp-action">{ui.essai}<Fleche size={18} aria-hidden /></Link>
+              <Link href="/register" className="lp-btn action mp-action" prefetch={false}>{ui.essai}<Fleche size={18} aria-hidden /></Link>
               <a href={DEMO} target="_blank" rel="noopener noreferrer" className="lp-btn fantome">{WA}{ui.demo}</a>
             </div>
           </div>
@@ -164,7 +164,7 @@ export function PageSeo({ id, lang }: { id: PageId; lang: Langue }) {
       <style>{CSS_SITE}</style>
       <PiedDePage lang={lang} autre={cheminPage(id, autre)} />
 
-      <Link href="/register" className="lp-btn action mp-action lp-flot">{ui.essai}<Fleche size={18} aria-hidden /></Link>
+      <Link href="/register" className="lp-btn action mp-action lp-flot" prefetch={false}>{ui.essai}<Fleche size={18} aria-hidden /></Link>
     </div>
   )
 }

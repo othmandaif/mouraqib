@@ -34,7 +34,9 @@ const nextConfig: NextConfig = {
   // Le proxy /api coupait à 30 s : génération d'actes et synchronisation peuvent durer plus longtemps
   // proxyTimeout 5 min : réponses longues de l'assistant (relecture juridique comprise) en local.
   // globalNotFound : page 404 complète (app/global-not-found.tsx), nécessaire avec deux layouts racines (ar / fr).
-  experimental: { proxyTimeout: 300_000, globalNotFound: true },
+  // inlineCss : la feuille de style est écrite dans le HTML au lieu d'un fichier /_next/static/css bloquant le premier rendu
+  // (audit render-blocking, −90 ms mobile). Possible car le CSS est petit (Tailwind purgé, polices réduites à 4 @font-face).
+  experimental: { proxyTimeout: 300_000, globalNotFound: true, inlineCss: true },
   async headers() {
     return [{ source: '/:path*', headers: SECURITE }]
   },
