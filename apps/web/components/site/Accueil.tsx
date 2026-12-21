@@ -93,8 +93,8 @@ export function Accueil({ lang, restants }: { lang: Langue; restants: number | n
           <figure className="st-visuel">
             {/* Image principale : chargée en priorité (LCP), tailles adaptées à l'écran */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/landing/app-agenda-800.webp" srcSet="/landing/app-agenda-800.webp 800w, /landing/app-agenda-1200.webp 1200w"
-              sizes="(max-width: 900px) 100vw, 560px" width={1200} height={800} alt={x.alt} fetchPriority="high" decoding="async" />
+            <img src="/landing/app-agenda-800.webp" srcSet="/landing/app-agenda-640.webp 640w, /landing/app-agenda-800.webp 800w, /landing/app-agenda-1200.webp 1200w"
+              sizes="(max-width: 900px) calc(100vw - 48px), 560px" width={1200} height={800} alt={x.alt} fetchPriority="high" decoding="async" />
           </figure>
         </div>
       </section>

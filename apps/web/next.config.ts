@@ -39,7 +39,11 @@ const nextConfig: NextConfig = {
   // (audit render-blocking, −90 ms mobile). Possible car le CSS est petit (Tailwind purgé, polices réduites à 4 @font-face).
   experimental: { proxyTimeout: 300_000, globalNotFound: true, inlineCss: true },
   async headers() {
-    return [{ source: '/:path*', headers: SECURITE }]
+    return [
+      { source: '/:path*', headers: SECURITE },
+      // Images du site : un an (même règle dans deploy/Caddyfile). Pour remplacer une image, changer son nom.
+      { source: '/:dossier(landing|brand)/:fichier*', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
+    ]
   },
   // Pages « fonction » : l'adresse publique arabe (ex. /متابعة-ملفات-محاكم) est servie par le dossier interne latin (arRoute) ;
   // l'adresse latine redirige vers l'arabe (une seule adresse par page : pas de contenu en double). Source : lib/pagesPubliques.ts
