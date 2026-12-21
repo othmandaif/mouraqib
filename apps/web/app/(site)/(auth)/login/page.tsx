@@ -14,27 +14,6 @@ import { useLangue } from '@/lib/langue'
 const LIEN: React.CSSProperties = { fontFamily: 'inherit', fontSize: 13, fontWeight: 600, color: '#0E5A4E', background: 'transparent', border: 0, padding: '0 4px', minHeight: 44, display: 'inline-flex', alignItems: 'center', cursor: 'pointer' }
 const CODE: React.CSSProperties = { fontSize: 28, fontWeight: 600, letterSpacing: '0.5em', textAlign: 'center', minHeight: 60 }
 
-function Apercu() {
-  const { t } = useLangue()
-  return (
-  <>
-    <h2 style={{ margin: 0, fontSize: 40, fontWeight: 600, lineHeight: 1.3, color: '#FFFFFF' }}>{t('صباح الخير.')}<br />{t('ملفاتكم في انتظاركم.')}</h2>
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }} aria-hidden="true">
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: '#0B4A40', borderRadius: 14, padding: '12px 14px' }}>
-        <span className="num" style={{ flex: 'none', width: 40, height: 40, borderRadius: 10, background: '#C0392B', color: '#FFFFFF', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700 }}>2</span>
-        <span style={{ fontSize: 14, color: '#FFFFFF' }}>{t('عليكم · استئناف الأمر الاستعجالي')}</span>
-      </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, border: '1.5px dashed #6E9C90', borderRadius: 14, padding: '12px 14px' }}>
-        <span style={{ flex: 'none', width: 40, height: 40, borderRadius: 10, background: '#0B4A40', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#CFE5DD" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
-        </span>
-        <span style={{ fontSize: 14 }}>{t('على الخصم · تحت المراقبة')}</span>
-      </div>
-    </div>
-  </>
-  )
-}
-
 type Etape = 'login' | '2fa' | 'oubli' | 'reinit'
 const CONTACT_TEL = process.env.NEXT_PUBLIC_CONTACT_TEL || '+212607167594'
 const chiffresCode = (v: string) => v.replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x0660)).replace(/[۰-۹]/g, (c) => String(c.charCodeAt(0) - 0x06F0)).replace(/\D/g, '').slice(0, 6)
@@ -51,6 +30,7 @@ export default function LoginPage() {
   const [info, setInfo] = useState('')
   const [loading, setLoading] = useState(false)
   const [echec, setEchec] = useState(false) // identifiants refusés : proposer le renvoi du lien d'activation
+  const [enAttente, setEnAttente] = useState(false) // demande pas encore validée : lien vers la page de suivi
   const { login, verifier2fa } = useAuth()
   const router = useRouter()
   const { t, tx, langue } = useLangue()
@@ -79,6 +59,7 @@ export default function LoginPage() {
     setError(''); setLoading(true)
     try { await fn() } catch (err: any) {
       setEchec(/Identifiants incorrects/i.test(err?.message ?? ''))
+      setEnAttente(/en attente/i.test(err?.message ?? ''))
       setError(erreurAr(err?.message))
     } finally { setLoading(false) }
   }
@@ -119,8 +100,8 @@ export default function LoginPage() {
 
   const entete = (titre: string, p: React.ReactNode) => (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <h1 style={{ margin: 0, fontSize: 32, fontWeight: 600 }}>{titre}</h1>
-      <p style={{ margin: 0, fontSize: 16, color: '#3B4A47', lineHeight: 1.7 }}>{p}</p>
+      <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600 }}>{titre}</h1>
+      <p style={{ margin: 0, fontSize: 15, color: '#3B4A47', lineHeight: 1.7 }}>{p}</p>
     </div>
   )
   const champCode = (
@@ -135,10 +116,10 @@ export default function LoginPage() {
   const form: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 22 }
 
   return (
-    <AuthSplit aside={<Apercu />}>
+    <AuthSplit pied={etape === 'login' ? <span style={{ fontSize: 15 }}>{t('ليس لديكم حساب؟')} <Link href={langue === 'fr' ? '/fr/register' : '/register'}>{t('أنشئوا حسابكم')}</Link></span> : undefined}>
       {etape === 'login' && (
         <form onSubmit={connecter} noValidate style={form}>
-          {entete(t('الدخول'), t('مرحباً بعودتكم إلى ملفاتي.'))}
+          {entete(t('الدخول إلى ملفاتي'), t('ملفاتكم وآجالكم على محاكم في مكان واحد.'))}
           {info && !error && <FormAlert tone="success">{info}</FormAlert>}
           <label className="mp-field">{t('البريد الإلكتروني')}
             <input className="mp-input" type="email" autoComplete="email" value={email} onChange={(e) => { setEmail(e.target.value); setEchec(false) }} required placeholder="nom@cabinet.ma" dir="ltr" style={aligne} />
@@ -161,10 +142,10 @@ export default function LoginPage() {
               <button type="button" onClick={renvoyerActivation} style={{ ...LIEN, fontSize: 14, display: 'inline', minHeight: 0, padding: 0, textDecoration: 'underline' }}>{t('أعيدوا إرسال رابط التفعيل')}</button>
             </p>
           )}
+          {enAttente && (
+            <Link href={langue === 'fr' ? '/fr/demande' : '/demande'} style={{ ...LIEN, fontSize: 14, minHeight: 0, padding: 0, textDecoration: 'underline' }}>{t('تتبّعوا حالة طلبكم')}</Link>
+          )}
           <button type="submit" disabled={loading} aria-busy={loading} className="mp-action" style={submitStyle(loading)}>{loading ? <EnCours texte="جارٍ الدخول…" /> : t('الدخول')}</button>
-          <p style={{ margin: 0, textAlign: 'center', fontSize: 15, color: '#3B4A47' }}>
-            {t('ليس لديكم حساب؟')} <Link href={langue === 'fr' ? '/fr/register' : '/register'} style={{ fontWeight: 600, padding: '8px 4px', display: 'inline-block', textDecoration: 'none' }}>{t('أنشئوا حسابكم')}</Link>
-          </p>
         </form>
       )}
 

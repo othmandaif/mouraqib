@@ -46,10 +46,10 @@ export default function MotDePasseProvisoirePage() {
   }
 
   return (
-    <AuthSplit aside={<h2 style={{ margin: 0, fontSize: 38, fontWeight: 600, lineHeight: 1.35, color: '#FFFFFF' }}>{t('خطوة أخيرة:')}<br />{t('اختاروا كلمة مروركم.')}</h2>}>
+    <AuthSplit>
       <form onSubmit={soumettre} style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <h1 style={{ margin: 0, fontSize: 32, fontWeight: 600 }}>{t('كلمة مرور جديدة')}</h1>
+          <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600 }}>{t('كلمة مرور جديدة')}</h1>
           <p style={{ margin: 0, fontSize: 16, color: '#3B4A47', lineHeight: 1.7 }}>
             {user ? <>{t('مرحباً')} {user.role === 'ADMIN' ? '' : t('ذ. ')}{user.prenom}. </> : null}{t('دخلتم بكلمة مرور مؤقتة. لحماية حسابكم، اختاروا كلمة مرور خاصة بكم لا يعرفها أحد غيركم.')}
           </p>

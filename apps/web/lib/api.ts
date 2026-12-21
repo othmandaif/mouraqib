@@ -128,10 +128,10 @@ async function requete<T>(path: string, options: RequestInit): Promise<T> {
 
   // 401 sur la connexion = mauvais identifiants : on laisse le formulaire afficher l'erreur
   // Une seule redirection : sur la page de connexion elle-même, on ne boucle pas.
-  if (res.status === 401 && !path.startsWith('/auth/login') && !path.startsWith('/auth/activ')) {
+  if (res.status === 401 && !path.startsWith('/auth/login') && !path.startsWith('/auth/activ') && !path.startsWith('/auth/demande')) {
     marquerDeconnecte()
     const ici = window.location.pathname
-    if (!/^\/(fr\/)?(login|register|activer)/.test(ici)) window.location.href = `${ici.startsWith('/fr') ? '/fr' : ''}/login?suite=${encodeURIComponent(ici)}`
+    if (!/^\/(fr\/)?(login|register|activer|demande)/.test(ici)) window.location.href = `${ici.startsWith('/fr') ? '/fr' : ''}/login?suite=${encodeURIComponent(ici)}`
     throw new Error('Non authentifié')
   }
 

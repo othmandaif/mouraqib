@@ -18,6 +18,11 @@ import { logger } from '../utils/logger'
 const router = Router()
 const whatsapp = new WhatsAppService()
 
+/** Spécialités proposées à l'inscription (codes stables ; libellés côté web). */
+export const SPECIALITES = ['CIVIL', 'FAMILLE', 'COMMERCIAL', 'PENAL', 'SOCIAL', 'IMMOBILIER', 'ADMINISTRATIF', 'AFFAIRES'] as const
+/** Jours proposés pour l'appel de bienvenue. */
+export const JOURS_APPEL = ['LUN', 'MAR', 'MER', 'JEU', 'VEN'] as const
+
 const RegisterSchema = z.object({
   email: z.string().trim().toLowerCase().email(),
   password: z.string().min(8).max(128),
@@ -31,6 +36,11 @@ const RegisterSchema = z.object({
   structure: z.enum(['SEUL', 'CABINET']).optional(),
   nbDossiers: z.enum(['MOINS_50', '50_200', '200_500', 'PLUS_500']).optional(),
   message: z.string().trim().max(1000).optional(),
+  // Inscription en deux étapes (site) : cabinet, spécialités, créneaux pour l'appel de bienvenue
+  cabinet: z.string().trim().max(160).optional(),
+  specialites: z.array(z.enum(SPECIALITES)).max(SPECIALITES.length).optional(),
+  jours: z.array(z.enum(JOURS_APPEL)).max(JOURS_APPEL.length).optional(),
+  moment: z.enum(['MATIN', 'APRES_MIDI']).optional(),
   // Langue dans laquelle l'avocat s'est inscrit (landing / ou /fr) : devient la langue du compte
   langue: z.enum(['ar', 'fr']).optional(),
 })
@@ -50,10 +60,12 @@ const cleEchecs = (email: string, ip?: string) => `login-echec:${email.toLowerCa
 // Comparaison factice quand le compte n'existe pas : même temps de réponse (pas d'énumération des comptes)
 const HASH_FACTICE = bcrypt.hashSync('mot-de-passe-factice-malafipro', 12)
 
-// T-03 : essai immédiat (14 jours) dès l'inscription, sans attendre l'appel du commercial.
-// INSCRIPTION_VALIDATION_MANUELLE=1 rétablit l'ancien parcours (demande à valider depuis /admin).
+// Inscription depuis le site (déc. 2026) : la demande est validée par l'équipe avant l'accès (page « demande en cours »,
+// appel de bienvenue aux créneaux choisis). INSCRIPTION_ESSAI_IMMEDIAT=1 rétablit l'essai immédiat de 14 jours (T-03).
 export const ESSAI_IMMEDIAT_JOURS = 14
-const validationManuelle = () => process.env.INSCRIPTION_VALIDATION_MANUELLE === '1'
+const validationManuelle = () => process.env.INSCRIPTION_ESSAI_IMMEDIAT !== '1'
+/** Jeton de suivi de la demande : permet à la page « demande en cours » de connaître l'état du compte sans session. */
+const jetonSuivi = (id: string) => jwt.sign({ sub: id, but: 'suivi-demande' }, process.env.JWT_SECRET!, { expiresIn: '90d' })
 
 const PROD = process.env.NODE_ENV === 'production'
 /** Cookie de session HttpOnly (M-16) : illisible par le JavaScript de la page. */
@@ -78,7 +90,8 @@ router.post('/register', limiter('inscription-ip', 20, 3600), limiter('inscripti
     return
   }
 
-  const { email, password, nom, prenom, telephone, invitation, barreau, ville, structure, nbDossiers, message, langue } = parse.data
+  const { email, password, nom, prenom, telephone, invitation, barreau, ville, structure, nbDossiers, message, langue, cabinet, specialites, jours, moment } = parse.data
+  const demande = { ville, structure, nbDossiers, message, cabinet, specialites, jours, moment }
   // Seulement les fournisseurs d'e-mail courants (gmail, outlook…) : pas d'adresses jetables
   if (!emailAutorise(email)) { res.status(400).json({ error: 'Adresse e-mail non acceptée' }); return }
 
@@ -112,8 +125,8 @@ router.post('/register', limiter('inscription-ip', 20, 3600), limiter('inscripti
         ...(inv
           ? { cabinetId: inv.invitant.cabinetId, role: inv.role, activeAt: new Date(), ...(inv.role === 'SECRETAIRE' ? { droitsRetires: [...DROITS_RETIRES_SECRETAIRE] } : {}) }
           : manuel
-            ? { statut: 'EN_ATTENTE' as const, demande: { ville, structure, nbDossiers, message } }
-            : { statut: 'ACTIF' as const, activeAt: new Date(), demande: { ville, structure, nbDossiers, message, essaiImmediat: true } }),
+            ? { statut: 'EN_ATTENTE' as const, demande }
+            : { statut: 'ACTIF' as const, activeAt: new Date(), demande: { ...demande, essaiImmediat: true } }),
       },
     })
     if (!inv && !manuel) {
@@ -122,10 +135,25 @@ router.post('/register', limiter('inscription-ip', 20, 3600), limiter('inscripti
     return u
   })
   if (inv) await prisma.invitation.update({ where: { id: inv.id }, data: { accepteeAt: new Date() } })
-  if (manuel) { res.status(201).json({ message: 'Compte créé', enAttente: true }); return }
+  if (manuel) { res.status(201).json({ message: 'Compte créé', enAttente: true, suivi: jetonSuivi(user.id) }); return }
 
   // Session ouverte tout de suite : l'avocat arrive sur le parcours de bienvenue
   res.status(201).json({ message: 'Compte créé', enAttente: false, essaiJusquAu: inv ? null : essai, ...(await ouvrirSession(user, req, res, true)) })
+})
+
+/** État d'une demande d'inscription (page « demande en cours », sans session) : jeton de suivi reçu à l'inscription. */
+router.get('/demande', limiter('suivi-demande', 120, 3600), async (req: Request, res: Response): Promise<void> => {
+  const jeton = typeof req.query.jeton === 'string' ? req.query.jeton : ''
+  let id = ''
+  try {
+    const p = jwt.verify(jeton, process.env.JWT_SECRET!) as { sub?: string; but?: string }
+    if (p.but !== 'suivi-demande' || !p.sub) throw new Error()
+    id = p.sub
+  } catch { res.status(401).json({ error: 'Lien de suivi invalide' }); return }
+  const u = await prisma.user.findUnique({ where: { id }, select: { prenom: true, nom: true, statut: true, demande: true, createdAt: true } })
+  if (!u) { res.status(404).json({ error: 'Demande introuvable' }); return }
+  const d = (u.demande ?? {}) as { cabinet?: string; jours?: string[]; moment?: string }
+  res.json({ statut: u.statut, prenom: u.prenom, nom: u.nom, cabinet: d.cabinet ?? null, jours: d.jours ?? [], moment: d.moment ?? null, creeLe: u.createdAt })
 })
 
 router.post('/login', limiter('connexion-ip', 300, 900), limiter('connexion', 30, 900, (r) => r.body?.email), async (req: Request, res: Response): Promise<void> => {

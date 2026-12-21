@@ -1,5 +1,4 @@
-// Habillage du site public : en-tête clair (navigation courte), pied de page riche en liens, fenêtre d'inscription.
-// Composants serveur ; seul <Inscription> est un composant client, et il ne charge le formulaire qu'au premier clic.
+// Habillage du site public : en-tête clair (navigation courte), pied de page riche en liens. Composants serveur.
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { ArrowLeft, Globe, Mail, Menu, UserRound } from 'lucide-react'
@@ -13,7 +12,6 @@ import { ORDRE_TYPES, TYPES, cheminHubJur, cheminType } from '@/lib/juridictions
 import { ARTICLES, cheminArticle, cheminBlog } from '@/lib/blog'
 import { ARTICLES_TEXTES } from '@/components/blog/contenu'
 import { CSS_SITE } from './styles'
-import { Inscription } from './Inscription'
 
 export const POLICE = {
   ar: "var(--font-plex-ar), var(--font-plex), sans-serif",
@@ -47,11 +45,11 @@ export const accueil = (lang: Langue) => (lang === 'ar' ? '/' : '/fr')
 export const ancreFonctions = (lang: Langue) => (lang === 'ar' ? '#المزايا' : '#fonctions')
 export const lienInscription = (lang: Langue) => (lang === 'ar' ? '/register' : '/fr/register')
 
-/** Bouton d'inscription : lien vers /register (sans JavaScript), ouvre la fenêtre d'inscription quand le JS est chargé. */
+/** Bouton d'inscription : lien simple vers la page /register (deux étapes, puis page de suivi de la demande). */
 export function BoutonEssai({ lang, className = 'st-btn action', children }: { lang: Langue; className?: string; children?: ReactNode }) {
   const Fleche = ArrowLeft // flèche « suite » : retournée en LTR par globals.css (html[dir=ltr] .lucide-arrow-left)
   return (
-    <a href={lienInscription(lang)} data-inscription="" rel="nofollow" className={className.includes('action') ? `${className} mp-action` : className}>
+    <a href={lienInscription(lang)} rel="nofollow" className={className.includes('action') ? `${className} mp-action` : className}>
       {children ?? <>{TXT[lang].essai}<Fleche size={18} aria-hidden /></>}
     </a>
   )
@@ -164,7 +162,6 @@ export function Site({ lang, autre, rubrique, json, children }: { lang: Langue; 
       <main>{children}</main>
       <PiedDePage lang={lang} autre={autre} />
       <BoutonEssai lang={lang} className="st-btn action st-flot" />
-      <Inscription lang={lang} />
     </div>
   )
 }

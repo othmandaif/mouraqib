@@ -36,10 +36,10 @@ export default function ActiverPage() {
   }
 
   return (
-    <AuthSplit aside={<h2 style={{ margin: 0, fontSize: 38, fontWeight: 600, lineHeight: 1.35, color: '#FFFFFF' }}>{t('مرحباً بكم في ملفاتي.')}<br />{t('خطوة واحدة وتبدأون.')}</h2>}>
+    <AuthSplit>
       <form onSubmit={activer} style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <h1 style={{ margin: 0, fontSize: 32, fontWeight: 600 }}>{t('تفعيل الحساب')}</h1>
+          <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600 }}>{t('تفعيل الحساب')}</h1>
           <p style={{ margin: 0, fontSize: 16, color: '#3B4A47', lineHeight: 1.7 }}>
             {compte ? <>{t('ذ. ')}{compte.prenom} {compte.nom} · <span dir="ltr">{compte.email}</span><br />{t('اختاروا كلمة مرور لحسابكم.')}</> : t('جارٍ التحقق من الرابط…')}
           </p>

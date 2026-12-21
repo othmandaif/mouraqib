@@ -18,12 +18,13 @@ import { fmtDate } from '@/components/legal/DeadlineCard'
 import { IconeRonde, EtatVide } from '@/components/ui/Visuels'
 import { Indicateur, useEnvoi as useActionLigne, Attente } from '@/components/ui/Chargement'
 import { t as tr } from '@/lib/langue'
+import { SPECIALITES, JOURS, MOMENTS } from '@/lib/inscription'
 
 type Compte = {
   id: string; email: string; nom: string; prenom: string; telephone: string | null; barreau: string | null; role: string
   whatsappVerifie: boolean; createdAt: string; dossiers: number; dossiersCabinet: number | null; derniereConnexion: string | null; cabinet: { nom: string } | null
   statut: 'EN_ATTENTE' | 'ACTIF' | 'DESACTIVE'; motifDesactivation: string | null; doitChangerMdp?: boolean
-  demande: { ville?: string; structure?: string; nbDossiers?: string; message?: string } | null
+  demande: { ville?: string; structure?: string; nbDossiers?: string; message?: string; cabinet?: string; specialites?: string[]; jours?: string[]; moment?: string } | null
   abonnement: null | { id: string; plan: Plan; estFondateur: boolean; prixMensuel: number | null; note: string | null; maxDossiers: number | null; essaiJusquAu: string | null; payeJusquAu: string | null; etat: EtatAbonnement; fin: string | null; joursRestants: number | null }
 }
 type Sante = {
@@ -99,6 +100,9 @@ const MOIS_AR = [tr('يناير'), tr('فبراير'), tr('مارس'), tr('أب�
 const CATEGORIES: Record<string, string> = { HEBERGEMENT: tr('الاستضافة (VPS)'), WHATSAPP: tr('واتساب (Meta)'), IA: tr('الذكاء الاصطناعي'), DOMAINE: tr('النطاق والبريد'), MARKETING: tr('التسويق'), LOGICIEL: tr('برامج واشتراكات'), AUTRE: tr('أخرى') }
 const STRUCTURE: Record<string, string> = { SEUL: tr('محامٍ بمفرده'), CABINET: tr('مكتب (عدة محامين)') }
 const NB_DOSSIERS: Record<string, string> = { MOINS_50: tr('أقل من 50 ملفاً'), '50_200': tr('من 50 إلى 200'), '200_500': tr('من 200 إلى 500'), PLUS_500: tr('أكثر من 500') }
+// Champs de l'inscription en deux étapes (components/auth/FormulaireInscription.tsx)
+const libelles = (liste: [string, string][], codes?: string[]) => (codes ?? []).map((c) => tr(liste.find(([k]) => k === c)?.[1] ?? c)).join('، ')
+const creneau = (d: { jours?: string[]; moment?: string }) => [libelles(JOURS, d.jours), d.moment ? libelles(MOMENTS, [d.moment]) : ''].filter(Boolean).join(' · ')
 const METHODE: Record<string, string> = { VIREMENT: tr('تحويل'), CHEQUE: tr('شيك'), ESPECES: tr('نقداً') }
 // Espace comme séparateur de milliers (« 1.939 » se lisait comme un nombre décimal)
 const dh = (n: number) => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '\u202F')
@@ -213,7 +217,10 @@ export default function AdminPage() {
                   <dl className="ad-dl">
                     {c.telephone && <><dt>{tr('الهاتف')}</dt><dd><span className="num">{c.telephone}</span></dd></>}
                     {c.barreau && <><dt>{tr('الهيئة')}</dt><dd>{c.barreau}</dd></>}
+                    {d.cabinet && <><dt>{tr('المكتب')}</dt><dd>{d.cabinet}</dd></>}
                     {d.ville && <><dt>{tr('المدينة')}</dt><dd>{d.ville}</dd></>}
+                    {!!d.specialites?.length && <><dt>{tr('التخصصات')}</dt><dd>{libelles(SPECIALITES, d.specialites)}</dd></>}
+                    {creneau(d) && <><dt>{tr('موعد الاتصال')}</dt><dd>{creneau(d)}</dd></>}
                     {d.structure && <><dt>{tr('الهيكلة')}</dt><dd>{STRUCTURE[d.structure] ?? d.structure}</dd></>}
                     {d.nbDossiers && <><dt>{tr('الملفات')}</dt><dd>{NB_DOSSIERS[d.nbDossiers] ?? d.nbDossiers}</dd></>}
                   </dl>
@@ -372,6 +379,9 @@ function FicheCompte({ compte, onFermer, onSupprime }: { compte: Compte; onFerme
           <L t="رقم واتساب" v={f.whatsappNumero && <span className="num" dir="ltr">{f.whatsappNumero}{f.whatsappVerifie ? ' ✓' : ''}</span>} />
           <L t="الهيئة" v={f.barreau} />
           <L t="المدينة" v={dem.ville} />
+          <L t="المكتب المصرّح به" v={dem.cabinet} />
+          <L t="التخصصات" v={libelles(SPECIALITES, dem.specialites) || null} />
+          <L t="موعد الاتصال" v={creneau(dem) || null} />
           <L t="الهيكلة" v={dem.structure && (STRUCTURE[dem.structure] ?? dem.structure)} />
           <L t="الحساب" v={<BadgeCompte c={f} />} />
           <L t="الدور" v={f.role} />

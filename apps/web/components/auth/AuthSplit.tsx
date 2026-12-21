@@ -1,43 +1,55 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { Eye, EyeOff, AlertCircle } from 'lucide-react'
+import { Eye, EyeOff, AlertCircle, Languages, ShieldCheck } from 'lucide-react'
 import { useLangue } from '@/lib/langue'
 
 const CSS = `
-.mp-auth{min-height:100vh;display:flex;flex-wrap:wrap;background:#F5F3EE;color:#15201E}
-.mp-auth-brand{flex:1 1 520px;background:#083B34;color:#CFE5DD;padding:48px 56px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;gap:40px}
-.mp-auth-main{flex:1 1 480px;display:flex;align-items:center;justify-content:center;padding:48px 24px;box-sizing:border-box}
+.mp-auth{min-height:100vh;min-height:100dvh;background:radial-gradient(900px 420px at 50% -10%,#E3F0EC 0%,#F5F3EE 60%);color:#15201E;display:flex;flex-direction:column;align-items:center;padding:20px 16px 28px;box-sizing:border-box}
+.mp-auth *{box-sizing:border-box}
+.mp-auth-haut{width:100%;max-width:1100px;display:flex;justify-content:flex-end}
+.mp-auth-langue{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #E4E0D6;background:#FFFFFF;color:#15201E;font-size:14px;font-weight:600;text-decoration:none}
+.mp-auth-carte{width:100%;max-width:500px;background:#FFFFFF;border:1px solid #E4E0D6;border-radius:20px;box-shadow:0 30px 60px -44px rgba(8,59,52,.45);overflow:hidden}
+.mp-auth-corps{padding:30px 32px;display:flex;flex-direction:column;gap:20px}
+.mp-auth-pied{background:#F7F5F0;border-top:1px solid #EEEAE1;padding:16px 28px;font-size:13px;line-height:1.7;color:#5E6B67;text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center}
+.mp-auth-pied a{color:#0E5A4E;font-weight:600}
 .mp-auth label.mp-field{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600}
-.mp-auth .mp-input:focus-visible{border-color:#0E5A4E;outline:2px solid #0E5A4E;outline-offset:0}
-.mp-auth .mp-input{font-family:inherit;font-size:16px;color:#15201E;background:#FFFFFF;border:1px solid #8C877C;border-radius:10px;min-height:50px;padding:0 14px;box-sizing:border-box;width:100%;outline:none}
-.mp-auth-logo-m{display:none}
-@media (max-width: 760px){.mp-auth-brand{display:none}.mp-auth-main{padding:32px 16px}.mp-auth-logo-m{display:flex}}
+.mp-auth .mp-input:focus-visible{border-color:#0E5A4E;outline:none;box-shadow:0 0 0 4px #CDE5DD}
+.mp-auth .mp-input{font-family:inherit;font-size:16px;color:#15201E;background:#FFFFFF;border:1px solid #CFCAC0;border-radius:10px;min-height:48px;padding:0 14px;width:100%;outline:none}
+@media (max-width:520px){.mp-auth-corps{padding:24px 18px}.mp-auth-pied{padding:14px 18px}}
 `
 
-/** Mise en page connexion / inscription : panneau de marque (masqué sur mobile) + formulaire. */
-export function AuthSplit({ aside, children, pied = 'اتصال مشفّر · سرّ المهنة أولاً' }: { aside: React.ReactNode; children: React.ReactNode; pied?: string }) {
+/** Écrans d'accès (connexion, inscription, suivi de demande, activation) : carte centrée, logo au-dessus, pied facultatif dans la carte. */
+export function AuthSplit({ children, pied, large }: { children: React.ReactNode; pied?: React.ReactNode; large?: boolean }) {
   const { t, langue } = useLangue()
-  // Logo cliquable : retour à la landing dans la langue affichée (la page n'était reliée qu'à /login)
+  // Logo cliquable : retour à la landing dans la langue affichée
   const accueil = langue === 'fr' ? '/fr' : '/'
-  const lien: React.CSSProperties = { textDecoration: 'none', alignSelf: 'flex-start' }
+  const [autre, setAutre] = useState<ReturnType<typeof autreLangue>>(null)
+  useEffect(() => { setAutre(autreLangue(window.location.pathname, langue)) }, [langue])
   return (
     <div className="mp-auth">
       <style>{CSS}</style>
-      <section className="mp-auth-brand">
-        <Link href={accueil} aria-label="MalafiPro" style={lien}><Logo dark /></Link>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 22, maxWidth: 460 }}>{aside}</div>
-        <span style={{ fontSize: 13, color: '#9FC9BE' }}>{t(pied)}</span>
-      </section>
-      <main className="mp-auth-main">
-        <div style={{ width: '100%', maxWidth: 460, display: 'flex', flexDirection: 'column', gap: 22 }}>
-          <Link href={accueil} aria-label="MalafiPro" className="mp-auth-logo-m" style={lien}><Logo /></Link>
-          {children}
-        </div>
+      <div className="mp-auth-haut">
+        {autre && <a href={autre.href} className="mp-auth-langue" hrefLang={autre.lang}><Languages size={16} aria-hidden />{autre.label}</a>}
+      </div>
+      <Link href={accueil} aria-label="MalafiPro" style={{ textDecoration: 'none', margin: '8px 0 22px' }}><Logo /></Link>
+      <main className="mp-auth-carte" style={large ? { maxWidth: 560 } : undefined}>
+        <div className="mp-auth-corps">{children}</div>
+        {pied && <div className="mp-auth-pied">{pied}</div>}
       </main>
+      <p style={{ margin: '18px 0 0', fontSize: 13, color: '#5E6B67', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+        <ShieldCheck size={15} aria-hidden />{t('بياناتكم مشفّرة وسرّية')}
+      </p>
     </div>
   )
+}
+
+/** Même écran dans l'autre langue : /login ↔ /fr/login, /register ↔ /fr/register, /demande ↔ /fr/demande. */
+function autreLangue(chemin: string, langue: 'ar' | 'fr') {
+  const base = chemin.replace(/^\/fr(?=\/)/, '')
+  if (!/^\/(login|register|demande)$/.test(base)) return null
+  return langue === 'fr' ? { href: base + window.location.search, label: 'العربية', lang: 'ar' } : { href: '/fr' + base + window.location.search, label: 'Français', lang: 'fr' }
 }
 
 export function Logo({ dark }: { dark?: boolean }) {

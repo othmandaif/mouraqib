@@ -5,9 +5,8 @@ import { AuthSplit } from '@/components/auth/AuthSplit'
 import { FormulaireInscription } from '@/components/auth/FormulaireInscription'
 import { useLangue } from '@/lib/langue'
 
-// Inscription en 4 champs, essai ouvert tout de suite (T-03) : le reste (barreau, ville…) se complète dans le parcours de bienvenue.
-// Le formulaire est partagé avec la fenêtre d'inscription du site public (components/auth/FormulaireInscription.tsx).
-const ETAPES = ['أنشئوا حسابكم في دقيقة', 'أضيفوا ملفكم الأول برقمه', 'تصلكم الآجال والتنبيهات على واتساب']
+// Inscription en deux étapes (components/auth/FormulaireInscription.tsx), puis page « demande en cours » (/demande).
+const CONTACT_TEL = process.env.NEXT_PUBLIC_CONTACT_TEL || '+212607167594'
 
 export default function RegisterPage() {
   const [invitation, setInvitation] = useState('')
@@ -15,15 +14,9 @@ export default function RegisterPage() {
   useEffect(() => { setInvitation(new URLSearchParams(window.location.search).get('invitation') ?? '') }, [])
 
   return (
-    <AuthSplit aside={<>
-      <p style={{ margin: 0, fontSize: 38, fontWeight: 600, lineHeight: 1.35, color: '#FFFFFF' }}>{t(invitation ? 'دقيقتان، ثم يعمل ملفاتي من أجلكم.' : '14 يوماً مجاناً، دون بطاقة بنكية.')}</p>
-      <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 14, fontSize: 16 }}>
-        {ETAPES.map((e, i) => (
-          <li key={e} style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-            <span className="num" style={{ flex: 'none', width: 32, height: 32, borderRadius: '50%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, ...(i === 0 ? { background: '#F5F3EE', color: '#083B34' } : { border: '1.5px solid #6E9C90' }) }}>{i + 1}</span>{t(e)}
-          </li>
-        ))}
-      </ol>
+    <AuthSplit large pied={<>
+      <span>{t('معطياتكم (الاسم، البريد، الهاتف، المكتب) تُستعمل فقط لإنشاء حسابكم والتواصل معكم، وفق القانون 09.08. ملفات موكليكم تبقى تحت مسؤوليتكم.')}</span>
+      <a href={`https://wa.me/${CONTACT_TEL.replace(/[^\d]/g, '')}`} target="_blank" rel="noopener noreferrer">{t('تحتاجون مساعدة؟ راسلونا على واتساب')}</a>
     </>}>
       <FormulaireInscription invitation={invitation} />
     </AuthSplit>

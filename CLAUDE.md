@@ -79,7 +79,7 @@ Copier `.env.example` → `.env` et remplir :
 
 1. **Scraping** : les sélecteurs CSS dans `mahakimScraper.ts` sont à adapter après analyse manuelle de mahakim.ma
 2. **Délais légaux** : faire valider `delaiRules.ts` par un avocat marocain avant prod
-3. **Vente directe** : pas de paiement en ligne. L'inscription sur le site crée une **demande** (`User.statut = EN_ATTENTE`, connexion refusée) ; le commercial l'appelle puis l'active dans `/admin` (onglet طلبات التسجيل). Il peut aussi créer un compte à la main (lien d'activation). Offres dans `services/abonnements/offres.ts`
+3. **Vente directe** : pas de paiement en ligne. L'inscription sur le site crée une **demande** (`User.statut = EN_ATTENTE`, connexion refusée) ; Inscription en deux étapes (avocat, puis cabinet : spécialités, jours et moment de l'appel de bienvenue), puis page de suivi `/demande` (jeton de suivi dans `localStorage('malafipro_demande')`, `GET /auth/demande`) visible jusqu'à l'activation ; le commercial l'appelle puis l'active dans `/admin` (onglet طلبات التسجيل). `INSCRIPTION_ESSAI_IMMEDIAT=1` ouvre l'essai sans validation. Il peut aussi créer un compte à la main (lien d'activation). Offres dans `services/abonnements/offres.ts`
 4. **Credentials mahakim** : actuellement stockées en mémoire → ajouter colonnes chiffrées en base pour prod
 5. **WhatsApp** : vérifier les numéros OTP avant tout envoi
 

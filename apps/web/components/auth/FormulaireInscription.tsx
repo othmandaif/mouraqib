@@ -1,10 +1,13 @@
 'use client'
-// Formulaire d'inscription (4 champs, essai ouvert tout de suite) : utilisé par la page /register et par la fenêtre
-// d'inscription du site public (components/site/Inscription.tsx). `titre` = niveau du titre (h1 sur la page, h2 dans la fenêtre).
+// Inscription en deux étapes (modèle avocatpro, palette MalafiPro) :
+//   1. Vous : nom, téléphone, e-mail, mot de passe ;
+//   2. Votre cabinet : nom du cabinet, ville, spécialités, nombre de dossiers, jours et moment pour l'appel de bienvenue.
+// La demande est ensuite validée par l'équipe : l'avocat arrive sur /demande (suivi en direct, components/auth/SuiviDemande.tsx).
+// Membre invité par un cabinet (?invitation=) : une seule étape, compte ouvert tout de suite.
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { CheckCircle2, MessageCircle } from 'lucide-react'
+import { ArrowLeft, Check, CalendarClock } from 'lucide-react'
 import { apiFetch, marquerConnecte } from '@/lib/api'
 import { erreurAr } from '@/lib/erreurs'
 import { normaliserMaroc } from '@/components/legal/VerifWhatsApp'
@@ -12,118 +15,195 @@ import { PasswordInput, FormAlert, submitStyle } from '@/components/auth/AuthSpl
 import { EnCours } from '@/components/ui/Chargement'
 import { useLangue } from '@/lib/langue'
 
-// Indicateur simple : longueur + variété de caractères (0 → 4).
-function force(p: string) {
-  return [p.length >= 8, p.length >= 12, /[A-Z]/.test(p) && /[a-z]/.test(p), /[\d\W]/.test(p)].filter(Boolean).length
+import { CLE_DEMANDE, SPECIALITES, JOURS, MOMENTS } from '@/lib/inscription'
+
+const VOLUMES: [string, string][] = [['MOINS_50', 'أقل من 50'], ['50_200', '50 إلى 200'], ['200_500', '200 إلى 500'], ['PLUS_500', 'أكثر من 500']]
+
+const CSS = `
+.ins-etapes{display:flex;align-items:center;gap:10px}
+.ins-etape{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:#5E6B67;white-space:nowrap}
+.ins-etape b{width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:14px;background:#EEEAE1;color:#5E6B67}
+.ins-etape.actif{color:#15201E}.ins-etape.actif b{background:#0E5A4E;color:#FFFFFF}
+.ins-etape.fait b{background:#0E5A4E;color:#FFFFFF}
+.ins-trait{flex:1;height:2px;border-radius:2px;background:#E4E0D6}.ins-trait.plein{background:#0E5A4E}
+.ins-puces{display:flex;flex-wrap:wrap;gap:8px}
+.ins-puce{font-family:inherit;font-size:14px;font-weight:500;min-height:42px;padding:0 14px;border-radius:999px;border:1px solid #CFCAC0;background:#FFFFFF;color:#15201E;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.ins-puce:hover{border-color:#0E5A4E}
+.ins-groupe{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;min-width:0}
+.ins-groupe legend{font-size:14px;font-weight:600;padding:0;margin-bottom:8px}
+.ins-aide{font-size:13px;font-weight:400;color:#5E6B67}
+.ins-info{display:flex;gap:10px;align-items:flex-start;background:#F1F8F5;border:1px solid #CDE5DD;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.7;color:#0B4A40}
+.ins-info svg{flex:none;margin-top:3px}
+.ins-actions{display:flex;gap:10px}
+.ins-retour{font-family:inherit;font-size:15px;font-weight:600;min-height:52px;padding:0 18px;border-radius:999px;border:1px solid #CFCAC0;background:#FFFFFF;color:#15201E;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+`
+
+function Puces({ options, valeur, multiple, onChange, t }: { options: [string, string][]; valeur: string[]; multiple?: boolean; onChange: (v: string[]) => void; t: (s: string) => string }) {
+  return (
+    <div className="ins-puces">
+      {options.map(([code, libelle]) => {
+        const choisi = valeur.includes(code)
+        return (
+          <button key={code} type="button" className="ins-puce mp-choix" aria-pressed={choisi}
+            onClick={() => onChange(multiple ? (choisi ? valeur.filter((x) => x !== code) : [...valeur, code]) : [code])}>
+            {choisi && <Check size={15} strokeWidth={3} aria-hidden />}{t(libelle)}
+          </button>
+        )
+      })}
+    </div>
+  )
 }
-const FORCE_AR = ['', 'ضعيفة', 'مقبولة', 'جيدة', 'قوية']
-const CONTACT_TEL = process.env.NEXT_PUBLIC_CONTACT_TEL || '+212607167594'
 
 export function FormulaireInscription({ invitation = '', titre = 'h1' }: { invitation?: string; titre?: 'h1' | 'h2' }) {
   const Titre = titre
-  const [form, setForm] = useState({ email: '', password: '', nomComplet: '', telephone: '' })
-  const [envoye, setEnvoye] = useState(false)
+  const [etape, setEtape] = useState<1 | 2>(1)
+  const [form, setForm] = useState({ email: '', password: '', nomComplet: '', telephone: '', cabinet: '', ville: '' })
+  const [specialites, setSpecialites] = useState<string[]>([])
+  const [volume, setVolume] = useState<string[]>([])
+  const [jours, setJours] = useState<string[]>([])
+  const [moment, setMoment] = useState<string[]>([])
   const [error, setError] = useState('')
-  // Erreur rattachée au champ concerné (affichée dessous, focus dessus) plutôt qu'en bas du formulaire
   const [erreurEmail, setErreurEmail] = useState('')
   const champEmail = useRef<HTMLInputElement>(null)
+  const haut = useRef<HTMLDivElement>(null)
   const [loading, setLoading] = useState(false)
   const [accepte, setAccepte] = useState(false)
   const router = useRouter()
   const { t, tx, langue } = useLangue()
+  const fr = langue === 'fr'
 
-  const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
-    setForm((f) => ({ ...f, [k]: e.target.value }))
+  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [k]: e.target.value }))
+  const mots = form.nomComplet.trim().split(/\s+/).filter(Boolean)
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setError(''); setErreurEmail('')
-    // Contrôles en arabe (les bulles du navigateur s'affichent dans sa langue)
-    const mots = form.nomComplet.trim().split(/\s+/).filter(Boolean)
-    const manque = mots.length < 2 || mots.some((m) => m.length < 2) ? t('اكتبوا الاسم الشخصي والعائلي، مثلاً: سعيد العلوي.')
-      : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()) ? t('اكتبوا بريداً إلكترونياً صحيحاً.')
-      // 10 chiffres marocains (06 61 23 45 67), ou sans le 0 après +212 : même règle que l'API
+  // Étape 1 : contrôles en arabe (les bulles du navigateur s'affichent dans sa langue)
+  const erreurEtape1 = () =>
+    mots.length < 2 || mots.some((m) => m.length < 2) ? t('اكتبوا الاسم الشخصي والعائلي، مثلاً: سعيد العلوي.')
       : !/^\+212[5-8]\d{8}$/.test(normaliserMaroc(form.telephone)) ? t('اكتبوا رقم هاتف صحيحاً من 10 أرقام، مثلاً 06 61 23 45 67.')
-      : form.password.length < 8 ? t('كلمة المرور يجب أن تتضمن 8 أحرف على الأقل.')
+      : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()) ? t('اكتبوا بريداً إلكترونياً صحيحاً.')
+      : form.password.length < 8 ? t('كلمة المرور يجب أن تتضمن 8 أحرف على الأقل.') : ''
+  const erreurEtape2 = () =>
+    form.cabinet.trim().length < 2 ? t('اكتبوا اسم مكتبكم.')
+      : specialites.length === 0 ? t('اختاروا تخصصاً واحداً على الأقل.')
+      : jours.length === 0 ? t('اختاروا يوماً واحداً على الأقل للاتصال بكم.')
+      : moment.length === 0 ? t('اختاروا الوقت المناسب للاتصال.')
       : !accepte ? t('وافقوا على شروط الاستعمال وسياسة الخصوصية للمتابعة.') : ''
-    if (manque) { setError(manque); return }
+
+  const envoyer = async () => {
     setLoading(true)
     try {
-      // Premier mot = prénom, le reste = nom de famille (modifiable ensuite dans Paramètres)
-      const body = { email: form.email.trim(), password: form.password, prenom: mots[0], nom: mots.slice(1).join(' '), telephone: normaliserMaroc(form.telephone), langue, ...(invitation ? { invitation } : {}) }
-      const r = await apiFetch<{ enAttente?: boolean; user?: unknown }>('/auth/register', { method: 'POST', body: JSON.stringify(body) })
-      if (r.enAttente) { setEnvoye(true); window.scrollTo({ top: 0 }); return }
-      // Compte ouvert et session déjà posée (cookie) : directement le parcours de bienvenue
+      const body = {
+        email: form.email.trim(), password: form.password, prenom: mots[0], nom: mots.slice(1).join(' '), telephone: normaliserMaroc(form.telephone), langue,
+        ...(invitation ? { invitation } : {
+          cabinet: form.cabinet.trim(), ville: form.ville.trim() || undefined, specialites, jours, moment: moment[0],
+          nbDossiers: volume[0], structure: undefined,
+        }),
+      }
+      const r = await apiFetch<{ enAttente?: boolean; suivi?: string }>('/auth/register', { method: 'POST', body: JSON.stringify(body) })
+      if (r.enAttente) {
+        try { if (r.suivi) localStorage.setItem(CLE_DEMANDE, r.suivi) } catch {}
+        router.push(fr ? '/fr/demande' : '/demande')
+        return
+      }
       marquerConnecte()
       router.push('/onboarding')
     } catch (err: any) {
       const msg = erreurAr(err?.message)
-      if (/Email|e-mail/i.test(err?.message ?? '')) { setErreurEmail(msg); champEmail.current?.focus() } else setError(msg)
+      if (/Email|e-mail/i.test(err?.message ?? '')) { setEtape(1); setErreurEmail(msg); setTimeout(() => champEmail.current?.focus(), 0) } else setError(msg)
     } finally {
       setLoading(false)
     }
   }
 
-  const f = force(form.password)
+  const suivant = (e: React.FormEvent) => {
+    e.preventDefault()
+    setError(''); setErreurEmail('')
+    const err = erreurEtape1()
+    if (err) { setError(err); return }
+    if (invitation) { if (!accepte) { setError(t('وافقوا على شروط الاستعمال وسياسة الخصوصية للمتابعة.')); return } envoyer(); return }
+    setEtape(2)
+    haut.current?.scrollIntoView({ block: 'start' })
+  }
+  const creer = (e: React.FormEvent) => {
+    e.preventDefault()
+    setError('')
+    const err = erreurEtape2()
+    if (err) { setError(err); return }
+    envoyer()
+  }
+
+  const consentement = (
+    <label style={{ display: 'flex', alignItems: 'flex-start', gap: 10, fontSize: 14, lineHeight: 1.7, color: '#3B4A47' }}>
+      <input type="checkbox" checked={accepte} onChange={(e) => setAccepte(e.target.checked)} style={{ flex: 'none', width: 22, height: 22, marginTop: 3 }} />
+      <span>{tx('أوافق على {cgu} و{conf}، بما فيها معالجة المعطيات وفق القانون {loi}.', {
+        cgu: <a href={fr ? '/fr/cgu' : '/cgu'} target="_blank" rel="noopener" style={{ fontWeight: 600 }}>{t('شروط الاستعمال')}</a>,
+        conf: <a href={fr ? '/fr/confidentialite' : '/confidentialite'} target="_blank" rel="noopener" style={{ fontWeight: 600 }}>{t('سياسة الخصوصية')}</a>,
+        loi: <span className="num">09.08</span>,
+      })}</span>
+    </label>
+  )
 
   return (
-    <div id="mp-inscription-haut">
-      {envoye ? (
-        <div role="status" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 16 }}>
-          <span aria-hidden style={{ width: 56, height: 56, borderRadius: '50%', background: '#0E5A4E', color: '#FFFFFF', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><CheckCircle2 size={30} /></span>
-          <Titre style={{ margin: 0, fontSize: 30, fontWeight: 600 }}>{t('شكراً ذ. {prenom}، وصلنا طلبكم.', { prenom: form.nomComplet.trim().split(/\s+/)[0] ?? '' })}</Titre>
-          <p style={{ margin: 0, fontSize: 16, color: '#3B4A47', lineHeight: 1.8 }}>
-            {tx('سنتصل بكم على الرقم {tel} خلال يوم عمل لتقديم الخدمة وتفعيل حسابكم.', { tel: <span className="num" dir="ltr">{normaliserMaroc(form.telephone)}</span> })}{' '}
-            {t('بعد التفعيل، تدخلون بالبريد وكلمة المرور اللذين اخترتموهما.')}
-          </p>
-          <a href={`https://wa.me/${CONTACT_TEL.replace(/[^\d]/g, '')}`} target="_blank" rel="noopener noreferrer" className="mp-action" style={{ ...submitStyle(false), width: 'auto', padding: '0 22px', display: 'inline-flex', alignItems: 'center', gap: 8, textDecoration: 'none' }}>
-            <MessageCircle size={18} aria-hidden />{t('مستعجلون؟ راسلونا على واتساب')}
-          </a>
-          <Link href="/" style={{ fontSize: 15, fontWeight: 600, textDecoration: 'none', minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>{t('العودة إلى الصفحة الرئيسية')}</Link>
+    <div ref={haut} style={{ display: 'flex', flexDirection: 'column', gap: 20, scrollMarginTop: 16 }}>
+      <style>{CSS}</style>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6, textAlign: 'center' }}>
+        <Titre style={{ margin: 0, fontSize: 26, fontWeight: 600 }}>{t(invitation ? 'إنشاء حساب' : 'أنشئوا حساب مكتبكم')}</Titre>
+        <p style={{ margin: 0, fontSize: 15, color: '#5E6B67' }}>{t(invitation ? 'تمت دعوتكم للانضمام إلى مكتب على ملفاتي.' : 'أقل من دقيقتين · مخصص للمحامين')}</p>
+      </div>
+
+      {!invitation && (
+        <div className="ins-etapes" aria-label={t('مراحل التسجيل')}>
+          <span className={`ins-etape ${etape === 1 ? 'actif' : 'fait'}`} aria-current={etape === 1 ? 'step' : undefined}><b className="num">{etape === 1 ? '1' : <Check size={16} strokeWidth={3} aria-hidden />}</b>{t('معلوماتكم')}</span>
+          <span className={`ins-trait ${etape === 2 ? 'plein' : ''}`} aria-hidden />
+          <span className={`ins-etape ${etape === 2 ? 'actif' : ''}`} aria-current={etape === 2 ? 'step' : undefined}><b className="num">2</b>{t('مكتبكم')}</span>
         </div>
-      ) : (
-      <form onSubmit={handleSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <Titre style={{ margin: 0, fontSize: 32, fontWeight: 600 }}>{t(invitation ? 'إنشاء حساب' : 'جرّبوا ملفاتي مجاناً')}</Titre>
-          <p style={{ margin: 0, fontSize: 16, color: '#3B4A47', lineHeight: 1.7 }}>{t(invitation ? 'للمحامين وأعضاء المكاتب.' : 'أربع معلومات فقط، وتدخلون فوراً. التجربة 14 يوماً كاملة، دون بطاقة بنكية.')}</p>
-        </div>
-        {invitation && <FormAlert tone="success">{t('تمت دعوتكم للانضمام إلى مكتب على ملفاتي. أنشئوا حسابكم بالبريد الذي وصلته الدعوة.')}</FormAlert>}
-        <label className="mp-field">{t('الاسم الكامل')}<input className="mp-input" autoComplete="name" value={form.nomComplet} onChange={set('nomComplet')} required minLength={5} maxLength={160} placeholder={t('مثلاً: سعيد العلوي')} /></label>
-        <label className="mp-field">{t('البريد الإلكتروني')}
-          <input ref={champEmail} className="mp-input" type="email" autoComplete="email" value={form.email} onChange={(e) => { setErreurEmail(''); set('email')(e) }} required dir="ltr"
-            aria-invalid={!!erreurEmail} aria-describedby={erreurEmail ? 'err-email' : undefined} style={{ textAlign: langue === 'ar' ? 'right' : 'left', ...(erreurEmail ? { borderColor: '#C0392B' } : {}) }} />
-          {erreurEmail && <span id="err-email" role="alert" style={{ fontSize: 13, fontWeight: 600, color: '#9B2C20' }}>{erreurEmail}</span>}
-          {!erreurEmail && <span style={{ fontSize: 13, fontWeight: 400, color: '#5E6B67' }}>{t('بريد من مزوّد معروف: Gmail، Outlook، Hotmail، Yahoo، iCloud…')}</span>}
-        </label>
-        <label className="mp-field">{t('رقم الهاتف (واتساب)')}
-          <span dir="ltr" style={{ display: 'flex', gap: 8 }}>
-            <span className="num" style={{ flex: 'none', display: 'inline-flex', alignItems: 'center', padding: '0 14px', border: '1px solid #8C877C', borderRadius: 10, background: '#F5F3EE', fontSize: 15, fontWeight: 400 }}>+212</span>
-            <input className="mp-input num" type="tel" dir="ltr" inputMode="tel" autoComplete="tel-national" value={form.telephone} onChange={set('telephone')} required maxLength={16} placeholder="06 61 23 45 67" />
-          </span>
-          <span style={{ fontSize: 13, fontWeight: 400, color: '#5E6B67' }}>{t('سنرسل رمز تحقق على واتساب قبل أي تنبيه.')}</span>
-        </label>
-        <label className="mp-field">{t('كلمة المرور')}
-          <PasswordInput autoComplete="new-password" value={form.password} onChange={set('password')} required minLength={8} aria-describedby="pw-hint" />
-          <span aria-hidden style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 4 }}>
-            {[0, 1, 2, 3].map((i) => <span key={i} style={{ height: 4, borderRadius: 2, background: i < f ? (f <= 1 ? '#C0392B' : '#0E5A4E') : '#E4E0D6' }} />)}
-          </span>
-          <span id="pw-hint" style={{ fontSize: 13, fontWeight: 400, color: f >= 3 ? '#0B4A40' : '#3B4A47' }}>{form.password ? <>{t(FORCE_AR[f] || 'ضعيفة')} · </> : null}{tx('{a} أحرف على الأقل، و{b} مستحسنة', { a: <span className="num">8</span>, b: <span className="num">12</span> })}</span>
-        </label>
-        <label style={{ display: 'flex', alignItems: 'flex-start', gap: 10, fontSize: 14, lineHeight: 1.7, color: '#3B4A47' }}>
-          <input type="checkbox" required checked={accepte} onChange={(e) => setAccepte(e.target.checked)} style={{ flex: 'none', width: 22, height: 22, marginTop: 3, accentColor: '#0E5A4E' }} />
-          <span>{tx('أوافق على {cgu} و{conf}، بما فيها معالجة المعطيات وفق القانون {loi}.', {
-            cgu: <a href={langue === 'fr' ? '/fr/cgu' : '/cgu'} target="_blank" rel="noopener" style={{ fontWeight: 600 }}>{t('شروط الاستعمال')}</a>,
-            conf: <a href={langue === 'fr' ? '/fr/confidentialite' : '/confidentialite'} target="_blank" rel="noopener" style={{ fontWeight: 600 }}>{t('سياسة الخصوصية')}</a>,
-            loi: <span className="num">09.08</span>,
-          })}</span>
-        </label>
-        {error && <FormAlert>{error}</FormAlert>}
-        <button type="submit" disabled={loading} aria-busy={loading} className="mp-action" style={submitStyle(loading)}>{loading ? <EnCours texte="جارٍ الإرسال…" /> : t(invitation ? 'إنشاء الحساب' : 'إنشاء الحساب والدخول')}</button>
-        <p style={{ margin: 0, textAlign: 'center', fontSize: 15, color: '#3B4A47' }}>
-          {t('لديكم حساب؟')} <Link href={langue === 'fr' ? '/fr/login' : '/login'} style={{ fontWeight: 600, padding: '8px 4px', display: 'inline-block', textDecoration: 'none' }}>{t('الدخول')}</Link>
-        </p>
-      </form>
       )}
+
+      {etape === 1 && (
+        <form onSubmit={suivant} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <label className="mp-field">{t('الاسم الكامل (الأستاذ)')}<input className="mp-input" autoComplete="name" value={form.nomComplet} onChange={set('nomComplet')} required maxLength={160} placeholder={t('مثلاً: سعيد العلوي')} /></label>
+          <label className="mp-field">{t('رقم الهاتف (واتساب)')}
+            <input className="mp-input num" type="tel" dir="ltr" inputMode="tel" autoComplete="tel-national" value={form.telephone} onChange={set('telephone')} required maxLength={16} placeholder="06 61 23 45 67" style={{ textAlign: fr ? 'left' : 'right' }} />
+          </label>
+          <label className="mp-field">{t('البريد الإلكتروني المهني')}
+            <input ref={champEmail} className="mp-input" type="email" autoComplete="email" value={form.email} onChange={(e) => { setErreurEmail(''); set('email')(e) }} required dir="ltr"
+              placeholder="maitre@cabinet.ma" aria-invalid={!!erreurEmail} aria-describedby={erreurEmail ? 'err-email' : undefined} style={{ textAlign: fr ? 'left' : 'right', ...(erreurEmail ? { borderColor: '#C0392B' } : {}) }} />
+            {erreurEmail && <span id="err-email" role="alert" style={{ fontSize: 13, fontWeight: 600, color: '#9B2C20' }}>{erreurEmail}</span>}
+          </label>
+          <label className="mp-field">{t('كلمة المرور')}
+            <PasswordInput autoComplete="new-password" value={form.password} onChange={set('password')} required minLength={8} aria-describedby="pw-hint" />
+            <span id="pw-hint" className="ins-aide">{tx('{a} أحرف على الأقل', { a: <span className="num">8</span> })}</span>
+          </label>
+          {invitation && consentement}
+          {error && <FormAlert>{error}</FormAlert>}
+          <button type="submit" disabled={loading} aria-busy={loading} className="mp-action" style={submitStyle(loading)}>
+            {loading ? <EnCours texte="جارٍ الإرسال…" /> : <>{t(invitation ? 'إنشاء الحساب' : 'متابعة')}{!invitation && <ArrowLeft size={18} aria-hidden />}</>}
+          </button>
+        </form>
+      )}
+
+      {etape === 2 && (
+        <form onSubmit={creer} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 12 }}>
+            <label className="mp-field">{t('اسم المكتب')}<input className="mp-input" autoComplete="organization" value={form.cabinet} onChange={set('cabinet')} required maxLength={160} placeholder={t('مثلاً: مكتب الأستاذ العلوي')} /></label>
+            <label className="mp-field">{t('المدينة')}<input className="mp-input" autoComplete="address-level2" value={form.ville} onChange={set('ville')} maxLength={80} placeholder={t('مثلاً: الدار البيضاء')} /></label>
+          </div>
+          <fieldset className="ins-groupe"><legend>{t('تخصصاتكم')}</legend><Puces options={SPECIALITES} valeur={specialites} multiple onChange={setSpecialites} t={t} /></fieldset>
+          <fieldset className="ins-groupe"><legend>{t('عدد الملفات الجارية')} <span className="ins-aide">({t('اختياري')})</span></legend><Puces options={VOLUMES} valeur={volume} onChange={setVolume} t={t} /></fieldset>
+          <div className="ins-info"><CalendarClock size={18} aria-hidden /><span><strong>{t('متى نتصل بكم؟')}</strong><br />{t('يراجع فريقنا كل حساب قبل تفعيله، ويتصل بكم في الوقت الذي تختارونه لتقديم البرنامج وإضافة ملفاتكم الأولى معكم.')}</span></div>
+          <fieldset className="ins-groupe"><legend>{t('الأيام المناسبة')}</legend><Puces options={JOURS} valeur={jours} multiple onChange={setJours} t={t} /></fieldset>
+          <fieldset className="ins-groupe"><legend>{t('الوقت المفضل')}</legend><Puces options={MOMENTS} valeur={moment} onChange={setMoment} t={t} /></fieldset>
+          {consentement}
+          {error && <FormAlert>{error}</FormAlert>}
+          <div className="ins-actions">
+            <button type="button" className="ins-retour" onClick={() => { setError(''); setEtape(1) }}>{t('رجوع')}</button>
+            <button type="submit" disabled={loading} aria-busy={loading} className="mp-action" style={{ ...submitStyle(loading), flex: 1 }}>{loading ? <EnCours texte="جارٍ الإرسال…" /> : t('إنشاء حسابي')}</button>
+          </div>
+        </form>
+      )}
+
+      <p style={{ margin: 0, textAlign: 'center', fontSize: 15, color: '#3B4A47' }}>
+        {t('لديكم حساب؟')} <Link href={fr ? '/fr/login' : '/login'} style={{ fontWeight: 600, padding: '8px 4px', display: 'inline-block', textDecoration: 'none' }}>{t('الدخول')}</Link>
+      </p>
     </div>
   )
 }

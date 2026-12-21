@@ -189,11 +189,6 @@ a.st-carte:hover{border-color:#0E5A4E;transform:translateY(-2px)}
 .st-pied-bas a:hover{color:#FFFFFF}
 
 /* Fenêtre d'inscription */
-.st-modale{border:0;padding:0;margin:auto;width:min(520px,calc(100% - 24px));max-height:calc(100dvh - 24px);border-radius:24px;background:#FFFFFF;color:#15201E;box-shadow:0 40px 80px -30px rgba(8,59,52,.6)}
-.st-modale::backdrop{background:rgba(8,30,26,.55);backdrop-filter:blur(2px)}
-.st-modale-tete{position:sticky;top:0;z-index:1;display:flex;justify-content:flex-end;padding:10px 10px 0;background:#FFFFFF}
-.st-modale-tete button{width:44px;height:44px;border-radius:50%;border:0;background:#F5F3EE;color:#15201E;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
-.st-modale-corps{padding:0 28px 28px}
 
 /* Bouton flottant (mobile) */
 .st-flot{display:none}
@@ -221,7 +216,6 @@ a.st-carte:hover{border-color:#0E5A4E;transform:translateY(-2px)}
   .st-flot{display:inline-flex;position:fixed;bottom:16px;inset-inline:16px;z-index:45;box-shadow:0 14px 30px -10px rgba(0,0,0,.45)}
   .st-pied{padding-bottom:96px}
   .st-pied-grille{grid-template-columns:1fr 1fr;gap:24px}
-  .st-modale-corps{padding:0 18px 20px}
 }
 @media (prefers-reduced-motion:reduce){.st-btn,.st-carte,.st-art,a.st-carte{transition:none}.st-btn:hover,.st-art:hover,a.st-carte:hover{transform:none}}
 `
