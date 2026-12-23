@@ -17,3 +17,6 @@ next-env.d.ts
 .env.prod
 deploy/.env.prod
 apps/api/collecte-mahakim/
+
+# Pièces des dossiers en local (PIECES_DIR)
+apps/api/donnees/

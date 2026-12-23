@@ -14,6 +14,13 @@ import documentsRouter from './documents'
 import clientsRouter from './clients'
 import facturationRouter from './facturation'
 import erreursClientRouter from './erreursClient'
+import piecesRouter from './pieces'
+import partagesRouter from './partages'
+import suiviRouter from './suivi'
+import agendaRouter from './agenda'
+import notesRouter from './notes'
+import outilsRouter from './outils'
+import parrainageRouter from './parrainage'
 import { requireAuth, exigerDroit } from '../middleware/auth'
 
 const router = Router()
@@ -34,5 +41,13 @@ router.use('/documents', requireAuth, exigerDroit('IA'), documentsRouter)
 // Droits accordés par le responsable du cabinet
 router.use('/clients', requireAuth, exigerDroit('CRM'), clientsRouter)
 router.use('/facturation', requireAuth, exigerDroit('FACTURATION'), facturationRouter)
+router.use('/pieces', piecesRouter)
+router.use('/partages', partagesRouter)
+router.use('/notes', notesRouter)
+router.use('/parrainage', parrainageRouter)
+// Sans compte : page de suivi du client et agenda (adresses secrètes), outils gratuits du site
+router.use('/suivi', suiviRouter)
+router.use('/agenda', agendaRouter)
+router.use('/outils', outilsRouter)
 
 export default router

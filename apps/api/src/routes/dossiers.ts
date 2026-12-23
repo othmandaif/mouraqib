@@ -4,7 +4,7 @@ import { Prisma, TypeProcedure } from '@prisma/client'
 import { prisma } from '../utils/prisma'
 import { requireAuth, sansSecretaire, AuthRequest } from '../middleware/auth'
 import { limiter } from '../middleware/securite'
-import { verifierAjoutDossier } from '../middleware/subscription'
+import { limiteAtteinte, verifierAjoutDossier } from '../middleware/subscription'
 import { scraperQueue, nlpQueue, searchQueue, deadlineQueue, redisConnection, searchResultKey } from '../jobs/queues'
 import { findTribunalCode, TRIBUNAUX_COMPLETS } from '../services/scraper/mahakimScraper'
 import { libellesMahakim } from '../services/juridictions/referentiel'
@@ -15,6 +15,7 @@ import { actesSuggeres } from '../services/documents/packDossier'
 import { lireProfil } from '../services/facturation/profil'
 import { adversaireDuDossier } from './clients'
 import { procedureParCode } from '../services/juridictions/typeParCode'
+import { supprimerFichiers } from '../services/pieces/stockage'
 
 const router = Router()
 const deadlineService = new DeadlineService()
@@ -414,31 +415,28 @@ router.get('/rechercher/:jobId', requireAuth, async (req: AuthRequest, res: Resp
   }
 })
 
-router.post('/', requireAuth, verifierAjoutDossier, async (req: AuthRequest, res: Response): Promise<void> => {
-  try {
-    const parse = AddDossierSchema.safeParse(req.body)
-    if (!parse.success) {
-      res.status(400).json({ error: parse.error.flatten() })
-      return
-    }
+type Reponse = { statut: number; corps: any }
 
-    const { anneeDossier, codeRole, numeroDossier, rawData, roleClient, saisieManuelle, clientId } = parse.data
+/** Ajout d'un dossier (formulaire ou ligne d'un import) : vérifie, crée ou réactive, puis lance la lecture sur mahakim. */
+async function creerDossier(req: AuthRequest, saisie: z.infer<typeof AddDossierSchema>, options: { priorite?: number } = {}): Promise<Reponse> {
+  try {
+    const { anneeDossier, codeRole, numeroDossier, rawData, roleClient, saisieManuelle, clientId } = saisie
     // Saisie manuelle : titre « المدعي ضد المدعى عليه — الموضوع », comme ceux lus sur mahakim
-    const titreSaisi = parse.data.demandeur
-      ? `${parse.data.demandeur}${parse.data.defendeur ? ` ضد ${parse.data.defendeur}` : ''}${parse.data.objet ? ` — ${parse.data.objet}` : ''}`
+    const titreSaisi = saisie.demandeur
+      ? `${saisie.demandeur}${saisie.defendeur ? ` ضد ${saisie.defendeur}` : ''}${saisie.objet ? ` — ${saisie.objet}` : ''}`
       : undefined
-    const titreAffaire = parse.data.titreAffaire ?? titreSaisi
+    const titreAffaire = saisie.titreAffaire ?? titreSaisi
     // Type de procédure : choix confirmé par l'avocat, sinon table code → type validée (M-02)
-    const typeProcedure = parse.data.typeProcedure ?? procedureParCode(codeRole)
+    const typeProcedure = saisie.typeProcedure ?? procedureParCode(codeRole)
     if (clientId && !(await prisma.client.findFirst({ where: { id: clientId, userId: { in: req.equipe! } }, select: { id: true } }))) {
-      res.status(404).json({ error: 'Client non trouvé' }); return
+      return { statut: 404, corps: { error: 'Client non trouvé' } }
     }
-    const lib = libellesMahakim(codeRole, parse.data.courAppel, parse.data.tribunalPrimaire)
-    if (!lib) { res.status(400).json({ error: 'Juridiction incompatible avec le code du dossier' }); return }
+    const lib = libellesMahakim(codeRole, saisie.courAppel, saisie.tribunalPrimaire)
+    if (!lib) return { statut: 400, corps: { error: 'Juridiction incompatible avec le code du dossier' } }
     const { courAppel, tribunalPrimaire } = lib
     // Un acte dont la date est illisible (format inattendu sur mahakim) est ignoré : il ne doit pas empêcher
     // l'ajout du dossier. La synchronisation suivante le relira.
-    const evenements = parse.data.evenements
+    const evenements = saisie.evenements
       ?.filter((ev) => dateLisible(ev.datePublication))
       .map((ev) => ({ ...ev, dateAudience: dateLisible(ev.dateAudience) ? ev.dateAudience : null }))
     const numComplet = `${anneeDossier}/${codeRole}/${numeroDossier}`
@@ -455,8 +453,7 @@ router.post('/', requireAuth, verifierAjoutDossier, async (req: AuthRequest, res
       select: { id: true, estActif: true },
     })
     if (existing?.estActif) {
-      res.status(409).json({ error: 'Dossier déjà ajouté', dossierId: existing.id })
-      return
+      return { statut: 409, corps: { error: 'Dossier déjà ajouté', dossierId: existing.id } }
     }
     if (existing) {
       // Dossier archivé puis ré-ajouté : on le réactive (la contrainte d'unicité refusait la création → 409)
@@ -465,9 +462,8 @@ router.post('/', requireAuth, verifierAjoutDossier, async (req: AuthRequest, res
         data: { estActif: true, ...(titreAffaire ? { titreAffaire } : {}), ...(typeProcedure ? { typeProcedure } : {}), ...(roleClient ? { roleClient } : {}) },
         include: { evenements: { orderBy: { datePublicationGreffe: 'desc' } } },
       })
-      await scraperQueue.add('scrape-dossier', { dossierId: existing.id, userId: req.userId! }, { attempts: 3, backoff: { type: 'exponential', delay: 5000 } })
-      res.status(200).json(restaure)
-      return
+      await scraperQueue.add('scrape-dossier', { dossierId: existing.id, userId: req.userId! }, { attempts: 3, backoff: { type: 'exponential', delay: 5000 }, priority: options.priorite })
+      return { statut: 200, corps: restaure }
     }
 
     const dossier = await prisma.$transaction(async (tx) => {
@@ -521,20 +517,68 @@ router.post('/', requireAuth, verifierAjoutDossier, async (req: AuthRequest, res
       await scraperQueue.add('scrape-dossier', { dossierId: dossier!.id, userId: req.userId! }, {
         attempts: 3,
         backoff: { type: 'exponential', delay: 5000 },
+        priority: options.priorite,
       })
     } else {
       await nlpQueue.add('process-pending', {}, { delay: 2000 })
     }
 
-    res.status(201).json(dossier)
+    return { statut: 201, corps: dossier }
   } catch (error: any) {
     if (error?.code === 'P2002' || /Unique constraint/i.test(String(error?.message))) {
-      res.status(409).json({ error: 'Dossier déjà ajouté' })
-    } else {
-      logger.error('Erreur création dossier:', error)
-      res.status(500).json({ error: 'Erreur lors de la création du dossier' })
+      return { statut: 409, corps: { error: 'Dossier déjà ajouté' } }
     }
+    logger.error('Erreur création dossier:', error)
+    return { statut: 500, corps: { error: 'Erreur lors de la création du dossier' } }
   }
+}
+
+router.post('/', requireAuth, verifierAjoutDossier, async (req: AuthRequest, res: Response): Promise<void> => {
+  const parse = AddDossierSchema.safeParse(req.body)
+  if (!parse.success) { res.status(400).json({ error: parse.error.flatten() }); return }
+  const r = await creerDossier(req, parse.data)
+  res.status(r.statut).json(r.corps)
+})
+
+/**
+ * Import depuis un fichier Excel ou CSV. Le fichier est lu et contrôlé dans le navigateur (components/legal/ImportDossiers) :
+ * l'API ne reçoit que les lignes confirmées par l'avocat, par lots, et répond ligne par ligne.
+ * Lecture mahakim en priorité basse : un gros import ne retarde pas les dossiers déjà suivis.
+ */
+const LigneImport = AddDossierSchema.pick({
+  anneeDossier: true, codeRole: true, numeroDossier: true, courAppel: true, tribunalPrimaire: true,
+  demandeur: true, defendeur: true, objet: true, roleClient: true,
+}).extend({
+  client: z.string().trim().max(200).optional(),
+  telephoneClient: z.string().trim().max(30).optional(),
+})
+const ImportSchema = z.object({ lignes: z.array(z.unknown()).min(1).max(50) })
+
+router.post('/import', requireAuth, verifierAjoutDossier, limiter('import-dossiers', 100, 3600), async (req: AuthRequest, res: Response): Promise<void> => {
+  const parse = ImportSchema.safeParse(req.body)
+  if (!parse.success) { res.status(400).json({ error: 'Lignes invalides' }); return }
+  const crm = !req.droitsRetires?.includes('CRM')
+  const resultats: { statut: 'AJOUTE' | 'EXISTE' | 'LIMITE' | 'ERREUR'; dossierId?: string; erreur?: string }[] = []
+  let limite = false
+  for (const brute of parse.data.lignes) {
+    if (limite) { resultats.push({ statut: 'LIMITE' }); continue }
+    const l = LigneImport.safeParse(brute)
+    if (!l.success) { resultats.push({ statut: 'ERREUR', erreur: 'Ligne invalide' }); continue }
+    // La limite de l'offre est revérifiée à chaque ligne, pas seulement au début du lot
+    if (await limiteAtteinte(req)) { limite = true; resultats.push({ statut: 'LIMITE' }); continue }
+    const { client, telephoneClient, ...saisie } = l.data
+    const r = await creerDossier(req, { ...saisie, saisieManuelle: true }, { priorite: 50 })
+    if (r.statut === 409) { resultats.push({ statut: 'EXISTE', dossierId: r.corps.dossierId }); continue }
+    if (r.statut >= 400) { resultats.push({ statut: 'ERREUR', erreur: typeof r.corps.error === 'string' ? r.corps.error : 'Ligne invalide' }); continue }
+    if (client && crm && !r.corps.clientId) {
+      // Même nom déjà dans le carnet du cabinet : on le relie, sans doublon
+      const existant = await prisma.client.findFirst({ where: { userId: { in: req.equipe! }, nom: { equals: client, mode: 'insensitive' } }, select: { id: true } })
+      const c = existant ?? await prisma.client.create({ data: { userId: req.userId!, cabinetId: req.cabinetId ?? null, nom: client, telephone: telephoneClient || null, type: /شركة|\b(sarl|s\.?a\.?r\.?l|sa|sas|ste|société)\b/i.test(client) ? 'SOCIETE' : 'PERSONNE' }, select: { id: true } })
+      await prisma.dossier.update({ where: { id: r.corps.id }, data: { clientId: c.id } })
+    }
+    resultats.push({ statut: 'AJOUTE', dossierId: r.corps.id })
+  }
+  res.json({ resultats })
 })
 
 router.get('/:id', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
@@ -664,7 +708,9 @@ router.delete('/:id', requireAuth, sansSecretaire, async (req: AuthRequest, res:
     return
   }
 
+  const pieces = await prisma.pieceDossier.findMany({ where: { dossierId: dossier.id }, select: { chemin: true } })
   await prisma.dossier.delete({ where: { id: req.params.id } })
+  await supprimerFichiers(pieces.map((p) => p.chemin))
 
   res.json({ message: 'Dossier supprimé' })
 })

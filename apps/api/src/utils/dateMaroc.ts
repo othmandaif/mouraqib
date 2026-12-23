@@ -44,6 +44,9 @@ function numeroJour(d: Date): number {
   return Date.UTC(p.y, p.m - 1, p.d) / JOUR_MS
 }
 
+/** Jour calendaire marocain d'un instant, « AAAA-MM-JJ ». */
+export const jourMaroc = (d: Date) => new Date(numeroJour(d) * JOUR_MS).toISOString().slice(0, 10)
+
 /** 23:59:59 (heure du Maroc) du jour calendaire `numero`. */
 function finDuJour(numero: number): Date {
   const approx = new Date(numero * JOUR_MS + (23 * 3600 + 59 * 60 + 59) * 1000)

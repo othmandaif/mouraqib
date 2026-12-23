@@ -1,5 +1,6 @@
 import { prisma } from '../../utils/prisma'
 import { logger } from '../../utils/logger'
+import { supprimerFichiers } from '../pieces/stockage'
 
 /**
  * Suppression définitive d'un compte et de ses données (irréversible).
@@ -15,6 +16,7 @@ export async function supprimerCompteDefinitivement({ id, cabinetId }: { id: str
     prisma.profilFacturation.deleteMany({ where: { espace: id } }),
     prisma.sequenceFacture.deleteMany({ where: { espace: id } }),
   ]
+  const pieces = await prisma.pieceDossier.findMany({ where: { dossier: { userId: id } }, select: { chemin: true } })
   await prisma.$transaction([
     ...crm,
     prisma.alerte.deleteMany({ where: { OR: [{ userId: id }, { dossier: { userId: id } }] } }),
@@ -23,5 +25,6 @@ export async function supprimerCompteDefinitivement({ id, cabinetId }: { id: str
     prisma.dossier.deleteMany({ where: { userId: id } }),
     prisma.user.delete({ where: { id } }),
   ])
+  await supprimerFichiers(pieces.map((p) => p.chemin)) // après la base : une suppression refusée garde les fichiers
   logger.info(`Compte supprimé définitivement (${id})`)
 }

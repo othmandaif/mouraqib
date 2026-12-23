@@ -5,6 +5,12 @@ import { abonnementDe } from '../services/abonnements/rappelsAbonnement'
 import { etatAbonnement } from '../services/abonnements/offres'
 
 
+/** Nombre maximal de dossiers de l'offre atteint ? (-1 = illimité) */
+export async function limiteAtteinte(req: AuthRequest, max?: number): Promise<boolean> {
+  const m = max ?? (await abonnementDe(req.userId!))?.maxDossiers ?? -1
+  return m >= 0 && (await prisma.dossier.count({ where: { userId: { in: req.equipe! }, estActif: true } })) >= m
+}
+
 /**
  * Ajout d'un dossier : refusé seulement si l'abonnement est expiré depuis plus de 15 jours
  * ou si la limite de l'offre est atteinte. Les dossiers déjà suivis continuent d'être surveillés
@@ -18,8 +24,7 @@ export async function verifierAjoutDossier(req: AuthRequest, res: Response, next
     res.status(403).json({ error: 'Abonnement expiré' })
     return
   }
-  const max = a?.maxDossiers ?? -1
-  if (max >= 0 && (await prisma.dossier.count({ where: { userId: { in: req.equipe! }, estActif: true } })) >= max) {
+  if (await limiteAtteinte(req, a?.maxDossiers ?? -1)) {
     res.status(403).json({ error: 'Limite de dossiers atteinte' })
     return
   }

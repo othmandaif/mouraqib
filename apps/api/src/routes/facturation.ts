@@ -362,6 +362,52 @@ router.delete('/charges/:id', requireAuth, sansSecretaire, async (req: AuthReque
 })
 
 // ─── Synthèse (tableau de bord de la facturation) ────────────────────────────
+/**
+ * Relances d'impayés : l'avocat choisit la facture, relit le message puis l'envoie depuis SON WhatsApp (lien wa.me).
+ * MalafiPro n'écrit jamais au client : on note seulement la relance pour proposer le niveau suivant.
+ */
+const SANS_ECHEANCE_JOURS = 30 // facture sans date d'échéance : relancée 30 jours après son émission
+
+router.get('/relances', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
+  const maintenant = new Date()
+  const l = await prisma.facture.findMany({
+    where: {
+      userId: { in: req.equipe! }, statut: 'EMISE', type: { not: 'AVOIR' },
+      OR: [{ dateEcheance: { lt: maintenant } }, { dateEcheance: null, dateEmission: { lt: new Date(maintenant.getTime() - SANS_ECHEANCE_JOURS * 86_400_000) } }],
+    },
+    include: {
+      reglements: { select: { montantCentimes: true, date: true } },
+      client: { select: { id: true, nom: true, telephone: true } }, dossier: { select: { id: true, numeroDossier: true } },
+      relances: { orderBy: { createdAt: 'desc' }, take: 1 },
+    },
+    orderBy: { dateEmission: 'asc' }, take: 300,
+  })
+  res.json(l.flatMap((f) => {
+    // La provision déduite sur la facture n'est pas toujours rattachée comme règlement : on ne la réclame jamais au client
+    const somme = (l: { montantCentimes: number }[]) => l.reduce((s, r) => s + r.montantCentimes, 0)
+    const avant = somme(f.reglements.filter((r) => r.date <= f.dateEmission!)), apres = somme(f.reglements.filter((r) => r.date > f.dateEmission!))
+    const resteCentimes = f.totalTtcCentimes - Math.max(f.provisionCentimes, avant) - apres
+    if (resteCentimes <= 0) return []
+    const due = f.dateEcheance ?? new Date(f.dateEmission!.getTime() + SANS_ECHEANCE_JOURS * 86_400_000)
+    const derniere = f.relances[0]
+    return [{
+      id: f.id, numero: f.numero, client: f.client, dossier: f.dossier, dateEmission: f.dateEmission, resteCentimes,
+      joursRetard: Math.floor((maintenant.getTime() - due.getTime()) / 86_400_000),
+      derniereRelance: derniere ? { niveau: derniere.niveau, date: derniere.createdAt } : null,
+      niveauPropose: Math.min((derniere?.niveau ?? 0) + 1, 3),
+    }]
+  }))
+})
+
+router.post('/factures/:id/relances', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
+  const parse = z.object({ niveau: z.number().int().min(1).max(3) }).safeParse(req.body)
+  if (!parse.success) { res.status(400).json({ error: 'Niveau invalide' }); return }
+  const f = await prisma.facture.findFirst({ where: { id: req.params.id, userId: { in: req.equipe! }, statut: 'EMISE' }, select: { id: true } })
+  if (!f) { res.status(404).json({ error: 'Facture non trouvée' }); return }
+  const r = await prisma.relanceFacture.create({ data: { factureId: f.id, userId: req.userId!, niveau: parse.data.niveau } })
+  res.status(201).json({ niveau: r.niveau, date: r.createdAt })
+})
+
 router.get('/synthese', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
   const annee = typeof req.query.annee === 'string' && /^\d{4}$/.test(req.query.annee) ? Number(req.query.annee) : anneeMaroc(new Date())
   const debut = new Date(Date.UTC(annee, 0, 1)), fin = new Date(Date.UTC(annee + 1, 0, 1))

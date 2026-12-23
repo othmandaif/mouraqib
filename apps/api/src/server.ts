@@ -19,6 +19,7 @@ async function demarrerWorkers() {
   const modules = await Promise.all([
     import('./jobs/workers/scraperWorker'), import('./jobs/workers/nlpWorker'),
     import('./jobs/workers/alertWorker'), import('./jobs/workers/searchWorker'),
+    import('./jobs/workers/piecesWorker'),
   ])
   for (const m of modules) for (const w of Object.values(m)) if (w && typeof (w as Fermable).close === 'function') workers.push(w as Fermable)
   await startScheduler() // idempotent (upsertJobScheduler) : plusieurs processus workers ne créent pas de doublons

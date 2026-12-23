@@ -13,6 +13,8 @@ export const scraperQueue = new Queue('scraper', { connection, defaultJobOptions
 export const nlpQueue = new Queue('nlp', { connection, defaultJobOptions })
 export const alertQueue = new Queue('alerts', { connection, defaultJobOptions })
 export const deadlineQueue = new Queue('deadlines', { connection, defaultJobOptions })
+// Lecture du texte des pièces (scans, PDF) : lente, séparée des délais et des alertes
+export const piecesQueue = new Queue('pieces', { connection, defaultJobOptions })
 
 // File dédiée aux recherches "live" déclenchées par l'utilisateur (route /rechercher).
 // Séparée de scraperQueue pour que ces recherches interactives ne soient pas bloquées

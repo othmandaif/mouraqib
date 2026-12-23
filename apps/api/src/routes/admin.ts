@@ -15,6 +15,7 @@ import { controleSecurite } from '../services/deadlines/controleSecurite'
 import { motDePasseProvisoire, champNom, champTelephone, emailAutorise } from '../services/auth/comptes'
 import { lienActivation } from '../services/auth/activation'
 
+import { recompenserParrain } from '../services/abonnements/parrainage'
 const router = Router()
 const nlpService = new NLPService()
 
@@ -122,6 +123,7 @@ const SELECT_COMPTE = {
   id: true, email: true, nom: true, prenom: true, telephone: true, barreau: true, role: true, whatsappNumero: true, whatsappVerifie: true, createdAt: true, cabinetId: true,
   statut: true, demande: true, activeAt: true, desactiveAt: true, motifDesactivation: true, doitChangerMdp: true,
   cabinet: { select: { nom: true } },
+  parrain: { select: { prenom: true, nom: true } },
   abonnements: { where: { statut: 'ACTIF' }, orderBy: { dateDebut: 'desc' }, take: 1 },
   sessions: { orderBy: { createdAt: 'desc' }, take: 1, select: { createdAt: true } },
   _count: { select: { dossiers: { where: { estActif: true } } } },
@@ -349,6 +351,7 @@ router.post('/comptes/:id/paiements', async (req: AuthRequest, res: Response): P
     prisma.paiement.create({ data: { abonnementId: a.id, montant: parse.data.montant, methode: parse.data.methode, referenceExterne: parse.data.reference, statut: 'REUSSI' } }),
     prisma.abonnement.update({ where: { id: a.id }, data: { payeJusquAu, dateFin: finCouverture({ ...a, payeJusquAu }) } }),
   ])
+  await recompenserParrain(req.params.id) // essai ouvert sans validation : le parrain est récompensé au premier paiement
   res.json({ ok: true, payeJusquAu })
 })
 
@@ -392,7 +395,8 @@ router.post('/comptes/:id/activer', async (req: AuthRequest, res: Response): Pro
       },
     })
   })
-  res.json({ ok: true })
+  const parrainRecompense = await recompenserParrain(u.id)
+  res.json({ ok: true, parrainRecompense })
 })
 
 // Demande refusée (doublon, pas avocat…) : supprimée, on ne garde pas de données inutiles

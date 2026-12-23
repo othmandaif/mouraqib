@@ -43,6 +43,7 @@ const RegisterSchema = z.object({
   moment: z.enum(['MATIN', 'APRES_MIDI']).optional(),
   // Langue dans laquelle l'avocat s'est inscrit (landing / ou /fr) : devient la langue du compte
   langue: z.enum(['ar', 'fr']).optional(),
+  parrain: z.string().trim().toUpperCase().max(20).optional(), // code de parrainage (lien d'un confrère)
 })
 
 const LoginSchema = z.object({
@@ -89,7 +90,7 @@ router.post('/register', limiter('inscription-ip', 20, 3600), limiter('inscripti
     return
   }
 
-  const { email, password, nom, prenom, telephone, invitation, barreau, ville, structure, nbDossiers, message, langue, cabinet, specialites, jours, moment } = parse.data
+  const { email, password, nom, prenom, telephone, invitation, barreau, ville, structure, nbDossiers, message, langue, cabinet, specialites, jours, moment, parrain } = parse.data
   const demande = { ville, structure, nbDossiers, message, cabinet, specialites, jours, moment }
   // Seulement les fournisseurs d'e-mail courants (gmail, outlook…) : pas d'adresses jetables
   if (!emailAutorise(email)) { res.status(400).json({ error: 'Adresse e-mail non acceptée' }); return }
@@ -111,6 +112,8 @@ router.post('/register', limiter('inscription-ip', 20, 3600), limiter('inscripti
   if (inv && inv.email.toLowerCase() !== email) { res.status(400).json({ error: 'Invitation destinée à une autre adresse' }); return }
   if (inv && !inv.invitant.cabinetId) { res.status(400).json({ error: 'Invitation expirée' }); return }
 
+  // Code inconnu : l'inscription continue sans parrain, une faute de frappe ne doit pas bloquer un avocat
+  const parrainId = !inv && parrain ? (await prisma.user.findFirst({ where: { codeParrainage: parrain, statut: 'ACTIF' }, select: { id: true } }))?.id : undefined
   const passwordHash = await bcrypt.hash(password, 12)
   // Membre invité par un cabinet client : actif tout de suite, droits du rôle.
   // Inscription depuis le site : essai de 14 jours ouvert immédiatement (T-03). La demande (ville, structure, nombre de
@@ -120,7 +123,7 @@ router.post('/register', limiter('inscription-ip', 20, 3600), limiter('inscripti
   const user = await prisma.$transaction(async (tx) => {
     const u = await tx.user.create({
       data: {
-        email, passwordHash, nom, prenom, telephone, barreau, langue: langue ?? 'ar',
+        email, passwordHash, nom, prenom, telephone, barreau, langue: langue ?? 'ar', parrainId,
         ...(inv
           ? { cabinetId: inv.invitant.cabinetId, role: inv.role, activeAt: new Date(), ...(inv.role === 'SECRETAIRE' ? { droitsRetires: [...DROITS_RETIRES_SECRETAIRE] } : {}) }
           : manuel
@@ -455,7 +458,7 @@ router.patch('/deux-facteurs', requireAuth, async (req: AuthRequest, res: Respon
 // POST + mot de passe : une session volée ne suffit plus pour emporter toutes les données du cabinet.
 router.post('/export', requireAuth, limiter('export', 5, 3600), async (req: AuthRequest, res: Response): Promise<void> => {
   if (!(await verifierMotDePasse(req.userId!, req.body?.motDePasse))) { res.status(400).json({ error: 'Mot de passe actuel incorrect' }); return }
-  const [user, dossiers, documents, conversations, clients, factures, reglements, memoire] = await Promise.all([
+  const [user, dossiers, documents, conversations, clients, factures, reglements, memoire, notes, pieces] = await Promise.all([
     prisma.user.findUnique({ where: { id: req.userId! }, select: { email: true, nom: true, prenom: true, telephone: true, whatsappNumero: true, createdAt: true, preferences: true } }),
     prisma.dossier.findMany({ where: { userId: req.userId! }, include: { evenements: true, echeances: true } }),
     prisma.document.findMany({ where: { userId: req.userId! } }),
@@ -464,9 +467,11 @@ router.post('/export', requireAuth, limiter('export', 5, 3600), async (req: Auth
     prisma.facture.findMany({ where: { userId: req.userId! } }),
     prisma.reglement.findMany({ where: { userId: req.userId! } }),
     prisma.memoireAvocat.findMany({ where: { userId: req.userId! }, select: { type: true, texte: true, actif: true, createdAt: true } }), // mémoire de l'assistant
+    prisma.noteDossier.findMany({ where: { userId: req.userId! } }),
+    prisma.pieceDossier.findMany({ where: { dossier: { userId: req.userId! } }, select: { id: true, dossierId: true, nom: true, mime: true, taille: true, texte: true, createdAt: true } }), // fichiers : téléchargés un par un depuis le dossier
   ])
   res.setHeader('Content-Disposition', `attachment; filename="malafipro-export-${new Date().toISOString().slice(0, 10)}.json"`)
-  res.json({ exporteLe: new Date(), compte: user, dossiers, documents, conversations, clients, factures, reglements, memoire })
+  res.json({ exporteLe: new Date(), compte: user, dossiers, documents, conversations, clients, factures, reglements, memoire, notes, pieces })
 })
 
 // Paramètres › حذف الحساب : suppression définitive 30 jours plus tard (purge dans le job des délais)
