@@ -5,6 +5,8 @@ import { logger } from '../../utils/logger'
 import { joursCalendaires } from '../../utils/dateMaroc'
 import { AlertService } from '../alerts/alertService'
 import { WhatsAppService } from '../whatsapp/whatsappService'
+import { normaliserNumero, numeroAlertes } from '../whatsapp/numero'
+import { dejaContacte } from '../whatsapp/premierContact'
 import { etatMahakim } from '../scraper/santeMahakim'
 import { scraperQueue } from '../../jobs/queues'
 import { lireErreurs, type ErreurNotee } from '../surveillance'
@@ -98,14 +100,17 @@ export async function controleSecurite(agir = true): Promise<RapportSante> {
     prisma.alerte.count({ where: { canal: CanalAlerte.WHATSAPP, statut: StatutAlerte.ECHEC, createdAt: { gte: new Date(maintenant - 24 * H) } } }),
     prisma.echeance.findMany({
       where: { camp: 'AGIR', estComplete: false, estExpire: false, dateLimite: { lte: new Date(maintenant + 3 * 24 * H) } },
-      select: { dateLimite: true, dossier: { select: { user: { select: { id: true, nom: true, prenom: true, telephone: true, whatsappVerifie: true } } } } },
+      select: { dateLimite: true, dossier: { select: { user: { select: { id: true, nom: true, prenom: true, telephone: true, whatsappNumero: true, whatsappVerifie: true } } } } },
     }),
   ])
   // Avocats avec un délai ≤ 48 h qui ne reçoivent pas WhatsApp : le commercial doit les appeler
   const parAvocat = new Map<string, RapportSante['delaisUrgentsSansWhatsapp'][number]>()
   for (const e of urgents) {
     const u = e.dossier.user
-    if (u.whatsappVerifie || joursCalendaires(e.dateLimite) > 2) continue
+    if (joursCalendaires(e.dateLimite) > 2) continue
+    // Numéro non confirmé : l'avocat n'est « joint » que si un message lui est déjà bien parvenu
+    const n = numeroAlertes(u)
+    if (u.whatsappVerifie || (n && (await dejaContacte(normaliserNumero(n)).catch(() => false)))) continue
     const x = parAvocat.get(u.id) ?? { userId: u.id, nom: `${u.prenom} ${u.nom}`, telephone: u.telephone, delais: 0 }
     x.delais++
     parAvocat.set(u.id, x)

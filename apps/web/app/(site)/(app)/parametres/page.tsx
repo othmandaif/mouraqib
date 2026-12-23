@@ -82,7 +82,7 @@ export default function ParametresPage() {
   const { user, logout, refresh } = useAuth()
   const { toast } = useToast()
   const { t, langue, changerLangue } = useLangue()
-  const { data: prefsData } = useApi<{ whatsappNumero: string | null; whatsappVerifie: boolean; preferences: Preferences }>('/alertes/preferences')
+  const { data: prefsData } = useApi<{ whatsappNumero: string | null; whatsappVerifie: boolean; whatsappActif: boolean; preferences: Preferences }>('/alertes/preferences')
   const { data: sync, refetch: refetchSync } = useApi<{ actifs: number; derniereVerif: string | null; prochaineVerif: string | null }>('/dossiers/sync-statut')
   const { data: equipe, refetch: refetchEquipe } = useApi<{ membres: { id: string; nom: string; prenom: string; email: string; role: string; droitsRetires?: string[]; doitChangerMdp?: boolean }[]; invitations: { id: string; email: string; role: string; token: string }[]; places?: { max: number; utilisees: number } | null; peutInviter?: boolean }>('/auth/equipe')
   const { data: sessions, refetch: refetchSessions } = useApi<{ id: string; userAgent: string | null; createdAt: string; ip?: string | null; actuelle: boolean }[]>('/auth/sessions')
@@ -251,7 +251,7 @@ export default function ParametresPage() {
             </div>
             {prefsData && !prefsData.whatsappVerifie && (
               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 14, background: '#FDF1DC', border: '1px solid #F2A93B', borderRadius: 14, padding: '14px 16px' }}>
-                <span style={{ flex: '1 1 240px', fontSize: 14, color: '#5C3A04', lineHeight: 1.6 }}>{tr('رقم واتساب غير مؤكد: لن تصلكم تنبيهات الآجال على هاتفكم قبل تأكيده.')}</span>
+                <span style={{ flex: '1 1 240px', fontSize: 14, color: '#5C3A04', lineHeight: 1.6 }}>{prefsData.whatsappActif ? tr('التنبيهات مفعّلة على هذا الرقم. أكّدوه لاستقبال رموز الدخول واسترجاع كلمة المرور على واتساب.') : tr('لا رقم واتساب صالح في حسابكم: لن تصلكم تنبيهات الآجال على هاتفكم.')}</span>
                 <Link href="/parametres/whatsapp" className="pr-big mp-action">{tr('تأكيد رقم واتساب')}</Link>
               </div>
             )}
@@ -277,9 +277,9 @@ export default function ParametresPage() {
             <h2 style={{ display: 'flex', alignItems: 'center', gap: 10 }}><IconeRonde Icon={Bell} taille={40} />{tr('التنبيهات')}</h2>
             <p style={{ margin: 0, fontSize: 14, color: '#3B4A47', lineHeight: 1.6 }}>{tr('اختاروا ما يصلكم وأين. الآجال القريبة تصل دائماً على واتساب.')}</p>
             {prefs && <>
-              {/* Même vérité que la page Alertes : sans numéro confirmé, le canal WhatsApp est inactif (interrupteurs hachurés) */}
-              {!prefsData?.whatsappVerifie && <div role="status" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, background: '#FDF1DC', border: '1px solid #E8C27A', borderRadius: 12, padding: '10px 14px', fontSize: 14, color: '#5C3A04' }}>
-                <strong>{tr('واتساب غير مفعّل: رقمكم غير مؤكد.')}</strong><span>{tr('الاختيارات أسفله محفوظة، وتبدأ الرسائل فور التأكيد.')}</span>
+              {/* Même vérité que la page Alertes : sans numéro utilisable, le canal WhatsApp est inactif (interrupteurs hachurés) */}
+              {prefsData && !prefsData.whatsappActif && <div role="status" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, background: '#FDF1DC', border: '1px solid #E8C27A', borderRadius: 12, padding: '10px 14px', fontSize: 14, color: '#5C3A04' }}>
+                <strong>{tr('واتساب غير مفعّل: لا رقم صالح.')}</strong><span>{tr('الاختيارات أسفله محفوظة، وتبدأ الرسائل فور التأكيد.')}</span>
                 <Link href="/parametres/whatsapp" className="pr-btn p mp-action" style={{ textDecoration: 'none' }}>{tr('تأكيد رقمي')}</Link>
               </div>}
               <table className="pr-mx">
@@ -289,7 +289,7 @@ export default function ParametresPage() {
                     <tr key={l.k}>
                       <th scope="row">{l.label}</th>
                       {CANAUX.map(([c, nomCanal]) => (
-                        <td key={c}><button type="button" className={`pr-sw${c === 'whatsapp' && !prefsData?.whatsappVerifie ? ' pr-sw-attente' : ''}`} title={c === 'whatsapp' && !prefsData?.whatsappVerifie ? tr('مفعّل، لكن لن يُرسل قبل تأكيد رقمكم') : undefined} role="switch" aria-checked={!!prefs.matrice[l.k][c]} disabled={l.verrou} aria-label={`${nomCanal}${langue === 'fr' ? ', ' : '، '}${l.texte}${l.verrou ? tr('، دائماً مفعّل') : ''}`} onClick={() => setCanal(l.k, c)} /></td>
+                        <td key={c}><button type="button" className={`pr-sw${c === 'whatsapp' && !prefsData?.whatsappActif ? ' pr-sw-attente' : ''}`} title={c === 'whatsapp' && !prefsData?.whatsappActif ? tr('مفعّل، لكن لن يُرسل قبل تأكيد رقمكم') : undefined} role="switch" aria-checked={!!prefs.matrice[l.k][c]} disabled={l.verrou} aria-label={`${nomCanal}${langue === 'fr' ? ', ' : '، '}${l.texte}${l.verrou ? tr('، دائماً مفعّل') : ''}`} onClick={() => setCanal(l.k, c)} /></td>
                       ))}
                     </tr>
                   ))}

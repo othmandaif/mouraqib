@@ -167,6 +167,7 @@ export function FormulaireInscription({ invitation = '', titre = 'h1' }: { invit
           <label className="mp-field">{t('الاسم الكامل')}<input className="mp-input" autoComplete="name" value={form.nomComplet} onChange={set('nomComplet')} required maxLength={160} placeholder={t('مثلاً: سعيد العلوي')} /></label>
           <label className="mp-field">{t('رقم الهاتف (واتساب)')}
             <input className="mp-input num" type="tel" dir="ltr" inputMode="tel" autoComplete="tel-national" value={form.telephone} onChange={set('telephone')} required maxLength={16} placeholder="06 61 23 45 67" style={{ textAlign: fr ? 'left' : 'right' }} />
+            <span style={{ fontSize: 13, fontWeight: 400, color: '#5E6B67', lineHeight: 1.6 }}>{t('تصلكم تنبيهات الآجال والجلسات على هذا الرقم عبر واتساب، ويمكن تعديلها من الإعدادات.')}</span>
           </label>
           <label className="mp-field">{t('البريد الإلكتروني المهني')}
             <input ref={champEmail} className="mp-input" type="email" autoComplete="email" value={form.email} onChange={(e) => { setErreurEmail(''); set('email')(e) }} required dir="ltr"

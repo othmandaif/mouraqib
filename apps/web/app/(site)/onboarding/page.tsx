@@ -112,7 +112,7 @@ export default function OnboardingPage() {
                   <strong style={{ fontWeight: 600 }}>{t('صباح الخير')}</strong> · <span className="num">{heure}</span><br />{tx('عليكم: {n} أجل · الأقرب بعد يومين', { n: <span className="num">2</span> })}<br />{tx('جلسات اليوم: {n}', { n: <span className="num">1</span> })}
                 </div>
               </div>
-              {!user.whatsappVerifie && <span style={{ fontSize: 13, color: '#7A4E06' }}>{t('يصل الملخص على واتساب بعد تأكيد رقمكم، وهو متاح دائماً في التنبيهات داخل التطبيق.')}</span>}
+              {!user.whatsappVerifie && !user.telephone && <span style={{ fontSize: 13, color: '#7A4E06' }}>{t('يصل الملخص على واتساب بعد إضافة رقمكم، وهو متاح دائماً في التنبيهات داخل التطبيق.')}</span>}
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
                 <button className="mp-action" type="button" onClick={terminer} disabled={saving} aria-busy={saving} style={PRIMARY}><Attente actif={saving} texte="جارٍ تجهيز حسابكم…">{t('ابدأوا العمل')}</Attente></button>
                 <button type="button" onClick={() => setEtape(1)} style={LIEN}>{t('رجوع')}</button>

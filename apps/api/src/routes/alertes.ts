@@ -1,3 +1,4 @@
+import { numeroAlertes } from '../services/whatsapp/numero'
 import { Router, Response } from 'express'
 import { z } from 'zod'
 import { CanalAlerte, TypeAlerte } from '@prisma/client'
@@ -80,9 +81,10 @@ router.post('/rappels', requireAuth, async (req: AuthRequest, res: Response): Pr
 router.get('/preferences', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
   const user = await prisma.user.findUnique({
     where: { id: req.userId! },
-    select: { whatsappNumero: true, whatsappVerifie: true, preferences: true },
+    select: { whatsappNumero: true, whatsappVerifie: true, telephone: true, preferences: true },
   })
-  res.json({ whatsappNumero: user?.whatsappNumero ?? null, whatsappVerifie: user?.whatsappVerifie ?? false, preferences: lirePreferences(user?.preferences) })
+  const numero = user ? numeroAlertes(user) : null
+  res.json({ whatsappNumero: user?.whatsappNumero ?? numero, whatsappActif: !!numero, whatsappVerifie: user?.whatsappVerifie ?? false, preferences: lirePreferences(user?.preferences) })
 })
 
 router.put('/preferences', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {

@@ -1,6 +1,8 @@
 import axios from 'axios'
 import { logger } from '../../utils/logger'
-import { envoyerParWaha, wahaActif, wahaConnecte } from './waha'
+import { envoyerParWaha, wahaActif, wahaConnecte, WAHA_REPORTE } from './waha'
+import { normaliserNumero } from './numero'
+import { dejaContacte, noterContact, quotaAtteint, PIED_PREMIER_MESSAGE } from './premierContact'
 import { numeroCourt } from '../alerts/preferences'
 import { fuseauMaroc } from '../../utils/dateMaroc'
 
@@ -33,7 +35,7 @@ const MODELES = {
   code: process.env.WA_TPL_CODE,
 }
 const LANGUE_MODELES = process.env.WA_TPL_LANGUE ?? 'ar'
-type Modele = { nom: string | undefined; params: string[]; code?: boolean }
+type Modele = { nom: string | undefined; params: string[]; code?: boolean; urgent?: boolean }
 // Meta refuse retours à la ligne, tabulations et plus de 4 espaces dans un paramètre
 const param = (t: string) => t.replace(/\s*\n+\s*/g, ' · ').replace(/\t/g, ' ').replace(/ {4,}/g, '   ').slice(0, 900)
 
@@ -51,7 +53,7 @@ export class WhatsAppService {
   /** Délai à agir (rappels J-7, J-3, J-1, jour J…). */
   async envoyerAlerteDelai(params: { telephone: string; numeroDossier: string; description: string; joursRestants: number; dateLimite: Date }): Promise<boolean> {
     const msg = `*آخر أجل ${dureeAr(params.joursRestants)}*\n${params.description} · ملف ${numeroCourt(params.numeroDossier)}\nآخر يوم: ${jour(params.dateLimite)} ${jj(params.dateLimite)}\n\n${APP_URL}/echeances`
-    return this.envoyer(params.telephone, msg, { nom: MODELES.delai, params: [dureeAr(params.joursRestants), params.description, numeroCourt(params.numeroDossier), `${jour(params.dateLimite)} ${jj(params.dateLimite)}`] })
+    return this.envoyer(params.telephone, msg, { nom: MODELES.delai, urgent: params.joursRestants <= 2, params: [dureeAr(params.joursRestants), params.description, numeroCourt(params.numeroDossier), `${jour(params.dateLimite)} ${jj(params.dateLimite)}`] })
   }
 
   /** Un nouveau délai vient de s'ouvrir (tabligh enregistré). */
@@ -124,10 +126,15 @@ export class WhatsAppService {
 
   private async envoyer(telephone: string, message: string, modele?: Modele): Promise<boolean> {
     // « 0612… » → 212612… ; « 00212… » → 212… (avant : « 00212… » devenait « 2120212… », numéro faux)
-    const numero = telephone.replace(/[^0-9]/g, '').replace(/^00/, '').replace(/^0/, '212')
+    const numero = normaliserNumero(telephone)
     this.derniereErreur = null
     if (wahaActif()) {
-      this.derniereErreur = await envoyerParWaha(numero, message, modele?.code) // texte libre : pas de modèles avec WAHA
+      // Codes et délais à 48 h : jamais retenus par le plafond de nouveaux destinataires
+      const nouveau = !(await dejaContacte(numero))
+      if (nouveau && !modele?.code && !modele?.urgent && (await quotaAtteint())) { this.derniereErreur = WAHA_REPORTE; return false }
+      const texte = nouveau && !modele?.code ? message + PIED_PREMIER_MESSAGE : message
+      this.derniereErreur = await envoyerParWaha(numero, texte, modele?.code) // texte libre : pas de modèles avec WAHA
+      if (nouveau && this.derniereErreur === null) await noterContact(numero)
       return this.derniereErreur === null
     }
     if (!this.phoneNumberId || !this.accessToken) {

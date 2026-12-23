@@ -191,7 +191,7 @@ export const PAGES: Record<PageId, Record<Langue, Page>> = {
       limites: {
         h2: 'Ce qu’il faut savoir',
         puces: [
-          'Une alerte WhatsApp n’est envoyée qu’à un numéro vérifié. Sans vérification, les alertes restent dans l’application.',
+          'Les alertes WhatsApp partent vers le numéro donné à l’inscription. Vérifiez-le : un numéro erroné ne vous préviendra pas.',
           'Les alertes sont une aide : elles ne remplacent pas votre propre vérification des délais.',
         ],
       },
@@ -200,7 +200,7 @@ export const PAGES: Record<PageId, Record<Langue, Page>> = {
         { q: 'Puis-je couper les alertes la nuit ?', r: 'Oui. Les heures calmes sont réglables ; seule l’alerte des 48 dernières heures avant un délai à agir passe quand même.' },
         { q: 'Que contient le point du matin ?', r: 'Les délais du jour, le nombre de dossiers qui ont bougé et les renvois détectés. Vous pouvez le désactiver ou changer son heure.' },
         { q: 'Les délais de l’adversaire déclenchent-ils des messages ?', r: 'Par défaut ils apparaissent dans l’application sans message WhatsApp. Vous pouvez changer ce réglage.' },
-        { q: 'Que se passe-t-il si je n’ai pas vérifié mon numéro ?', r: 'Aucun message WhatsApp n’est envoyé, mais les alertes restent visibles dans l’application. Le code de vérification se demande depuis vos paramètres.' },
+        { q: 'Que se passe-t-il si je n’ai pas vérifié mon numéro ?', r: 'Les alertes arrivent sur le numéro donné à l’inscription. La vérification, depuis vos paramètres, ajoute les codes de connexion et de mot de passe par WhatsApp.' },
       ],
       voir: ['suivi', 'assistant', 'clients'],
     },
@@ -245,7 +245,7 @@ export const PAGES: Record<PageId, Record<Langue, Page>> = {
       limites: {
         h2: 'ما يجب أن تعرفوه',
         puces: [
-          'لا تُرسل رسائل واتساب إلا إلى رقم تم التحقق منه. وبدون التحقق، تبقى التنبيهات داخل التطبيق.',
+          'تُرسل تنبيهات واتساب إلى الرقم المسجّل عند التسجيل. تأكدوا منه: الرقم الخاطئ لن ينبّهكم.',
           'التنبيهات وسيلة مساعدة، ولا تعوّض تحقّقكم الشخصي من الآجال.',
         ],
       },
@@ -254,7 +254,7 @@ export const PAGES: Record<PageId, Record<Langue, Page>> = {
         { q: 'هل يمكنني إيقاف التنبيهات ليلاً؟', r: 'نعم، ساعات الهدوء قابلة للتعديل. ويستثنى فقط تنبيه الـ48 ساعة الأخيرة قبل أجل يلزمكم التحرك فيه.' },
         { q: 'ماذا تتضمن نظرة الصباح؟', r: 'آجال اليوم، وعدد الملفات التي تحرّكت، والتأجيلات المرصودة. ويمكنكم إيقافها أو تغيير ساعتها.' },
         { q: 'هل تُرسل رسائل عن آجال الخصم؟', r: 'افتراضياً تظهر في التطبيق دون رسالة واتساب، ويمكنكم تغيير هذا الإعداد.' },
-        { q: 'ماذا لو لم أتحقق من رقمي؟', r: 'لا تُرسل أي رسالة واتساب، لكن التنبيهات تبقى ظاهرة داخل التطبيق. ويُطلب رمز التحقق من الإعدادات.' },
+        { q: 'ماذا لو لم أتحقق من رقمي؟', r: 'تصلكم التنبيهات على الرقم المسجّل عند التسجيل. والتحقق منه، من الإعدادات، يضيف رموز الدخول واسترجاع كلمة المرور عبر واتساب.' },
       ],
       voir: ['suivi', 'assistant', 'clients'],
     },

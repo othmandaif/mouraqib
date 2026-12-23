@@ -324,7 +324,7 @@ export const GUIDES_FR: Record<GuideId, Guide> = {
       { q: 'Peut-on recevoir des alertes sans WhatsApp ?', r: 'Cela dépend de l’outil. MalafiPro conserve aussi chaque alerte dans l’application.' },
       { q: 'Combien d’alertes par jour est-ce raisonnable ?', r: 'Il n’y a pas de nombre idéal. Si vous finissez par ignorer les alertes, c’est qu’il y en a trop : regroupez-les dans un point quotidien.' },
       { q: 'Une alerte WhatsApp vaut-elle notification ?', r: 'Non. Elle vous prévient, mais ne produit aucun effet juridique. Seuls les actes de procédure prévus par les textes ont cet effet.' },
-      { q: 'Que faire quand un numéro change ?', r: 'Mettez-le à jour et vérifiez-le avant tout envoi. MalafiPro n’envoie ses alertes WhatsApp qu’à un numéro vérifié.' },
+      { q: 'Que faire quand un numéro change ?', r: 'Mettez-le à jour et vérifiez-le avant tout envoi. MalafiPro envoie ses alertes WhatsApp au numéro enregistré dans votre compte.' },
     ],
     sources: [SRC.cndp],
     lies: ['audiences-echeances', 'suivi-mahakim', 'intelligence-artificielle'],

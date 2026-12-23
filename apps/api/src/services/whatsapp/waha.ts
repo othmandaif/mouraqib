@@ -18,6 +18,8 @@ export const wahaActif = (): boolean => !!conf().url
 /** Codes d'échec propres à WAHA (négatifs : aucun conflit avec les codes Meta). */
 export const WAHA_DECONNECTE = -2
 export const WAHA_NUMERO_SANS_WHATSAPP = -3
+/** Trop de nouveaux destinataires aujourd'hui : à renvoyer demain, sans compter une tentative. */
+export const WAHA_REPORTE = -4
 
 /** true seulement si le téléphone est relié (session WORKING). */
 export async function wahaConnecte(): Promise<boolean> {

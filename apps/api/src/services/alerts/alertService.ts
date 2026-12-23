@@ -1,6 +1,8 @@
 import { CanalAlerte, TypeAlerte, StatutAlerte, TypeEvenement } from '@prisma/client'
 import { prisma } from '../../utils/prisma'
 import { WhatsAppService } from '../whatsapp/whatsappService'
+import { numeroAlertes } from '../whatsapp/numero'
+import { WAHA_REPORTE } from '../whatsapp/waha'
 import { redigerMessageEvenement } from '../ai/audienceMessage'
 import { lirePreferences, enHeuresCalmes, heureMaroc, Preferences, CleEvenement } from './preferences'
 import { logger } from '../../utils/logger'
@@ -107,7 +109,7 @@ export class AlertService {
         datePublicationGreffe: { gte: depuis }, dossier: { estActif: true },
         alertes: { none: { message: 'jugement:attente-notification' } },
       },
-      include: { dossier: { select: { id: true, numeroDossier: true, user: { select: { id: true, whatsappNumero: true, whatsappVerifie: true } } } } },
+      include: { dossier: { select: { id: true, numeroDossier: true, user: { select: { id: true, whatsappNumero: true, whatsappVerifie: true, telephone: true } } } } },
       orderBy: { datePublicationGreffe: 'desc' },
       take: 500,
     })
@@ -207,9 +209,9 @@ export class AlertService {
   private async envoyerLot(alertes: Awaited<ReturnType<AlertService['lireLotWhatsapp']>>, finAvant: number): Promise<void> {
     for (const alerte of alertes) {
       if (Date.now() > finAvant) return // le verrou d'envoi dure 5 min : la suite part au passage suivant
-      const telephone = alerte.user.whatsappNumero ?? alerte.user.telephone
-      if (!telephone || !alerte.user.whatsappVerifie) {
-        await this.marquerEchec(alerte.id, 'Pas de numéro WhatsApp vérifié')
+      const telephone = numeroAlertes(alerte.user)
+      if (!telephone) {
+        await this.marquerEchec(alerte.id, 'Pas de numéro WhatsApp')
         continue
       }
 
@@ -251,7 +253,7 @@ export class AlertService {
             where: { id: alerte.id },
             data: { statut: StatutAlerte.ENVOYEE, envoyeAt: new Date(), tentatives: { increment: 1 } },
           })
-        } else {
+        } else if (whatsapp.derniereErreur !== WAHA_REPORTE) { // reportée : reste en attente, sans tentative comptée
           await this.marquerEchec(alerte.id, 'Envoi retourné false', urgent48h)
         }
       } catch (error: any) {
@@ -265,7 +267,7 @@ export class AlertService {
     this.cachePrefs.clear()
     const evenements = await prisma.evenement.findMany({
       where: { estNouvel: true, estTraite: true },
-      include: { dossier: { include: { user: { select: { id: true, whatsappNumero: true, whatsappVerifie: true } } } } },
+      include: { dossier: { include: { user: { select: { id: true, whatsappNumero: true, whatsappVerifie: true, telephone: true } } } } },
     })
 
     logger.info(`${evenements.length} nouveaux événements à notifier`)
@@ -277,7 +279,7 @@ export class AlertService {
         await this.creer({
           userId: user.id, dossierId: ev.dossierId, evenementId: ev.id, typeAlerte: TypeAlerte.NOUVEL_EVENEMENT,
           message: 'jugement:attente-notification', messageAr: texteJugementEnAttente(ev, ev.dossier.numeroDossier),
-          cle: 'jugement', whatsappOk: !!user.whatsappNumero && user.whatsappVerifie, cleDedup: `jugement-attente:${ev.id}`,
+          cle: 'jugement', whatsappOk: !!numeroAlertes(user), cleDedup: `jugement-attente:${ev.id}`,
         })
         await prisma.evenement.update({ where: { id: ev.id }, data: { estNouvel: false } })
         continue
@@ -294,7 +296,7 @@ export class AlertService {
       await this.creer({
         userId: user.id, dossierId: ev.dossierId, evenementId: ev.id, typeAlerte: TypeAlerte.NOUVEL_EVENEMENT,
         message: ev.texteArabe.substring(0, 200), messageAr, cle: cleEvenement(ev.typeEvenement),
-        whatsappOk: !!user.whatsappNumero && user.whatsappVerifie,
+        whatsappOk: !!numeroAlertes(user),
       })
       await prisma.evenement.update({ where: { id: ev.id }, data: { estNouvel: false } })
     }
@@ -306,14 +308,14 @@ export class AlertService {
     this.cachePrefs.clear()
     const echeances = await prisma.echeance.findMany({
       where: { id: { in: echeanceIds }, estExpire: false },
-      include: { dossier: { include: { user: { select: { id: true, whatsappNumero: true, whatsappVerifie: true } } } } },
+      include: { dossier: { include: { user: { select: { id: true, whatsappNumero: true, whatsappVerifie: true, telephone: true } } } } },
     })
     for (const e of echeances) {
       const u = e.dossier.user
       await this.creer({
         userId: u.id, dossierId: e.dossierId, echeanceId: e.id, typeAlerte: TypeAlerte.NOUVEAU_DELAI,
         message: `nouveau:${e.descriptionAr ?? e.description}`, cle: e.camp === 'SURVEILLER' ? 'surveiller' : 'nouveauDelai',
-        whatsappOk: !!u.whatsappNumero && u.whatsappVerifie,
+        whatsappOk: !!numeroAlertes(u),
       })
     }
   }
@@ -328,7 +330,7 @@ export class AlertService {
       where: { estComplete: false, estExpire: false, dateLimite: { lte: new Date(Date.now() + 31 * JOUR_MS) } },
       select: {
         id: true, dossierId: true, dateLimite: true, camp: true,
-        dossier: { select: { user: { select: { id: true, whatsappNumero: true, whatsappVerifie: true } } } },
+        dossier: { select: { user: { select: { id: true, whatsappNumero: true, whatsappVerifie: true, telephone: true } } } },
       },
     })
     // Rappels déjà créés et annonces récentes, lus en 2 requêtes au lieu de 2 par délai
@@ -344,7 +346,7 @@ export class AlertService {
       const u = e.dossier.user
       const p = await this.prefs(u.id)
       const j = Math.max(0, e.camp === 'AGIR' ? joursAvantAction(e.dateLimite) : joursRestants(e.dateLimite))
-      const whatsappOk = !!u.whatsappNumero && u.whatsappVerifie
+      const whatsappOk = !!numeroAlertes(u)
 
       // Seuil franchi = le plus petit rappel choisi qui est ≥ j (J-2, J-1, J-0 toujours inclus pour « عليكم »).
       // On rattrape ainsi un rappel manqué (serveur arrêté, délai créé tard) au lieu de l'ignorer.
@@ -371,7 +373,7 @@ export class AlertService {
     // 31 jours ou déjà expiré (délai de l'adversaire à surveiller, par ex.) ne partait jamais.
     const persos = await prisma.echeance.findMany({
       where: { estComplete: false, rappelAt: { lte: new Date() } },
-      select: { id: true, dossierId: true, camp: true, dossier: { select: { user: { select: { id: true, whatsappNumero: true, whatsappVerifie: true } } } } },
+      select: { id: true, dossierId: true, camp: true, dossier: { select: { user: { select: { id: true, whatsappNumero: true, whatsappVerifie: true, telephone: true } } } } },
     })
     for (const e of persos) {
       const u = e.dossier.user
@@ -381,7 +383,7 @@ export class AlertService {
       await this.creer({
         userId: u.id, dossierId: e.dossierId, echeanceId: e.id, typeAlerte: TypeAlerte.RAPPEL_DELAI,
         message: 'rappel:perso', cle: e.camp === 'SURVEILLER' ? 'surveiller' : 'nouveauDelai',
-        whatsappOk: !!u.whatsappNumero && u.whatsappVerifie,
+        whatsappOk: !!numeroAlertes(u),
       })
     }
   }
@@ -412,8 +414,8 @@ export class AlertService {
 
     if (!(await whatsapp.pret())) return // téléphone délié (WAHA) : pas de résumé aujourd'hui, un résumé en retard n'a pas d'intérêt
     const users = await prisma.user.findMany({
-      where: { whatsappVerifie: true, whatsappNumero: { not: null }, suppressionDemandeeAt: null, statut: 'ACTIF' },
-      select: { id: true, nom: true, whatsappNumero: true, preferences: true },
+      where: { OR: [{ whatsappVerifie: true }, { telephone: { not: null } }], suppressionDemandeeAt: null, statut: 'ACTIF' },
+      select: { id: true, nom: true, whatsappNumero: true, whatsappVerifie: true, telephone: true, preferences: true },
     })
 
     const debutJour = new Date(maintenant.getTime() - 20 * 3_600_000)
@@ -421,6 +423,8 @@ export class AlertService {
     const finJour = new Date(maintenant.getTime() + 18 * 3_600_000)
 
     for (const user of users) {
+      const telephone = numeroAlertes(user)
+      if (!telephone) continue
       const p = lirePreferences(user.preferences)
       if (!p.digestActif || p.digestHeure.slice(0, 2) !== heure) continue
       const dejaEnvoye = await prisma.alerte.findFirst({ where: { userId: user.id, typeAlerte: TypeAlerte.DIGEST_QUOTIDIEN, createdAt: { gte: debutJour } } })
@@ -442,7 +446,7 @@ export class AlertService {
       ])
 
       const ok = await whatsapp.envoyerDigestQuotidien({
-        telephone: user.whatsappNumero!,
+        telephone,
         nomAvocat: user.nom,
         nbDossiersBouges: dossiersBouges,
         echeancesCritiques: echeancesCritiques.map((e) => ({
@@ -453,6 +457,7 @@ export class AlertService {
         renvoisDetectes: renvois.map((r) => ({ numeroDossier: r.dossier.numeroDossier, tribunal: r.dossier.tribunal })),
         audiencesDuJour,
       })
+      if (!ok && whatsapp.derniereErreur === WAHA_REPORTE) continue // premier résumé un autre jour
       await prisma.alerte.create({
         data: {
           userId: user.id, canal: CanalAlerte.WHATSAPP, typeAlerte: TypeAlerte.DIGEST_QUOTIDIEN,

@@ -53,7 +53,7 @@ export default function AlertesPage() {
       setSuite((s) => ({ items: [...s.items, ...lot], dernierLot: lot.length }))
     } catch { toast(tr('تعذّر تحميل المزيد.'), 'error') } finally { setChargePlus(false) }
   }
-  const { data: prefs } = useApi<{ whatsappNumero: string | null; whatsappVerifie: boolean; preferences: Preferences }>('/alertes/preferences')
+  const { data: prefs } = useApi<{ whatsappNumero: string | null; whatsappVerifie: boolean; whatsappActif: boolean; preferences: Preferences }>('/alertes/preferences')
   const [filtre, setFiltre] = useState<Filtre>('tous')
 
   const filtres: Record<Filtre, (a: Alerte) => boolean> = {
@@ -156,7 +156,7 @@ export default function AlertesPage() {
         <aside style={{ flex: '1 1 300px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 16 }}>
           <section style={{ background: '#FFFFFF', border: '1px solid #E4E0D6', borderRadius: 16, padding: 18, display: 'flex', flexDirection: 'column', gap: 4 }}>
             <h2 style={{ margin: '0 0 8px', fontSize: 16, fontWeight: 600 }}>{tr('قنوات التنبيه')}</h2>
-            <Canal label={tr('واتساب')}>{prefs?.whatsappVerifie ? <span style={{ color: '#0B4A40', fontWeight: 600 }}><span className="num">{masquer(prefs.whatsappNumero)}</span>{' '}{tr('· مُفعّل')}</span> : <Link href="/parametres/whatsapp" style={{ fontWeight: 600 }}>{tr('غير مُفعّل · تفعيل')}</Link>}</Canal>
+            <Canal label={tr('واتساب')}>{prefs?.whatsappActif ? <span style={{ color: '#0B4A40', fontWeight: 600 }}><span className="num">{masquer(prefs.whatsappNumero)}</span>{' '}{tr('· مُفعّل')}</span> : <Link href="/parametres/whatsapp" style={{ fontWeight: 600 }}>{tr('غير مُفعّل · تفعيل')}</Link>}</Canal>
             <Canal label={tr('داخل التطبيق')}><span style={{ color: '#0B4A40', fontWeight: 600 }}>{tr('مُفعّل')}</span></Canal>
             <Canal label={tr('البريد الإلكتروني')}><span style={{ color: '#0B4A40', fontWeight: 600 }}>{tr('مُفعّل للآجال والأحكام')}</span></Canal>
             <Canal label={tr('الملخص اليومي')}>{p ? (p.digestActif ? <span className="num" style={{ fontWeight: 600 }}>{p.digestHeure}</span> : tr('متوقف')) : '—'}</Canal>

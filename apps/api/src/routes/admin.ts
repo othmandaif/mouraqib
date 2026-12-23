@@ -1,3 +1,4 @@
+import { numeroAlertes } from '../services/whatsapp/numero'
 import { Router, Response } from 'express'
 import { prisma } from '../utils/prisma'
 import { requireAuth, requireRole, AuthRequest } from '../middleware/auth'
@@ -111,7 +112,7 @@ router.get('/sante', async (_req: AuthRequest, res: Response): Promise<void> => 
 })
 
 const SELECT_COMPTE = {
-  id: true, email: true, nom: true, prenom: true, telephone: true, barreau: true, role: true, whatsappVerifie: true, createdAt: true, cabinetId: true,
+  id: true, email: true, nom: true, prenom: true, telephone: true, barreau: true, role: true, whatsappNumero: true, whatsappVerifie: true, createdAt: true, cabinetId: true,
   statut: true, demande: true, activeAt: true, desactiveAt: true, motifDesactivation: true, doitChangerMdp: true,
   cabinet: { select: { nom: true } },
   abonnements: { where: { statut: 'ACTIF' }, orderBy: { dateDebut: 'desc' }, take: 1 },
@@ -125,6 +126,7 @@ function formaterCompte({ abonnements, sessions, _count, cabinetId, ...u }: Lign
   const a = abonnements[0]
   return {
     ...u,
+    whatsappActif: !!numeroAlertes(u), // reçoit les alertes (numéro confirmé ou téléphone d'inscription)
     dossiers: _count.dossiers, // dossiers suivis par CET avocat
     dossiersCabinet: cabinetId ? parCabinet.get(cabinetId) ?? 0 : null, // total du cabinet (la limite s'y applique)
     derniereConnexion: sessions[0]?.createdAt ?? null,
@@ -198,7 +200,7 @@ router.get('/comptes/:id', async (req: AuthRequest, res: Response): Promise<void
     where: { id: req.params.id, role: { not: 'ADMIN' } },
     select: {
       ...SELECT_COMPTE,
-      whatsappNumero: true, deuxFacteurs: true, langue: true, suppressionDemandeeAt: true, motDePasseChangeAt: true, droitsRetires: true,
+      deuxFacteurs: true, langue: true, suppressionDemandeeAt: true, motDePasseChangeAt: true, droitsRetires: true,
       cabinet: { select: { nom: true, membres: { select: { id: true, prenom: true, nom: true, email: true, role: true, statut: true } } } },
       sessions: { orderBy: { createdAt: 'desc' }, take: 5, select: { createdAt: true, userAgent: true } },
       _count: { select: { dossiers: true, documents: true, conversations: true } },
@@ -213,6 +215,7 @@ router.get('/comptes/:id', async (req: AuthRequest, res: Response): Promise<void
   const a = abonnements[0]
   res.json({
     ...reste,
+    whatsappActif: !!numeroAlertes(u),
     sessions,
     totaux: { dossiers: _count.dossiers, dossiersActifs: actifs, documents: _count.documents, conversations: _count.conversations },
     abonnement: a ? { ...a, ...etatAbonnement(a) } : null,
@@ -404,6 +407,14 @@ router.post('/comptes/:id/desactiver', async (req: AuthRequest, res: Response): 
   })
   if (!r.count) { res.status(404).json({ error: 'Compte introuvable' }); return }
   await prisma.session.deleteMany({ where: { userId: req.params.id } })
+  res.json({ ok: true })
+})
+
+// Numéro erroné (le destinataire a répondu « stop ») : retiré, plus aucun message WhatsApp. Un numéro confirmé appartient
+// bien à l'avocat, qui règle lui-même ses alertes : il n'est pas touché.
+router.delete('/comptes/:id/telephone', async (req: AuthRequest, res: Response): Promise<void> => {
+  const r = await prisma.user.updateMany({ where: { id: req.params.id, role: { not: 'ADMIN' }, whatsappVerifie: false }, data: { telephone: null } })
+  if (!r.count) { res.status(404).json({ error: 'Compte introuvable' }); return }
   res.json({ ok: true })
 })
 

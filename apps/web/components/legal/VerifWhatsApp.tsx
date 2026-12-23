@@ -97,7 +97,7 @@ export function VerifWhatsApp({ numeroInitial = '', dejaVerifie = false, onTermi
       </div>
     </section>
   )
-  const note = <span style={{ fontSize: 13, color: '#5E6B67', textAlign: 'center', lineHeight: 1.6 }}>{t('لن نرسل أي رسالة قبل التأكيد. لا تتضمن الرسائل أسماء الأطراف.')}</span>
+  const note = <span style={{ fontSize: 13, color: '#5E6B67', textAlign: 'center', lineHeight: 1.6 }}>{t('لا تتضمن الرسائل أسماء الأطراف. يمكن تعديل التنبيهات من الإعدادات.')}</span>
   const mm = `00:${String(attente).padStart(2, '0')}`
 
   return (
@@ -116,7 +116,7 @@ export function VerifWhatsApp({ numeroInitial = '', dejaVerifie = false, onTermi
         </>
       ) : step === 'phone' ? (
         <form onSubmit={envoyer} style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
-          {titre(t('تفعيل تنبيهات واتساب'), tx('سنرسل رمزاً من {n} أرقام إلى رقمكم للتأكد منه.', { n: <span className="num">6</span> }))}
+          {titre(t('تأكيد رقم واتساب'), tx('سنرسل رمزاً من {n} أرقام إلى رقمكم للتأكد منه.', { n: <span className="num">6</span> }))}
           <label style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 14, fontWeight: 600 }}>{t('رقم واتساب')}
             <span dir="ltr" style={{ display: 'flex', gap: 8 }}>
               <span className="num" style={{ ...INPUT, width: 'auto', flex: 'none', display: 'inline-flex', alignItems: 'center', background: '#F5F3EE', color: '#3B4A47' }}>+212</span>

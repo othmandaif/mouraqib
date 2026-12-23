@@ -129,6 +129,19 @@ curl -m 5 http://IP:3005/ping        # depuis votre PC : doit ÉCHOUER (WAHA fer
 
 ---
 
+## Qui reçoit les notifications
+
+Actives d'office pour **tous les comptes actifs**, anciens et nouveaux, sur le numéro confirmé ou, à défaut, sur le téléphone de l'inscription.
+
+- **Préférences respectées** : ce qu'un avocat a coupé dans Paramètres reste coupé. Les rappels à 48 h partent toujours.
+- **Sans mobile valide** (vide, fixe 05…) : pas de WhatsApp, les alertes restent dans l'application et par e-mail.
+- **Codes de connexion et de mot de passe** : seulement vers un numéro confirmé.
+- **Démarrage progressif** : 20 nouveaux destinataires par jour au plus (`WAHA_NOUVEAUX_PAR_JOUR`), les autres attendent le lendemain. Le premier message présente le numéro.
+- **Quelqu'un répond « توقف »** (mauvais numéro) : `/admin/comptes` → fiche du compte → « Retirer le téléphone ».
+- **Session** : si elle ne s'appelle pas `default` dans WAHA, mettre `WAHA_SESSION=son-nom` dans `deploy/.env.prod`.
+
+---
+
 ## Au quotidien
 
 | Situation | Que faire |

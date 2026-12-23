@@ -24,7 +24,7 @@ import { PRIX } from '@/lib/prix'
 
 type Compte = {
   id: string; email: string; nom: string; prenom: string; telephone: string | null; barreau: string | null; role: string
-  whatsappVerifie: boolean; createdAt: string; dossiers: number; dossiersCabinet: number | null; derniereConnexion: string | null; cabinet: { nom: string } | null
+  whatsappVerifie: boolean; whatsappActif: boolean; createdAt: string; dossiers: number; dossiersCabinet: number | null; derniereConnexion: string | null; cabinet: { nom: string } | null
   statut: 'EN_ATTENTE' | 'ACTIF' | 'DESACTIVE'; motifDesactivation: string | null; doitChangerMdp?: boolean
   demande: { ville?: string; structure?: string; nbDossiers?: string; message?: string; cabinet?: string; specialites?: string[]; jours?: string[]; moment?: string } | null
   abonnement: null | { id: string; plan: Plan; estFondateur: boolean; prixMensuel: number | null; note: string | null; maxDossiers: number | null; essaiJusquAu: string | null; payeJusquAu: string | null; etat: EtatAbonnement; fin: string | null; joursRestants: number | null }
@@ -272,7 +272,7 @@ export default function AdminPage() {
                       <tr key={c.id} style={off ? { background: '#FAF8F4' } : undefined}>
                         <td><span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                           <button type="button" onClick={() => setFiche(c)} style={{ all: 'unset', cursor: 'pointer', flex: 1, minWidth: 0 }} aria-label={tr('تفاصيل {prenom} {nom}', { prenom: c.prenom, nom: c.nom })}><Identite c={c} /></button>
-                          {c.whatsappVerifie ? <span title={tr('واتساب مفعّل')}><CheckCircle2 size={16} color="#0E5A4E" aria-label={tr('واتساب مفعّل')} /></span> : <span title={tr('واتساب غير مفعّل')} style={{ color: '#9B2C20', fontSize: 12, fontWeight: 600 }}>WA ✕</span>}
+                          {c.whatsappActif ? <span title={tr('واتساب مفعّل')}><CheckCircle2 size={16} color="#0E5A4E" aria-label={tr('واتساب مفعّل')} /></span> : <span title={tr('واتساب غير مفعّل')} style={{ color: '#9B2C20', fontSize: 12, fontWeight: 600 }}>WA ✕</span>}
                           <BadgeCompte c={c} />
                         </span></td>
                         <td><span style={{ display: 'inline-flex', flexDirection: 'column', gap: 2, alignItems: 'flex-start' }}><span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}><Offre a={a} /><BadgeEtat a={a} /></span>{a?.fin && <span style={{ fontSize: 12, color: '#5E6B67', whiteSpace: 'nowrap' }}>{tr('حتى')}{' '}<span className="num">{fmtDate(a.fin)}</span></span>}</span></td>
@@ -300,7 +300,7 @@ export default function AdminPage() {
                       <dt>{tr('العرض')}</dt><dd><Offre a={a} /></dd>
                       <dt>{tr('الاشتراك')}</dt><dd style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}><BadgeEtat a={a} />{a?.fin && <span style={{ fontWeight: 400, color: '#5E6B67' }}>{tr('حتى')}{' '}<span className="num">{fmtDate(a.fin)}</span></span>}</dd>
                       <dt>{tr('الملفات')}</dt><dd><Dossiers c={c} /></dd>
-                      <dt>{tr('واتساب')}</dt><dd>{c.whatsappVerifie ? tr('مفعّل') : <span style={{ color: '#9B2C20' }}>{tr('غير مفعّل')}</span>}</dd>
+                      <dt>{tr('واتساب')}</dt><dd>{c.whatsappActif ? tr('مفعّل') : <span style={{ color: '#9B2C20' }}>{tr('غير مفعّل')}</span>}</dd>
                       <dt>{tr('آخر دخول')}</dt><dd style={{ fontWeight: 400 }}>{c.derniereConnexion ? <span className="num">{fmtDate(c.derniereConnexion)}</span> : tr('لم يدخل')}</dd>
                     </dl>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>{actions(c)}</div>
@@ -357,7 +357,12 @@ type Fiche = Compte & {
 /** Fiche complète d'un avocat : informations, dossiers (à la demande) et suppression définitive confirmée par écrit. */
 function FicheCompte({ compte, onFermer, onSupprime }: { compte: Compte; onFermer: () => void; onSupprime: () => void }) {
   const { toast } = useToast()
-  const { data: f } = useApi<Fiche>(`/admin/comptes/${compte.id}`)
+  const { data: f, refetch } = useApi<Fiche>(`/admin/comptes/${compte.id}`)
+  const retirerTel = async () => {
+    if (!(await confirmer({ message: tr('حذف رقم هذا الحساب؟ تتوقف رسائل واتساب إليه فوراً.'), action: tr('حذف رقم الهاتف (رقم خاطئ)') }))) return
+    try { await apiFetch(`/admin/comptes/${compte.id}/telephone`, { method: 'DELETE' }); toast(tr('حُذف الرقم وتوقفت رسائل واتساب'), 'success'); refetch() }
+    catch (e: any) { toast(erreurAr(e?.message), 'error') }
+  }
   const [voirDossiers, setVoirDossiers] = useState(false)
   const [pageD, setPageD] = useState(1)
   const { data: d } = useApi<{ dossiers: { id: string; numeroDossier: string; tribunal: string; titreAffaire: string | null; estActif: boolean; createdAt: string; derniereVerif: string | null }[]; total: number; taille: number }>(voirDossiers ? `/admin/comptes/${compte.id}/dossiers?page=${pageD}` : null)
@@ -377,7 +382,7 @@ function FicheCompte({ compte, onFermer, onSupprime }: { compte: Compte; onFerme
       {!f ? <span style={{ color: '#5E6B67' }}>{tr('جارٍ التحميل…')}</span> : <>
         <dl className="ad-dl">
           <L t="البريد الإلكتروني" v={<span dir="ltr">{f.email}</span>} />
-          <L t="الهاتف" v={f.telephone && <span className="num" dir="ltr">{f.telephone}</span>} />
+          <L t="الهاتف" v={f.telephone && <span style={{ display: 'inline-flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}><span className="num" dir="ltr">{f.telephone}</span>{!f.whatsappVerifie && <button type="button" className="ad-btn" onClick={retirerTel}>{tr('حذف رقم الهاتف (رقم خاطئ)')}</button>}</span>} />
           <L t="رقم واتساب" v={f.whatsappNumero && <span className="num" dir="ltr">{f.whatsappNumero}{f.whatsappVerifie ? ' ✓' : ''}</span>} />
           <L t="الهيئة" v={f.barreau} />
           <L t="المدينة" v={dem.ville} />
