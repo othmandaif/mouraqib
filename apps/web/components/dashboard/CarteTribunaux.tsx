@@ -80,7 +80,7 @@ html[dir=rtl] .ct-l .bar i{transform-origin:100% 50%}
 export function CarteTribunaux() {
   const { t, tx, langue } = useLangue()
   const { tribunalAr, map } = useTribunaux()
-  const { data } = useApi<{ total: number; tribunaux: Ligne[] }>('/dashboard/carte')
+  const { data, error, refetch } = useApi<{ total: number; tribunaux: Ligne[] }>('/dashboard/carte')
   const [choix, setChoix] = useState<string | null>(null)
   const [survol, setSurvol] = useState<string | null>(null)
   const [tout, setTout] = useState(false)
@@ -104,12 +104,13 @@ export function CarteTribunaux() {
     return { bulles: ecarter(liste), lieux }
   }, [data, map])
 
-  if (!data || !data.total) return null
+  // La carte reste visible dans tous les cas : chargement, aucun dossier, serveur qui ne répond pas
   const nom = (b: Bulle) => (langue === 'fr' ? b.fr : b.ar)
   const vue = bulles.find((b) => b.cle === (survol ?? choix))
-  const filtres = data.tribunaux.filter((l) => !choix || lieux.get(l.tribunal) === choix)
+  const tribunaux = data?.tribunaux ?? []
+  const filtres = tribunaux.filter((l) => !choix || lieux.get(l.tribunal) === choix)
   const affiches = tout || choix ? filtres : filtres.slice(0, VISIBLES)
-  const max = Math.max(1, ...data.tribunaux.map((l) => l.total))
+  const max = Math.max(1, ...tribunaux.map((l) => l.total))
   const nd = (n: number) => <><span className="num" style={{ fontWeight: 700 }}>{n}</span> {motDossiers(n)}</>
 
   return (
@@ -138,7 +139,11 @@ export function CarteTribunaux() {
       </div>
       <div className="ct-info" aria-live="polite">
         {vue ? <><strong style={{ color: '#0B4A40' }}>{nom(vue)}</strong><span>{nd(vue.total)}{vue.audiences > 0 && <> · {tx('{n} بجلسة خلال 7 أيام', { n: <span className="num">{vue.audiences}</span> })}</>}</span>{choix && <button type="button" onClick={() => setChoix(null)} aria-label={t('عرض كل المحاكم')} style={{ marginInlineStart: 'auto', width: 44, height: 44, border: 0, background: 'transparent', color: '#5E6B67', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><X size={17} aria-hidden /></button>}</>
-          : <span>{nd(data.total)} {t('في طور المتابعة')} · <span className="num">{data.tribunaux.length}</span> {data.tribunaux.length > 1 ? t('محاكم') : t('محكمة')}{bulles.some((b) => b.urgents) && <> · <span style={{ display: 'inline-block', width: 9, height: 9, borderRadius: '50%', background: '#F2A93B', marginInlineEnd: 5 }} />{t('أجل قريب')}</>}</span>}
+          : !data ? (error
+            ? <><span role="alert">{t('تعذّر تحميل عدد الملفات.')}</span><button type="button" onClick={() => void refetch()} style={{ fontFamily: 'inherit', fontSize: 14, fontWeight: 600, color: '#0E5A4E', background: '#FFFFFF', border: '1px solid #8C877C', borderRadius: 999, minHeight: 44, padding: '0 16px', marginInlineStart: 'auto', cursor: 'pointer' }}>{t('إعادة المحاولة')}</button></>
+            : <span>{t('جارٍ التحميل…')}</span>)
+          : !data.total ? <><span>{t('لا ملفات جارية بعد. أضيفوا ملفاً ليظهر على الخريطة.')}</span><Link href="/dossiers?ajouter=1" style={{ marginInlineStart: 'auto', fontWeight: 600, minHeight: 44, display: 'inline-flex', alignItems: 'center', whiteSpace: 'nowrap' }}>{t('إضافة ملف')}</Link></>
+          : <span>{nd(data.total)} {t('في طور المتابعة')} · <span className="num">{tribunaux.length}</span> {tribunaux.length > 1 ? t('محاكم') : t('محكمة')}{bulles.some((b) => b.urgents) && <> · <span style={{ display: 'inline-block', width: 9, height: 9, borderRadius: '50%', background: '#F2A93B', marginInlineEnd: 5 }} />{t('أجل قريب')}</>}</span>}
       </div>
       <ul className="ct-l">
         {affiches.map((l) => (
@@ -151,7 +156,7 @@ export function CarteTribunaux() {
           </li>
         ))}
       </ul>
-      {!choix && data.tribunaux.length > VISIBLES && <button type="button" onClick={() => setTout((v) => !v)} aria-expanded={tout} style={{ fontFamily: 'inherit', fontSize: 14, fontWeight: 600, color: '#0E5A4E', background: 'transparent', border: 0, borderTop: '1px solid #F1EFEA', width: '100%', minHeight: 48, cursor: 'pointer' }}>{tout ? t('عرض أقل') : t('كل المحاكم ({n})', { n: data.tribunaux.length })}</button>}
+      {!choix && tribunaux.length > VISIBLES && <button type="button" onClick={() => setTout((v) => !v)} aria-expanded={tout} style={{ fontFamily: 'inherit', fontSize: 14, fontWeight: 600, color: '#0E5A4E', background: 'transparent', border: 0, borderTop: '1px solid #F1EFEA', width: '100%', minHeight: 48, cursor: 'pointer' }}>{tout ? t('عرض أقل') : t('كل المحاكم ({n})', { n: tribunaux.length })}</button>}
     </section>
   )
 }

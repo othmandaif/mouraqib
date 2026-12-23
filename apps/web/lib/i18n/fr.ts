@@ -929,6 +929,8 @@ export const FR: Record<string, string> = {
   'المجموع مع الرسوم': 'Total TTC',
   'أجل الأداء': 'Échéance',
   'في طور المتابعة': 'en cours',
+  'تعذّر تحميل عدد الملفات.': 'Le nombre de dossiers n’a pas pu être chargé.',
+  'لا ملفات جارية بعد. أضيفوا ملفاً ليظهر على الخريطة.': 'Aucun dossier en cours. Ajoutez un dossier : il apparaîtra sur la carte.',
   'يوم الإرسال': "Jour d'envoi",
   'طريقة الأداء المذكورة': 'Mode de paiement indiqué',
   'تحويل بنكي / شيك': 'Virement / chèque',

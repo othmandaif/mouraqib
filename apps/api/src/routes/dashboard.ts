@@ -192,7 +192,11 @@ router.get('/overview', requireAuth, async (req: AuthRequest, res: Response): Pr
 
 /* ── Carte des tribunaux : dossiers en cours par juridiction (les villes sont placées par l'interface) ── */
 router.get('/carte', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
-  const enCours: Prisma.DossierWhereInput = { userId: { in: req.equipe! }, estActif: true, statutIA: { not: 'CLOS' } }
+  // « Clos » vient de l'analyse IA : tant qu'un délai court ou qu'une audience est fixée, le dossier est encore en cours
+  const enCours: Prisma.DossierWhereInput = {
+    userId: { in: req.equipe! }, estActif: true,
+    OR: [{ statutIA: { not: 'CLOS' } }, { echeances: { some: { estComplete: false, estExpire: false } } }, { evenements: { some: { dateAudience: { gte: new Date() } } } }],
+  }
   const maintenant = new Date(), dans7j = new Date(maintenant.getTime() + 7 * DAY_MS)
   const compter = (where: Prisma.DossierWhereInput) => prisma.dossier.groupBy({ by: ['tribunal'], where: { AND: [enCours, where] }, _count: { _all: true } })
   const [tous, delibere, audiences, urgents] = await Promise.all([
