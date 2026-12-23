@@ -41,6 +41,7 @@ export const deadlineWorker = new Worker(
     const fait = await avecVerrou('delais', 1800, async () => {
       await corrigerHeuresAudience()
       await deadlineService.normaliserLimites()
+      await deadlineService.recalculerSelonLoi5825()
       const nouvelles = await deadlineService.genererEcheances()
       await deadlineService.mettreAJourStatuts()
       await alertService.alerterNouveauxDelais(nouvelles)

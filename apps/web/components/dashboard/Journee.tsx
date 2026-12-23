@@ -5,6 +5,7 @@
 // - CetteNuit : les actes trouvés sur mahakim depuis 24 h, chacun avec sa conséquence.
 // - PhraseFinale (en tête, avant les chiffres) : « Vous êtes à jour. Rien ne court contre vous cette semaine. » (ou ce qui court encore).
 // Le message au client part par WhatsApp (wa.me), texte prérempli : rien n'est envoyé sans l'avocat.
+import { estChome, jourDepot } from '@/lib/feries'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { Check, FileText, Scale, Gavel, UserRound, MessageCircle, CalendarClock, ShieldCheck, AlertTriangle, Sparkles, type LucideIcon } from 'lucide-react'
@@ -45,19 +46,12 @@ export const CSS_JOURNEE = `
 
 /* ─── Calcul du délai expliqué ─── */
 
-/** Dernier jour utile pour déposer : le vendredi si le dernier jour tombe un samedi ou un dimanche. */
-export function jourDepot(d: string | Date): Date {
-  const x = new Date(d); const w = x.getDay()
-  if (w === 6) x.setDate(x.getDate() - 1)
-  if (w === 0) x.setDate(x.getDate() - 2)
-  return x
-}
-/** Jours ouvrables (lundi–vendredi) de demain jusqu'à `jusqua` inclus, comme les jours restants (jours fériés non comptés à part). */
+/** Jours ouvrables (lundi–vendredi) de demain jusqu'à `jusqua` inclus, hors jours fériés, comme les jours restants. */
 export function joursOuvres(jusqua: Date): number {
   const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + 1)
   const fin = new Date(jusqua); fin.setHours(0, 0, 0, 0)
   let n = 0
-  for (; d <= fin; d.setDate(d.getDate() + 1)) if (d.getDay() !== 0 && d.getDay() !== 6) n++
+  for (; d <= fin; d.setDate(d.getDate() + 1)) if (!estChome(d)) n++
   return n
 }
 const lendemain = (d: string | Date) => new Date(new Date(d).getTime() + JOUR_MS)
@@ -181,7 +175,7 @@ export function AujourdHui({ aAgir, audiences, notifs, qualites, tribunalAr, com
                     {j === 0 ? t('اليوم قبل إغلاق الكتابة') : tx('في أجل أقصاه {d}', { d: <JourDate d={depot} /> })}
                   </span>
                   <span className="jr-ex">
-                    {j === 0 ? t('آخر يوم هو اليوم.') : ouvres === j ? tx('يبقى {n}.', { n: <NbJours n={j} /> }) : ouvres === 0 ? tx('يبقى {n}، في عطلة نهاية الأسبوع: أودعوا اليوم.', { n: <NbJours n={j} /> }) : tx('يبقى {n}، منها {o}.', { n: <NbJours n={j} />, o: <NbJours n={ouvres} ouvres /> })}
+                    {j === 0 ? t('آخر يوم هو اليوم.') : ouvres === j ? tx('يبقى {n}.', { n: <NbJours n={j} /> }) : ouvres === 0 ? tx('يبقى {n}، كلها أيام عطلة: أودعوا اليوم.', { n: <NbJours n={j} /> }) : tx('يبقى {n}، منها {o}.', { n: <NbJours n={j} />, o: <NbJours n={ouvres} ouvres /> })}
                     {weekend && <>{' '}{tx('آخر يوم {d} عطلة: أودعوا يوم {v}.', { d: <JourDate d={e.dateLimite} />, v: <JourDate d={depot} /> })}</>}
                   </span>
                   <span className="jr-risque"><AlertTriangle size={14} aria-hidden /><span>{RECOURS.has(e.typeDelai)

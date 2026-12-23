@@ -9,6 +9,7 @@ import { Attente } from '@/components/ui/Chargement'
 import { useAuth, aDroit } from '@/hooks/useAuth'
 import { t as tr, langueCourante } from '@/lib/langue'
 import { partiesLisibles } from '@/lib/mahakimFr'
+import { estWeekend, jourDepot, jourFerie } from '@/lib/feries'
 
 export type Camp = 'AGIR' | 'SURVEILLER'
 export type RoleClient = 'DEMANDEUR' | 'DEFENDEUR' | 'INCONNU'
@@ -31,8 +32,10 @@ export const JOUR_MS = 86_400_000
 // Jours CALENDAIRES jusqu'au dernier jour : 0 = « اليوم », même à 9 h (la limite est 23:59:59).
 const debutJour = (t: Date) => new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime()
 export const joursRestants = (d: string) => Math.round((debutJour(new Date(d)) - debutJour(new Date())) / JOUR_MS)
-/** Le dernier jour tombe un samedi ou un dimanche : il faut en pratique agir avant. */
-export const finSemaine = (d: string) => { const j = new Date(d).getDay(); return j === 0 || j === 6 }
+/** Le dernier jour est un week-end ou un férié : jour où il faut en pratique déposer (null si le dernier jour est ouvrable). */
+export const depotAvance = (d: string): Date | null => { const x = jourDepot(d); return fmtDate(x) === fmtDate(d) ? null : x }
+/** Pourquoi le dernier jour ne convient pas : nom de la fête, ou week-end. */
+export const raisonChome = (d: string) => { const f = jourFerie(d); return f ? f[langueCourante()] : estWeekend(d) ? tr('عطلة نهاية الأسبوع') : tr('عيد ديني لم يُعلن تاريخه بعد') }
 // description : libellé français calculé par l'API ; descriptionAr : le même en arabe
 export const titreDelai = (e: Pick<EcheanceItem, 'descriptionAr' | 'description' | 'typeDelai'>) =>
   langueCourante() === 'fr' ? e.description || e.typeDelai : e.descriptionAr || e.description || e.typeDelai
@@ -153,6 +156,7 @@ export const lienRediger = (e: EcheanceItem) =>
 
 /** Carte « عليكم » (maquette Délais) */
 export function DeadlineCard({ e, tribunalAr, onComplete, onBasculer, attente }: { e: EcheanceItem; tribunalAr: (c: string) => string; onComplete: (e: EcheanceItem) => void; onBasculer?: (e: EcheanceItem) => void; attente?: boolean }) {
+  const depot = depotAvance(e.dateLimite)
   const j = joursRestants(e.dateLimite)
   const t = tone(j)
   const prog = ecoule(e)
@@ -205,8 +209,8 @@ export function DeadlineCard({ e, tribunalAr, onComplete, onBasculer, attente }:
           {e.dateDepart && <>{tr('البداية')}{' '}<span className="num">{fmtJM(e.dateDepart)}</span> · </>}
           {tr('آخر أجل')}{' '}{jourSemaine(e.dateLimite)} <span className="num">{fmtDate(e.dateLimite)}</span>
         </span>
-        {finSemaine(e.dateLimite) && j >= 0 && (
-          <span style={{ fontSize: 13, fontWeight: 600, color: '#7A4E06' }}>{tr('آخر يوم يصادف عطلة نهاية الأسبوع: أودعوا قبل الجمعة.')}</span>
+        {depot && j >= 0 && (
+          <span style={{ fontSize: 13, fontWeight: 600, color: '#7A4E06' }}>{tr('آخر يوم غير صالح للإيداع ({raison}): أودعوا يوم {date} على الأكثر.', { raison: raisonChome(e.dateLimite), date: fmtDate(depot) })}</span>
         )}
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>

@@ -1,5 +1,19 @@
 import { TypeEvenement, TypeProcedure, TypeDelai } from '@prisma/client'
-import { finDeDelai, joursCalendaires } from '../../utils/dateMaroc'
+import { finDeDelai, finLegale, joursCalendaires } from '../../utils/dateMaroc'
+
+/**
+ * Règles de délais, revues en décembre 2026 sur la loi 58.25 (nouveau Code de procédure civile) et l'ancien CPC de 1974.
+ * Fiche de relecture avec sources et doutes : docs/DELAIS_VALIDATION.md.
+ * ⚠️ Revue faite par une IA sur les textes, PAS par un avocat inscrit : à faire relire avant de s'y fier.
+ *
+ * Droit transitoire (art. 643) : les recours contre une décision RENDUE avant le 24/08/2026 suivent l'ancien code,
+ * même si elle est notifiée après. Le critère est donc la date de la décision, jamais celle de la notification.
+ */
+export const ENTREE_VIGUEUR_58_25 = new Date('2026-08-24T00:00:00Z')
+
+export type Regime = 'CPC_1974' | 'LOI_58_25' | 'PENAL'
+/** Texte lu sur une copie du Bulletin officiel ; repris de sources juridiques concordantes ; ou à confirmer avant de s'y fier. */
+export type Certitude = 'TEXTE_LU' | 'SOURCES' | 'A_CONFIRMER'
 
 export interface RegleDelai {
   typeDelai: TypeDelai
@@ -7,7 +21,13 @@ export interface RegleDelai {
   descriptionAr: string
   dureeJours: number
   critiqueSousJours: number
-  pointDeDepart: 'DATE_AUDIENCE' | 'DATE_PUBLICATION' | 'DATE_NOTIFICATION'
+  pointDeDepart: 'DATE_AUDIENCE' | 'DATE_DECISION' | 'DATE_NOTIFICATION'
+  regime?: Regime
+  article?: string
+  articleAr?: string
+  certitude?: Certitude
+  /** Rappel posé d'office ce nombre de jours après le départ (règle dont un point reste à confirmer). */
+  rappelApresJours?: number
 }
 
 export interface DelaiCalcule {
@@ -18,145 +38,176 @@ export interface DelaiCalcule {
   estCritique: boolean
 }
 
-// Délais selon le Code de Procédure Civile marocain (Dahir 1974)
-// ⚠️ Faire valider par un avocat marocain avant mise en production
-const REGLES: Partial<Record<TypeEvenement, RegleDelai[]>> = {
-  [TypeEvenement.JUGEMENT_RENDU]: [
-    {
-      typeDelai: TypeDelai.APPEL,
-      description: "Délai d'appel — 30 jours à compter de la notification",
-      descriptionAr: 'أجل الاستئناف - 30 يوماً من تاريخ التبليغ',
-      dureeJours: 30,
-      critiqueSousJours: 7,
-      pointDeDepart: 'DATE_NOTIFICATION',
-    },
-    {
-      typeDelai: TypeDelai.OPPOSITION,
-      description: "Délai d'opposition (jugement par défaut) — 10 jours",
-      descriptionAr: 'أجل التعرض - 10 أيام من تاريخ التبليغ',
-      dureeJours: 10,
-      critiqueSousJours: 3,
-      pointDeDepart: 'DATE_NOTIFICATION',
-    },
-  ],
+export const regimeDe = (dateDecision: Date): 'CPC_1974' | 'LOI_58_25' => (dateDecision < ENTREE_VIGUEUR_58_25 ? 'CPC_1974' : 'LOI_58_25')
 
-  // NOTIFICATION_PARTIE : ne crée plus de délai à elle seule (une « تبليغ » peut viser une convocation). Quand elle suit
-  // un jugement, sa date est proposée à l'avocat comme date de notification du jugement (fiche du dossier).
-  // APPEL_INTERJET : le pourvoi court de la notification de l'ARRÊT d'appel, pas du dépôt de l'appel (règle retirée) ;
-  // il est créé par le jugement rendu dans un dossier de cour d'appel (REGLES_COUR_APPEL).
+/** « 15 jours », « 10 أيام » / « 15 يوماً » */
+const joursAr = (n: number) => `${n} ${n >= 3 && n <= 10 ? 'أيام' : 'يوماً'}`
 
-  [TypeEvenement.ORDONNANCE_RENDUE]: [
-    {
-      typeDelai: TypeDelai.APPEL,
-      description: "Délai d'appel ordonnance de référé — 15 jours",
-      descriptionAr: 'أجل الاستئناف في المستعجلات - 15 يوماً',
-      dureeJours: 15,
-      critiqueSousJours: 4,
-      pointDeDepart: 'DATE_NOTIFICATION',
-    },
-  ],
-
-  [TypeEvenement.MISE_EN_DELIBERE]: [
-    {
-      typeDelai: TypeDelai.AUTRE,
-      description: 'Surveiller la date de prononcé du jugement',
-      descriptionAr: 'مراقبة تاريخ النطق بالحكم',
-      dureeJours: 60,
-      critiqueSousJours: 7,
-      pointDeDepart: 'DATE_AUDIENCE',
-    },
-  ],
+function regle(r: {
+  type: TypeDelai; fr: string; ar: string; jours: number; article: string; articleAr: string
+  regime: Regime; certitude: Certitude; depart?: RegleDelai['pointDeDepart']; critique?: number
+}): RegleDelai {
+  const depart = r.depart ?? 'DATE_NOTIFICATION'
+  const aConfirmer = r.certitude === 'A_CONFIRMER'
+  return {
+    typeDelai: r.type,
+    description: `${r.fr} — ${r.jours} jours à compter ${depart === 'DATE_DECISION' ? 'du prononcé' : 'de la notification'} (${r.article})${aConfirmer ? ' — à confirmer' : ''}`,
+    descriptionAr: `${r.ar} - ${joursAr(r.jours)} من تاريخ ${depart === 'DATE_DECISION' ? 'النطق' : 'التبليغ'} (${r.articleAr})${aConfirmer ? ' - يتعين التأكد' : ''}`,
+    dureeJours: r.jours,
+    critiqueSousJours: r.critique ?? (r.jours >= 30 ? 7 : r.jours >= 15 ? 4 : 3),
+    pointDeDepart: depart,
+    regime: r.regime, article: r.article, articleAr: r.articleAr, certitude: r.certitude,
+  }
 }
 
-// Décision rendue par une cour d'appel : pourvoi en cassation (30 jours à compter de la notification de l'arrêt)
-const REGLES_COUR_APPEL: Partial<Record<TypeEvenement, RegleDelai[]>> = {
-  [TypeEvenement.JUGEMENT_RENDU]: [
-    {
-      typeDelai: TypeDelai.CASSATION,
-      description: "Délai de pourvoi en cassation — 30 jours à compter de la notification de l'arrêt",
-      descriptionAr: 'أجل الطعن بالنقض - 30 يوماً من تاريخ تبليغ القرار',
-      dureeJours: 30,
-      critiqueSousJours: 7,
-      pointDeDepart: 'DATE_NOTIFICATION',
-    },
-  ],
+const N = 'loi 58.25', NA = 'القانون 58.25', A = 'CPC 1974', AA = 'ق.م.م 1974'
+const { APPEL, OPPOSITION, CASSATION } = TypeDelai
+
+/** Appel d'un jugement de première instance, selon la matière et le régime. */
+function appel(procedure: TypeProcedure, regime: 'CPC_1974' | 'LOI_58_25'): RegleDelai[] {
+  const base = { type: APPEL, regime }
+  if (regime === 'LOI_58_25') {
+    switch (procedure) {
+      case TypeProcedure.REFERE:
+        return [regle({ ...base, fr: "Délai d'appel en référé", ar: 'أجل الاستئناف في الأمور المستعجلة', jours: 15, article: `art. 230, ${N}`, articleAr: `المادة 230، ${NA}`, certitude: 'TEXTE_LU' })]
+      case TypeProcedure.TRAVAIL:
+        return [regle({ ...base, fr: "Délai d'appel (social)", ar: 'أجل الاستئناف في المادة الاجتماعية', jours: 30, article: `art. 323, ${N}`, articleAr: `المادة 323، ${NA}`, certitude: 'SOURCES' })]
+      case TypeProcedure.COMMERCIALE:
+        // L'abrogation complète de la loi 53-95 (appel en 15 jours) reste à lire au BO : rappel posé avant l'ancien délai
+        return [{
+          ...regle({ ...base, fr: "Délai d'appel (commercial ; par prudence, visez 15 jours)", ar: 'أجل الاستئناف في المادة التجارية (احتياطاً: استهدفوا 15 يوماً)', jours: 30, article: `art. 204, ${N}`, articleAr: `المادة 204، ${NA}`, certitude: 'SOURCES' }),
+          rappelApresJours: 10,
+        }]
+      default:
+        return [regle({ ...base, fr: "Délai d'appel", ar: 'أجل الاستئناف', jours: 30, article: `art. 204, ${N}`, articleAr: `المادة 204، ${NA}`, certitude: procedure === TypeProcedure.CIVILE ? 'TEXTE_LU' : 'SOURCES' })]
+    }
+  }
+  switch (procedure) {
+    case TypeProcedure.REFERE:
+      return [regle({ ...base, fr: "Délai d'appel en référé", ar: 'أجل الاستئناف في الأمور المستعجلة', jours: 15, article: `art. 153, ${A}`, articleAr: `الفصل 153، ${AA}`, certitude: 'SOURCES' })]
+    case TypeProcedure.FAMILLE:
+      return [regle({ ...base, fr: "Délai d'appel (famille)", ar: 'أجل الاستئناف في قضايا الأسرة', jours: 15, article: `art. 134, ${A}`, articleAr: `الفصل 134، ${AA}`, certitude: 'SOURCES' })]
+    case TypeProcedure.COMMERCIALE:
+      return [regle({ ...base, fr: "Délai d'appel (commercial)", ar: 'أجل الاستئناف في المادة التجارية', jours: 15, article: 'art. 18, loi 53-95', articleAr: 'المادة 18، القانون 53.95', certitude: 'TEXTE_LU' })]
+    case TypeProcedure.ADMINISTRATIVE:
+      return [regle({ ...base, fr: "Délai d'appel (administratif)", ar: 'أجل الاستئناف في المادة الإدارية', jours: 30, article: 'art. 9, loi 80-03', articleAr: 'المادة 9، القانون 80.03', certitude: 'TEXTE_LU' })]
+    case TypeProcedure.TRAVAIL:
+      return [regle({ ...base, fr: "Délai d'appel (social)", ar: 'أجل الاستئناف في المادة الاجتماعية', jours: 30, article: `art. 287, ${A}`, articleAr: `الفصل 287، ${AA}`, certitude: 'SOURCES' })]
+    default:
+      return [regle({ ...base, fr: "Délai d'appel", ar: 'أجل الاستئناف', jours: 30, article: `art. 134, ${A}`, articleAr: `الفصل 134، ${AA}`, certitude: 'SOURCES' })]
+  }
 }
 
-// Tribunaux de commerce : appel des jugements dans 15 jours de la notification (art. 18, loi 53-95).
-// ⚠️ À valider par un avocat (procédure commerciale)
-const REGLES_COMMERCIALE: Partial<Record<TypeEvenement, RegleDelai[]>> = {
-  [TypeEvenement.JUGEMENT_RENDU]: [
-    {
-      typeDelai: TypeDelai.APPEL,
-      description: "Délai d'appel (tribunal de commerce, art. 18 loi 53-95) — 15 jours à compter de la notification",
-      descriptionAr: 'أجل الاستئناف أمام المحاكم التجارية (المادة 18 من القانون 53.95) - 15 يوماً من تاريخ التبليغ',
-      dureeJours: 15,
-      critiqueSousJours: 4,
-      pointDeDepart: 'DATE_NOTIFICATION',
-    },
-    REGLES[TypeEvenement.JUGEMENT_RENDU]![1],
-  ],
+/** L'opposition n'existe que si le jugement par défaut n'est PAS susceptible d'appel : le libellé le rappelle. */
+function opposition(regime: 'CPC_1974' | 'LOI_58_25'): RegleDelai {
+  const nouveau = regime === 'LOI_58_25'
+  return regle({
+    type: OPPOSITION, regime, jours: nouveau ? 15 : 10,
+    fr: "Délai d'opposition (seulement si le jugement par défaut n'est pas susceptible d'appel)", ar: 'أجل التعرض (فقط إذا كان الحكم الغيابي غير قابل للاستئناف)',
+    article: nouveau ? `art. 200, ${N}` : `art. 130, ${A}`, articleAr: nouveau ? `المادة 200، ${NA}` : `الفصل 130، ${AA}`, certitude: nouveau ? 'TEXTE_LU' : 'SOURCES',
+  })
 }
 
-// Délais spéciaux référé — remplacent les délais standards
-const REGLES_REFERE: Partial<Record<TypeEvenement, RegleDelai[]>> = {
-  [TypeEvenement.JUGEMENT_RENDU]: [
-    {
-      typeDelai: TypeDelai.APPEL,
-      description: "Délai d'appel en référé — 15 jours",
-      descriptionAr: 'أجل الاستئناف في الأمور المستعجلة - 15 يوماً',
-      dureeJours: 15,
-      critiqueSousJours: 4,
-      pointDeDepart: 'DATE_NOTIFICATION',
-    },
-  ],
+function cassation(procedure: TypeProcedure, regime: 'CPC_1974' | 'LOI_58_25'): RegleDelai {
+  const nouveau = regime === 'LOI_58_25'
+  return regle({
+    type: CASSATION, regime, jours: 30, fr: 'Délai de pourvoi en cassation', ar: 'أجل الطعن بالنقض',
+    article: nouveau ? `art. 380, ${N}` : procedure === TypeProcedure.ADMINISTRATIVE ? 'art. 16, loi 80-03' : `art. 358, ${A}`,
+    articleAr: nouveau ? `المادة 380، ${NA}` : procedure === TypeProcedure.ADMINISTRATIVE ? 'المادة 16، القانون 80.03' : `الفصل 358، ${AA}`,
+    certitude: 'SOURCES',
+  })
 }
 
 /**
- * @param dateAction  date de l'acte au greffe (jugement, notification…) : point de départ des recours.
- * @param dateAudience date de la prochaine audience, utilisée seulement par les règles « DATE_AUDIENCE ».
- *
- * Prudence : les recours partent de la date de l'acte (jamais d'une audience future, qui
- * repousserait la limite au-delà du délai légal). La limite = 23:59:59 heure du Maroc du dernier jour.
- * Le délai n'est PAS calculé « franc » ni prorogé après un jour férié : on retient la date la plus
- * tôt possible. ⚠️ À valider par un avocat.
+ * Pénal : 10 jours, en principe depuis le PRONONCÉ si la partie était présente ou avisée (sinon depuis la notification).
+ * Articles modifiés par la loi 03-23 et pas encore relus : toujours « à confirmer ».
+ * Sans jugement par défaut déclaré par l'avocat, on part du prononcé : la date la plus tôt.
  */
-/** Types d'événements qui créent au moins un délai (évite de relire tous les renvois chaque heure). */
-export const TYPES_AVEC_DELAIS = Array.from(new Set([...Object.keys(REGLES), ...Object.keys(REGLES_REFERE)])) as TypeEvenement[]
+function penal(courAppel: boolean, defaut: boolean): RegleDelai[] {
+  const base = { regime: 'PENAL' as const, jours: 10, certitude: 'A_CONFIRMER' as const, depart: (defaut ? 'DATE_NOTIFICATION' : 'DATE_DECISION') as RegleDelai['pointDeDepart'] }
+  if (courAppel) return [regle({ ...base, type: CASSATION, fr: 'Délai de pourvoi en cassation (pénal)', ar: 'أجل الطعن بالنقض (زجري)', article: 'art. 527, CPP', articleAr: 'المادة 527، ق.م.ج' })]
+  return [
+    regle({ ...base, type: APPEL, fr: "Délai d'appel (pénal)", ar: 'أجل الاستئناف (زجري)', article: 'art. 400, CPP', articleAr: 'المادة 400، ق.م.ج' }),
+    ...(defaut ? [regle({ ...base, type: OPPOSITION, fr: "Délai d'opposition (pénal)", ar: 'أجل التعرض (زجري)', article: 'art. 393, CPP', articleAr: 'المادة 393، ق.م.ج' })] : []),
+  ]
+}
 
-/** Décisions dont les recours courent de la NOTIFICATION : sans date de notification, aucun délai n'est daté. */
+const INJONCTION = /(ال)?[أا]مر\s+ب(ال)?[أا]داء/
+const SUR_REQUETE = /(ال)?(مبني|مبنية|بناء)\s+على\s+(ال)?طلب/
+
+/** Ordonnances : injonction de payer, refus d'une ordonnance sur requête, sinon référé. */
+function ordonnance(regime: 'CPC_1974' | 'LOI_58_25', texte: string): RegleDelai[] {
+  const nouveau = regime === 'LOI_58_25'
+  const t = texte.replace(/[\u064B-\u0652\u0640]/g, '')
+  if (INJONCTION.test(t)) {
+    return [regle({
+      type: OPPOSITION, regime, jours: 15, fr: "Délai d'opposition à l'injonction de payer", ar: 'أجل التعرض على الأمر بالأداء',
+      article: nouveau ? `art. 239, ${N}` : `art. 161, ${A}`, articleAr: nouveau ? `المادة 239، ${NA}` : `الفصل 161، ${AA}`, certitude: nouveau ? 'TEXTE_LU' : 'A_CONFIRMER',
+    })]
+  }
+  if (SUR_REQUETE.test(t) && /رفض/.test(t)) {
+    return [regle({
+      type: APPEL, regime, jours: nouveau ? 7 : 15, depart: 'DATE_DECISION', fr: "Délai d'appel du refus d'une ordonnance sur requête", ar: 'أجل استئناف رفض الأمر المبني على طلب',
+      article: nouveau ? `art. 225, ${N}` : `art. 148, ${A}`, articleAr: nouveau ? `المادة 225، ${NA}` : `الفصل 148، ${AA}`, certitude: nouveau ? 'TEXTE_LU' : 'SOURCES',
+    })]
+  }
+  return appel(TypeProcedure.REFERE, regime)
+}
+
+const DELIBERE: RegleDelai = {
+  typeDelai: TypeDelai.AUTRE,
+  description: 'Surveiller la date de prononcé du jugement',
+  descriptionAr: 'مراقبة تاريخ النطق بالحكم',
+  dureeJours: 60,
+  critiqueSousJours: 7,
+  pointDeDepart: 'DATE_AUDIENCE',
+}
+
+// NOTIFICATION_PARTIE : ne crée pas de délai à elle seule (une « تبليغ » peut viser une convocation). Quand elle suit
+// un jugement, sa date est proposée à l'avocat comme date de notification du jugement (fiche du dossier).
+// APPEL_INTERJET : le pourvoi court de la notification de l'ARRÊT d'appel, pas du dépôt de l'appel.
+export function reglesPour(
+  typeEvenement: TypeEvenement,
+  typeProcedure: TypeProcedure,
+  dateDecision: Date,
+  options: { courAppel?: boolean; texte?: string; defaut?: boolean } = {},
+): RegleDelai[] {
+  const regime = regimeDe(dateDecision)
+  if (typeEvenement === TypeEvenement.MISE_EN_DELIBERE) return [DELIBERE]
+  if (typeEvenement === TypeEvenement.ORDONNANCE_RENDUE && typeProcedure !== TypeProcedure.PENALE) return ordonnance(regime, options.texte ?? '')
+  if (typeEvenement !== TypeEvenement.JUGEMENT_RENDU && typeEvenement !== TypeEvenement.ORDONNANCE_RENDUE) return []
+  if (typeProcedure === TypeProcedure.PENALE) return penal(!!options.courAppel, !!options.defaut)
+  if (options.courAppel) return [cassation(typeProcedure, regime)]
+  // Référé : pas d'opposition (art. 153 ancien, art. 230 nouveau)
+  return typeProcedure === TypeProcedure.REFERE ? appel(typeProcedure, regime) : [...appel(typeProcedure, regime), opposition(regime)]
+}
+
+/** Types d'événements qui créent au moins un délai (évite de relire tous les renvois chaque heure). */
+export const TYPES_AVEC_DELAIS: TypeEvenement[] = [TypeEvenement.JUGEMENT_RENDU, TypeEvenement.ORDONNANCE_RENDUE, TypeEvenement.MISE_EN_DELIBERE]
+
+/** Décisions dont les recours courent (sauf exception) de la NOTIFICATION : l'avocat est invité à la saisir. */
 export const TYPES_EXIGEANT_NOTIFICATION: TypeEvenement[] = [TypeEvenement.JUGEMENT_RENDU, TypeEvenement.ORDONNANCE_RENDUE]
 export const exigeNotification = (t: TypeEvenement | null | undefined) => !!t && TYPES_EXIGEANT_NOTIFICATION.includes(t)
 
 /**
- * @param dateAction       date de l'acte au greffe (jugement, notification…).
- * @param options.notification date de notification du jugement : point de départ OBLIGATOIRE des règles
- *                         « DATE_NOTIFICATION ». Absente → la règle est ignorée (statut « en attente de notification »).
- * @param options.courAppel décision d'une cour d'appel → pourvoi en cassation au lieu de l'appel.
+ * @param dateAction   date de la décision ou de l'acte au greffe : fixe le régime (ancien ou nouveau code).
+ * @param dateAudience utilisée seulement par les règles « DATE_AUDIENCE ».
+ * @param options.notification point de départ OBLIGATOIRE des règles « DATE_NOTIFICATION » : absente, la règle est
+ *                     ignorée (« en attente de notification »), jamais de date inventée.
+ *
+ * Prudence : la limite retenue est J + durée à 23:59:59 (heure du Maroc), un jour avant la fin légale du délai
+ * « كامل » (J + durée + 1, reportée au premier jour ouvrable), renvoyée à part dans `finLegale` pour information.
  */
 export function calculerDelais(
   typeEvenement: TypeEvenement,
   typeProcedure: TypeProcedure,
   dateAction: Date,
   dateAudience?: Date | null,
-  options: { notification?: Date | null; courAppel?: boolean } = {},
-): (DelaiCalcule & { dateDepart: Date })[] {
-  const regles =
-    options.courAppel && REGLES_COUR_APPEL[typeEvenement]
-      ? REGLES_COUR_APPEL[typeEvenement]!
-      : typeProcedure === TypeProcedure.REFERE && REGLES_REFERE[typeEvenement]
-        ? REGLES_REFERE[typeEvenement]!
-        : typeProcedure === TypeProcedure.COMMERCIALE && REGLES_COMMERCIALE[typeEvenement]
-          ? REGLES_COMMERCIALE[typeEvenement]!
-          : (REGLES[typeEvenement] ?? [])
-
-  const notificationRequise = exigeNotification(typeEvenement)
-  return regles.flatMap((r) => {
-    // Jamais de recours compté depuis la date du jugement : sans notification, pas de date (T-02)
-    if (r.pointDeDepart === 'DATE_NOTIFICATION' && notificationRequise && !options.notification) return []
-    const dateDepart = r.pointDeDepart === 'DATE_AUDIENCE'
-      ? (dateAudience ?? dateAction)
-      : r.pointDeDepart === 'DATE_NOTIFICATION' && options.notification ? options.notification : dateAction
+  options: { notification?: Date | null; courAppel?: boolean; texte?: string; defaut?: boolean } = {},
+): (DelaiCalcule & { dateDepart: Date; finLegale: Date; regle: RegleDelai })[] {
+  return reglesPour(typeEvenement, typeProcedure, dateAction, options).flatMap((r) => {
+    if (r.pointDeDepart === 'DATE_NOTIFICATION' && !options.notification) return []
+    const dateDepart = r.pointDeDepart === 'DATE_AUDIENCE' ? (dateAudience ?? dateAction) : r.pointDeDepart === 'DATE_NOTIFICATION' ? options.notification! : dateAction
     const dateLimite = finDeDelai(dateDepart, r.dureeJours)
     return [{
       typeDelai: r.typeDelai,
@@ -164,7 +215,9 @@ export function calculerDelais(
       descriptionAr: r.descriptionAr,
       dateDepart,
       dateLimite,
+      finLegale: finLegale(dateDepart, r.dureeJours),
       estCritique: joursCalendaires(dateLimite) <= r.critiqueSousJours,
+      regle: r,
     }]
   })
 }

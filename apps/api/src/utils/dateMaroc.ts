@@ -1,3 +1,5 @@
+import feries from './feries.json'
+
 // Dates « au Maroc » : un délai court jusqu'à la FIN du dernier jour, heure de Casablanca.
 // Jusqu'au 20/09/2026 : UTC+1 (UTC+0 pendant Ramadan). Depuis le 20/09/2026 03:00 : UTC+0 permanent
 // (décret marocain, tzdata 2026c). Le serveur, lui, tourne en UTC.
@@ -64,26 +66,58 @@ export function joursCalendaires(limite: Date, maintenant: Date = new Date()): n
   return numeroJour(limite) - numeroJour(maintenant)
 }
 
-// Fêtes nationales à date fixe (tribunaux fermés). Les fêtes religieuses (calendrier lunaire)
-// ne sont pas listées : elles changent chaque année.
-const FERIES_FIXES = ['01-01', '01-11', '01-14', '05-01', '07-30', '08-14', '08-20', '08-21', '11-06', '11-18']
+// Jours fériés légaux (décret 2.77.169 consolidé ; 31 octobre ajouté par le décret 2.25.1140) et fêtes religieuses.
+// « prevu » : date lunaire pas encore annoncée par les Habous (± 1 jour). À mettre à jour chaque année, avec la copie
+// identique du site (apps/web/lib/feries.json ; un test vérifie qu'elles sont égales).
+const RELIGIEUX = new Map((feries.religieux as { date: string; fr: string; ar: string; prevu?: boolean }[]).map((f) => [f.date, f]))
+const FIXES = new Map((feries.fixes as { mmjj: string; fr: string; ar: string; depuis?: number }[]).map((f) => [f.mmjj, f]))
+const isoNumero = (n: number) => new Date(n * JOUR_MS).toISOString().slice(0, 10)
+
+export interface JourFerie { fr: string; ar: string; prevu: boolean }
+
+function ferieNumero(n: number): JourFerie | null {
+  const iso = isoNumero(n)
+  const r = RELIGIEUX.get(iso)
+  if (r) return { fr: r.fr, ar: r.ar, prevu: !!r.prevu }
+  const f = FIXES.get(iso.slice(5))
+  return f && (!f.depuis || +iso.slice(0, 4) >= f.depuis) ? { fr: f.fr, ar: f.ar, prevu: false } : null
+}
+const weekend = (n: number) => { const j = new Date(n * JOUR_MS).getUTCDay(); return j === 0 || j === 6 }
+const autourDUnePrevision = (n: number) => [n - 1, n, n + 1].some((x) => ferieNumero(x)?.prevu)
+
+/** Jour férié marocain (null = jour ordinaire ; le week-end n'est pas un férié). */
+export function jourFerie(d: Date): JourFerie | null {
+  return ferieNumero(numeroJour(d))
+}
 
 export function estJourNonOuvrable(d: Date): boolean {
-  const p = parts(d)
-  const jourSemaine = new Date(Date.UTC(p.y, p.m - 1, p.d)).getUTCDay()
-  if (jourSemaine === 0 || jourSemaine === 6) return true
-  return FERIES_FIXES.includes(`${String(p.m).padStart(2, '0')}-${String(p.d).padStart(2, '0')}`)
+  const n = numeroJour(d)
+  return weekend(n) || !!ferieNumero(n)
 }
 
 /**
- * Dernier jour OUVRABLE avant ou égal à la limite. Utilisé pour les rappels : si le dernier jour
- * tombe un samedi, on prévient comme si c'était le vendredi (prudence : on ne compte pas sur une
- * éventuelle prorogation, à confirmer par l'avocat).
+ * Dernier jour OUVRABLE avant ou égal à la limite : dernier jour utile pour déposer, et base des rappels.
+ * Prudence : autour d'une fête religieuse pas encore annoncée, la veille et le lendemain sont aussi évités.
  */
 export function dernierJourOuvrable(limite: Date): Date {
-  let d = finDeJourMaroc(limite)
-  for (let i = 0; i < 7 && estJourNonOuvrable(d); i++) d = finDuJour(numeroJour(d) - 1)
-  return d
+  let n = numeroJour(limite)
+  for (let i = 0; i < 15 && (weekend(n) || ferieNumero(n) || autourDUnePrevision(n)); i++) n--
+  return finDuJour(n)
+}
+
+/**
+ * Fin LÉGALE d'un délai « كامل » (ancien art. 512, art. 602 de la loi 58.25) : ni le jour de départ ni le dernier jour
+ * ne comptent (J + durée + 1), report au premier jour ouvrable. Affichée pour information, jamais utilisée pour les
+ * rappels. Une fête seulement prévue ne repousse pas la date.
+ */
+export function finLegale(depart: Date, jours: number): Date {
+  let n = numeroJour(depart) + jours + 1
+  for (let i = 0; i < 15; i++) {
+    const f = ferieNumero(n)
+    if (!weekend(n) && !(f && !f.prevu)) break
+    n++
+  }
+  return finDuJour(n)
 }
 
 /** Instant UTC correspondant à une date et une heure lues au Maroc (ex. « 10:30 » sur mahakim). */

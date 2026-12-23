@@ -60,9 +60,56 @@ describe('calculerDelais — CPC marocain', () => {
   })
 
   it('marque critique un délai proche', () => {
-    const notif = new Date(Date.now() - 8 * 86_400_000)
+    const notif = new Date(Date.now() - 12 * 86_400_000)
     const opp = calculerDelais(TypeEvenement.JUGEMENT_RENDU, TypeProcedure.CIVILE, notif, null, { notification: notif }).find((d) => d.typeDelai === TypeDelai.OPPOSITION)
     expect(opp?.estCritique).toBe(true)
+  })
+})
+
+describe('loi applicable selon la date de la DÉCISION (art. 643, loi 58.25)', () => {
+  const duree = (type: TypeEvenement, proc: TypeProcedure, decision: string, delai: TypeDelai, o: object = {}) => {
+    const d = calculerDelais(type, proc, new Date(decision), null, { notification: new Date('2026-10-01T10:00:00Z'), ...o }).find((x) => x.typeDelai === delai)
+    return d && { jours: d.regle.dureeJours, article: d.regle.article }
+  }
+  const J = TypeEvenement.JUGEMENT_RENDU, O = TypeEvenement.ORDONNANCE_RENDUE
+  const AVANT = '2026-08-20T10:00:00Z', APRES = '2026-09-10T10:00:00Z'
+
+  it('famille : 15 jours avant, 30 jours après', () => {
+    expect(duree(J, TypeProcedure.FAMILLE, AVANT, TypeDelai.APPEL)?.jours).toBe(15)
+    expect(duree(J, TypeProcedure.FAMILLE, APRES, TypeDelai.APPEL)?.jours).toBe(30)
+  })
+  it('commerce : 15 jours avant, 30 après avec un rappel prudent', () => {
+    expect(duree(J, TypeProcedure.COMMERCIALE, AVANT, TypeDelai.APPEL)?.jours).toBe(15)
+    expect(duree(J, TypeProcedure.COMMERCIALE, APRES, TypeDelai.APPEL)?.jours).toBe(30)
+    const d = calculerDelais(J, TypeProcedure.COMMERCIALE, new Date(APRES), null, { notification: new Date(APRES) })
+    expect(d[0].regle.rappelApresJours).toBe(10)
+  })
+  it('opposition : 10 jours avant, 15 après', () => {
+    expect(duree(J, TypeProcedure.CIVILE, AVANT, TypeDelai.OPPOSITION)).toEqual({ jours: 10, article: 'art. 130, CPC 1974' })
+    expect(duree(J, TypeProcedure.CIVILE, APRES, TypeDelai.OPPOSITION)).toEqual({ jours: 15, article: 'art. 200, loi 58.25' })
+  })
+  it('décision ancienne notifiée après le 24/08/2026 : ancien code', () => {
+    expect(duree(J, TypeProcedure.CIVILE, AVANT, TypeDelai.APPEL)?.article).toBe('art. 134, CPC 1974')
+  })
+  it('injonction de payer : opposition, pas d’appel', () => {
+    expect(duree(O, TypeProcedure.CIVILE, APRES, TypeDelai.OPPOSITION, { texte: 'أمر بالأداء' })?.jours).toBe(15)
+    expect(duree(O, TypeProcedure.CIVILE, APRES, TypeDelai.APPEL, { texte: 'أمر بالأداء' })).toBeUndefined()
+  })
+  it('refus d’une ordonnance sur requête : 7 jours du prononcé, sans attendre de notification', () => {
+    const d = calculerDelais(O, TypeProcedure.CIVILE, new Date(APRES), null, { texte: 'رفض الأمر المبني على طلب' })
+    expect(d).toHaveLength(1)
+    expect(d[0].dateLimite.toISOString().slice(0, 10)).toBe('2026-09-17')
+  })
+  it('pénal : 10 jours du prononcé, signalé à confirmer', () => {
+    const d = calculerDelais(J, TypeProcedure.PENALE, new Date(APRES), null, {})
+    expect(d.map((x) => x.dateLimite.toISOString().slice(0, 10))).toEqual(['2026-09-20'])
+    expect(d[0].description).toContain('à confirmer')
+    expect(d[0].descriptionAr).toContain('10 أيام')
+  })
+  it('exemple de la fiche : notification 18/11/2026, 30 jours → 18/12 retenu, fin légale 21/12', () => {
+    const d = calculerDelais(J, TypeProcedure.CIVILE, new Date('2026-11-01T10:00:00Z'), null, { notification: new Date('2026-11-18T10:00:00Z') })[0]
+    expect(d.dateLimite.toISOString().slice(0, 10)).toBe('2026-12-18')
+    expect(d.finLegale.toISOString().slice(0, 10)).toBe('2026-12-21')
   })
 })
 

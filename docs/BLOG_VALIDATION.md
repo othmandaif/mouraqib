@@ -26,9 +26,8 @@ Les points marqués *(presse)* viennent d'articles de presse de 2026, pas du Bul
 | Choisir un logiciel | Aucun point juridique ; affirmations produit vérifiées dans le code (2FA, export, rôles) | Code |
 | Prescription | DOC art. 387 (15 ans), art. 106 (5 / 20 ans) ; Code de commerce art. 5 (5 ans) ; interruption | Mémoire, à vérifier |
 
-⚠️ **Conséquence pour l'application** : le nouveau Code de procédure civile (loi 58-25, en vigueur depuis le 24 août 2026)
-peut avoir changé des délais utilisés par `apps/api/src/services/deadlines/delaiRules.ts` (appel 30 jours, opposition 10 jours,
-cassation 30 jours…). À faire vérifier en priorité, indépendamment du blog.
+⚠️ **Conséquence pour l'application** : les délais du logiciel ont été revus en décembre 2026 pour la loi 58-25 ; fiche de relecture
+séparée dans [`DELAIS_VALIDATION.md`](DELAIS_VALIDATION.md), à faire signer par un avocat.
 
 Après validation : corriger le texte si besoin et mettre à jour `maj` dans `apps/web/lib/blog.ts` (sitemap, JSON-LD).
 

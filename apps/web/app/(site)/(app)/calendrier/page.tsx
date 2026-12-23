@@ -17,6 +17,7 @@ import { ErreurChargement, useEnvoi, Attente } from '@/components/ui/Chargement'
 import { joursRestants, titreCourt, fmtJM, heure, unitJours, JOURS, JOUR_MS } from '@/components/legal/DeadlineCard'
 import { t as tr, langueCourante } from '@/lib/langue'
 import { libelleDossier, partiesLisibles } from '@/lib/mahakimFr'
+import { jourFerie } from '@/lib/feries'
 
 type Dossier = { id: string; numeroDossier: string; tribunal?: string; titreAffaire: string | null }
 interface Mois {
@@ -70,6 +71,8 @@ const CSS = `
 .cal-d:hover{background:#FAF8F4}
 .cal-d b{align-self:flex-start;font-size:14px;font-weight:600;min-width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;color:#15201E}
 .cal-d.out b{color:#9A958B;font-weight:400}
+.cal-ferie{font-size:11px;line-height:1.35;color:#5E6B67;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.cal-d.ferie{background:#F7F5F0}
 .cal-d.today{background:#F1F8F5}
 .cal-d.today b{background:#0E5A4E;color:#FFFFFF}
 .cal-d.sel::after{content:'';position:absolute;inset:3px;border:2px solid var(--mp-choix-bord);border-radius:12px;pointer-events:none}
@@ -107,6 +110,9 @@ const CSS = `
 `
 const BTN: React.CSSProperties = { fontFamily: 'inherit', fontSize: 14, fontWeight: 600, background: '#FFFFFF', color: '#15201E', border: '1px solid #8C877C', borderRadius: 999, padding: '0 16px', minHeight: 44, cursor: 'pointer', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }
 const ROND: React.CSSProperties = { width: 40, height: 40, borderRadius: '50%', border: '1px solid #E4E0D6', background: '#FFFFFF', color: '#15201E', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }
+
+/** Nom du jour férié dans la langue du compte ; « (متوقع) » tant que la date religieuse n'est pas annoncée. */
+const nomFerie = (d: Date) => { const f = jourFerie(d); return f ? `${f[langueCourante()]}${f.prevu ? ` ${tr('(متوقع)')}` : ''}` : null }
 
 export default function CalendrierPage() {
   const { toast } = useToast()
@@ -289,14 +295,16 @@ export default function CalendrierPage() {
                 {sem.map((d) => {
                   const dansMois = d.getMonth() === mois
                   const it = parJour.get(cle(d)) ?? []
-                  const cls = ['cal-d', !dansMois ? 'out' : '', cle(d) === cle(now) ? 'today' : '', cle(d) === cle(jourSel) ? 'sel' : ''].join(' ')
+                  const ferie = nomFerie(d)
+                  const cls = ['cal-d', !dansMois ? 'out' : '', ferie ? 'ferie' : '', cle(d) === cle(now) ? 'today' : '', cle(d) === cle(jourSel) ? 'sel' : ''].join(' ')
                   return (
                     <div key={cle(d)} className={cls} role="gridcell" tabIndex={0} aria-selected={cle(d) === cle(jourSel)} aria-current={cle(d) === cle(now) ? 'date' : undefined}
-                      aria-label={`${JOURS[d.getDay()]} ${d.getDate()} ${MOIS_AR[d.getMonth()]}${it.length ? tr('، {length} عناصر', { length: it.length }) : ''}`}
+                      aria-label={`${JOURS[d.getDay()]} ${d.getDate()} ${MOIS_AR[d.getMonth()]}${ferie ? ` (${ferie})` : ''}${it.length ? tr('، {length} عناصر', { length: it.length }) : ''}`}
                       onClick={() => setJourSel(d)} onDoubleClick={() => { setJourSel(d); setForm(true); window.scrollTo({ top: 0, behavior: 'smooth' }) }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setJourSel(d) } }}>
                       <b className="num">{d.getDate()}</b>
                       <button type="button" className="cal-plus" aria-label={tr('إضافة موعد في هذا اليوم')} title={tr('إضافة موعد في هذا اليوم')}
                         onClick={(e) => { e.stopPropagation(); setJourSel(d); setForm(true); window.scrollTo({ top: 0, behavior: 'smooth' }) }}><Plus size={14} aria-hidden /></button>
+                      {ferie && <span className="cal-ferie" title={ferie}>{ferie}</span>}
                       {it.slice(0, 2).map((x) => <Pastille key={x.id} it={x} />)}
                       {it.length > 2 && <span style={{ fontSize: 12, color: '#5E6B67', textAlign: 'center' }}>+<span className="num">{it.length - 2}</span></span>}
                     </div>
@@ -317,6 +325,7 @@ export default function CalendrierPage() {
                   <span style={{ textAlign: 'center', fontSize: 12, color: '#3B4A47', padding: '6px 0', borderRadius: 10, background: auj ? '#0E5A4E' : '#F7F5F0', ...(auj ? { color: '#FFFFFF', fontWeight: 600 } : {}) }}>
                     <span className="num" style={{ display: 'block', fontSize: 15, fontWeight: 600 }}>{d.getDate()}</span>{ENTETES[(d.getDay() + 6) % 7]}
                   </span>
+                  {nomFerie(d) && <span className="cal-ferie" style={{ textAlign: 'center' }}>{nomFerie(d)}</span>}
                   {it.length === 0 ? <span style={{ fontSize: 12, color: '#6B665C', textAlign: 'center' }}>—</span> : it.map((x) => {
                     const { cls, Icon } = styleEv(x)
                     return (
@@ -409,6 +418,7 @@ export default function CalendrierPage() {
             <h2 id="c-jour">{estAujourdhui ? tr('اليوم') : JOURS[jourSel.getDay()]} · <span className="num">{fmtJM(jourSel)}</span></h2>
             <IconeRonde Icon={ListChecks} taille={40} />
           </div>
+          {nomFerie(jourSel) && <p style={{ margin: 0, fontSize: 14, color: '#3B4A47', background: '#F7F5F0', borderRadius: 10, padding: '8px 12px' }}>{tr('يوم عطلة: {nom}', { nom: nomFerie(jourSel)! })}</p>}
           {duJour.length === 0 ? (
             <EtatVide Icon={CalendarDays} texte={tr('لا جلسة ولا أجل في هذا اليوم.')} action={<button type="button" onClick={() => setForm(true)} style={{ ...BTN, minHeight: 40, color: '#0E5A4E' }}><Plus size={16} aria-hidden />{tr('إضافة موعد')}</button>} />
           ) : (

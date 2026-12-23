@@ -1,8 +1,8 @@
-import { Prisma, TypeDelai, NatureJugement, RoleClient, CampDelai, TypeProcedure, ResultatJugement } from '@prisma/client'
+import { Evenement, Dossier, Prisma, TypeDelai, NatureJugement, RoleClient, CampDelai, TypeProcedure, ResultatJugement } from '@prisma/client'
 import { prisma } from '../../utils/prisma'
 import { calculerDelais, campPour, delaiApplicable, deduireResultat, exigeNotification, TYPES_AVEC_DELAIS, TYPES_EXIGEANT_NOTIFICATION } from './delaiRules'
 import { logger } from '../../utils/logger'
-import { finDeJourMaroc, finDeDelai, joursCalendaires } from '../../utils/dateMaroc'
+import { finDeJourMaroc } from '../../utils/dateMaroc'
 import { redisConnection } from '../../jobs/queues'
 
 
@@ -11,8 +11,22 @@ import { redisConnection } from '../../jobs/queues'
  * ou l'objet mentionne le référé, on applique les délais du référé (15 j), plus courts : prudence.
  */
 export function procedurePour(texteActe: string, dossier: { typeProcedure: TypeProcedure; titreAffaire?: string | null }): TypeProcedure {
-  if (dossier.typeProcedure === TypeProcedure.REFERE) return TypeProcedure.REFERE
+  if (dossier.typeProcedure === TypeProcedure.REFERE || dossier.typeProcedure === TypeProcedure.PENALE) return dossier.typeProcedure
   return /استعجال|مستعجل/.test(`${texteActe} ${dossier.titreAffaire ?? ''}`) ? TypeProcedure.REFERE : dossier.typeProcedure
+}
+
+/** Délais d'un acte enregistré : un seul endroit où l'acte et son dossier deviennent des paramètres de calcul. */
+export function delaisDe(ev: Evenement & { dossier: Pick<Dossier, 'typeProcedure' | 'titreAffaire' | 'estCourAppel'> }) {
+  if (!ev.typeEvenement) return []
+  return calculerDelais(ev.typeEvenement, procedurePour(ev.texteArabe, ev.dossier), ev.datePublicationGreffe, ev.dateAudience, {
+    notification: ev.dateNotification, courAppel: ev.dossier.estCourAppel, texte: ev.texteArabe, defaut: ev.natureJugement === NatureJugement.DEFAUT,
+  })
+}
+
+const rappelDOffice = (d: ReturnType<typeof delaisDe>[number]): Date | null => {
+  if (!d.regle.rappelApresJours) return null
+  const quand = new Date(d.dateDepart.getTime() + d.regle.rappelApresJours * 86_400_000)
+  return quand > new Date() ? quand : null
 }
 
 // Liste des délais : seulement ce que les cartes affichent (un grand cabinet en a plusieurs milliers)
@@ -34,8 +48,13 @@ export class DeadlineService {
         typeEvenement: { in: TYPES_AVEC_DELAIS },
         estTraite: true,
         echeancesGenerees: { none: {} },
-        // Jugement / ordonnance : seulement une fois la date de notification connue (T-02)
-        OR: [{ typeEvenement: { notIn: TYPES_EXIGEANT_NOTIFICATION } }, { dateNotification: { not: null } }],
+        // Jugement / ordonnance : une fois la date de notification connue (T-02). Exceptions récentes dont le délai court
+        // du prononcé : décision pénale, refus d'une ordonnance sur requête (sans date de notification à attendre).
+        OR: [
+          { typeEvenement: { notIn: TYPES_EXIGEANT_NOTIFICATION } },
+          { dateNotification: { not: null } },
+          { datePublicationGreffe: { gte: new Date(Date.now() - 20 * 86_400_000) }, OR: [{ dossier: { typeProcedure: TypeProcedure.PENALE } }, { typeEvenement: 'ORDONNANCE_RENDUE' }] },
+        ],
       },
       include: { dossier: true },
     })
@@ -53,9 +72,7 @@ export class DeadlineService {
   private async creerPourEvenement(ev: Prisma.EvenementGetPayload<{ include: { dossier: true } }>): Promise<string[]> {
     if (!ev.typeEvenement) return []
     // Avant : dateAudience (prochaine audience, souvent FUTURE) servait de départ aux recours → limite trop tardive
-    const delais = calculerDelais(ev.typeEvenement, procedurePour(ev.texteArabe, ev.dossier), ev.datePublicationGreffe, ev.dateAudience, {
-      notification: ev.dateNotification, courAppel: ev.dossier.estCourAppel,
-    }).filter((d) => delaiApplicable(d.typeDelai, ev.natureJugement))
+    const delais = delaisDe(ev).filter((d) => delaiApplicable(d.typeDelai, ev.natureJugement))
     const ids: string[] = []
     for (const d of delais) {
       const e = await prisma.echeance.create({
@@ -70,6 +87,7 @@ export class DeadlineService {
           estCritique: d.estCritique,
           estExpire: d.dateLimite < new Date(),
           camp: campPour(d.typeDelai, ev.dossier.roleClient, ev.resultat) as CampDelai,
+          rappelAt: rappelDOffice(d),
         },
       })
       ids.push(e.id)
@@ -132,6 +150,32 @@ export class DeadlineService {
     }
     await redisConnection.set(drapeau, new Date().toISOString())
     logger.info(`Limites de délais recalées sur la fin de journée (Maroc) : ${n}`)
+  }
+
+  /**
+   * Une seule fois (drapeau Redis) : les délais ouverts calculés avec les règles d'avant (appel famille à 30 jours au lieu
+   * de 15, opposition à 10 jours, pénal compté comme du civil…) sont recalculés selon la loi applicable à la décision.
+   * Un délai que les nouvelles règles ne prévoient plus reste affiché : on n'efface rien de ce que suit l'avocat.
+   */
+  async recalculerSelonLoi5825(): Promise<void> {
+    const drapeau = 'migration:regles-58-25-v1'
+    if (await redisConnection.get(drapeau)) return
+    const ouvertes = await prisma.echeance.findMany({
+      where: { estComplete: false, evenement: { typeEvenement: { in: TYPES_EXIGEANT_NOTIFICATION } } },
+      include: { evenement: { include: { dossier: true } } },
+    })
+    let n = 0
+    for (const e of ouvertes) {
+      const d = delaisDe(e.evenement!).find((x) => x.typeDelai === e.typeDelai)
+      if (!d) continue
+      if (d.dateLimite.getTime() !== e.dateLimite.getTime()) n++
+      await prisma.echeance.update({
+        where: { id: e.id },
+        data: { description: d.description, descriptionAr: d.descriptionAr, dateDepart: d.dateDepart, dateLimite: d.dateLimite, estCritique: d.estCritique, estExpire: d.dateLimite < new Date() },
+      })
+    }
+    await redisConnection.set(drapeau, new Date().toISOString())
+    logger.info(`Délais recalculés selon la loi applicable : ${n} date(s) changée(s) sur ${ouvertes.length}`)
   }
 
   async mettreAJourStatuts(): Promise<void> {
@@ -239,9 +283,7 @@ export class DeadlineService {
     const existe = await prisma.echeance.findFirst({ where: { evenementId: ev.id, typeDelai: TypeDelai.OPPOSITION } })
     if (existe) return
     // Sans date de notification, l'opposition reste « en attente de notification » (aucune date inventée)
-    const opp = calculerDelais(ev.typeEvenement, procedurePour(ev.texteArabe, ev.dossier), ev.datePublicationGreffe, ev.dateAudience, {
-      notification: ev.dateNotification, courAppel: ev.dossier.estCourAppel,
-    }).find((d) => d.typeDelai === TypeDelai.OPPOSITION)
+    const opp = delaisDe({ ...ev, natureJugement: nature }).find((d) => d.typeDelai === TypeDelai.OPPOSITION)
     if (!opp) return
     await prisma.echeance.create({
       data: {
@@ -259,18 +301,15 @@ export class DeadlineService {
   async passerEnRefere(dossierId: string): Promise<number> {
     const ouverts = await prisma.echeance.findMany({
       where: { dossierId, typeDelai: TypeDelai.APPEL, estComplete: false, evenement: { typeEvenement: 'JUGEMENT_RENDU' } },
-      select: { id: true, dateDepart: true, dateLimite: true },
+      select: { id: true, dateDepart: true, dateLimite: true, evenement: { select: { datePublicationGreffe: true } } },
     })
     let n = 0
     for (const e of ouverts) {
-      const limite = finDeDelai(e.dateDepart, 15)
-      if (limite >= e.dateLimite) continue
+      const d = calculerDelais('JUGEMENT_RENDU', TypeProcedure.REFERE, e.evenement!.datePublicationGreffe, null, { notification: e.dateDepart })[0]
+      if (d.dateLimite >= e.dateLimite) continue
       await prisma.echeance.update({
         where: { id: e.id },
-        data: {
-          dateLimite: limite, estExpire: limite < new Date(), estCritique: joursCalendaires(limite) <= 4,
-          description: "Délai d'appel en référé — 15 jours", descriptionAr: 'أجل الاستئناف في الأمور المستعجلة - 15 يوماً',
-        },
+        data: { dateLimite: d.dateLimite, estExpire: d.dateLimite < new Date(), estCritique: d.estCritique, description: d.description, descriptionAr: d.descriptionAr },
       })
       n++
     }

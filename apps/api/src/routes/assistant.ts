@@ -204,7 +204,7 @@ router.post('/chat', requireAuth, verifierAbonnementIA, limiter('ia-chat', 20, 6
   // T-05 : repères des délais de recours (CPC, loi 53.95) quand la question porte sur un délai ou un dossier lié
   const surDelai = questionSurDelai(message) || !!(dossierId ?? conv.dossierId)
   if (surDelai && !sources.length) {
-    sources = REPERES_DELAIS.filter((r) => questionSurDelai(message) ? true : r.article === '134' || r.article === '130')
+    sources = REPERES_DELAIS.filter((r) => questionSurDelai(message) ? true : ['643', '204', '200', '134'].includes(r.article))
       .slice(0, 4).map((r) => ({ titre: r.loi, article: r.article, url: null }))
     res.write('data: ' + JSON.stringify({ sources }) + '\n\n')
   }
