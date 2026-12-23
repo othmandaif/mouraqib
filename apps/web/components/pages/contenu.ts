@@ -185,7 +185,7 @@ export const PAGES: Record<PageId, Record<Langue, Page>> = {
         {
           h2: 'L’agenda des audiences et des délais',
           intro: 'Une vue par semaine ou par mois rassemble vos audiences, vos délais (à vous ou à l’adversaire) et les rendez-vous que vous ajoutez, sur ordinateur comme sur mobile.',
-          image: { src: '/landing/app-agenda-1200.webp', alt: 'Agenda des audiences et délais sur PC et mobile', w: 1200, h: 800, legende: 'L’agenda : audiences, délais et rendez-vous' },
+          image: { src: '/landing/ecrans/agenda-fr-2312-1200.webp', alt: 'Agenda des audiences et délais du mois de décembre', w: 1200, h: 853, legende: 'L’agenda : audiences, délais et rendez-vous' },
         },
       ],
       limites: {
@@ -239,7 +239,7 @@ export const PAGES: Record<PageId, Record<Langue, Page>> = {
         {
           h2: 'أجندة الجلسات والآجال',
           intro: 'عرض بالأسبوع أو بالشهر يجمع جلساتكم وآجالكم (عليكم أو على الخصم) والمواعيد التي تضيفونها، على الحاسوب وعلى الهاتف.',
-          image: { src: '/landing/app-agenda-1200.webp', alt: 'أجندة الجلسات والآجال على الحاسوب والهاتف', w: 1200, h: 800, legende: 'الأجندة: الجلسات والآجال والمواعيد' },
+          image: { src: '/landing/ecrans/agenda-ar-2312-1200.webp', alt: 'أجندة الجلسات والآجال لشهر دجنبر', w: 1200, h: 853, legende: 'الأجندة: الجلسات والآجال والمواعيد' },
         },
       ],
       limites: {
@@ -279,7 +279,7 @@ export const PAGES: Record<PageId, Record<Langue, Page>> = {
             { h3: 'Historique des échanges', texte: 'Consignez vos échanges avec le client pour retrouver l’historique d’un coup d’œil avant de le rappeler.' },
             { h3: 'Factures et règlements', texte: 'Les factures et les règlements du client sont rattachés à sa fiche.' },
           ],
-          image: { src: '/landing/ecran-client.webp', alt: 'Écran fiche client : dossiers, factures, règlements', w: 1048, h: 1106, legende: 'La fiche client : dossiers, factures et règlements' },
+          image: { src: '/landing/ecrans/fiche-client-fr-2312-1200.webp', alt: 'Écran fiche client : dossiers, factures, règlements', w: 1200, h: 1200, legende: 'La fiche client : dossiers, factures et règlements' },
         },
         {
           h2: 'Un contrôle avant d’accepter une affaire',
@@ -326,7 +326,7 @@ export const PAGES: Record<PageId, Record<Langue, Page>> = {
             { h3: 'سجل التواصل', texte: 'دوّنوا مراسلاتكم مع الموكل لتطّلعوا على تاريخها بنظرة واحدة قبل الاتصال به.' },
             { h3: 'الفواتير والأداءات', texte: 'تُربط فواتير الموكل وأداءاته ببطاقته.' },
           ],
-          image: { src: '/landing/ecran-client.webp', alt: 'شاشة بطاقة الموكل: الملفات والفواتير والأداءات', w: 1048, h: 1106, legende: 'بطاقة الموكل: الملفات والفواتير والأداءات' },
+          image: { src: '/landing/ecrans/fiche-client-ar-2312-1200.webp', alt: 'شاشة بطاقة الموكل: الملفات والفواتير والأداءات', w: 1200, h: 1200, legende: 'بطاقة الموكل: الملفات والفواتير والأداءات' },
         },
         {
           h2: 'فحص قبل قبول القضية',
@@ -378,7 +378,7 @@ export const PAGES: Record<PageId, Record<Langue, Page>> = {
             { h3: 'Totaux calculés', texte: 'Montants hors taxes, TVA et TTC sont calculés à partir des lignes de la facture.' },
             { h3: 'Règlements et provisions', texte: 'Chaque paiement est enregistré et rattaché à une facture, ou conservé comme provision non imputée.' },
           ],
-          image: { src: '/landing/ecran-facture.webp', alt: 'Écran facture numérotée avec règlements', w: 1048, h: 1202, legende: 'Une facture numérotée avec ses règlements' },
+          image: { src: '/landing/ecrans/facture-fr-2312-1200.webp', alt: 'Écran facture numérotée avec règlements', w: 1200, h: 1224, legende: 'Une facture numérotée avec ses règlements' },
         },
         {
           h2: 'Savoir ce qui reste à encaisser',
@@ -423,7 +423,7 @@ export const PAGES: Record<PageId, Record<Langue, Page>> = {
             { h3: 'مجاميع محسوبة', texte: 'تُحسب المبالغ دون احتساب الرسوم، والضريبة على القيمة المضافة، والمبلغ الإجمالي من بنود الفاتورة.' },
             { h3: 'الأداءات والتسبيقات', texte: 'يُسجَّل كل أداء ويُربط بفاتورة، أو يُحفظ كتسبيق غير مخصَّص بعد.' },
           ],
-          image: { src: '/landing/ecran-facture.webp', alt: 'شاشة فاتورة مرقمة مع الأداءات', w: 1048, h: 1202, legende: 'فاتورة مرقمة مع أداءاتها' },
+          image: { src: '/landing/ecrans/facture-ar-2312-1200.webp', alt: 'شاشة فاتورة مرقمة مع الأداءات', w: 1200, h: 1224, legende: 'فاتورة مرقمة مع أداءاتها' },
         },
         {
           h2: 'اعرفوا ما بقي للتحصيل',
@@ -578,7 +578,7 @@ export const PAGES: Record<PageId, Record<Langue, Page>> = {
         {
           h2: 'Le dossier de travail en un clic',
           intro: 'À partir d’un dossier, MalafiPro prépare les documents d’administration du cabinet : page de garde, convention d’honoraires, procuration, reçu de provision, bordereau de pièces, lettre d’information au client et note d’honoraires. Vous les téléchargez ensemble dans un fichier .zip.',
-          image: { src: '/landing/ecran-pack.webp', alt: 'Écran dossier de travail : documents et actes', w: 1048, h: 1220, legende: 'Le dossier de travail : documents du cabinet et actes suggérés' },
+          image: { src: '/landing/ecrans/dossier-travail-fr-2312-1200.webp', alt: 'Écran dossier de travail : documents et actes', w: 1200, h: 1364, legende: 'Le dossier de travail : documents du cabinet et actes suggérés' },
         },
       ],
       limites: {
@@ -628,7 +628,7 @@ export const PAGES: Record<PageId, Record<Langue, Page>> = {
         {
           h2: 'ملف العمل بنقرة واحدة',
           intro: 'من الملف، يعدّ ملفاتي وثائق تسيير المكتب: ورقة غلاف الملف، واتفاقية تحديد الأتعاب، ووكالة خاصة، ووصل تسلّم تسبيق، وحافظة مستندات، ورسالة إخبار الموكل، ومذكرة الأتعاب. وتحمّلونها معاً في ملف مضغوط.',
-          image: { src: '/landing/ecran-pack.webp', alt: 'شاشة ملف العمل: وثائق المكتب والأعمال الإجرائية', w: 1048, h: 1220, legende: 'ملف العمل: وثائق المكتب والوثائق المقترحة' },
+          image: { src: '/landing/ecrans/dossier-travail-ar-2312-1200.webp', alt: 'شاشة ملف العمل: وثائق المكتب والأعمال الإجرائية', w: 1200, h: 1364, legende: 'ملف العمل: وثائق المكتب والوثائق المقترحة' },
         },
       ],
       limites: {

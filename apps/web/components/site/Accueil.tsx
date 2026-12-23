@@ -98,7 +98,7 @@ export function Accueil({ lang }: { lang: Langue }) {
                 <ul>{c.puces.map((p) => <li key={p}><Check size={18} strokeWidth={2.6} aria-hidden />{p}</li>)}</ul>
                 <Link href={lienFonction(f, lang)} className="st-lien">{c.lien}<Fleche size={16} aria-hidden /></Link>
               </div>
-              <Capture e={f.ecran} alt={c.alt} />
+              <Capture e={f.ecran[lang]} alt={c.alt} />
             </div>
           </section>
         )

@@ -2,7 +2,7 @@
 // Notes et tâches, écrites ou dictées (arabe, darija, français). La dictée remplit le formulaire : l'avocat relit avant d'enregistrer.
 import { useRef, useState } from 'react'
 import Link from 'next/link'
-import { CalendarClock, Check, Mic, NotebookPen, Square, Trash2 } from 'lucide-react'
+import { Plus, CalendarClock, Check, Mic, NotebookPen, Square, Trash2 } from 'lucide-react'
 import { useApi } from '@/hooks/useApi'
 import { useEnregistreur } from '@/hooks/useEnregistreur'
 import { apiFetch } from '@/lib/api'
@@ -57,6 +57,8 @@ export function NotesDossier({ dossierId }: { dossierId?: string }) {
   const { toast } = useToast()
   const { cle, occupe, lancer } = useEnvoi()
   const [form, setForm] = useState({ ...VIDE, estTache: !dossierId })
+  // Accueil : la liste d'abord, le formulaire s'ouvre d'un clic
+  const [ouvert, setOuvert] = useState(!!dossierId)
   const zone = useRef<HTMLTextAreaElement>(null)
 
   const action = (k: string, fn: () => Promise<unknown>, ok: string) => lancer(k, async () => {
@@ -66,7 +68,7 @@ export function NotesDossier({ dossierId }: { dossierId?: string }) {
     e.preventDefault()
     if (!form.texte.trim()) return
     const ok = await action('ajout', () => apiFetch('/notes', { method: 'POST', body: JSON.stringify({ texte: form.texte.trim(), estTache: form.estTache, echeance: form.estTache && form.echeance ? form.echeance : null, dossierId: dossierId ?? null, dictee: form.dictee }) }), form.estTache ? tr('أُضيفت المهمة.') : tr('حُفظت الملاحظة.'))
-    if (ok) setForm({ ...VIDE, estTache: !dossierId })
+    if (ok) { setForm({ ...VIDE, estTache: !dossierId }); if (!dossierId) setOuvert(false) }
   }
   const proposer = (p: Proposition) => {
     setForm((f) => ({ texte: f.texte.trim() ? `${f.texte.trim()}\n${p.texte}` : p.texte, estTache: p.estTache || !dossierId, echeance: p.echeance ?? f.echeance, dictee: true }))
@@ -78,7 +80,8 @@ export function NotesDossier({ dossierId }: { dossierId?: string }) {
 
   return (
     <>
-      <form onSubmit={enregistrer} style={{ display: 'flex', flexDirection: 'column', gap: 10, background: '#F5F3EE', borderRadius: 14, padding: 14 }}>
+      {!ouvert && <button type="button" onClick={() => { setOuvert(true); setTimeout(() => zone.current?.focus(), 0) }} style={{ ...BTN, gap: 8, alignSelf: 'flex-start' }}><Plus size={17} aria-hidden />{tr('مهمة جديدة')}</button>}
+      <form onSubmit={enregistrer} style={{ display: ouvert ? 'flex' : 'none', flexDirection: 'column', gap: 10, background: '#F5F3EE', borderRadius: 14, padding: 14 }}>
         <label className="mp-field">{dossierId ? tr('ملاحظة أو مهمة') : tr('مهمة جديدة')}
           <textarea ref={zone} className="mp-input" dir="auto" rows={form.texte.length > 120 ? 5 : 2} maxLength={4000} value={form.texte} onChange={(e) => setForm((f) => ({ ...f, texte: e.target.value }))} placeholder={tr('مثلاً: الاتصال بالموكل لإحضار عقد الكراء')} />
         </label>

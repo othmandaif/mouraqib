@@ -16,6 +16,7 @@ import { AppealsTable } from '@/components/legal/AppealsTable'
 import { RelatedFilesTable } from '@/components/legal/RelatedFilesTable'
 import type { RoleClient } from '@/components/legal/DeadlineCard'
 import { Attente, EtapesAttente } from '@/components/ui/Chargement'
+import { feter } from '@/components/aide/confettis'
 import { t as tr, langueCourante } from '@/lib/langue'
 import { nomFrancais, villeFrancaise } from '@/lib/juridictions/noms'
 import { acteLisible, motMahakim, valeurMahakim } from '@/lib/mahakimFr'
@@ -41,6 +42,39 @@ export function lireNumeroComplet(v: string): { annee: string; code: string; num
 const BTN_P: React.CSSProperties = { fontFamily: 'inherit', fontSize: 16, fontWeight: 600, background: 'var(--mp-action)', color: 'var(--mp-action-texte)', border: 0, borderRadius: 999, padding: '0 26px', minHeight: 50, cursor: 'pointer' }  // + className="mp-action" (survol, appui)
 const BTN_S: React.CSSProperties = { fontFamily: 'inherit', fontSize: 15, fontWeight: 600, background: '#FFFFFF', color: '#15201E', border: '1px solid #8C877C', borderRadius: 999, padding: '0 20px', minHeight: 48, cursor: 'pointer' }
 
+/** Une question du formulaire : numérotée, cochée une fois remplie, fermée tant que la précédente n'a pas de réponse. */
+function Etape({ n, titre, fait, ouverte, children }: { n: number; titre: string; fait: boolean; ouverte: boolean; children: React.ReactNode }) {
+  return (
+    <section aria-labelledby={`aj-${n}`} style={{ display: 'flex', flexDirection: 'column', gap: 12, opacity: ouverte ? 1 : 0.55 }}>
+      <h2 id={`aj-${n}`} style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 12, fontSize: 18, fontWeight: 600 }}>
+        <span className="num" aria-hidden style={{ flex: 'none', width: 34, height: 34, borderRadius: '50%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, transition: 'background .25s', ...(fait ? { background: '#0E5A4E', color: '#FFFFFF' } : { background: ouverte ? '#FEF0DC' : '#EEEAE1', color: '#15201E' }) }}>{fait ? <Check size={18} strokeWidth={2.8} /> : n}</span>
+        {titre}
+      </h2>
+      {ouverte && <div className="mp-fade" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>{children}</div>}
+    </section>
+  )
+}
+
+/** Les trois parties du numéro se remplissent pendant la saisie : on voit tout de suite ce qui manque. */
+function Morceaux({ valeur }: { valeur: string }) {
+  const lu = lireNumeroComplet(valeur)
+  const brut = valeur.match(/[\d٠-٩]+/g) ?? []
+  const parts = [[tr('السنة'), lu?.annee ?? brut[0]], [tr('الرمز'), lu?.code ?? brut[1]], [tr('الرقم'), lu?.numero ?? brut[2]]] as const
+  const erreur = brut.length >= 3 && !lu
+  return (
+    <>
+      <div dir="ltr" aria-hidden style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
+        {parts.map(([l, v], i) => (
+          <span key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, padding: '8px 4px', borderRadius: 12, fontSize: 13, transition: 'background .2s', background: lu ? '#E3F0EC' : v ? '#FEF0DC' : '#F5F3EE', color: '#3B4A47' }}>
+            <strong className="num" style={{ fontSize: 17, minHeight: 26, color: '#15201E' }}>{v ?? '···'}</strong>{l}
+          </span>
+        ))}
+      </div>
+      {erreur && <span role="alert" style={{ fontSize: 14, fontWeight: 600, color: '#9B2C20' }}>{tr('اكتبوا الرقم كاملاً بثلاثة أجزاء: السنة/الرمز/الرقم، مثلاً 2025/1201/1487.')}</span>}
+    </>
+  )
+}
+
 /**
  * Ajout d'un dossier (maquette « أضيفوا أول ملف ») : numéro en 3 champs, cour d'appel,
  * tribunal de première instance facultatif, rôle du client, puis recherche live sur mahakim.
@@ -59,6 +93,7 @@ export function AjoutDossier({ titre = tr('أضيفوا ملفاً'), sousTitre 
   const [numeroComplet, setNumeroComplet] = useState('')
   const [typeProcedure, setTypeProcedure] = useState('')
   const [rechercheTribunal, setRechercheTribunal] = useState('')
+  const [liste, setListe] = useState(false) // tribunal choisi dans les listes plutôt que par la recherche
   const [clientId, setClientId] = useState('')
   const [manuel, setManuel] = useState(false)
   const [parties, setParties] = useState({ demandeur: '', defendeur: '', objet: '' })
@@ -158,6 +193,7 @@ export function AjoutDossier({ titre = tr('أضيفوا ملفاً'), sousTitre 
             rawData: { infosCarte: resultat!.infosCarte, parties: resultat!.parties, expertises: resultat!.expertises, recours: resultat!.recours, dossiersLies: resultat!.dossiersLies },
           }),
       })
+      feter()
       onAjoute(d.id)
     } catch (err: any) {
       // Dossier déjà suivi : lien direct plutôt qu'une impasse (le formulaire reste rempli)
@@ -289,39 +325,44 @@ export function AjoutDossier({ titre = tr('أضيفوا ملفاً'), sousTitre 
               )}
             </div>
           )}
-          <fieldset style={{ border: 0, margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <legend style={{ fontSize: 14, fontWeight: 600, marginBottom: 8 }}>{tr('رقم الملف')}</legend>
-            <input inputMode="text" className="num" dir="ltr" autoComplete="off" aria-label={tr('رقم الملف: السنة/الرمز/الرقم')} value={numeroComplet}
-              placeholder="2025/1201/1487" onChange={(e) => setNumeroComplet(e.target.value.slice(0, 24))} style={{ textAlign: 'center', fontSize: 18, letterSpacing: '.04em' }}
+          {/* Trois questions, l'une après l'autre : la suivante s'ouvre quand la précédente est remplie */}
+          <Etape n={1} titre={tr('ما رقم الملف؟')} fait={codeComplet && !!numero} ouverte>
+            <input inputMode="text" className="num" dir="ltr" autoComplete="off" autoFocus aria-label={tr('رقم الملف: السنة/الرمز/الرقم')} value={numeroComplet}
+              placeholder="2025/1201/1487" onChange={(e) => setNumeroComplet(e.target.value.slice(0, 24))} style={{ textAlign: 'center', fontSize: 22, fontWeight: 600, letterSpacing: '.06em', minHeight: 60 }}
               aria-invalid={!!numeroComplet && !codeRole} />
-            {numeroComplet && !codeRole && <span role="alert" style={{ fontSize: 13, fontWeight: 600, color: '#9B2C20' }}>{tr('اكتبوا الرقم كاملاً بثلاثة أجزاء: السنة/الرمز/الرقم، مثلاً 2025/1201/1487.')}</span>}
-            <span style={{ fontSize: 13, color: '#5E6B67' }}>
-              {jur ? <>{tr('نوع الملف حسب الرمز:')}{' '}<strong style={{ color: '#15201E' }}>{motMahakim(jur.libelle)}</strong></> : <>{tr('السنة/الرمز/الرقم، كما يظهر على بوابة محاكم أو على الاستدعاء.')}</>}
-            </span>
-          </fieldset>
+            <Morceaux valeur={numeroComplet} />
+            {jur && <span className="mp-fade" style={{ fontSize: 14, color: '#3B4A47' }}>{tr('نوع الملف حسب الرمز:')}{' '}<strong style={{ color: '#15201E' }}>{motMahakim(jur.libelle)}</strong></span>}
+            {!codeRole && <span style={{ fontSize: 14, color: '#5E6B67', lineHeight: 1.6 }}>{tr('تجدونه على الاستدعاء، أو على بوابة محاكم.')}</span>}
+          </Etape>
 
-          {jur && (
-            <div style={{ position: 'relative' }}>
-              <label>{tr('ابحثوا عن المحكمة بالمدينة')}
-                <span style={{ position: 'relative', display: 'block' }}>
-                  <Search size={18} aria-hidden style={{ position: 'absolute', insetInlineStart: 14, top: 15, color: '#5E6B67' }} />
-                  <input type="search" value={rechercheTribunal} onChange={(e) => setRechercheTribunal(e.target.value)} placeholder={tr('مثلاً: سلا، أكادير، الدار البيضاء')}
-                    aria-controls="mp-trib-res" aria-expanded={trouves.length > 0} style={{ paddingInlineStart: 42 }} />
-                </span>
-              </label>
-              {trouves.length > 0 && (
-                <ul id="mp-trib-res" role="listbox" aria-label={tr('المحاكم المطابقة')} style={{ listStyle: 'none', margin: '6px 0 0', padding: 6, background: '#FFFFFF', border: '1px solid #E4E0D6', borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 2, boxShadow: '0 14px 30px -18px rgba(8,59,52,.28)' }}>
-                  {trouves.map((x) => (
-                    <li key={x.libelle} role="option" aria-selected={courAppel === x.cour && tribunalPrimaire === x.tribunal}>
-                      <button type="button" onClick={() => { setCourAppel(x.cour); setTribunalPrimaire(x.tribunal); setRechercheTribunal('') }}
-                        style={{ fontFamily: 'inherit', fontSize: 15, textAlign: 'start', width: '100%', minHeight: 44, padding: '8px 12px', border: 0, borderRadius: 8, background: 'transparent', color: '#15201E', cursor: 'pointer' }}>{x.libelle}</button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          )}
-
+          <Etape n={2} titre={tr('في أي محكمة؟')} fait={!!courAppel} ouverte={codeComplet}>
+            {chargeJur && !jur ? <span role="status" style={{ fontSize: 14, color: '#5E6B67' }}>{tr('جارٍ التحميل…')}</span>
+              : courAppel && !liste ? (
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, background: '#F1F8F5', border: '1px solid #CDE5DD', borderRadius: 14, padding: '10px 16px' }}>
+                  <strong style={{ flex: 1, minWidth: 180, fontSize: 16, fontWeight: 600, color: '#0B4A40' }}>{nomJur(tribunalPrimaire || courAppel)}</strong>
+                  <button type="button" onClick={() => { setCourAppel(''); setTribunalPrimaire('') }} style={{ ...BTN_S, minHeight: 44 }}>{tr('تغيير')}</button>
+                </div>
+              ) : <>
+              <div style={{ position: 'relative' }}>
+                <label>{tr('ابحثوا عن المحكمة بالمدينة')}
+                  <span style={{ position: 'relative', display: 'block' }}>
+                    <Search size={18} aria-hidden style={{ position: 'absolute', insetInlineStart: 14, top: 15, color: '#5E6B67' }} />
+                    <input type="search" value={rechercheTribunal} onChange={(e) => setRechercheTribunal(e.target.value)} placeholder={tr('مثلاً: سلا، أكادير، الدار البيضاء')}
+                      aria-controls="mp-trib-res" aria-expanded={trouves.length > 0} style={{ paddingInlineStart: 42 }} />
+                  </span>
+                </label>
+                {trouves.length > 0 && (
+                  <ul id="mp-trib-res" role="listbox" aria-label={tr('المحاكم المطابقة')} style={{ listStyle: 'none', margin: '6px 0 0', padding: 6, background: '#FFFFFF', border: '1px solid #E4E0D6', borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 2, boxShadow: '0 14px 30px -18px rgba(8,59,52,.28)' }}>
+                    {trouves.map((x) => (
+                      <li key={x.libelle} role="option" aria-selected={courAppel === x.cour && tribunalPrimaire === x.tribunal}>
+                        <button type="button" onClick={() => { setCourAppel(x.cour); setTribunalPrimaire(x.tribunal); setRechercheTribunal(''); setListe(false) }}
+                          style={{ fontFamily: 'inherit', fontSize: 15, textAlign: 'start', width: '100%', minHeight: 44, padding: '8px 12px', border: 0, borderRadius: 8, background: 'transparent', color: '#15201E', cursor: 'pointer' }}>{x.libelle}</button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+                {liste ? (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14 }}>
             <label>{tr('محكمة الاستئناف')}
               <select value={courAppel} onChange={(e) => { setCourAppel(e.target.value); setTribunalPrimaire('') }} required disabled={!jur}>
@@ -336,25 +377,27 @@ export function AjoutDossier({ titre = tr('أضيفوا ملفاً'), sousTitre 
               </select>
             </label>
           </div>
+                ) : <button type="button" onClick={() => setListe(true)} style={{ alignSelf: 'flex-start', fontFamily: 'inherit', fontSize: 15, fontWeight: 600, color: '#0E5A4E', background: 'none', border: 0, padding: 0, minHeight: 44, cursor: 'pointer', textDecoration: 'underline', textUnderlineOffset: 4 }}>{tr('أو اختاروا من اللائحة')}</button>}
+              </>}
+          </Etape>
 
-          <fieldset style={{ border: 0, margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <legend style={{ fontSize: 14, fontWeight: 600, marginBottom: 8 }}>{tr('موكلكم في هذا الملف')} <span aria-hidden style={{ color: '#9B2C20' }}>*</span><span className="sr-only">{tr('(إجباري)')}</span></legend>
+          <Etape n={3} titre={tr('من هو موكلكم؟')} fait={role !== 'INCONNU'} ouverte={!!courAppel}>
             <div role="radiogroup" aria-required="true" aria-label={tr('موكلكم في هذا الملف')} style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
               {(['DEMANDEUR', 'DEFENDEUR'] as const).map((r) => (
                 <button key={r} type="button" role="radio" className="mp-choix" aria-checked={role === r} onClick={() => setRole(r)}
-                  style={{ display: 'inline-flex', alignItems: 'center', fontFamily: 'inherit', fontSize: 15, fontWeight: 600, borderRadius: 12, padding: '0 18px', minHeight: 48, cursor: 'pointer', ...(role === r ? { background: '#E3F0EC', color: '#0B4A40', border: '1.5px solid #0E5A4E' } : { background: '#FFFFFF', color: '#15201E', border: '1px solid #8C877C' }) }}>
+                  style={{ display: 'inline-flex', alignItems: 'center', fontFamily: 'inherit', fontSize: 17, fontWeight: 600, borderRadius: 14, padding: '0 22px', minHeight: 60, flex: '1 1 160px', cursor: 'pointer', ...(role === r ? { background: '#E3F0EC', color: '#0B4A40', border: '1.5px solid #0E5A4E' } : { background: '#FFFFFF', color: '#15201E', border: '1px solid #8C877C' }) }}>
                   <span aria-hidden className="mp-radio" />{r === 'DEMANDEUR' ? tr('مدعٍ') : tr('مدعى عليه')}
                 </button>
               ))}
             </div>
             <span style={{ fontSize: 13, color: '#5E6B67', lineHeight: 1.6 }}>{tr('بفضل هذا نفرّق بين الآجال التي عليكم والآجال التي نراقبها على الخصم.')}</span>
-          </fieldset>
+          </Etape>
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', borderTop: '1px solid #EEEAE1', paddingTop: 22 }}>
             {/* Toujours cliquable : un champ manquant est expliqué au clic (un bouton grisé ne dit pas pourquoi) */}
             <button className="mp-action" type="submit" disabled={searching} style={BTN_P}>{tr('البحث في محاكم')}</button>
             {/* M-04 : un dossier pas encore publié peut entrer tout de suite, sans attendre l'échec d'une recherche */}
-            <button type="button" disabled={searching} onClick={() => { if (!peutChercher) { setErreur(tr('اكتبوا رقم الملف واختاروا المحكمة أولاً.')); return } if (role === 'INCONNU') { setErreur(tr('اختاروا صفة موكلكم (مدعٍ أو مدعى عليه): هي التي تحدد آجالكم.')); return } setErreur(''); setManuel(true) }} style={BTN_S}>{tr('إضافة يدوية دون بحث')}</button>
+            <button type="button" disabled={searching} onClick={() => { if (!peutChercher) { setErreur(tr('اكتبوا رقم الملف واختاروا المحكمة أولاً.')); return } if (role === 'INCONNU') { setErreur(tr('اختاروا صفة موكلكم (مدعٍ أو مدعى عليه): هي التي تحدد آجالكم.')); return } setErreur(''); setManuel(true) }} style={{ ...BTN_S, border: 0, background: 'transparent', color: '#3B4A47', padding: '0 8px' }}>{tr('إضافة يدوية دون بحث')}</button>
             {onAnnuler && <button type="button" onClick={onAnnuler} style={BTN_S}>{tr('إلغاء')}</button>}
             <span style={{ fontSize: 13, color: '#5E6B67' }}>{tr('نقرأ المعطيات العمومية للملف فقط، دون حسابكم على البوابة.')}</span>
           </div>

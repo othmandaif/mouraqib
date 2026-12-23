@@ -1,7 +1,7 @@
 'use client'
 
 import { FolderOpen as FolderOpenTitre } from 'lucide-react'
-import { TitrePage } from '@/components/ui/Visuels'
+import { IllusChecklist, TitrePage } from '@/components/ui/Visuels'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -150,6 +150,7 @@ export default function DossiersPage() {
   }, [])
   // Bouton « ملف جديد » de la barre latérale quand on est déjà sur cette page
   useEffect(() => { const ouvrir = () => setAjout(true); window.addEventListener('mp:ajout-dossier', ouvrir); return () => window.removeEventListener('mp:ajout-dossier', ouvrir) }, [])
+  useEffect(() => { const ouvrir = () => { setAjout(false); setImporter(true) }; window.addEventListener('mp:import-dossiers', ouvrir); return () => window.removeEventListener('mp:import-dossiers', ouvrir) }, [])
   useEffect(() => {
     if (!filtresLus) return
     const p = new URLSearchParams()
@@ -187,6 +188,7 @@ export default function DossiersPage() {
   const actualiser = () => { setSuite({ cle: '', pages: 1, items: [] }); refetch() }
   const compteurs = page1?.compteurs
   const total = page1?.total ?? 0
+  const aucun = !!compteurs && !compteurs.tous && !compteurs.archives && !qServeur && !tribunal && !procedure // rien à filtrer : on ne montre pas les filtres
   const charges = (page1?.items.length ?? 0) + enPlus.length
   const liste = [...(page1?.items ?? []), ...enPlus].filter((d) => !masques.has(d.id))
   useRestaurerDefilement('/dossiers', !!page1 && filtresLus)
@@ -256,7 +258,7 @@ export default function DossiersPage() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <style>{CSS}</style>
       {/* Mobile : « إضافة ملف » toujours à portée du pouce */}
-      <button type="button" className="ds-fab mp-action" onClick={() => setAjout(true)} aria-label={tr('إضافة ملف')}><Plus size={24} aria-hidden /></button>
+      {!aucun && <button type="button" className="ds-fab mp-action" onClick={() => setAjout(true)} aria-label={tr('إضافة ملف')}><Plus size={24} aria-hidden /></button>}
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           <TitrePage Icon={FolderOpenTitre} ton="menthe">{tr('الملفات')}</TitrePage>
@@ -264,10 +266,11 @@ export default function DossiersPage() {
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
         <button type="button" onClick={() => setImporter(true)} style={{ ...CHIP, gap: 8, fontSize: 15, padding: '0 18px', minHeight: 46 }}><FileSpreadsheet size={18} aria-hidden />{tr('استيراد من Excel')}</button>
-        <button className="mp-action" type="button" onClick={() => setAjout(true)} style={{ ...CHIP_ON, gap: 8, fontSize: 15, background: 'var(--mp-action)', color: 'var(--mp-action-texte)', padding: '0 20px', minHeight: 46 }}><Plus size={18} aria-hidden />{tr('إضافة ملف')}</button>
+        {!aucun && <button className="mp-action" type="button" onClick={() => setAjout(true)} style={{ ...CHIP_ON, gap: 8, fontSize: 15, background: 'var(--mp-action)', color: 'var(--mp-action-texte)', padding: '0 20px', minHeight: 46 }}><Plus size={18} aria-hidden />{tr('إضافة ملف')}</button>}
         </div>
       </div>
 
+      {!aucun && <>
       <div role="tablist" aria-label={tr('تصفية الملفات')} style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
         {ONGLETS.map((o) => (
           <button key={o.k} type="button" role="tab" className="mp-choix" aria-selected={onglet === o.k} onClick={() => { setOnglet(o.k); setSelection(new Set()) }} style={onglet === o.k ? CHIP_ON : CHIP}>
@@ -305,6 +308,7 @@ export default function DossiersPage() {
           </select>
         </label>
       </div>
+      </>}
 
       {selection.size > 0 && (
         <div role="region" aria-label={tr('إجراءات جماعية')} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, background: '#15201E', color: '#FFFFFF', borderRadius: 14, padding: '8px 8px 8px 16px' }}>
@@ -327,6 +331,7 @@ export default function DossiersPage() {
         <SqueletteListe n={6} label={tr('جارٍ تحميل الملفات')} />
       ) : liste.length === 0 ? (
         <div style={{ background: '#FFFFFF', border: '1px solid #E4E0D6', borderRadius: 16, padding: '40px 24px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, textAlign: 'center' }}>
+          {aucun && <IllusChecklist taille={130} />}
           <strong style={{ fontSize: 18, fontWeight: 600 }}>{q || tribunal || procedure ? tr('لا ملف يطابق البحث') : (compteurs?.tous ?? 0) === 0 && onglet === 'tous' ? tr('لا ملفات بعد') : tr('لا ملفات في هذا القسم')}</strong>
           <span style={{ fontSize: 15, color: '#3B4A47' }}>{(compteurs?.tous ?? 0) === 0 && onglet === 'tous' ? tr('أضيفوا أول ملف، وسنجلب مساره من محاكم خلال دقائق.') : tr('جرّبوا كلمة بحث أو تصفية أخرى.')}</span>
           {(compteurs?.tous ?? 0) === 0 && onglet === 'tous' && <button className="mp-action" type="button" onClick={() => setAjout(true)} style={{ ...CHIP_ON, background: 'var(--mp-action)', color: 'var(--mp-action-texte)', minHeight: 46, padding: '0 20px' }}><Plus size={18} aria-hidden />{tr('إضافة ملف')}</button>}

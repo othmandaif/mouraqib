@@ -2,10 +2,12 @@
 // Tableau de bord (déc. 2026, version « pro ») : dire en trois secondes ce qui est urgent, avec des chiffres qui
 // appellent une action. Une ligne de compteurs, puis « À faire » (délais à votre charge, notifications à saisir,
 // qualité du client manquante), les audiences des 14 prochains jours et les derniers actes publiés sur mahakim.
+// Vue simple par défaut (saluer, dire quoi faire, quatre gestes, quatre chiffres) ; « كل التفاصيل » ouvre la comptabilité, les
+// statistiques et le reste, et ce choix est gardé. Sans dossier : premiers pas guidés au lieu de zéros partout.
 // Une petite carte montre où sont les dossiers en cours ; chaque chiffre reste un lien vers la liste qui le détaille.
 import { useMemo } from 'react'
 import Link from 'next/link'
-import { ListChecks, Plus, Clock, Gavel, Scale, Bell, FolderOpen, Moon, ChevronLeft, Wallet, FileText, Eye, ArrowDownLeft, ArrowUpRight, PiggyBank, Hourglass, Receipt, TrendingUp, type LucideIcon } from 'lucide-react'
+import { CalendarPlus, ChevronDown, FilePlus2, FolderPlus, ListChecks, Sparkles, Clock, Gavel, Scale, Bell, FolderOpen, Moon, ChevronLeft, Wallet, FileText, Eye, ArrowDownLeft, ArrowUpRight, PiggyBank, Hourglass, Receipt, TrendingUp, type LucideIcon } from 'lucide-react'
 import { IconeRonde } from '@/components/ui/Visuels'
 import { useAuth, aDroit } from '@/hooks/useAuth'
 import { dh } from '@/lib/facturation'
@@ -22,6 +24,8 @@ import { CarteTribunaux } from '@/components/dashboard/CarteTribunaux'
 import { DernierRapport } from '@/components/dashboard/DernierRapport'
 import { useLangue, motDossiers, pluriel } from '@/lib/langue'
 import { AujourdHui, CetteNuit, PhraseFinale, CSS_JOURNEE, type RefDossier, type ActeNuit, type Audience } from '@/components/dashboard/Journee'
+import { PremiersPas, CSS_PAS } from '@/components/dashboard/PremiersPas'
+import { ecrireReglage, useReglage } from '@/components/aide/confort'
 import { acteLisible, langueActe, partiesLisibles } from '@/lib/mahakimFr'
 
 interface Overview {
@@ -45,6 +49,16 @@ const CSS = `
 .tb-tete h1{margin:0;font-size:30px;font-weight:600;line-height:1.3}
 .tb-meta{font-size:13px;color:#5E6B67;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .tb-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.tb-kpis.simple{grid-template-columns:repeat(4,minmax(0,1fr))}
+.tb-gestes{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.tb-geste{display:flex;align-items:center;gap:14px;min-height:76px;padding:12px 18px;box-sizing:border-box;border-radius:18px;background:#FFFFFF;border:1px solid #E4E0D6;color:#15201E;font-size:16.5px;font-weight:600;text-decoration:none;transition:border-color .15s,box-shadow .15s,transform .15s}
+.tb-geste:hover{border-color:#0E5A4E;color:#15201E;box-shadow:0 14px 26px -18px rgba(8,59,52,.5);transform:translateY(-2px)}
+.tb-geste>span:first-child{transition:transform .3s cubic-bezier(.2,1.6,.4,1)}
+.tb-geste:hover>span:first-child{transform:scale(1.1) rotate(-5deg)}
+.tb-details{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:68px;padding:12px 20px;box-sizing:border-box;border-radius:16px;border:1px dashed #B9B4A9;background:transparent;color:#15201E;font-family:inherit;font-size:16px;text-align:start;cursor:pointer}
+.tb-details:hover{border-color:#0E5A4E;background:#FFFFFF}
+.tb-details strong{font-weight:600}
+.tb-details small{display:block;font-size:14px;color:#5E6B67}
 .tb-kpi{position:relative;display:flex;flex-direction:column;gap:6px;padding:16px 16px 14px;text-decoration:none;color:#15201E;background:#FFFFFF;border:1px solid #E4E0D6;border-radius:16px;min-width:0;transition:border-color .15s,box-shadow .15s,transform .15s}
 .tb-kpi:hover{border-color:#CDE5DD;box-shadow:0 10px 24px -18px rgba(8,59,52,.45);transform:translateY(-1px)}
 .tb-kpi-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -103,11 +117,14 @@ const CSS = `
 .tb-cal small{display:block;font-size:10.5px;color:#5E6B67;padding-bottom:4px}
 .tb-acte{font-size:14px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;unicode-bidi:plaintext;text-align:start}
 html[dir=ltr] .tb-partie,html[dir=ltr] .tb-acte{text-align:left}
-@media (max-width: 1280px){.tb-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width: 1280px){.tb-kpis:not(.simple){grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width: 760px){.tb-compta{grid-template-columns:repeat(2,minmax(0,1fr))}.tb-compta>div:nth-child(3){border-inline-start:0}.tb-compta>div:nth-child(n+3){border-top:1px solid #EEEAE1}}
 @media (max-width: 980px){.tb-grille{grid-template-columns:minmax(0,1fr)}}
 @media (max-width: 640px){
-  .tb-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tb-gestes{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .tb-kpis.simple{order:1}.tb-details{order:2} /* téléphone : « À faire » avant les chiffres */
+  .tb-geste{flex-direction:column;align-items:flex-start;gap:10px;padding:14px;font-size:15.5px}
+  .tb-kpis,.tb-kpis.simple{grid-template-columns:repeat(2,minmax(0,1fr))}
   .tb-kpis{gap:10px}
   .tb-kpi{padding:14px}
   .tb-kpi .v{font-size:24px}
@@ -124,9 +141,11 @@ export default function DashboardPage() {
   const { data: semaine } = useApi<Semaine>('/calendrier/semaine?offset=0')
   const { data: semaineSuiv } = useApi<Semaine>('/calendrier/semaine?offset=1')
   const { data: recentsPage } = useApi<{ items: Dossier[] }>('/dossiers/liste?tri=recent&taille=6&avecActe=1')
+  const { data: termines, refetch: relireTermines } = useApi<{ completeAt: string | null; camp?: string }[]>('/echeances?statut=completees')
   const { data: sync } = useApi<Sync>('/dossiers/sync-statut')
-  const { hidden, complete } = useCompleteWithUndo(refetch)
+  const { hidden, complete } = useCompleteWithUndo(() => { refetch(); relireTermines() })
   const { user } = useAuth()
+  const complet = useReglage('malafipro_accueil_complet')
   const facturation = !!user && aDroit(user, 'FACTURATION')
   const tribunauxLabels = useMemo(() => Object.fromEntries(Object.keys(tribunauxMap || {}).map((c) => [c, tribunalAr(c)])), [tribunauxMap, tribunalAr])
 
@@ -146,38 +165,55 @@ export default function DashboardPage() {
   const minutes = sync?.derniereVerif ? Math.max(0, Math.round((Date.now() - new Date(sync.derniereVerif).getTime()) / 60000)) : null
   const n = (v?: number) => (v === undefined ? '—' : v)
 
+  const debutJour = new Date().setHours(0, 0, 0, 0)
+  const faits = (termines ?? []).filter((e) => e.camp !== 'SURVEILLER' && e.completeAt && new Date(e.completeAt).getTime() >= debutJour).length
+    + (echeances ?? []).filter((e) => hidden.has(e.id)).length // coché à l'instant, enregistré dans 5 secondes
+  const vide = ov?.kpi.dossiersActifs === 0
+
   const nonLus = ov?.kpi.dossiersNonLus ?? 0
   const dansDossiers = langue === 'fr' ? tx('dans {n} {m}', { n: <span className="num">{nonLus}</span>, m: motDossiers(nonLus) })
     : nonLus === 1 ? 'في ملف واحد' : nonLus === 2 ? 'في ملفين' : tx('في {n} {m}', { n: <span className="num">{nonLus}</span>, m: motDossiers(nonLus) })
-  const kpis: { href: string; v: number | string; l: string; note: React.ReactNode; ton?: 'alerte' | 'attention'; Icon: LucideIcon; teinte: 'menthe' | 'bleu' | 'ardoise' }[] = [
+  const kpis: { href: string; v: number | string; l: string; note: React.ReactNode; ton?: 'alerte' | 'attention'; detail?: boolean; Icon: LucideIcon; teinte: 'menthe' | 'bleu' | 'ardoise' }[] = [
     { href: '/echeances', v: echeances ? sous7 : '—', l: t('آجال عليكم خلال 7 أيام'), note: echeances ? tx('و{n} خلال 30 يوماً', { n: <span className="num">{sous30}</span> }) : '', ton: sous7 > 0 ? 'alerte' : undefined, Icon: Clock, teinte: 'menthe' },
-    { href: '/dossiers?onglet=notification', v: n(ov?.kpi.notificationsASaisir), l: t('تبليغات يجب تسجيلها'), note: t('أحكام صدرت دون تاريخ تبليغ'), ton: (ov?.kpi.notificationsASaisir ?? 0) > 0 ? 'attention' : undefined, Icon: Gavel, teinte: 'menthe' },
+    { href: '/dossiers?onglet=notification', v: n(ov?.kpi.notificationsASaisir), l: t('تبليغات يجب تسجيلها'), note: t('أحكام صدرت دون تاريخ تبليغ'), ton: (ov?.kpi.notificationsASaisir ?? 0) > 0 ? 'attention' : undefined, Icon: Gavel, teinte: 'menthe', detail: true },
     { href: '/calendrier', v: n(ov?.kpi.audiencesSemaine), l: t('جلسات خلال 7 أيام'), note: audiences[0] ? <>{t('الأقرب')} {jourSemaine(audiences[0].date)} <span className="num">{fmtJM(audiences[0].date)}</span></> : t('لا جلسة قريبة'), Icon: Scale, teinte: 'bleu' },
     { href: '/alertes', v: n(ov?.kpi.alertesNonLues), l: t('مستجدات غير مقروءة'), note: ov ? dansDossiers : '', Icon: Bell, teinte: 'menthe' },
     { href: '/dossiers', v: n(ov?.kpi.dossiersActifs), l: ov ? pluriel(ov.kpi.dossiersActifs, { un: 'ملف قيد المتابعة', deux: 'ملفان قيد المتابعة', pl: 'ملفات قيد المتابعة', acc: 'ملفاً قيد المتابعة' }, { un: 'Dossier suivi', pl: 'Dossiers suivis' }) : t('ملفات قيد المتابعة'), note: ov ? tx('أُضيف {n} هذا الشهر', { n: <span className="num">{ov.kpi.nouveauxCeMois}</span> }) : '', Icon: FolderOpen, teinte: 'menthe' },
-    { href: '/dossiers?onglet=dormants', v: n(ov?.kpi.dossiersDormants), l: t('ملفات بلا حركة'), note: t('لا إجراء منذ 90 يوماً'), Icon: Moon, teinte: 'ardoise' },
+    { href: '/dossiers?onglet=dormants', v: n(ov?.kpi.dossiersDormants), l: t('ملفات بلا حركة'), note: t('لا إجراء منذ 90 يوماً'), Icon: Moon, teinte: 'ardoise', detail: true },
+  ]
+
+  const gestes: { href: string; l: string; Icon: LucideIcon; ton: 'menthe' | 'bleu' | 'brun' | 'violet' }[] = [
+    { href: '/dossiers?ajouter=1', l: 'إضافة ملف', Icon: FolderPlus, ton: 'menthe' },
+    { href: '/calendrier?ajouter=1', l: 'إضافة موعد', Icon: CalendarPlus, ton: 'bleu' },
+    ...(facturation ? [{ href: '/facturation/nouvelle', l: 'فاتورة جديدة', Icon: FilePlus2, ton: 'brun' as const }] : []),
+    ...(!!user && aDroit(user, 'IA') ? [{ href: '/assistant', l: 'اسألوا المساعد', Icon: Sparkles, ton: 'violet' as const }] : []),
   ]
 
   return (
     <div className="tb">
-      <style>{CSS + CSS_JOURNEE}</style>
+      <style>{CSS + CSS_JOURNEE + CSS_PAS}</style>
       <div className="tb-tete">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <h1>{t('مكتبكم اليوم')}</h1>
+          <h1>{new Date().getHours() < 12 ? t('صباح الخير') : t('مساء الخير')}{user && <>{t('،')}{' '}<bdi>{t('ذ. ')}{user.prenom}</bdi></>}</h1>
           <span className="tb-meta">
             <span>{jourSemaine(new Date())} <span className="num">{fmtDate(new Date())}</span></span>
             {minutes !== null && <><span aria-hidden>·</span><span style={{ width: 8, height: 8, borderRadius: '50%', background: minutes < 360 ? '#2E8B6E' : '#C0392B' }} aria-hidden />
               <span>{minutes < 60 ? tx('مزامنة محاكم قبل {n} دقيقة', { n: <span className="num">{minutes}</span> }) : tx('مزامنة محاكم قبل {n} ساعة', { n: <span className="num">{Math.round(minutes / 60)}</span> })}</span></>}
           </span>
         </div>
-        <Link className="mp-action" href="/dossiers?ajouter=1" style={{ ...BTN, gap: 8, fontSize: 15, background: 'var(--mp-action)', color: 'var(--mp-action-texte)', border: 0, padding: '0 18px', minHeight: 44 }}><Plus size={18} aria-hidden />{t('إضافة ملف')}</Link>
       </div>
 
+      {vide ? <PremiersPas dossiers={0} /> : <>
       {/* La phrase qui dit tout, avant les chiffres : à jour, ou ce qui court encore cette semaine */}
       <PhraseFinale aAgir={aAgir} notifs={notifs.length} pret={!!echeances && !!ov} />
+      {ov && <PremiersPas dossiers={ov.kpi.dossiersActifs} court />}
 
-      <nav className="tb-kpis" aria-label={t('المؤشرات')}>
-        {kpis.map((k) => (
+      <nav className="tb-gestes" aria-label={t('ماذا تريدون أن تفعلوا؟')}>
+        {gestes.map((g, i) => <Link key={g.href} href={g.href} className="tb-geste" data-visite={i ? undefined : 'ajout'}><IconeRonde Icon={g.Icon} ton={g.ton} taille={46} /><span>{t(g.l)}</span></Link>)}
+      </nav>
+
+      <nav className={`tb-kpis${complet ? '' : ' simple'}`} aria-label={t('المؤشرات')}>
+        {kpis.filter((k) => complet || !k.detail).map((k) => (
           <Link key={k.l} href={k.href} className={`tb-kpi${k.ton ? ` ${k.ton}` : ''}`}>
             <span className="tb-kpi-h"><IconeRonde Icon={k.Icon} ton={k.teinte} taille={38} /><ChevronLeft size={16} className="chev" aria-hidden /></span>
             <span className="num v" style={k.ton ? undefined : { color: TEINTE[k.teinte] }}>{k.v}</span>
@@ -190,34 +226,9 @@ export default function DashboardPage() {
       <div className="tb-grille">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
           {!echeances && erreurEch ? <section className="tb-carte"><ErreurChargement quoi={t('آجالكم')} onReessayer={refetch} /></section>
-            : <AujourdHui aAgir={aAgir} audiences={audiences} notifs={notifs} qualites={qualites} tribunalAr={tribunalAr} complete={complete} peutRediger={!!user && aDroit(user, 'IA')} />}
+            : <AujourdHui aAgir={aAgir} audiences={audiences} notifs={notifs} qualites={qualites} tribunalAr={tribunalAr} complete={complete} faits={faits} peutRediger={!!user && aDroit(user, 'IA')} />}
 
           <CetteNuit actes={ov?.cetteNuit ?? []} tribunalAr={tribunalAr} />
-
-          <section className="tb-carte" aria-labelledby="tb-actes">
-            <header><h2 id="tb-actes"><IconeRonde Icon={FileText} taille={34} />{t('آخر الإجراءات المنشورة على محاكم')}</h2><Link href="/dossiers?tri=recent">{t('كل الملفات')}</Link></header>
-            {derniers.length === 0 ? <div className="tb-vide">{t('لا مستجدات بعد. أضيفوا ملفاً لبدء المتابعة.')}</div> : (
-              <ul className="tb-liste">
-                {derniers.map((d) => {
-                  const date = d.dernierEvenement!.datePublicationGreffe ?? d.updatedAt
-                  return (
-                    <li key={d.id}>
-                      <Cal date={date} couleur="#0E5A4E" locale={locale} />
-                      <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                        <Link href={`/dossiers/${d.id}`} style={{ fontWeight: 600, fontSize: 13.5, color: '#15201E', textDecoration: 'none' }}><bdi className="num">{d.numeroDossier}</bdi> <span style={{ fontWeight: 400, color: '#5E6B67' }}>· {tribunalAr(d.tribunal)}</span></Link>
-                        <span className="tb-acte" {...langueActe()} title={d.dernierEvenement!.texteArabe}>{acteLisible(d.dernierEvenement!.texteArabe, d.dernierEvenement!.typeEvenement)}</span>
-                      </span>
-                    </li>
-                  )
-                })}
-              </ul>
-            )}
-          </section>
-        </div>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
-          <CarteTribunaux />
-          {!!user && aDroit(user, 'IA') && <DernierRapport />}
 
           <section className="tb-carte" aria-labelledby="tb-aud">
             <header><h2 id="tb-aud" style={{ color: '#22476A' }}><IconeRonde Icon={Scale} ton="bleu" taille={34} />{t('الجلسات · 14 يوماً')}</h2><Link href="/calendrier">{t('الأجندة')}</Link></header>
@@ -239,12 +250,37 @@ export default function DashboardPage() {
             )}
           </section>
 
+          {complet && <section className="tb-carte" aria-labelledby="tb-actes">
+            <header><h2 id="tb-actes"><IconeRonde Icon={FileText} taille={34} />{t('آخر الإجراءات المنشورة على محاكم')}</h2><Link href="/dossiers?tri=recent">{t('كل الملفات')}</Link></header>
+            {derniers.length === 0 ? <div className="tb-vide">{t('لا مستجدات بعد. أضيفوا ملفاً لبدء المتابعة.')}</div> : (
+              <ul className="tb-liste">
+                {derniers.map((d) => {
+                  const date = d.dernierEvenement!.datePublicationGreffe ?? d.updatedAt
+                  return (
+                    <li key={d.id}>
+                      <Cal date={date} couleur="#0E5A4E" locale={locale} />
+                      <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                        <Link href={`/dossiers/${d.id}`} style={{ fontWeight: 600, fontSize: 13.5, color: '#15201E', textDecoration: 'none' }}><bdi className="num">{d.numeroDossier}</bdi> <span style={{ fontWeight: 400, color: '#5E6B67' }}>· {tribunalAr(d.tribunal)}</span></Link>
+                        <span className="tb-acte" {...langueActe()} title={d.dernierEvenement!.texteArabe}>{acteLisible(d.dernierEvenement!.texteArabe, d.dernierEvenement!.typeEvenement)}</span>
+                      </span>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </section>}
+        </div>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
+          <CarteTribunaux />
+          {!!user && aDroit(user, 'IA') && <DernierRapport />}
+
           <section className="tb-carte" aria-labelledby="tb-taches">
             <header><h2 id="tb-taches"><IconeRonde Icon={ListChecks} ton="violet" taille={34} />{t('مهام المكتب')}</h2></header>
             <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}><NotesDossier /></div>
           </section>
 
-          {aSurveiller.length > 0 && (
+          {complet && aSurveiller.length > 0 && (
             <section className="tb-carte" aria-labelledby="tb-adv" style={{ borderStyle: 'dashed', borderColor: '#B9B4A9' }}>
               <header><h2 id="tb-adv" style={{ color: '#4D5B57' }}><IconeRonde Icon={Eye} ton="ardoise" taille={34} />{t('آجال الخصم تحت المراقبة')}</h2><Link href="/echeances">{t('الكل')}</Link></header>
               <ul className="tb-liste">
@@ -266,11 +302,15 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {facturation && <Comptabilite />}
+      <button type="button" className="tb-details" aria-expanded={complet} onClick={() => ecrireReglage('malafipro_accueil_complet', !complet)}>
+        <span><strong>{complet ? t('عرض مبسّط') : t('كل التفاصيل')}</strong><small>{complet ? t('إخفاء المحاسبة والإحصائيات') : facturation ? t('المحاسبة، الإحصائيات، وآخر الإجراءات') : t('الإحصائيات وآخر الإجراءات')}</small></span>
+        <ChevronDown size={22} aria-hidden style={{ transform: complet ? 'rotate(180deg)' : undefined, transition: 'transform .25s' }} />
+      </button>
+      {complet && facturation && <Comptabilite />}
 
       {/* Statistiques utiles seulement à partir de 5 dossiers (sinon des 0 % et des graphiques vides) */}
-      {(ov?.kpi.dossiersActifs ?? 0) >= 5 && <StatsCabinet tribunauxLabels={tribunauxLabels} />}
-
+      {complet && (ov?.kpi.dossiersActifs ?? 0) >= 5 && <StatsCabinet tribunauxLabels={tribunauxLabels} />}
+      </>}
     </div>
   )
 }

@@ -7,12 +7,14 @@
 // Le message au client part par WhatsApp (wa.me), texte prérempli : rien n'est envoyé sans l'avocat.
 import { estChome, jourDepot } from '@/lib/feries'
 import Link from 'next/link'
-import type { ReactNode } from 'react'
-import { Check, FileText, Scale, Gavel, UserRound, MessageCircle, CalendarClock, ShieldCheck, AlertTriangle, Sparkles, type LucideIcon } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Check, FileText, Scale, Gavel, UserRound, MessageCircle, CalendarClock, ChevronDown, ShieldCheck, AlertTriangle, Sparkles, type LucideIcon } from 'lucide-react'
 import {
   EcheanceItem, joursRestants, fmtDate, fmtJM, jourSemaine, heure, titreDelai, lienRediger, adversaire, lireTitre, JOUR_MS, type RoleClient,
 } from '@/components/legal/DeadlineCard'
 import { useLangue, langueCourante } from '@/lib/langue'
+import { IllusCalendrier } from '@/components/ui/Visuels'
+import { feter } from '@/components/aide/confettis'
 import { acteLisible, langueActe, partiesLisibles } from '@/lib/mahakimFr'
 
 export type RefDossier = { id: string; numeroDossier: string; tribunal: string; titreAffaire: string | null; roleClient?: RoleClient }
@@ -37,6 +39,16 @@ export const CSS_JOURNEE = `
 .jr-acte{font-size:13px;color:#3B4A47;line-height:1.6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;background:#FBFAF7;border-radius:8px;padding:6px 10px;margin-top:2px}
 .jr-cons{font-size:13px;color:#0B4A40;font-weight:600;line-height:1.55}
 .jr-ac{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.jr-l.court>li:nth-child(n+4){display:none}
+.jr-l.court>li:nth-child(3){border-bottom:0}
+.jr-tout{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;border:0;border-top:1px solid #EEEAE1;background:#FBFAF7;color:#0B4A40;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.jr-tout:hover{background:#F1F8F5}
+.jr-avance{display:flex;align-items:center;gap:14px;padding:12px 18px;background:#F1F8F5;border-bottom:1px solid #EEEAE1;font-size:14px;color:#0B4A40}
+.jr-avance i{flex:1;height:8px;border-radius:99px;background:#CDE5DD;overflow:hidden}
+.jr-avance b{display:block;height:100%;border-radius:99px;background:#0E5A4E;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.jr-bravo{display:flex;align-items:center;gap:18px;padding:20px 22px;font-size:15px;line-height:1.7;color:#3B4A47}
+.jr-bravo svg{flex:none}
+.jr-bravo strong{display:block;font-size:19px;font-weight:600;color:#0B4A40}
 .jr-plus{padding:10px 18px;border-top:1px solid #EEEAE1;font-size:13.5px}
 .jr-plus a{font-weight:600;text-decoration:none;color:#0E5A4E}
 .jr-fin{display:flex;gap:14px;align-items:center;border-radius:16px;padding:18px 20px;font-size:17px;font-weight:600;line-height:1.5}
@@ -138,25 +150,43 @@ interface PropsJour {
   tribunalAr: (c: string) => string
   complete: (e: EcheanceItem) => void
   peutRediger: boolean
+  /** Délais marqués faits aujourd'hui */
+  faits: number
 }
+const VISIBLES = 3
 
 /** « Aujourd'hui » : une phrase = une action, un clic. */
-export function AujourdHui({ aAgir, audiences, notifs, qualites, tribunalAr, complete, peutRediger }: PropsJour) {
+export function AujourdHui({ aAgir, audiences, notifs, qualites, tribunalAr, complete, peutRediger, faits }: PropsJour) {
   const { t, tx } = useLangue()
   const affaire = useAffaire()
   const delais = aAgir.filter((e) => joursRestants(e.dateLimite) <= 14)
   const prochesAud = audiences.filter((a) => joursRestants(a.date) <= 1)
   const lignes = delais.length + prochesAud.length + notifs.length + qualites.length
   const plusTard = aAgir.length - delais.length
+  // Trois lignes d'abord (les plus urgentes) : une longue liste décourage ; le reste s'ouvre d'un clic
+  const [tout, setTout] = useState(false)
+  const reste = lignes - VISIBLES
+  // Dernière action de la liste terminée sous les yeux de l'avocat : petite fête
+  const avant = useRef(lignes)
+  useEffect(() => { if (avant.current > 0 && lignes === 0 && faits > 0) feter(); avant.current = lignes }, [lignes, faits])
 
   return (
     <section className="tb-carte" aria-labelledby="jr-auj">
       <header><h2 id="jr-auj" style={{ color: '#7A4E06' }}><Icone Icon={CalendarClock} bg="#FDF1DC" fg="#7A4E06" />{t('ما عليكم فعله')}</h2><Link href="/echeances">{t('كل الآجال')}</Link></header>
+      {faits > 0 && lignes > 0 && (
+        <div className="jr-avance">
+          <span>{tx('أنجزتم اليوم {n} من {total}', { n: <strong className="num">{faits}</strong>, total: <span className="num">{faits + lignes}</span> })}</span>
+          <i aria-hidden><b style={{ width: `${(faits / (faits + lignes)) * 100}%` }} /></i>
+        </div>
+      )}
       {lignes === 0 ? (
-        <div className="tb-vide"><Check size={18} color="#0E5A4E" aria-hidden />{t('لا شيء مستعجل: لا أجل عليكم خلال 14 يوماً، ولا تبليغ ينتظر التسجيل.')}</div>
+        <div className="jr-bravo">
+          <IllusCalendrier taille={92} />
+          <span><strong>{faits > 0 ? t('أحسنتم، أنهيتم كل شيء!') : t('يومكم هادئ')}</strong>{t('لا شيء مستعجل: لا أجل عليكم خلال 14 يوماً، ولا تبليغ ينتظر التسجيل.')}</span>
+        </div>
       ) : (
-        <ul className="jr-l">
-          {delais.slice(0, 8).map((e) => {
+        <ul className={`jr-l${tout ? '' : ' court'}`}>
+          {delais.map((e) => {
             const j = joursRestants(e.dateLimite)
             const depot = jourDepot(e.dateLimite)
             const weekend = depot.getDate() !== new Date(e.dateLimite).getDate()
@@ -236,6 +266,7 @@ export function AujourdHui({ aAgir, audiences, notifs, qualites, tribunalAr, com
           ))}
         </ul>
       )}
+      {reste > 0 && <button type="button" className="jr-tout" aria-expanded={tout} onClick={() => setTout(!tout)}>{tout ? t('إظهار الأهم فقط') : tx('إظهار الباقي ({n})', { n: <span className="num">{reste}</span> })}<ChevronDown size={18} aria-hidden style={{ transform: tout ? 'rotate(180deg)' : undefined }} /></button>}
       {plusTard > 0 && <div className="jr-plus"><Link href="/echeances">{tx('و{n} بعد 14 يوماً', { n: <NbJoursAjal n={plusTard} /> })}</Link></div>}
     </section>
   )

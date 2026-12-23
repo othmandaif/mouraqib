@@ -29,7 +29,7 @@ export function PageSeo({ id, lang }: { id: PageId; lang: Langue }) {
   // Guides qui renvoient vers cette page (maillage interne fonction ↔ guide)
   const guides = GUIDES.filter((g) => GUIDES_TEXTES[lang][g.id].fonctions.some((f) => f.id === id))
 
-  const ecran = ECRANS_PAGES[id]
+  const ecran = ECRANS_PAGES[id]?.[lang]
   return (
     <Site lang={lang} autre={cheminPage(id, autre)} rubrique="fonctions">
       <style>{CSS}</style>

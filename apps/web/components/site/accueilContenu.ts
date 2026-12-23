@@ -8,19 +8,40 @@ import type { GuideId } from '@/lib/guidesPublics'
 export type Ecran = { src: string; srcPetit?: string; l: number; h: number; portrait?: boolean; largeurMax?: number }
 export type Fonction = {
   id: string
-  ecran: Ecran
+  ecran: Record<Langue, Ecran>
   lien: { page: PageId } | { guide: GuideId }
   ar: { pastille: string; h2: string; p: string; puces: string[]; alt: string; lien: string }
   fr: { pastille: string; h2: string; p: string; puces: string[]; alt: string; lien: string }
 }
 
-// Captures des fonctions : zone de contenu seule (sans barre latérale ni recherche), 1200×853 ; héros : app complète, 1200×750
-const capture = (nom: string, h = 853): Ecran => ({ src: `/landing/ecrans/${nom}-1200.webp`, srcPetit: `/landing/ecrans/${nom}-640.webp`, l: 1200, h })
+// Captures prises dans la langue de la page. Fonctions : zone de contenu seule (sans barre latérale ni recherche), 1200×853 ;
+// héros : app complète, 1200×750. Fichiers gardés un an par les navigateurs : pour refaire une capture, changer `SERIE` et le nom des fichiers.
+const SERIE = '2312'
+const capture = (nom: string, h = 853, largeurMax?: number): Record<Langue, Ecran> => {
+  const e = (l: Langue): Ecran => ({ src: `/landing/ecrans/${nom}-${l}-${SERIE}-1200.webp`, srcPetit: `/landing/ecrans/${nom}-${l}-${SERIE}-640.webp`, l: 1200, h, largeurMax })
+  return { ar: e('ar'), fr: e('fr') }
+}
+/** Messages WhatsApp : même exemple, en arabe, dans les deux langues. */
+const WHATSAPP: Ecran = { src: '/landing/ecrans/whatsapp-520.webp', srcPetit: '/landing/ecrans/whatsapp-300.webp', l: 520, h: 1068, portrait: true }
 
-/** Capture du héros dans la langue de la page (rapport du 21 déc. : la page française montrait l'interface arabe). */
-export const ECRAN_HERO = { ar: capture('tableau', 750), fr: capture('tableau-fr', 750) }
+export const ECRAN_HERO = capture('tableau', 750)
 
 export const FONCTIONS: Fonction[] = [
+  {
+    id: 'depart', ecran: capture('depart', 640), lien: { guide: 'suivi-mahakim' },
+    ar: {
+      pastille: 'سهل من أول يوم', h2: 'لا تحتاجون إلى خبرة في الحاسوب',
+      p: 'عند أول دخول، ترافقكم الشاشة خطوة بخطوة: رقم الملف، ثم المحكمة، ثم صفة موكلكم. ثلاثة أسئلة وينطلق التتبع. وفي كل صفحة زر «مساعدة» يشرحها بكلمات بسيطة، مع جولة قصيرة تُعاد متى شئتم.',
+      puces: ['إضافة ملف في 3 أسئلة قصيرة', 'زر «مساعدة» في كل صفحة، ونص أكبر بنقرة واحدة', 'الرئيسية تعرض ما عليكم اليوم، والتفاصيل لمن يريدها'],
+      alt: 'الخطوات الأولى في ملفاتي: إضافة أول ملف، تفعيل واتساب، إضافة موكل، وجولة سريعة', lien: 'دليل تتبّع ملف قضائي على محاكم',
+    },
+    fr: {
+      pastille: 'Facile dès le premier jour', h2: 'Pas besoin d’être à l’aise avec l’informatique',
+      p: 'À la première connexion, l’écran vous guide pas à pas : le numéro du dossier, le tribunal, puis la qualité de votre client. Trois questions et le suivi démarre. Sur chaque page, un bouton « Aide » l’explique en mots simples, avec une courte visite à refaire quand vous voulez.',
+      puces: ['Un dossier ajouté en 3 questions courtes', 'Un bouton « Aide » sur chaque page, un texte plus grand en un clic', 'L’accueil montre ce que vous avez à faire, les détails restent à portée de clic'],
+      alt: 'Les premiers pas dans MalafiPro : ajouter un dossier, activer WhatsApp, ajouter un client, faire la visite rapide', lien: 'Guide : suivre un dossier sur mahakim',
+    },
+  },
   {
     id: 'suivi', ecran: capture('suivi'), lien: { page: 'suivi' },
     ar: {
@@ -67,7 +88,7 @@ export const FONCTIONS: Fonction[] = [
     },
   },
   {
-    id: 'whatsapp', ecran: { src: '/landing/ecrans/whatsapp-520.webp', srcPetit: '/landing/ecrans/whatsapp-300.webp', l: 520, h: 1068, portrait: true }, lien: { page: 'alertes' },
+    id: 'whatsapp', ecran: { ar: WHATSAPP, fr: WHATSAPP }, lien: { page: 'alertes' },
     ar: {
       pastille: 'تنبيهات واتساب', h2: 'ملخص الصباح على واتساب، قبل الذهاب إلى المحكمة',
       p: 'كل صباح: جلسات اليوم، الآجال القريبة، والملفات التي تحركت. ثم تنبيه قبل 7 أيام وقبل 48 ساعة من آخر أجل، وعند كل تأخير أو حكم. الرسائل لا تتضمن أسماء الأطراف، ورقم الملف مختصر.',
@@ -142,7 +163,7 @@ export const FONCTIONS: Fonction[] = [
     },
   },
   {
-    id: 'actes', ecran: { src: '/landing/ecran-pack.webp', l: 1048, h: 1220, largeurMax: 500 }, lien: { page: 'actes' },
+    id: 'actes', ecran: capture('dossier-travail', 1364, 540), lien: { page: 'actes' },
     ar: {
       pastille: 'تحرير الوثائق', h2: 'ملف العمل والمقالات، جاهزة للمراجعة',
       p: 'من بطاقة الملف: ورقة الغلاف، اتفاقية الأتعاب، وصل التسبيق، حافظة المستندات، ورسالة الموكل، في ملف مضغوط واحد. ومسودات المقالات حسب مرحلة الملف، تراجعونها وتعدّلونها قبل أي إيداع.',
@@ -226,7 +247,7 @@ export const FAQ_ACCUEIL: Record<Langue, { q: string; r: string }[]> = {
 }
 
 /** Capture affichée en tête de chaque page « fonction » (components/pages/PageSeo.tsx). */
-export const ECRANS_PAGES: Partial<Record<PageId, Ecran>> = Object.fromEntries(
+export const ECRANS_PAGES: Partial<Record<PageId, Record<Langue, Ecran>>> = Object.fromEntries(
   FONCTIONS.filter((f) => 'page' in f.lien).map((f) => [(f.lien as { page: PageId }).page, f.ecran]),
 )
 

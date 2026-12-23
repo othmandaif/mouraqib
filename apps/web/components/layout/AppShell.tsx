@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useAuth, aDroit } from '@/hooks/useAuth'
@@ -16,9 +16,12 @@ import { useRaccourcis, AideRaccourcis } from '@/components/layout/Raccourcis'
 import { InviteInstallation } from '@/components/layout/InviteInstallation'
 import { SuiviNouveautes, type Compteurs } from '@/components/layout/SuiviNouveautes'
 import { MenuNotifications } from '@/components/layout/MenuNotifications'
+import { Aide } from '@/components/aide/Aide'
+import { Visite } from '@/components/aide/Visite'
+import { useReglage } from '@/components/aide/confort'
 import {
   Home, FolderOpen, Clock, Bell, Calendar, Menu, X, Sparkles, FileText, SlidersHorizontal, LogOut, Search, Users, Inbox, Wallet, Activity, ShieldCheck,
-  Contact, BookUser, Receipt, Lock, Plus, ChevronRight, ChevronLeft, Newspaper } from 'lucide-react'
+  Contact, BookUser, Receipt, Lock, Plus, ChevronRight, ChevronLeft, Newspaper, HelpCircle } from 'lucide-react'
 
 interface AppShellProps { children: React.ReactNode }
 
@@ -142,6 +145,12 @@ html[dir=ltr] .mp-tiroir{--depart:-100%}
 .mp-dsearch{flex:1;max-width:520px;display:flex;align-items:center;gap:10px;min-height:44px;padding:0 16px;border-radius:999px;background:#FFFFFF;border:1px solid #E4E0D6;color:#5E6B67;font-family:inherit;font-size:14px;cursor:pointer;text-align:start}
 .mp-dsearch:hover{border-color:#8C877C}
 .mp-dsearch kbd{margin-inline-start:auto;font-family:var(--font-plex),sans-serif;font-size:12px;color:#5E6B67;background:#F5F3EE;border:1px solid #E4E0D6;border-radius:6px;padding:1px 6px}
+/* « تكبير النص » (panneau d'aide) : le contenu et le menu grandissent ensemble */
+html[data-grand] .mp-main{zoom:1.15}
+html[data-grand] .mp-nav a{font-size:16.5px;min-height:48px}
+html[data-grand] .mp-bnav a,html[data-grand] .mp-bnav button{font-size:13.5px}
+.mp-aide-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid #CDE5DD;background:#E3F0EC;color:#0B4A40;font-family:inherit;font-size:14.5px;font-weight:600;cursor:pointer}
+.mp-aide-btn:hover{border-color:#0E5A4E}
 .mp-top,.mp-bnav{display:none}
 @media (max-width: 900px){
   .mp-side,.mp-dtop{display:none}
@@ -164,6 +173,19 @@ export function AppShell({ children }: AppShellProps) {
   const pathname = usePathname()
   const [menuOpen, setMenuOpen] = useState(false)
   const [recherche, setRecherche] = useState(false)
+  const [aideOuverte, setAideOuverte] = useState(false)
+  const [visite, setVisite] = useState(false)
+  const grandTexte = useReglage('malafipro_grand_texte')
+  useEffect(() => {
+    document.documentElement.toggleAttribute('data-grand', grandTexte)
+    return () => document.documentElement.removeAttribute('data-grand')
+  }, [grandTexte])
+  useEffect(() => {
+    const lancer = () => setVisite(true)
+    window.addEventListener('mp:visite', lancer)
+    return () => window.removeEventListener('mp:visite', lancer)
+  }, [])
+  const finVisite = useCallback(() => setVisite(false), [])
   const [enteteCache, setEnteteCache] = useState(false)
   const [defile, setDefile] = useState(false)
   const { aide, fermerAide } = useRaccourcis(!!user && user.role !== 'ADMIN')
@@ -198,7 +220,7 @@ export function AppShell({ children }: AppShellProps) {
     if (!loading && !user) router.push(pageConnexion())
   }, [user, loading, router])
 
-  useEffect(() => { setMenuOpen(false); setRecherche(false) }, [pathname])
+  useEffect(() => { setMenuOpen(false); setRecherche(false); setAideOuverte(false) }, [pathname])
   useEffect(() => {
     if (!menuOpen) return
     const fermer = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenuOpen(false) }
@@ -266,7 +288,7 @@ export function AppShell({ children }: AppShellProps) {
           const nom = verrou ? t('{rubrique} (مقفل في عرضكم)', { rubrique: t(label) }) : t(label)
           const actif = isActive(href)
           return (
-            <Link key={href} href={href} onClick={onClick} aria-current={actif ? 'page' : undefined} className="mp-entree" style={{ '--i': n++ } as React.CSSProperties}
+            <Link key={href} href={href} onClick={onClick} data-visite={href.slice(1)} aria-current={actif ? 'page' : undefined} className="mp-entree" style={{ '--i': n++ } as React.CSSProperties}
               {...(compact ? { 'aria-label': nom, title: nom } : {})}>
               <Icon size={19} strokeWidth={actif ? 2.2 : 1.8} aria-hidden />
               <span className="mp-lib" style={{ flex: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t(label)}</span>
@@ -286,7 +308,7 @@ export function AppShell({ children }: AppShellProps) {
 
   // Raccourci « ملف جديد » : ouvre l'ajout sur la page des dossiers (même si on y est déjà)
   const ajouterDossier = (onClick?: () => void) => (
-    <Link href="/dossiers?ajouter=1" className="mp-ajout" onClick={() => { onClick?.(); window.dispatchEvent(new Event('mp:ajout-dossier')) }}
+    <Link href="/dossiers?ajouter=1" className="mp-ajout" data-visite="ajout" onClick={() => { onClick?.(); window.dispatchEvent(new Event('mp:ajout-dossier')) }}
       {...(replie && !onClick ? { 'aria-label': t('ملف جديد'), title: t('ملف جديد') } : {})}>
       <Plus size={18} strokeWidth={2.2} aria-hidden /><span className="mp-lib">{t('ملف جديد')}</span>
     </Link>
@@ -343,8 +365,9 @@ export function AppShell({ children }: AppShellProps) {
         <header className={`mp-top${enteteCache ? ' cache' : ''}${defile ? ' ombre' : ''}`}>
           {brand(false)}
           <div style={{ display: 'flex', gap: 8 }}>
-            {!estAdmin && <button type="button" onClick={() => setRecherche(true)} className="mp-icon-btn" aria-label={t('بحث')}><Search size={20} strokeWidth={1.8} aria-hidden /></button>}
-            {!estAdmin && <MenuNotifications id="mobile" nonLues={nbNonLues} onLu={recompter} />}
+            {!estAdmin && <button type="button" data-visite="aide" onClick={() => setAideOuverte(true)} className="mp-icon-btn" aria-label={t('مساعدة')} style={{ background: '#E3F0EC', borderColor: '#CDE5DD', color: '#0B4A40' }}><HelpCircle size={20} strokeWidth={1.8} aria-hidden /></button>}
+            {!estAdmin && <button type="button" data-visite="recherche" onClick={() => setRecherche(true)} className="mp-icon-btn" aria-label={t('بحث')}><Search size={20} strokeWidth={1.8} aria-hidden /></button>}
+            {!estAdmin && <span data-visite="cloche" style={{ display: 'inline-flex' }}><MenuNotifications id="mobile" nonLues={nbNonLues} onLu={recompter} /></span>}
             <Link href={estAdmin ? '/admin' : '/parametres'} className="mp-icon-btn" aria-label={t('الإعدادات')} title={`${user.prenom} ${user.nom}`} style={{ padding: 0, overflow: 'hidden' }}>
               {user.avatar
                 // eslint-disable-next-line @next/next/no-img-element
@@ -357,13 +380,14 @@ export function AppShell({ children }: AppShellProps) {
         <main className="mp-main">
           <div className="mp-dtop">
             {estAdmin ? <span style={{ fontSize: 14, fontWeight: 600, color: '#0E5A4E', background: '#E3F0EC', borderRadius: 999, padding: '6px 14px' }}>{t('فضاء الإدارة')}</span> : (
-              <button type="button" className="mp-dsearch" onClick={() => setRecherche(true)} aria-label={t('بحث سريع (Ctrl K)')}>
+              <button type="button" className="mp-dsearch" data-visite="recherche" onClick={() => setRecherche(true)} aria-label={t('بحث سريع (Ctrl K)')}>
                 <Search size={18} strokeWidth={1.8} aria-hidden />{t('ابحث عن ملف، موكل، فاتورة…')}<kbd aria-hidden>Ctrl K</kbd>
               </button>
             )}
             {/* Barre du haut : notifications, puis le compte (photo, nom, cabinet) et la déconnexion */}
             <span style={{ marginInlineStart: 'auto', display: 'inline-flex', alignItems: 'center', gap: 12 }}>
-              {!estAdmin && <MenuNotifications id="bureau" nonLues={nbNonLues} onLu={recompter} />}
+              {!estAdmin && <button type="button" className="mp-aide-btn" data-visite="aide" onClick={() => setAideOuverte(true)}><HelpCircle size={19} aria-hidden />{t('مساعدة')}</button>}
+              {!estAdmin && <span data-visite="cloche" style={{ display: 'inline-flex' }}><MenuNotifications id="bureau" nonLues={nbNonLues} onLu={recompter} /></span>}
               {userBlock}
             </span>
           </div>
@@ -392,12 +416,17 @@ export function AppShell({ children }: AppShellProps) {
         </main>
         <RechercheGlobale ouvert={recherche} onFermer={() => setRecherche(false)} />
         {aide && <AideRaccourcis onFermer={fermerAide} />}
+        {!estAdmin && aideOuverte && (
+          <Aide telephone={abo?.contact.telephone} interdites={aDroit(user, 'FACTURATION') ? [] : ['facturation']} onFermer={() => setAideOuverte(false)}
+            onVisite={() => { setAideOuverte(false); setVisite(true) }} />
+        )}
+        {!estAdmin && visite && <Visite onFin={finVisite} />}
         {!estAdmin && <InviteInstallation />}
         <Suspense fallback={null}><BarreProgression /></Suspense>
 
         <nav className="mp-bnav" aria-label={t('التنقل السفلي')}>
           {(estAdmin ? BOTTOM_ADMIN : BOTTOM.filter((i) => !i.droit || aDroit(user, i.droit))).map(({ href, label, Icon }) => (
-            <Link key={href} href={href} aria-current={isActive(href) ? 'page' : undefined}
+            <Link key={href} href={href} data-visite={href.slice(1)} aria-current={isActive(href) ? 'page' : undefined}
               onClick={href === '/alertes' ? (e) => { e.preventDefault(); window.dispatchEvent(new Event('mp:notifications')) } : undefined}>
               <span style={{ position: 'relative', display: 'inline-flex' }}>
                 <Icon size={22} strokeWidth={1.8} aria-hidden />

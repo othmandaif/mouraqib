@@ -127,6 +127,13 @@ export default function CalendrierPage() {
   const [jourSel, setJourSel] = useState<Date>(new Date(now.getFullYear(), now.getMonth(), now.getDate()))
   const [semaine, setSemaine] = useState(0) // décalage en semaines (vue semaine)
   const [form, setForm] = useState(false)
+  // « إضافة موعد » depuis l'accueil ou l'aide (?ajouter=1), y compris quand l'agenda est déjà ouvert
+  useEffect(() => {
+    const ouvrir = () => { setForm(true); window.scrollTo({ top: 0, behavior: 'smooth' }) }
+    if (new URLSearchParams(window.location.search).get('ajouter')) ouvrir()
+    window.addEventListener('mp:ajout-rdv', ouvrir)
+    return () => window.removeEventListener('mp:ajout-rdv', ouvrir)
+  }, [])
   const { data, error, refetch } = useApi<Mois>(`/calendrier/mois?annee=${annee}&mois=${mois + 1}`)
   const { masques, differer } = useActionAnnulable()
   const { data: dossiers } = useApi<Dossier[]>(form ? '/dossiers' : null)

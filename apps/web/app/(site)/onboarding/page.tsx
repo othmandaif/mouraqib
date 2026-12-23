@@ -9,6 +9,8 @@ import { Logo } from '@/components/auth/AuthSplit'
 import { AjoutDossier } from '@/components/legal/AjoutDossier'
 import { VerifWhatsApp } from '@/components/legal/VerifWhatsApp'
 import type { Preferences } from '@/components/legal/preferences'
+import { CSS_PAS, Exemple } from '@/components/dashboard/PremiersPas'
+import { feter } from '@/components/aide/confettis'
 import { Attente } from '@/components/ui/Chargement'
 import { useLangue, pageConnexion } from '@/lib/langue'
 
@@ -17,9 +19,8 @@ const HEURES = ['06:00', '07:00', '08:00', '09:00', '10:00']
 const CARTE: React.CSSProperties = { flex: '999 1 520px', minWidth: 0, background: '#FFFFFF', border: '1px solid #E4E0D6', borderRadius: 20, padding: 32, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 22 }
 const PRIMARY: React.CSSProperties = { fontFamily: 'inherit', fontSize: 16, fontWeight: 600, background: 'var(--mp-action)', color: 'var(--mp-action-texte)', border: 0, borderRadius: 999, minHeight: 52, padding: '0 28px', cursor: 'pointer' }  // + className="mp-action" (survol, appui)
 const LIEN: React.CSSProperties = { fontFamily: 'inherit', fontSize: 15, fontWeight: 600, background: 'transparent', color: '#3B4A47', border: 0, minHeight: 44, cursor: 'pointer', padding: '0 4px' }
-const CSS = `@keyframes sk{0%{opacity:.55}50%{opacity:1}100%{opacity:.55}}
-@media (prefers-reduced-motion: no-preference){.ob-sk{animation:sk 1.4s ease-in-out infinite}}
-@media (max-width: 760px){.ob-carte{padding:20px 16px !important}.ob-wrap{padding:0 16px 48px !important}}`
+const CSS = `.ob-etape{white-space:nowrap}
+@media (max-width: 760px){.ob-etape:not([aria-current]) .ob-nom{display:none}.ob-etape:not([aria-current]){padding:6px !important}.ob-carte{padding:20px 16px !important}.ob-wrap{padding:0 16px 48px !important}}`
 
 const Coche = () => (
   <span style={{ flex: 'none', width: 28, height: 28, borderRadius: '50%', background: '#E3F0EC', color: '#0E5A4E', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -49,6 +50,7 @@ export default function OnboardingPage() {
   const terminer = async () => {
     setSaving(true)
     if (prefs) await apiFetch('/alertes/preferences', { method: 'PUT', body: JSON.stringify({ ...prefs, digestActif: true, digestHeure: heure }) }).catch(() => {})
+    feter()
     router.push('/dashboard')
   }
 
@@ -56,7 +58,7 @@ export default function OnboardingPage() {
 
   return (
     <div className="ob-wrap" style={{ background: '#F5F3EE', color: '#15201E', minHeight: '100vh', padding: '0 24px 64px', boxSizing: 'border-box' }}>
-      <style>{CSS}</style>
+      <style>{CSS + CSS_PAS}</style>
       <header style={{ maxWidth: 1100, margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '22px 0' }}>
         <Logo />
         <Link href="/dashboard" style={{ fontSize: 14, fontWeight: 600, color: '#3B4A47', padding: '10px 0', minHeight: 44, display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }}>{t('تخطّي الآن')}</Link>
@@ -67,9 +69,9 @@ export default function OnboardingPage() {
           {ETAPES.map((e, i) => {
             const cur = i === etape, fait = i < etape
             return (
-              <li key={e} aria-current={cur ? 'step' : undefined} style={{ display: 'flex', alignItems: 'center', gap: 10, borderRadius: 999, paddingBlock: 6, paddingInlineStart: 16, paddingInlineEnd: 6, fontSize: 14, ...(cur ? { background: '#15201E', color: '#FFFFFF', fontWeight: 600 } : { background: '#FFFFFF', border: '1px solid #E4E0D6', color: fait ? '#0B4A40' : '#3B4A47' }) }}>
+              <li key={e} className="ob-etape" aria-current={cur ? 'step' : undefined} style={{ display: 'flex', alignItems: 'center', gap: 10, borderRadius: 999, paddingBlock: 6, paddingInlineStart: 16, paddingInlineEnd: 6, fontSize: 14, ...(cur ? { background: '#15201E', color: '#FFFFFF', fontWeight: 600 } : { background: '#FFFFFF', border: '1px solid #E4E0D6', color: fait ? '#0B4A40' : '#3B4A47' }) }}>
                 {fait ? <Coche /> : <span className="num" style={{ width: 28, height: 28, borderRadius: '50%', background: cur ? '#F5F3EE' : '#EEEAE1', color: '#15201E', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{i + 1}</span>}
-                {t(e)}{fait && <span className="sr-only-ar"> {t('(تم)')}</span>}
+                <span className="ob-nom">{t(e)}</span>{fait && <span className="sr-only-ar"> {t('(تم)')}</span>}
               </li>
             )
           })}
@@ -121,22 +123,7 @@ export default function OnboardingPage() {
           )}
 
           <aside style={{ flex: '1 1 320px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 16 }}>
-            <div style={{ background: '#FFFFFF', border: '1px solid #E4E0D6', borderRadius: 20, padding: 22, display: 'flex', flexDirection: 'column', gap: 14 }}>
-              <span style={{ fontSize: 14, fontWeight: 600, color: '#3B4A47' }}>{t('ما سترونه بعد دقائق')}</span>
-              <div style={{ display: 'flex', flexDirection: 'column' }}>
-                <div style={{ alignSelf: 'flex-start', background: '#F5F3EE', border: '1px solid #E4E0D6', borderBottom: 0, borderRadius: '12px 12px 0 0', padding: '6px 14px 4px', marginInlineStart: 16 }}><span className="num" style={{ fontSize: 13, fontWeight: 600, color: '#5E6B67' }}>…/…/…</span></div>
-                <div style={{ border: '1px solid #E4E0D6', borderRadius: 16, padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }} aria-hidden="true">
-                  <div className="ob-sk" style={{ height: 14, width: '70%', borderRadius: 7, background: '#EEEAE1' }} />
-                  <div className="ob-sk" style={{ height: 12, width: '45%', borderRadius: 6, background: '#EEEAE1' }} />
-                  <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}><div className="ob-sk" style={{ width: 44, height: 44, borderRadius: 12, background: '#EEEAE1' }} /><div className="ob-sk" style={{ flex: 1, height: 12, borderRadius: 6, background: '#EEEAE1' }} /></div>
-                </div>
-              </div>
-            </div>
-            <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
-              {['مسار الملف كاملاً، من الإدراج إلى آخر إجراء', 'الآجال المفتوحة، عليكم أو على الخصم', 'قراءة أولى بالذكاء الاصطناعي، مع مصادرها'].map((e) => (
-                <li key={e} style={{ display: 'flex', gap: 12, alignItems: 'flex-start', fontSize: 15, lineHeight: 1.6 }}><Coche />{t(e)}</li>
-              ))}
-            </ul>
+            <Exemple />
             <div style={{ background: '#083B34', color: '#CFE5DD', borderRadius: 16, padding: '16px 18px', fontSize: 14, lineHeight: 1.7 }}>
               <strong style={{ color: '#FFFFFF', fontWeight: 600 }}>{t('بعدها:')}</strong> {t(['تفعيل واتساب لتصلكم التنبيهات، ثم اختيار وقت الملخص الصباحي.', 'اختيار وقت الملخص الصباحي.', 'لوحة القيادة، مع آجالكم مرتّبة من الأقرب إلى الأبعد.'][etape])}
             </div>

@@ -147,10 +147,10 @@ export const AR: Contenu = {
   ecrans: {
     pastille: 'من داخل التطبيق', titre: 'بسيط، بالعربية، على الحاسوب والهاتف', texte: 'هذه شاشات حقيقية من ملفاتي (بمعطيات تجريبية).',
     items: [
-      { src: '/landing/ecran-pack.webp', titre: 'ملف العمل', alt: 'شاشة ملف العمل: وثائق المكتب والأعمال الإجرائية' },
-      { src: '/landing/ecran-client.webp', titre: 'بطاقة الموكل', alt: 'شاشة بطاقة الموكل: الملفات والفواتير والأداءات' },
-      { src: '/landing/ecran-facture.webp', titre: 'الفاتورة', alt: 'شاشة فاتورة مرقمة مع الأداءات' },
-      { src: '/landing/app-agenda-1200.webp', titre: 'الأجندة', alt: 'أجندة الجلسات والآجال على الحاسوب والهاتف' },
+      { src: '/landing/ecrans/dossier-travail-ar-2312-1200.webp', titre: 'ملف العمل', alt: 'شاشة ملف العمل: وثائق المكتب والأعمال الإجرائية' },
+      { src: '/landing/ecrans/fiche-client-ar-2312-1200.webp', titre: 'بطاقة الموكل', alt: 'شاشة بطاقة الموكل: الملفات والفواتير والأداءات' },
+      { src: '/landing/ecrans/facture-ar-2312-1200.webp', titre: 'الفاتورة', alt: 'شاشة فاتورة مرقمة مع الأداءات' },
+      { src: '/landing/ecrans/agenda-ar-2312-1200.webp', titre: 'الأجندة', alt: 'أجندة الجلسات والآجال لشهر دجنبر' },
     ],
   },
   compare: {
@@ -290,10 +290,10 @@ export const FR: Contenu = {
   ecrans: {
     pastille: 'Dans l’application', titre: 'Simple, en arabe, sur ordinateur et téléphone', texte: 'Captures réelles de MalafiPro (données de démonstration).',
     items: [
-      { src: '/landing/ecran-pack.webp', titre: 'Dossier de travail', alt: 'Écran dossier de travail : documents et actes' },
-      { src: '/landing/ecran-client.webp', titre: 'Fiche client', alt: 'Écran fiche client : dossiers, factures, règlements' },
-      { src: '/landing/ecran-facture.webp', titre: 'Facture', alt: 'Écran facture numérotée avec règlements' },
-      { src: '/landing/app-agenda-1200.webp', titre: 'Agenda', alt: 'Agenda des audiences et délais sur PC et mobile' },
+      { src: '/landing/ecrans/dossier-travail-fr-2312-1200.webp', titre: 'Dossier de travail', alt: 'Écran dossier de travail : documents et actes' },
+      { src: '/landing/ecrans/fiche-client-fr-2312-1200.webp', titre: 'Fiche client', alt: 'Écran fiche client : dossiers, factures, règlements' },
+      { src: '/landing/ecrans/facture-fr-2312-1200.webp', titre: 'Facture', alt: 'Écran facture numérotée avec règlements' },
+      { src: '/landing/ecrans/agenda-fr-2312-1200.webp', titre: 'Agenda', alt: 'Agenda des audiences et délais du mois de décembre' },
     ],
   },
   compare: {

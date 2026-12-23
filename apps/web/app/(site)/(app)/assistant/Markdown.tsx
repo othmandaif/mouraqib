@@ -64,7 +64,7 @@ export function Markdown({ texte }: { texte: string }) {
     // puces - ou •
     const puce = t.match(/^[-•]\s+(.*)$/)
     // listes numérotées 1. 2.
-    const num = t.match(/^\d+\.\s+(.*)$/)
+    const num = t.match(/^(\d+)\.\s+(.*)$/)
 
     if (puce) {
       liste.push(<li key={`li-${i}`} style={{ marginBottom: 3, lineHeight: 1.8 }}>{rendreInline(puce[1], `li-${i}`)}</li>)
@@ -82,8 +82,9 @@ export function Markdown({ texte }: { texte: string }) {
       )
     } else if (num) {
       blocs.push(
-        <div key={`n-${i}`} style={{ margin: '3px 0', lineHeight: 1.8, display: 'flex', gap: 6, flexDirection: 'row-reverse' }}>
-          <span>{rendreInline(num[1], `n-${i}`)}</span>
+        <div key={`n-${i}`} style={{ margin: '3px 0', lineHeight: 1.8, display: 'flex', gap: 8 }}>
+          <span className="num" style={{ minWidth: 18, fontWeight: 600, color: C.goldD }}>{num[1]}.</span>
+          <span>{rendreInline(num[2], `n-${i}`)}</span>
         </div>,
       )
     } else if (t === '') {
