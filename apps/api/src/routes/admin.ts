@@ -108,7 +108,14 @@ const PLANS = ['SOLO', 'CABINET', 'SUR_MESURE'] as const
 
 // Santé de la chaîne des délais (workers, synchronisation, alertes, avocats à appeler)
 router.get('/sante', async (_req: AuthRequest, res: Response): Promise<void> => {
-  res.json(await controleSecurite(false))
+  const [controle, brut] = await Promise.all([controleSecurite(false), redisConnection.get('sauvegarde:derniere').catch(() => null)])
+  // Écrite par deploy/sauvegarde.sh ; null = jamais faite sur ce serveur
+  let sauvegarde: { date: string; horsServeur: boolean; enRetard: boolean } | null = null
+  try {
+    const v = brut ? JSON.parse(brut) as { date: string; distante: string } : null
+    if (v) sauvegarde = { date: v.date, horsServeur: v.distante === 'oui', enRetard: Date.now() - Date.parse(v.date) > 36 * 3_600_000 }
+  } catch { /* valeur illisible : traitée comme absente */ }
+  res.json({ ...controle, sauvegarde })
 })
 
 const SELECT_COMPTE = {

@@ -38,13 +38,20 @@ model User {
   // ─── Design V2 ───
   barreau               String? // هيئة المحامين (ex. « هيئة الدار البيضاء »)
   preferences           Json? // { matrice, digestHeure, calmeDebut, calmeFin, rappels }
-  calendarToken         String?      @unique // inutilisé (synchronisation agenda retirée), gardé pour ne pas migrer
+  calendarToken         String?      @unique // abonnement Google Agenda / Outlook (lien .ics secret, révocable)
   deuxFacteurs          Boolean      @default(false) // code WhatsApp à chaque nouvelle connexion
   motDePasseChangeAt    DateTime?
   doitChangerMdp        Boolean      @default(false) // mot de passe provisoire donné par l'admin : à changer à la connexion
   suppressionDemandeeAt DateTime? // suppression définitive 30 jours après
   invitationsEnvoyees   Invitation[]
   rendezVous            RendezVous[]
+
+  // ─── Parrainage : un mois offert au parrain à l'activation de chaque filleul ───
+  codeParrainage     String?   @unique
+  parrainId          String?
+  parrain            User?     @relation("Parrainage", fields: [parrainId], references: [id], onDelete: SetNull)
+  filleuls           User[]    @relation("Parrainage")
+  parrainRecompenseA DateTime? // sur le FILLEUL : date où son parrain a reçu son mois (jamais deux fois)
 
   cabinet   Cabinet? @relation(fields: [cabinetId], references: [id])
   cabinetId String?
@@ -61,9 +68,11 @@ model User {
   memoires        MemoireAvocat[]
   modelesDocument ModeleDocument[]
   documents       Document[]
+  notes           NoteDossier[]
 
   @@index([email])
   @@index([cabinetId])
+  @@index([parrainId])
   @@index([statut])
 }
 
@@ -166,6 +175,9 @@ model Dossier {
   messagesChat  MessageChat[]
   conversations Conversation[]
   rendezVous    RendezVous[]
+  pieces        PieceDossier[]
+  notes         NoteDossier[]
+  partage       PartageDossier?
 
   @@unique([anneeDossier, codeRole, numeroDossier, tribunal, userId])
   @@index([userId])
@@ -767,6 +779,7 @@ model Facture {
   emiseAt    DateTime?
   annuleeAt  DateTime?
   reglements Reglement[]
+  relances   RelanceFacture[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -825,14 +838,14 @@ enum ModeReglement {
 
 /// Charges du cabinet de l'avocat (loyer, salaires, frais de greffe…) : avec les encaissements, donnent le bénéfice.
 model ChargeCabinet {
-  id              String   @id @default(cuid())
+  id              String          @id @default(cuid())
   userId          String // créateur
   cabinetId       String?
   date            DateTime
   categorie       CategorieCharge
   libelle         String
   montantCentimes Int
-  createdAt       DateTime @default(now())
+  createdAt       DateTime        @default(now())
 
   @@index([userId, date])
 }
@@ -883,4 +896,79 @@ enum TypeMemoire {
   PRATIQUE // domaine, juridictions, type de clientèle
   CORRECTION // erreur de l'assistant rectifiée par l'avocat
   FORMULE // formules et tournures de rédaction
+}
+
+// ─── Pièces du dossier : fichiers sur disque (PIECES_DIR), texte extrait en base pour la recherche ───
+
+enum StatutTexte {
+  EN_ATTENTE
+  PRET
+  VIDE // aucun texte reconnu (photo, plan…)
+  INDISPONIBLE // outil de lecture absent du serveur : repris au prochain démarrage
+  ECHEC
+}
+
+model PieceDossier {
+  id            String      @id @default(cuid())
+  dossierId     String
+  dossier       Dossier     @relation(fields: [dossierId], references: [id], onDelete: Cascade)
+  auteurId      String? // membre qui l'a déposée (sans relation : la pièce reste au dossier s'il quitte le cabinet)
+  nom           String
+  mime          String
+  taille        Int
+  chemin        String // relatif à PIECES_DIR
+  statutTexte   StatutTexte @default(EN_ATTENTE)
+  texte         String?     @db.Text
+  recherche     String?     @db.Text // texte normalisé (hamza, voyelles, accents)
+  partageClient Boolean     @default(false) // visible sur la page de suivi du client
+  createdAt     DateTime    @default(now())
+
+  @@index([dossierId, createdAt])
+  @@index([statutTexte])
+}
+
+// ─── Notes et tâches (texte ou dictée) ───
+
+model NoteDossier {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dossierId String?
+  dossier   Dossier?  @relation(fields: [dossierId], references: [id], onDelete: Cascade)
+  texte     String    @db.Text
+  estTache  Boolean   @default(false)
+  echeance  DateTime? // tâche : jour prévu
+  faiteAt   DateTime?
+  dictee    Boolean   @default(false)
+  createdAt DateTime  @default(now())
+
+  @@index([userId, faiteAt])
+  @@index([dossierId, createdAt])
+}
+
+// ─── Page de suivi du client : un lien par dossier, révocable ───
+
+model PartageDossier {
+  id          String    @id @default(cuid())
+  dossierId   String    @unique
+  dossier     Dossier   @relation(fields: [dossierId], references: [id], onDelete: Cascade)
+  langue      String    @default("ar")
+  message     String? // mot de l'avocat affiché en haut de la page
+  expireAt    DateTime
+  vues        Int       @default(0)
+  derniereVue DateTime?
+  createdAt   DateTime  @default(now())
+}
+
+// ─── Relances d'impayés : trace de chaque message envoyé par l'avocat depuis SON WhatsApp ───
+
+model RelanceFacture {
+  id        String   @id @default(cuid())
+  factureId String
+  facture   Facture  @relation(fields: [factureId], references: [id], onDelete: Cascade)
+  userId    String
+  niveau    Int // 1 = rappel courtois, 2 = relance, 3 = dernier rappel
+  createdAt DateTime @default(now())
+
+  @@index([factureId, createdAt])
 }

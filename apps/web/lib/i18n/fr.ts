@@ -2161,4 +2161,8 @@ export const FR: Record<string, string> = {
   'آخر يوم غير صالح للإيداع ({raison}): أودعوا يوم {date} على الأكثر.': 'Le dernier jour ne convient pas pour déposer ({raison}) : déposez au plus tard le {date}.',
   '(متوقع)': '(prévu)',
   'يوم عطلة: {nom}': 'Jour férié : {nom}',
+  'لم تُسجَّل أي نسخة احتياطية على هذا الخادم. شغّلوا deploy/sauvegarde.sh.': 'Aucune sauvegarde enregistrée sur ce serveur. Lancez deploy/sauvegarde.sh.',
+  'آخر نسخة احتياطية قديمة: {date}. تحققوا من المهمة الليلية.': 'Dernière sauvegarde trop ancienne : {date}. Vérifiez la tâche de nuit.',
+  'النسخة الاحتياطية تبقى على الخادم نفسه. فعّلوا النسخ الخارجي (SAUVEGARDE_DISTANTE).': 'La sauvegarde reste sur le même serveur. Activez la copie extérieure (SAUVEGARDE_DISTANTE).',
+  'آخر نسخة احتياطية: {date}، مع نسخة مشفرة خارج الخادم.': 'Dernière sauvegarde : {date}, avec une copie chiffrée hors du serveur.',
 }

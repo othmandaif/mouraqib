@@ -173,13 +173,34 @@ Ajoute cette ligne (sauvegarde chaque nuit à 3 h, 14 jours gardés) :
 
 Teste tout de suite : `bash deploy/sauvegarde.sh`
 
-**Une copie doit sortir du VPS** (si le VPS disparaît, les sauvegardes aussi). Le plus simple, chaque semaine depuis ton PC :
+La sauvegarde contient toute la base : comptes, dossiers, factures **et textes de loi** (`chunk_juridique`). Le script échoue si les textes de loi sont dans la base mais pas dans le fichier.
 
-```powershell
-scp root@IP:/opt/malafipro-sauvegardes/*.dump D:\Sauvegardes-MalafiPro\
+### Copie hors du VPS (à faire une fois)
+
+Si le VPS disparaît, les sauvegardes locales aussi. Le script envoie donc chaque nuit une copie **chiffrée** de la base et des pièces des dossiers vers un stockage de ton choix (Contabo Object Storage, Cloudflare R2, Backblaze B2, Google Drive…).
+
+```bash
+apt install -y rclone
+rclone config
 ```
 
-(Mieux ensuite : un stockage objet dans l'Union européenne, par ex. Contabo Object Storage, avec `rclone`.)
+1. `n` (nouveau), nom **`stockage`**, puis choisis ton fournisseur (type `s3` pour Contabo, R2 et B2 ; `drive` pour Google Drive) et colle les clés qu'il te donne.
+2. `n` encore, nom **`secours`**, type **`crypt`**, remote : `stockage:NOM-DU-BUCKET`, chiffrement des noms de fichiers : `standard`, puis un mot de passe généré par rclone.
+3. **Note ce mot de passe hors du VPS** (gestionnaire de mots de passe). Sans lui, les copies sont illisibles.
+4. Dans `deploy/.env.prod` : `SAUVEGARDE_DISTANTE=secours:`
+5. Teste : `bash deploy/sauvegarde.sh`, puis `rclone lsf -R secours:base`
+
+Garde aussi une copie de `deploy/.env.prod` hors du VPS : sans `CREDENTIALS_ENCRYPTION_KEY` et `JWT_SECRET`, une base restaurée perd des identifiants chiffrés et les liens envoyés aux clients.
+
+La date de la dernière sauvegarde s'affiche dans `/admin/sante`, avec une alerte au bout de 36 heures sans sauvegarde.
+
+### Vérifier qu'une sauvegarde se restaure (une fois par mois)
+
+```bash
+bash deploy/restaurer.sh --essai
+```
+
+La sauvegarde est restaurée dans une base temporaire, les lignes sont comptées, puis la base temporaire est effacée. La production n'est pas touchée.
 
 ---
 
@@ -217,9 +238,28 @@ Les migrations de base s'appliquent toutes seules au démarrage de l'API. Fais u
 ## Restaurer une sauvegarde (en cas de problème)
 
 ```bash
+cd /opt/malafipro
+# VPS neuf : récupérer d'abord les copies hors du VPS (même configuration rclone, même mot de passe)
+rclone copy secours:base /opt/malafipro-sauvegardes
+rclone copy secours:pieces /opt/malafipro-pieces
+# Remplacer la base (confirmation demandée ; en cas d'échec, la base actuelle reste intacte)
+bash deploy/restaurer.sh --pour-de-vrai /opt/malafipro-sauvegardes/FICHIER.dump
+```
+
+### Copier seulement les textes de loi du PC vers le VPS
+
+Utile si la base du VPS a été créée vide. Sur le PC :
+
+```powershell
+docker exec mouraqib-postgres-1 pg_dump -U mouraqib -d mouraqib_dev -Fc -t chunk_juridique -f /tmp/lois.dump
+docker cp mouraqib-postgres-1:/tmp/lois.dump .
+scp lois.dump root@IP:/opt/malafipro/
+```
+
+Sur le VPS :
+
+```bash
 C="docker compose -f docker-compose.prod.yml --env-file deploy/.env.prod"
-$C stop api web
-$C cp /opt/malafipro-sauvegardes/FICHIER.dump postgres:/tmp/r.dump
-$C exec postgres pg_restore -U mouraqib -d mouraqib_dev --clean --if-exists --no-owner /tmp/r.dump
-$C start api web
+$C exec -T postgres psql -U mouraqib -d mouraqib_dev -c "CREATE EXTENSION IF NOT EXISTS vector"
+$C exec -T postgres pg_restore -U mouraqib -d mouraqib_dev --no-owner < lois.dump && rm lois.dump
 ```

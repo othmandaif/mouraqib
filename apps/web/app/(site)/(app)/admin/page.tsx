@@ -35,6 +35,7 @@ type Sante = {
   mahakim?: { panneDepuis: string | null; echecsConsecutifs: number; enPause: boolean }
   fileSynchro?: { enAttente: number; parMinute: number; heuresPourVider: number }
   delaisUrgentsSansWhatsapp: { userId: string; nom: string; telephone: string | null; delais: number }[]
+  sauvegarde?: { date: string; horsServeur: boolean; enRetard: boolean } | null
   erreurs?: { derniere24h: number; recentes: { quand: string; source: 'serveur' | 'navigateur'; message: string; ou: string }[] }
 }
 type Plan = 'SOLO' | 'CABINET' | 'SUR_MESURE'
@@ -474,6 +475,16 @@ function OngletSante() {
         <div role="alert" style={{ background: '#FDF1DC', border: '1px solid #F2D29B', borderRadius: 12, padding: '12px 14px', fontSize: 14, color: '#5C3B05', lineHeight: 1.7 }}>
           {tr('المزامنة متأخرة:')}{' '}<span className="num">{sante.fileSynchro.enAttente}</span>{' '}{tr('ملفاً في الانتظار، أي حوالي')}{' '}<span className="num">{sante.fileSynchro.heuresPourVider}</span>{' '}{tr('ساعة بالوتيرة الحالية (')}<span className="num">{sante.fileSynchro.parMinute}</span>{' '}{tr('ملفاً في الدقيقة). ارفعوا SCRAPER_PAR_MINUTE أو أضيفوا خادماً للمزامنة.')}
         </div>
+      )}
+      {(!sante.sauvegarde || sante.sauvegarde.enRetard || !sante.sauvegarde.horsServeur) && (
+        <div role="alert" style={{ background: '#FDF1DC', border: '1px solid #F2D29B', borderRadius: 12, padding: '12px 14px', fontSize: 14, color: '#5C3B05', lineHeight: 1.7 }}>
+          {!sante.sauvegarde ? tr('لم تُسجَّل أي نسخة احتياطية على هذا الخادم. شغّلوا deploy/sauvegarde.sh.')
+            : sante.sauvegarde.enRetard ? tr('آخر نسخة احتياطية قديمة: {date}. تحققوا من المهمة الليلية.', { date: fmtDate(sante.sauvegarde.date) })
+            : tr('النسخة الاحتياطية تبقى على الخادم نفسه. فعّلوا النسخ الخارجي (SAUVEGARDE_DISTANTE).')}
+        </div>
+      )}
+      {sante.sauvegarde && !sante.sauvegarde.enRetard && sante.sauvegarde.horsServeur && (
+        <p style={{ margin: 0, fontSize: 14, color: '#3B4A47' }}>{tr('آخر نسخة احتياطية: {date}، مع نسخة مشفرة خارج الخادم.', { date: fmtDate(sante.sauvegarde.date) })}</p>
       )}
       <div className="ad-g">
         <Chiffre t={tr('ملفات غير مُزامنة منذ 48 ساعة')} v={sante.dossiersNonSynchronises} alerte={sante.dossiersNonSynchronises > 0} />

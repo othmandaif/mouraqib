@@ -13,6 +13,8 @@ RUN npx prisma generate && npm run build
 FROM node:20-bookworm-slim AS runner
 WORKDIR /app
 ENV NODE_ENV=production
+# Lecture des pièces : texte des PDF (poppler) et des scans en arabe et en français (tesseract)
+RUN apt-get update && apt-get install -y --no-install-recommends poppler-utils tesseract-ocr tesseract-ocr-ara tesseract-ocr-fra && rm -rf /var/lib/apt/lists/*
 COPY package*.json ./
 RUN if [ -f package-lock.json ]; then npm ci --omit=dev; else npm install --omit=dev; fi \
  && npx playwright install --with-deps chromium \

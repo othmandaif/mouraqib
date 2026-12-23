@@ -91,6 +91,11 @@ services:
       WEB_URL: https://${DOMAINE}
       TRUST_PROXY: 2          # Caddy + Next.js devant l'API
       TZ: UTC
+      PIECES_DIR: /data/pieces
+      OMP_THREAD_LIMIT: 1     # lecture des scans (tesseract) : un seul cœur, le site reste fluide
+    volumes:
+      # Pièces des dossiers : dossier du VPS (copié hors du VPS par deploy/sauvegarde.sh)
+      - ${PIECES_HOTE:-/opt/malafipro-pieces}:/data/pieces
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
@@ -122,6 +127,21 @@ services:
     depends_on: [api]
     mem_limit: 768m
 
+  # Dictée vocale sur le VPS (facultatif, pas démarré par « up ») : voir docs/OUTILS.md. Environ 1 à 2 Go de mémoire :
+  # à n'activer que si « docker stats » montre de la marge.   … --profile dictee up -d
+  dictee:
+    profiles: ["dictee"]
+    image: ghcr.io/speaches-ai/speaches:latest-cpu
+    restart: unless-stopped
+    environment:
+      PRELOAD_MODELS: '["Systran/faster-whisper-small"]'
+      WHISPER__COMPUTE_TYPE: int8
+      ENABLE_UI: "false"
+    volumes:
+      - dictee_modeles:/home/ubuntu/.cache/huggingface/hub
+    mem_limit: 2g
+    cpus: 2
+
   # Outil ponctuel (pas démarré par « up ») : insère les 73 tribunaux dans une base neuve
   #   docker compose -f docker-compose.prod.yml --env-file deploy/.env.prod run --rm seed
   seed:
@@ -137,5 +157,6 @@ volumes:
   postgres_data:
   redis_data:
   waha_sessions:
+  dictee_modeles:
   caddy_data:
   caddy_config:
