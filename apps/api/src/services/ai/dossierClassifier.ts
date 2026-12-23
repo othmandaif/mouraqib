@@ -2,7 +2,7 @@ import { TypeProcedure, StatutDossier } from '@prisma/client'
 import { prisma } from '../../utils/prisma'
 import { DeadlineService } from '../deadlines/deadlineService'
 import { askDeepseek, limiterTexte } from './deepseek'
-import { PROMPT_CLASSIFICATION } from './prompts.ar'
+import { PROMPT_CLASSIFICATION, CONSIGNE_FR_CLASSIFICATION } from './prompts.ar'
 import { logger } from '../../utils/logger'
 
 
@@ -23,6 +23,7 @@ export async function analyserDossierIA(dossierId: string): Promise<void> {
   const dossier = await prisma.dossier.findUnique({
     where: { id: dossierId },
     include: {
+      user: { select: { langue: true } }, // le résumé suit la langue du compte
       evenements: { orderBy: { datePublicationGreffe: 'desc' }, take: 20 },
     },
   })
@@ -42,7 +43,7 @@ export async function analyserDossierIA(dossierId: string): Promise<void> {
 ${historique}`
 
   try {
-    const res = await askDeepseek<ClassificationDossier>(PROMPT_CLASSIFICATION, userPrompt, { json: true })
+    const res = await askDeepseek<ClassificationDossier>(PROMPT_CLASSIFICATION + (dossier.user.langue === 'fr' ? CONSIGNE_FR_CLASSIFICATION : ''), userPrompt, { json: true })
 
     const typeProcedure = PROCEDURES.includes(res.typeProcedure)
       ? (res.typeProcedure as TypeProcedure)

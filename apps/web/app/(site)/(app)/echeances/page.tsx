@@ -13,14 +13,15 @@ import { useTribunaux } from '@/hooks/useTribunaux'
 import { useToast } from '@/components/Toast'
 import { SqueletteCartes, Nombre, ErreurChargement, DepuisSynchro, useEnvoi } from '@/components/ui/Chargement'
 import { t as tr } from '@/lib/langue'
+import { motMahakim, partiesLisibles } from '@/lib/mahakimFr'
 import {
-  DeadlineCard, WatchRow, EcheanceItem, EyeIcon, joursRestants, useCompleteWithUndo, fmtJM, heure, titreDelai, adversaire, lireTitre,
+  DeadlineCard, WatchRow, EcheanceItem, EyeIcon, joursRestants, useCompleteWithUndo, fmtJM, heure, titreCourt, adversaire, lireTitre,
 } from '@/components/legal/DeadlineCard'
 
 type Onglet = 'agir' | 'surveiller' | 'faits' | 'expires'
 const SEG: React.CSSProperties = { fontFamily: 'inherit', fontSize: 15, fontWeight: 600, background: 'transparent', color: '#3B4A47', border: 0, borderRadius: 999, padding: '0 18px', minHeight: 42, cursor: 'pointer' }
 const SEG_ON: React.CSSProperties = { ...SEG, background: '#FFFFFF', color: '#15201E', boxShadow: '0 1px 2px rgba(8,59,52,.12)' }
-const nomCourt = (e: EcheanceItem) => lireTitre(e.dossier.titreAffaire).demandeur.split(' ').slice(0, 2).join(' ') || e.dossier.numeroDossier
+const nomCourt = (e: EcheanceItem) => motMahakim(lireTitre(e.dossier.titreAffaire).demandeur).split(' ').slice(0, 2).join(' ') || e.dossier.numeroDossier
 
 export default function EcheancesPage() {
   const { toast } = useToast()
@@ -63,8 +64,8 @@ export default function EcheancesPage() {
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, background: '#FFFFFF', border: '1px solid #E4E0D6', borderRadius: 16, padding: '14px 18px' }}>
         <span style={{ width: 32, height: 32, borderRadius: '50%', background: '#0E5A4E', color: '#FFFFFF', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><Check size={16} strokeWidth={2.4} aria-hidden /></span>
         <div style={{ flex: '1 1 240px', display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-          <span style={{ fontSize: 15, fontWeight: 600 }}>{titreDelai(e)}</span>
-          <span style={{ fontSize: 13, color: '#5E6B67' }}><span className="num">{e.dossier.numeroDossier}</span>{e.dossier.titreAffaire ? ` · ${e.dossier.titreAffaire.split(/\s+[—-]\s+/)[0]}` : ''}{quand && <>{' '}{tr('· سُجّل')}{' '}{aujourdhui ? tr('اليوم') : <span className="num">{fmtJM(quand)}</span>} <span className="num">{heure(quand)}</span></>}</span>
+          <span style={{ fontSize: 15, fontWeight: 600 }}>{titreCourt(e)}</span>
+          <span style={{ fontSize: 13, color: '#5E6B67' }}><span className="num">{e.dossier.numeroDossier}</span>{e.dossier.titreAffaire ? ` · ${partiesLisibles(e.dossier.titreAffaire.split(/\s+[—-]\s+/)[0])}` : ''}{quand && <>{' '}{tr('· سُجّل')}{' '}{aujourdhui ? tr('اليوم') : <span className="num">{fmtJM(quand)}</span>} <span className="num">{heure(quand)}</span></>}</span>
         </div>
         <button type="button" onClick={() => rouvrir(e)} style={{ fontFamily: 'inherit', fontSize: 14, fontWeight: 600, background: 'transparent', color: '#0E5A4E', border: 0, padding: '0 8px', minHeight: 44, cursor: 'pointer' }}>{tr('إلغاء الإنجاز')}</button>
       </div>
@@ -130,7 +131,7 @@ export default function EcheancesPage() {
                 <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 8 }}><EyeIcon size={20} />{tr('آجال الخصم · لا إجراء عليكم')}</h2>
                 {aSurveiller.map((e) => (
                   <div key={e.id} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                    <Link href={e.dossier.id ? `/dossiers/${e.dossier.id}` : '#'} style={{ fontSize: 13, color: '#5E6B67', textDecoration: 'none' }}><span className="num">{e.dossier.numeroDossier}</span>{e.dossier.titreAffaire ? ` · ${e.dossier.titreAffaire.split(/\s+[—-]\s+/)[0]}` : ''}</Link>
+                    <Link href={e.dossier.id ? `/dossiers/${e.dossier.id}` : '#'} style={{ fontSize: 13, color: '#5E6B67', textDecoration: 'none' }}><span className="num">{e.dossier.numeroDossier}</span>{e.dossier.titreAffaire ? ` · ${partiesLisibles(e.dossier.titreAffaire.split(/\s+[—-]\s+/)[0])}` : ''}</Link>
                     <WatchRow e={e} partie={adversaire(e.dossier.titreAffaire, e.dossier.roleClient) || undefined} onBasculer={basculer} attente={cle === e.id} />
                   </div>
                 ))}
@@ -142,7 +143,7 @@ export default function EcheancesPage() {
                 {advExpires.map((e) => (
                   <div key={e.id} style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', justifyContent: 'space-between', background: '#E3F0EC', borderRadius: 14, padding: 16 }}>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                      <strong style={{ fontSize: 15, fontWeight: 600, color: '#0B4A40' }}>{titreDelai(e).split(' - ')[0]}{' '}{tr('الخصم انتهى')}{' '}<span className="num">{fmtJM(e.dateLimite)}</span>{tr(': الحكم يصبح نهائياً ← التنفيذ')}</strong>
+                      <strong style={{ fontSize: 15, fontWeight: 600, color: '#0B4A40' }}>{titreCourt(e)}{' '}{tr('الخصم انتهى')}{' '}<span className="num">{fmtJM(e.dateLimite)}</span>{tr(': الحكم يصبح نهائياً ← التنفيذ')}</strong>
                       <span style={{ fontSize: 13, color: '#23443C' }}><span className="num">{e.dossier.numeroDossier}</span>{' '}{tr('· تحققوا من عدم تسجيل طعن على محاكم.')}</span>
                     </div>
                     <Link className="mp-action" href={e.dossier.id ? `/documents?dossier=${e.dossier.id}&acte=EXECUTION` : '/documents'} style={{ fontFamily: 'inherit', fontSize: 14, fontWeight: 600, background: 'var(--mp-action)', color: 'var(--mp-action-texte)', borderRadius: 999, padding: '0 16px', minHeight: 44, display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }}>{tr('طلب التنفيذ')}</Link>
@@ -172,7 +173,7 @@ export default function EcheancesPage() {
               <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 8 }}><EyeIcon />{tr('على الخصم')}</h2>
               {aSurveiller.slice(0, 5).map((e, i) => (
                 <button key={e.id} type="button" onClick={() => setOnglet('surveiller')} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 14, fontFamily: 'inherit', background: 'transparent', border: 0, borderTop: i ? '1px solid #EEEAE1' : 0, paddingTop: i ? 10 : 0, color: '#15201E', cursor: 'pointer', textAlign: 'start' }}>
-                  <span>{titreDelai(e).split(' - ')[0].replace('أجل ', '')}{' '}{tr('· ملف')}{' '}{nomCourt(e)}</span>
+                  <span>{titreCourt(e).replace('أجل ', '')}{' '}{tr('· ملف')}{' '}{nomCourt(e)}</span>
                   <span className="num" style={{ color: '#4D5B57', fontWeight: 600 }}>{fmtJM(e.dateLimite)}</span>
                 </button>
               ))}

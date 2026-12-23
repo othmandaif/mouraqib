@@ -1,6 +1,7 @@
 import { Card } from '@/components/ui/Card'
 import { FileText } from 'lucide-react'
 import { t as tr } from '@/lib/langue'
+import { motMahakim } from '@/lib/mahakimFr'
 
 interface Recours {
   type: string
@@ -36,7 +37,7 @@ export function AppealsTable({ recours, title = tr('عرائض الطعن') }: A
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-right border-collapse font-arabic">
+          <table className="w-full text-start border-collapse font-arabic">
             <thead>
               <tr className="border-b border-border">
                 <th className="py-2 px-3 text-[11px] font-medium font-sans text-text-muted whitespace-nowrap">{tr('تعرض/إستئناف/عريضة نقض')}</th>
@@ -51,13 +52,13 @@ export function AppealsTable({ recours, title = tr('عرائض الطعن') }: A
             <tbody>
               {recours.map((r, i) => (
                 <tr key={i} className="border-b border-border/50 last:border-0">
-                  <td className="py-2.5 px-3 text-sm text-text-primary">{val(r.type)}</td>
-                  <td className="py-2.5 px-3 text-sm text-text-secondary">{val(r.partie)}</td>
+                  <td className="py-2.5 px-3 text-sm text-text-primary">{motMahakim(val(r.type))}</td>
+                  <td className="py-2.5 px-3 text-sm text-text-secondary">{motMahakim(val(r.partie))}</td>
                   <td className="py-2.5 px-3 text-sm text-text-secondary tabular-nums" dir="ltr">{val(r.dateDepot ?? r.date)}</td>
                   <td className="py-2.5 px-3 text-sm text-text-secondary tabular-nums" dir="ltr">{val(r.numero)}</td>
                   <td className="py-2.5 px-3 text-sm text-text-secondary tabular-nums" dir="ltr">{val(r.numeroEnvoi)}</td>
                   <td className="py-2.5 px-3 text-sm text-text-secondary tabular-nums" dir="ltr">{val(r.dateEnvoi)}</td>
-                  <td className="py-2.5 px-3 text-sm text-text-secondary">{val(r.tribunal ?? r.statut)}</td>
+                  <td className="py-2.5 px-3 text-sm text-text-secondary">{motMahakim(val(r.tribunal ?? r.statut))}</td>
                 </tr>
               ))}
             </tbody>

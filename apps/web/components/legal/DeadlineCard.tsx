@@ -8,6 +8,7 @@ import { useToast, TOAST_MS } from '@/components/Toast'
 import { Attente } from '@/components/ui/Chargement'
 import { useAuth, aDroit } from '@/hooks/useAuth'
 import { t as tr, langueCourante } from '@/lib/langue'
+import { partiesLisibles } from '@/lib/mahakimFr'
 
 export type Camp = 'AGIR' | 'SURVEILLER'
 export type RoleClient = 'DEMANDEUR' | 'DEFENDEUR' | 'INCONNU'
@@ -35,6 +36,8 @@ export const finSemaine = (d: string) => { const j = new Date(d).getDay(); retur
 // description : libellé français calculé par l'API ; descriptionAr : le même en arabe
 export const titreDelai = (e: Pick<EcheanceItem, 'descriptionAr' | 'description' | 'typeDelai'>) =>
   langueCourante() === 'fr' ? e.description || e.typeDelai : e.descriptionAr || e.description || e.typeDelai
+/** Nom du délai sans sa durée : « أجل الاستئناف - 30 يوماً » → « أجل الاستئناف », « Délai d'appel — 30 jours… » → « Délai d'appel ». */
+export const titreCourt = (e: Parameters<typeof titreDelai>[0]) => titreDelai(e).split(/\s+[—-]\s+/)[0]
 
 export function unitJours(j: number) {
   if (j <= 0) return tr('اليوم')
@@ -190,7 +193,7 @@ export function DeadlineCard({ e, tribunalAr, onComplete, onBasculer, attente }:
         <strong style={{ fontSize: 18, fontWeight: 600, lineHeight: 1.4 }}>{titreDelai(e)}</strong>
         <Link href={href} style={{ fontSize: 14, color: '#3B4A47', textDecoration: 'none' }}>
           <span className="num">{e.dossier.numeroDossier}</span>
-          {e.dossier.titreAffaire ? ` · ${e.dossier.titreAffaire}` : ` · ${tribunalAr(e.dossier.tribunal)}`}
+          {e.dossier.titreAffaire ? ` · ${partiesLisibles(e.dossier.titreAffaire)}` : ` · ${tribunalAr(e.dossier.tribunal)}`}
           {role ? ` · ${role}` : ''}
         </Link>
         {prog && (

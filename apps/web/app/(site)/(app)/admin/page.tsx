@@ -17,7 +17,8 @@ import { useToast, useActionAnnulable } from '@/components/Toast'
 import { fmtDate } from '@/components/legal/DeadlineCard'
 import { IconeRonde, EtatVide } from '@/components/ui/Visuels'
 import { Indicateur, useEnvoi as useActionLigne, Attente } from '@/components/ui/Chargement'
-import { t as tr } from '@/lib/langue'
+import { langueCourante, t as tr } from '@/lib/langue'
+import { partiesLisibles } from '@/lib/mahakimFr'
 import { SPECIALITES, JOURS, MOMENTS } from '@/lib/inscription'
 import { PRIX } from '@/lib/prix'
 
@@ -102,7 +103,7 @@ const CATEGORIES: Record<string, string> = { HEBERGEMENT: tr('الاستضافة
 const STRUCTURE: Record<string, string> = { SEUL: tr('محامٍ بمفرده'), CABINET: tr('مكتب (عدة محامين)') }
 const NB_DOSSIERS: Record<string, string> = { MOINS_50: tr('أقل من 50 ملفاً'), '50_200': tr('من 50 إلى 200'), '200_500': tr('من 200 إلى 500'), PLUS_500: tr('أكثر من 500') }
 // Champs de l'inscription en deux étapes (components/auth/FormulaireInscription.tsx)
-const libelles = (liste: [string, string][], codes?: string[]) => (codes ?? []).map((c) => tr(liste.find(([k]) => k === c)?.[1] ?? c)).join('، ')
+const libelles = (liste: [string, string][], codes?: string[]) => (codes ?? []).map((c) => tr(liste.find(([k]) => k === c)?.[1] ?? c)).join(langueCourante() === 'fr' ? ', ' : '، ')
 const creneau = (d: { jours?: string[]; moment?: string }) => [libelles(JOURS, d.jours), d.moment ? libelles(MOMENTS, [d.moment]) : ''].filter(Boolean).join(' · ')
 const METHODE: Record<string, string> = { VIREMENT: tr('تحويل'), CHEQUE: tr('شيك'), ESPECES: tr('نقداً') }
 // Espace comme séparateur de milliers (« 1.939 » se lisait comme un nombre décimal)
@@ -411,7 +412,7 @@ function FicheCompte({ compte, onFermer, onSupprime }: { compte: Compte; onFerme
           <thead><tr><th>{tr('رقم الملف')}</th><th>{tr('المحكمة')}</th><th>{tr('الموضوع')}</th><th>{tr('آخر مزامنة')}</th></tr></thead>
           <tbody>
             {d.dossiers.map((x) => <tr key={x.id} style={x.estActif ? undefined : { color: '#8C877C' }}>
-              <td className="num" dir="ltr">{x.numeroDossier}</td><td>{x.tribunal}</td><td>{x.titreAffaire ?? '—'}{!x.estActif && ` · ${tr('مؤرشف')}`}</td>
+              <td className="num" dir="ltr">{x.numeroDossier}</td><td>{x.tribunal}</td><td>{x.titreAffaire ? partiesLisibles(x.titreAffaire) : '—'}{!x.estActif && ` · ${tr('مؤرشف')}`}</td>
               <td className="num">{x.derniereVerif ? fmtDate(x.derniereVerif) : '—'}</td></tr>)}
             {d.dossiers.length === 0 && <tr><td colSpan={4} style={{ color: '#5E6B67' }}>{tr('لا ملفات.')}</td></tr>}
           </tbody></table>

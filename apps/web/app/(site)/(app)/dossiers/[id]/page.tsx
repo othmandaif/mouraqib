@@ -1,7 +1,7 @@
 'use client'
 
 import { ChampDate } from '@/components/ui/ChampDate'
-import { use, useEffect, useState } from 'react'
+import { use, useEffect, useRef, useState } from 'react'
 import { noterDossierRecent } from '@/components/layout/RechercheGlobale'
 import { IconeRonde, EtatVide } from '@/components/ui/Visuels'
 import { Route as IcRoute, Contact as IdCard, Microscope, Files, MessagesSquare, Users as IcUsers } from 'lucide-react'
@@ -18,10 +18,12 @@ import { BellPlus } from 'lucide-react'
 import { SqueletteFiche, ErreurChargement, useEnvoi, Attente } from '@/components/ui/Chargement'
 import { PackDossier } from '@/components/legal/PackDossier'
 import { ClientDossier } from '@/components/legal/ClientDossier'
-import { t as tr, tx } from '@/lib/langue'
+import { langueCourante, langueDuTexte, t as tr, tx } from '@/lib/langue'
+import { TexteMahakim } from '@/components/legal/TexteMahakim'
+import { acteLisible, motMahakim, valeurMahakim } from '@/lib/mahakimFr'
 import {
   EcheanceItem, RoleClient, DeadlineCard, WatchRow, EyeIcon, useCompleteWithUndo, joursRestants, fmtDate, fmtJM, jourSemaine,
-  heure, titreDelai, lireTitre, BTN, JOUR_MS,
+  heure, titreCourt, lireTitre, BTN, JOUR_MS,
 } from '@/components/legal/DeadlineCard'
 
 interface Evenement { id: string; texteArabe: string; typeEvenement?: string | null; natureJugement?: 'CONTRADICTOIRE' | 'DEFAUT' | null; resultat?: 'FAVORABLE' | 'DEFAVORABLE' | 'PARTIEL' | null; dateNotification?: string | null; dateAudience?: string | null; datePublicationGreffe: string; estNouvel: boolean }
@@ -96,6 +98,17 @@ export default function DossierDetailPage({ params }: { params: Promise<{ id: st
   const { cle, occupe, lancer } = useEnvoi()
   const { user } = useAuth()
   const peutArchiver = aDroit(user, 'SUPPRESSION_DOSSIERS'), peutIA = aDroit(user, 'IA')
+  // Lecture IA rédigée dans l'autre langue (avant un changement dans Paramètres) : jamais affichée, refaite une fois à l'ouverture
+  const resumeAutreLangue = !!dossier?.resumeIA && langueDuTexte(dossier.resumeIA) !== langueCourante()
+  const relu = useRef(false)
+  const [relecture, setRelecture] = useState(false)
+  useEffect(() => {
+    if (!resumeAutreLangue || !user || !peutIA || relu.current) return
+    relu.current = true
+    setRelecture(true)
+    apiFetch(`/assistant/dossiers/${id}/analyser`, { method: 'POST', body: JSON.stringify({ force: true }) })
+      .then(() => refetch()).catch(() => {}).finally(() => setRelecture(false)) // échec : bouton « تحليل الملف » affiché
+  }, [resumeAutreLangue, user, peutIA, id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (loading) return <SqueletteFiche />
   // Erreur réseau ≠ dossier introuvable (404) : on propose de réessayer
@@ -132,7 +145,7 @@ export default function DossierDetailPage({ params }: { params: Promise<{ id: st
     : dossier.client?.nom && dossier.partieAdverse && dossier.roleClient !== 'INCONNU'
       ? (dossier.roleClient === 'DEMANDEUR' ? [dossier.client.nom, dossier.partieAdverse] : [dossier.partieAdverse, dossier.client.nom])
       : ['', '']
-  const typeSousTitre = !t.defendeur && t.demandeur ? t.demandeur : ''
+  const typeSousTitre = !t.defendeur && t.demandeur ? motMahakim(t.demandeur) : ''
 
   // Une action à la fois ; `k` désigne le bouton qui affiche l'attente
   const action = (k: string, fn: () => Promise<unknown>, ok: string) => lancer(k, async () => {
@@ -168,7 +181,7 @@ export default function DossierDetailPage({ params }: { params: Promise<{ id: st
 
   // « مسار الملف » : fins de délais à venir (pointillés) puis événements mahakim
   const futurs = [...ouvertes].sort((a, b) => new Date(b.dateLimite).getTime() - new Date(a.dateLimite).getTime())
-  const resumeIA = (dossier.resumeIA ?? '').split(/(?<=[.؟!])\s+/).map((s) => s.trim()).filter(Boolean)
+  const resumeIA = (resumeAutreLangue ? '' : dossier.resumeIA ?? '').split(/(?<=[.؟!])\s+/).map((s) => s.trim()).filter(Boolean)
 
   const ONGLETS: { k: Onglet; label: string; n?: number }[] = [
     { k: 'apercu', label: tr('نظرة عامة') },
@@ -189,7 +202,7 @@ export default function DossierDetailPage({ params }: { params: Promise<{ id: st
         <div style={{ alignSelf: 'flex-start', display: 'flex', alignItems: 'center', gap: 10, background: '#FFFFFF', border: '1px solid #E4E0D6', borderBottom: 0, borderRadius: '14px 14px 0 0', padding: '8px 18px 6px', marginInlineStart: 24 }}>
           <span className="num" style={{ fontSize: 15, fontWeight: 700 }}>{dossier.numeroDossier}</span>
           <span style={{ width: 1, height: 14, background: '#E4E0D6' }} />
-          <span style={{ fontSize: 13, color: '#5E6B67' }}>{tr('رمز')}{' '}<span className="num">{dossier.codeRole}</span>{t.objet ? ` · ${t.objet}` : ''}</span>
+          <span style={{ fontSize: 13, color: '#5E6B67' }}>{tr('رمز')}{' '}<span className="num">{dossier.codeRole}</span>{t.objet ? ` · ${motMahakim(t.objet)}` : ''}</span>
         </div>
         <div style={{ background: '#FFFFFF', border: '1px solid #E4E0D6', borderRadius: 20, padding: '24px 26px', display: 'flex', flexDirection: 'column', gap: 20, boxShadow: '0 1px 0 rgba(8,59,52,.04), 0 14px 30px -18px rgba(8,59,52,.28)' }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 18, alignItems: 'flex-start' }}>
@@ -208,7 +221,7 @@ export default function DossierDetailPage({ params }: { params: Promise<{ id: st
               <h1 style={{ margin: 0, fontSize: 30, fontWeight: 600, lineHeight: 1.3 }}>{titreA ? tx('{demandeur} ضد {defendeur}', { demandeur: <bdi lang="ar">{titreA}</bdi>, defendeur: <bdi lang="ar">{titreB}</bdi> }) : typeSousTitre || <span className="num">{dossier.numeroDossier}</span>}</h1>
               {titreA && typeSousTitre && <p style={{ margin: 0, fontSize: 16, fontWeight: 600, color: '#0B4A40' }}>{typeSousTitre}</p>}
               <p style={{ margin: 0, fontSize: 16, color: '#3B4A47', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
-                {t.objet && <span>{t.objet} ·</span>}
+                {t.objet && <span>{motMahakim(t.objet)} ·</span>}
                 {dossier.roleClient !== 'INCONNU' && !editRole ? (
                   <>{tr('موكلكم:')}{' '}<strong style={{ color: '#15201E' }}>{client || (dossier.roleClient === 'DEMANDEUR' ? tr('المدعي') : tr('المدعى عليه'))}</strong> ({dossier.roleClient === 'DEMANDEUR' ? tr('مدعٍ') : tr('مدعى عليه')})
                     <button type="button" onClick={() => setEditRole(true)} style={LIEN_EDIT}>{tr('تعديل')}</button></>
@@ -235,7 +248,7 @@ export default function DossierDetailPage({ params }: { params: Promise<{ id: st
           </div>
           <dl style={{ margin: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 16, borderTop: '1px solid #EEEAE1', paddingTop: 18 }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><dt style={{ fontSize: 13, color: '#5E6B67' }}>{tr('المحكمة')}</dt><dd style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>{tribunalAr(dossier.tribunal)}</dd></div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><dt style={{ fontSize: 13, color: '#5E6B67' }}>{tr('آخر إجراء')}</dt><dd style={{ margin: 0, fontSize: 15, fontWeight: 600, overflowWrap: 'anywhere' }}>{dernier ? <>{dernier.texteArabe} · <span className="num">{fmtDate(dernier.datePublicationGreffe)}</span></> : '—'}</dd></div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><dt style={{ fontSize: 13, color: '#5E6B67' }}>{tr('آخر إجراء')}</dt><dd style={{ margin: 0, fontSize: 15, fontWeight: 600, overflowWrap: 'anywhere' }}>{dernier ? <>{acteLisible(dernier.texteArabe, dernier.typeEvenement)} · <span className="num">{fmtDate(dernier.datePublicationGreffe)}</span></> : '—'}</dd></div>
             {jugement && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><dt style={{ fontSize: 13, color: '#5E6B67' }}>{tr('التبليغ')}</dt>
                 <dd style={{ margin: 0, fontSize: 15, fontWeight: 600, color: jugement.dateNotification ? '#15201E' : '#7A4E06' }}>
@@ -320,7 +333,7 @@ export default function DossierDetailPage({ params }: { params: Promise<{ id: st
                       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: 20 }}><span style={{ width: 14, height: 14, borderRadius: '50%', border: '2px dashed #8C877C', boxSizing: 'border-box', marginTop: 4 }} /><span style={{ flex: 1, width: 0, borderInlineStart: '2px dashed #E4E0D6' }} /></div>
                       <div style={{ flex: 1, paddingBottom: 20, display: 'flex', flexDirection: 'column', gap: 4 }}>
                         <span style={{ fontSize: 13, color: '#5E6B67' }}><span className="num">{fmtDate(e.dateLimite)}</span> · {quandFutur(e.dateLimite)}</span>
-                        <span style={{ fontSize: 15, color: '#3B4A47' }}>{tr('نهاية')}{' '}{titreDelai(e).split(' - ')[0]}{e.camp === 'SURVEILLER' ? tr(' الخصم') : tr(' (عليكم)')}</span>
+                        <span style={{ fontSize: 15, color: '#3B4A47' }}>{tr('نهاية')}{' '}{titreCourt(e)}{e.camp === 'SURVEILLER' ? tr(' الخصم') : tr(' (عليكم)')}</span>
                       </div>
                     </li>
                   ))}
@@ -335,7 +348,7 @@ export default function DossierDetailPage({ params }: { params: Promise<{ id: st
                         </div>
                         <div style={{ flex: 1, paddingBottom: dernierItem ? 0 : 20, display: 'flex', flexDirection: 'column', gap: nouveau ? 6 : 4 }}>
                           <span style={{ fontSize: 13, color: nouveau ? '#0B4A40' : '#5E6B67', fontWeight: nouveau ? 600 : 400 }}><span className="num">{fmtDate(ev.datePublicationGreffe)}</span>{nouveau ? tr(' · جديد') : ''}</span>
-                          {nouveau ? <strong style={{ fontSize: 16, fontWeight: 600 }}>{ev.texteArabe}</strong> : <span style={{ fontSize: 15 }}>{ev.texteArabe}</span>}
+                          {nouveau ? <strong style={{ fontSize: 16, fontWeight: 600 }}><TexteMahakim texte={ev.texteArabe} type={ev.typeEvenement} /></strong> : <span style={{ fontSize: 15 }}><TexteMahakim texte={ev.texteArabe} type={ev.typeEvenement} /></span>}
                           {ev.dateAudience && <span style={{ fontSize: 13, color: '#22476A' }}>{tr('الجلسة:')}{' '}{jourSemaine(ev.dateAudience)} <span className="num">{fmtDate(ev.dateAudience)}{heure(ev.dateAudience) ? ` · ${heure(ev.dateAudience)}` : ''}</span></span>}
                           {estJugement(ev.typeEvenement) && ev.natureJugement && <span style={{ fontSize: 13, color: '#5E6B67' }}>{tr('صنّفه ملفاتي:')}{' '}<strong style={{ color: '#15201E', fontWeight: 600 }}>{tr('حكم')}{' '}{ev.natureJugement === 'DEFAUT' ? tr('غيابي') : tr('حضوري')}</strong></span>}
                         </div>
@@ -353,16 +366,16 @@ export default function DossierDetailPage({ params }: { params: Promise<{ id: st
               <section style={CARD}>
                 <h2 style={{ ...H2, display: 'flex', alignItems: 'center', gap: 10 }}><IconeRonde Icon={IdCard} taille={36} />{tr('بطاقة الملف')}</h2>
                 <dl style={{ margin: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '14px 24px' }}>
-                  {Object.entries(dossier.rawData.infosCarte).map(([k, v]) => <div key={k}><dt style={{ fontSize: 13, color: '#5E6B67' }}>{k}</dt><dd style={{ margin: 0, fontSize: 15 }}>{v || '—'}</dd></div>)}
+                  {Object.entries(dossier.rawData.infosCarte).map(([k, v]) => <div key={k}><dt style={{ fontSize: 13, color: '#5E6B67' }}>{motMahakim(k)}</dt><dd style={{ margin: 0, fontSize: 15 }}>{v ? valeurMahakim(v) : '—'}</dd></div>)}
                 </dl>
               </section>
             )}
-            {parties.length > 0 && <Tableau titre={tr('لائحة الأطراف')} entetes={[tr('الصفة'), tr('اسم الطرف'), tr('المحامون'), tr('المفوضون القضائيون'), tr('الوكلاء'), tr('الممثلون القانونيون')]} lignes={parties.map((p) => [p.qualite, p.nom, p.avocats, p.delegues, p.agents, p.representants].map(val))} />}
+            {parties.length > 0 && <Tableau titre={tr('لائحة الأطراف')} entetes={[tr('الصفة'), tr('اسم الطرف'), tr('المحامون'), tr('المفوضون القضائيون'), tr('الوكلاء'), tr('الممثلون القانونيون')]} lignes={parties.map((p) => [motMahakim(p.qualite ?? ''), p.nom, p.avocats, p.delegues, p.agents, p.representants].map(val))} />}
             {(dossier.rawData?.expertises ?? []).length > 0 && (
-              <section style={CARD}><h2 style={{ ...H2, display: 'flex', alignItems: 'center', gap: 10 }}><IconeRonde Icon={Microscope} taille={36} />{tr('لائحة الخبرات')}</h2>{dossier.rawData!.expertises.map((x, i) => <div key={i} style={{ background: '#F5F3EE', borderRadius: 10, padding: 12, fontSize: 15 }}>{x}</div>)}</section>
+              <section style={CARD}><h2 style={{ ...H2, display: 'flex', alignItems: 'center', gap: 10 }}><IconeRonde Icon={Microscope} taille={36} />{tr('لائحة الخبرات')}</h2>{dossier.rawData!.expertises.map((x, i) => <div key={i} style={{ background: '#F5F3EE', borderRadius: 10, padding: 12, fontSize: 15 }}>{valeurMahakim(x)}</div>)}</section>
             )}
-            {(dossier.rawData?.recours ?? []).length > 0 && <Tableau titre={tr('عرائض الطعن')} entetes={[tr('النوع'), tr('من طرف'), tr('تاريخ وضعه'), tr('رقمها'), tr('رقم الإرسال'), tr('تاريخ الإرسال'), tr('المحكمة')]} lignes={dossier.rawData!.recours.map((r) => [r.type, r.partie, r.dateDepot, r.numero, r.numeroEnvoi, r.dateEnvoi, r.tribunal].map(val))} />}
-            {(dossier.rawData?.dossiersLies ?? []).length > 0 && <Tableau titre={tr('الملفات المرتبطة')} entetes={[tr('نوع الملف'), tr('رقم الملف'), tr('تاريخ التسجيل'), tr('المحكمة')]} lignes={dossier.rawData!.dossiersLies.map((d) => [d.type, d.numeroDossier, d.dateInscription, d.tribunal].map(val))} />}
+            {(dossier.rawData?.recours ?? []).length > 0 && <Tableau titre={tr('عرائض الطعن')} entetes={[tr('النوع'), tr('من طرف'), tr('تاريخ وضعه'), tr('رقمها'), tr('رقم الإرسال'), tr('تاريخ الإرسال'), tr('المحكمة')]} lignes={dossier.rawData!.recours.map((r) => [motMahakim(r.type ?? ''), motMahakim(r.partie ?? ''), r.dateDepot, r.numero, r.numeroEnvoi, r.dateEnvoi, motMahakim(r.tribunal ?? '')].map(val))} />}
+            {(dossier.rawData?.dossiersLies ?? []).length > 0 && <Tableau titre={tr('الملفات المرتبطة')} entetes={[tr('نوع الملف'), tr('رقم الملف'), tr('تاريخ التسجيل'), tr('المحكمة')]} lignes={dossier.rawData!.dossiersLies.map((d) => [motMahakim(d.type ?? ''), d.numeroDossier, d.dateInscription, motMahakim(d.tribunal ?? '')].map(val))} />}
           </>}
 
           {onglet === 'travail' && <PackDossier key={`${dossier.client?.id ?? ''}-${dossier.honorairesConvenusCentimes ?? ''}-${dossier.partieAdverse ?? ''}`} dossierId={dossier.id} />}
@@ -394,14 +407,14 @@ export default function DossierDetailPage({ params }: { params: Promise<{ id: st
               {dossier.analyseAt && <span style={{ fontSize: 12, color: '#9FC9BE' }}>{ilYa(dossier.analyseAt)}</span>}
             </div>
             {resumeIA.length > 0 ? (
-              <ul style={{ margin: 0, padding: '0 18px 0 0', display: 'flex', flexDirection: 'column', gap: 10, fontSize: 14, lineHeight: 1.7 }}>
+              <ul style={{ margin: 0, padding: 0, paddingInlineStart: 18, display: 'flex', flexDirection: 'column', gap: 10, fontSize: 14, lineHeight: 1.7 }}>
                 {resumeIA.slice(0, 5).map((s, i) => <li key={i}>{s}</li>)}
               </ul>
-            ) : <span style={{ fontSize: 14, lineHeight: 1.7 }}>{tr('لم يُحلَّل هذا الملف بعد.')}</span>}
+            ) : <span style={{ fontSize: 14, lineHeight: 1.7 }}>{relecture ? tr('جارٍ التحليل…') : tr('لم يُحلَّل هذا الملف بعد.')}</span>}
             <span style={{ fontSize: 12, color: '#9FC9BE', borderTop: '1px solid #1F5A4E', paddingTop: 10 }}>{tr('تحليل إرشادي لا يغني عن مراجعة الوثائق الأصلية.')}</span>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               <Link href={`/assistant?dossier=${dossier.id}`} style={{ ...BTN, flex: '1 1 160px', justifyContent: 'center', background: '#F5F3EE', color: '#083B34', border: 0 }}>{tr('اسأل عن هذا الملف')}</Link>
-              <button type="button" onClick={analyser} disabled={occupe} aria-busy={cle === 'analyser'} style={{ ...BTN, background: 'transparent', color: '#FFFFFF', border: '1px solid #6E9C90' }}>
+              <button type="button" onClick={analyser} disabled={occupe || relecture} aria-busy={cle === 'analyser'} style={{ ...BTN, background: 'transparent', color: '#FFFFFF', border: '1px solid #6E9C90' }}>
                 <Attente actif={cle === 'analyser'} texte={tr('جارٍ التحليل…')}><Sparkles size={16} aria-hidden />{resumeIA.length ? tr('تحديث القراءة') : tr('تحليل الملف')}</Attente>
               </button>
             </div>
@@ -418,7 +431,7 @@ export default function DossierDetailPage({ params }: { params: Promise<{ id: st
                 return (
                   <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                     <span style={{ width: 40, height: 40, borderRadius: 12, background: estClient ? '#E3F0EC' : '#EEEAE1', color: estClient ? '#0B4A40' : '#3B4A47', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, flex: 'none' }}>{p.nom.trim().replace(/^(شركة|مؤسسة|السيد|السيدة)\s+/, '').charAt(0) || tr('؟')}</span>
-                    <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}><strong style={{ fontSize: 15, fontWeight: 600 }}>{p.nom}</strong><span style={{ fontSize: 13, color: '#5E6B67' }}>{p.qualite}{estClient ? tr(' · موكلكم') : client ? tr(' · الخصم') : ''}</span></div>
+                    <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}><strong style={{ fontSize: 15, fontWeight: 600 }}>{p.nom}</strong><span style={{ fontSize: 13, color: '#5E6B67' }}>{motMahakim(p.qualite ?? '')}{estClient ? tr(' · موكلكم') : client ? tr(' · الخصم') : ''}</span></div>
                   </div>
                 )
               })}

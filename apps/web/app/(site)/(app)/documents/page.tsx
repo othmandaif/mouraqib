@@ -14,7 +14,8 @@ import { joursRestants, tone, fmtDate, fmtJM, lireTitre, RoleClient } from '@/co
 import { Markdown } from '../assistant/Markdown'
 import { ChampDate } from '@/components/ui/ChampDate'
 import { Indicateur, useEnvoi, Attente } from '@/components/ui/Chargement'
-import { t as tr, langueCourante, libelleDossier } from '@/lib/langue'
+import { t as tr, langueCourante } from '@/lib/langue'
+import { libelleDossier } from '@/lib/mahakimFr'
 
 interface Variable { cle: string; label: string; type: string; requis: boolean }
 interface TypeActe { cle: string; titreAr: string; categorie: string; langue: 'AR' | 'FR'; variables: Variable[] }

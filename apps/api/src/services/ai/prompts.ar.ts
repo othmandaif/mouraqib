@@ -18,6 +18,11 @@ export const PROMPT_CLASSIFICATION = `أنت مساعد قانوني خبير ف
 - "OUVERT" إذا كانت الإجراءات ما زالت جارية.
 - إذا تعذّر التحديد، استعمل "INCONNU".`
 
+/** Compte en français : le résumé de la classification est rédigé en français. */
+export const CONSIGNE_FR_CLASSIFICATION = `
+
+IMPORTANT : rédige la valeur "resume" en français juridique (droit marocain), en une ou deux phrases, sans mot arabe hors des noms propres. Les autres valeurs restent les codes demandés.`
+
 /* ── Brique 3 : message WhatsApp pour une جلسة ── */
 export const PROMPT_WHATSAPP_AUDIENCE = `أنت مساعد قانوني تكتب تنبيهات واتساب موجّهة لمحامٍ مغربي.
 اكتب رسالة قصيرة واضحة بالعربية الفصحى المهنية تذكّره بجلسة قادمة.

@@ -18,6 +18,7 @@ import type { RoleClient } from '@/components/legal/DeadlineCard'
 import { Attente, EtapesAttente } from '@/components/ui/Chargement'
 import { t as tr, langueCourante } from '@/lib/langue'
 import { nomFrancais, villeFrancaise } from '@/lib/juridictions/noms'
+import { acteLisible, motMahakim, valeurMahakim } from '@/lib/mahakimFr'
 
 const CSS = `
 .mp-add input,.mp-add select{font-family:inherit;font-size:16px;color:#15201E;background:#FFFFFF;border:1px solid #8C877C;border-radius:10px;min-height:48px;padding:0 14px;box-sizing:border-box;width:100%;outline:none}
@@ -223,12 +224,12 @@ export function AjoutDossier({ titre = tr('أضيفوا ملفاً'), sousTitre 
           </div>
 
           {resultat.infosCarte && Object.keys(resultat.infosCarte).length > 0 && (
-            <InfoGrid title={tr('بطاقة الملف')} columns={3} items={Object.entries(resultat.infosCarte).map(([label, value]) => ({ label, value: value || '—', arabic: true }))} />
+            <InfoGrid title={tr('بطاقة الملف')} columns={3} items={Object.entries(resultat.infosCarte).map(([label, value]) => ({ label: motMahakim(label), value: value ? valeurMahakim(value) : '—', arabic: true }))} />
           )}
           <EventsTimeline events={(resultat.evenements ?? []).map((ev: any) => ({
             date: new Date(ev.datePublication).toLocaleDateString('fr-MA'),
             time: ev.dateAudience ? heure(ev.dateAudience) || undefined : undefined,
-            titreAr: ev.texteArabe,
+            titreAr: acteLisible(ev.texteArabe),
             titreFr: ev.dateAudience ? tr('الجلسة: {v0}', { v0: new Date(ev.dateAudience).toLocaleDateString('fr-MA') }) : undefined,
           }))} />
           <PartiesTable parties={(resultat.parties ?? []) as any} />
@@ -295,7 +296,7 @@ export function AjoutDossier({ titre = tr('أضيفوا ملفاً'), sousTitre 
               aria-invalid={!!numeroComplet && !codeRole} />
             {numeroComplet && !codeRole && <span role="alert" style={{ fontSize: 13, fontWeight: 600, color: '#9B2C20' }}>{tr('اكتبوا الرقم كاملاً بثلاثة أجزاء: السنة/الرمز/الرقم، مثلاً 2025/1201/1487.')}</span>}
             <span style={{ fontSize: 13, color: '#5E6B67' }}>
-              {jur ? <>{tr('نوع الملف حسب الرمز:')}{' '}<strong style={{ color: '#15201E' }}>{jur.libelle}</strong></> : <>{tr('السنة/الرمز/الرقم، كما يظهر على بوابة محاكم أو على الاستدعاء.')}</>}
+              {jur ? <>{tr('نوع الملف حسب الرمز:')}{' '}<strong style={{ color: '#15201E' }}>{motMahakim(jur.libelle)}</strong></> : <>{tr('السنة/الرمز/الرقم، كما يظهر على بوابة محاكم أو على الاستدعاء.')}</>}
             </span>
           </fieldset>
 

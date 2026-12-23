@@ -9,7 +9,7 @@ import { apiFetch } from '@/lib/api'
 import { erreurAr } from '@/lib/erreurs'
 import { AuthSplit, PasswordInput, FormAlert, submitStyle } from '@/components/auth/AuthSplit'
 import { EnCours } from '@/components/ui/Chargement'
-import { useLangue } from '@/lib/langue'
+import { langueCourante, useLangue } from '@/lib/langue'
 
 const LIEN: React.CSSProperties = { fontFamily: 'inherit', fontSize: 13, fontWeight: 600, color: '#0E5A4E', background: 'transparent', border: 0, padding: '0 4px', minHeight: 44, display: 'inline-flex', alignItems: 'center', cursor: 'pointer' }
 const CODE: React.CSSProperties = { fontSize: 28, fontWeight: 600, letterSpacing: '0.5em', textAlign: 'center', minHeight: 60 }
@@ -44,16 +44,18 @@ export default function LoginPage() {
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (etape === '2fa' || etape === 'reinit') codeRef.current?.focus() }, [etape])
 
+  // Compte dans l'autre langue que cette page : chargement complet, sinon les textes déjà évalués resteraient dans l'ancienne
+  const ouvrir = (url: string) => { if (langueCourante() === langue) router.push(url); else window.location.assign(url) }
   const aller = (e: Etape) => { setEtape(e); setError(''); setCode('') }
   // Premier passage sans dossier → parcours de bienvenue
   const entrer = async (u?: { doitChangerMdp?: boolean }) => {
-    if (u?.doitChangerMdp) { router.push('/mot-de-passe-provisoire'); return } // 1re connexion avec un mot de passe provisoire
+    if (u?.doitChangerMdp) { ouvrir('/mot-de-passe-provisoire'); return } // 1re connexion avec un mot de passe provisoire
     const c = await apiFetch<{ dossiers: number; demandes?: number }>('/dashboard/compteurs').catch(() => null)
     // « demandes » n'est renvoyé qu'au compte admin : il va directement dans son espace
     // Retour à la page demandée avant la connexion (adresse interne seulement)
     const suite = new URLSearchParams(window.location.search).get('suite')
-    if (suite && /^\/(?!\/)/.test(suite) && !/^\/(fr\/)?(login|register)/.test(suite)) { router.push(suite); return }
-    router.push(c && c.demandes !== undefined ? '/admin' : c?.dossiers === 0 ? '/onboarding' : '/dashboard')
+    if (suite && /^\/(?!\/)/.test(suite) && !/^\/(fr\/)?(login|register)/.test(suite)) { ouvrir(suite); return }
+    ouvrir(c && c.demandes !== undefined ? '/admin' : c?.dossiers === 0 ? '/onboarding' : '/dashboard')
   }
   const tenter = async (fn: () => Promise<void>) => {
     setError(''); setLoading(true)

@@ -12,6 +12,7 @@ import type { Preferences } from '@/components/legal/preferences'
 import { SqueletteListe, ErreurChargement, Attente } from '@/components/ui/Chargement'
 import { EtatVide } from '@/components/ui/Visuels'
 import { t as tr } from '@/lib/langue'
+import { partiesLisibles } from '@/lib/mahakimFr'
 import { type Alerte, ICONE, jourLabel, familleAlerte, useContenuAlerte, CSS_ALERTE } from '@/components/legal/contenuAlerte'
 
 type Filtre = 'tous' | 'jugements' | 'delais' | 'audiences' | 'sync'
@@ -67,7 +68,7 @@ export default function AlertesPage() {
   const groupes = useMemo(() => {
     const g = new Map<string, Alerte[]>()
     const cleDe = (a: Alerte) => regroupement === 'dossier'
-      ? (a.dossier ? `${a.dossier.titreAffaire?.split(/\s+[—-]\s+/)[0] || tr('ملف')} · ${a.dossier.numeroDossier}` : tr('عام'))
+      ? (a.dossier ? `${partiesLisibles(a.dossier.titreAffaire?.split(/\s+[—-]\s+/)[0] ?? '') || tr('ملف')} · ${a.dossier.numeroDossier}` : tr('عام'))
       : jourLabel(a.createdAt)
     for (const a of liste) g.set(cleDe(a), [...(g.get(cleDe(a)) ?? []), a])
     return Array.from(g.entries())

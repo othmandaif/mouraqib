@@ -152,7 +152,7 @@ router.get('/mois', requireAuth, async (req: AuthRequest, res: Response): Promis
     }),
     prisma.echeance.findFirst({
       where: { dossier: { userId }, camp: 'AGIR', estComplete: false, estExpire: false, dateLimite: { gte: now } },
-      select: { id: true, descriptionAr: true, description: true, dateLimite: true, dossier: DOSSIER },
+      select: { id: true, descriptionAr: true, description: true, typeDelai: true, dateLimite: true, dossier: DOSSIER },
       orderBy: { dateLimite: 'asc' },
     }),
   ])
@@ -165,7 +165,7 @@ router.get('/mois', requireAuth, async (req: AuthRequest, res: Response): Promis
     echeances: echeances.map((e) => ({ ...e, date: e.dateLimite.toISOString(), titre: e.descriptionAr ?? e.description })),
     prochains: {
       audience: prochaineAudience ? { id: prochaineAudience.id, date: prochaineAudience.dateAudience!.toISOString(), dossier: prochaineAudience.dossier } : null,
-      delai: prochainDelai ? { id: prochainDelai.id, date: prochainDelai.dateLimite.toISOString(), titre: prochainDelai.descriptionAr ?? prochainDelai.description, dossier: prochainDelai.dossier } : null,
+      delai: prochainDelai ? { id: prochainDelai.id, date: prochainDelai.dateLimite.toISOString(), titre: prochainDelai.descriptionAr ?? prochainDelai.description, description: prochainDelai.description, descriptionAr: prochainDelai.descriptionAr, typeDelai: prochainDelai.typeDelai, dossier: prochainDelai.dossier } : null,
     },
   })
 })

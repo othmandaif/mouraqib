@@ -31,6 +31,11 @@ export interface User {
 /** Applique la langue du compte sur cet appareil. recharger : la page déjà affichée est dans l'autre langue. */
 function suivreLangue(u: User | null | undefined, recharger: boolean) {
   if (!u?.langue || u.langue === langueCourante()) return
+  // Page dont la langue est fixée par l'adresse (/login, /fr/…, pages publiques) : on ne la change pas. Avant, un compte
+  // français sur /login rechargeait la page en français, le script la remettait en arabe, et ainsi de suite (bascule sans fin).
+  // (data-langue-adresse = chemin de la page chargée ; après une navigation interne vers l'app, il ne correspond plus.)
+  const ici = decodeURIComponent(window.location.pathname).replace(/\/$/, '') || '/'
+  if (recharger && document.documentElement.getAttribute('data-langue-adresse') === ici) return
   changerLangue(u.langue)
   if (recharger) window.location.reload()
 }

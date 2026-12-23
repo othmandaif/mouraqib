@@ -6,9 +6,10 @@ import { Gavel, Clock, Eye, CalendarDays, RefreshCw, MessageCircle, Bell } from 
 import { apiFetch } from '@/lib/api'
 import { useTribunaux } from '@/hooks/useTribunaux'
 import { useToast } from '@/components/Toast'
-import { joursRestants, fmtJM, heure, unitJours, titreDelai, JOUR_MS } from '@/components/legal/DeadlineCard'
+import { joursRestants, fmtJM, heure, unitJours, titreDelai, titreCourt, JOUR_MS } from '@/components/legal/DeadlineCard'
 import { useEnvoi, Attente } from '@/components/ui/Chargement'
 import { t as tr } from '@/lib/langue'
+import { acteLisible, partiesLisibles } from '@/lib/mahakimFr'
 
 export interface Alerte {
   id: string; canal: 'IN_APP' | 'WHATSAPP'; typeAlerte: string; message: string; messageAr?: string | null; statut: string; luAt: string | null; createdAt: string
@@ -81,7 +82,7 @@ export function useContenuAlerte(marquerLu: (a: Alerte) => void) {
       return {
         titre: tr('إجراء جديد يحتاج مراجعتكم'),
         sous: <>{num}{trib}{at}</>,
-        hint: tr('لم نتمكن من تصنيفه تلقائياً: «{v0}». هل يفتح أجلاً؟', { v0: a.evenement.texteArabe ?? '' }),
+        hint: tr('لم نتمكن من تصنيفه تلقائياً: «{v0}». هل يفتح أجلاً؟', { v0: acteLisible(a.evenement.texteArabe ?? '', a.evenement.typeEvenement) }),
         action: <span style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
           {/* Réponse la plus fréquente d'abord ; aucun bouton mis en avant : l'avocat choisit, on ne suggère pas */}
           {btn(`${a.id}:AUTRE`, tr('لا أجل'), () => fixer('AUTRE', tr('سُجّل: لا أجل لهذا الإجراء.')))}
@@ -103,7 +104,7 @@ export function useContenuAlerte(marquerLu: (a: Alerte) => void) {
     if (a.echeance) {
       const e = a.echeance
       const j = joursRestants(e.dateLimite)
-      const t = titreDelai(e).split(' - ')[0]
+      const t = titreCourt(e)
       if (a.typeAlerte === 'NOUVEAU_DELAI') return {
         titre: e.camp === 'SURVEILLER' ? tr('بدأ {t} للخصم', { t }) : tr('بدأ {v0}', { v0: titreDelai(e) }),
         sous: <>{num}{' '}{tr('· آخر أجل')}{' '}<span className="num">{fmtJM(e.dateLimite)}</span></>,
@@ -112,7 +113,7 @@ export function useContenuAlerte(marquerLu: (a: Alerte) => void) {
       }
       if (e.camp === 'SURVEILLER') return {
         titre: tr('{t} الخصم ينتهي {v1}', { t, v1: j <= 0 ? tr('اليوم') : j === 1 ? tr('غداً') : j === 2 ? tr('بعد يومين') : tr('بعد {j} {v1}', { j, v1: unitJours(j) }) }),
-        sous: <>{a.dossier?.titreAffaire?.split(/\s+[—-]\s+/)[0] ?? num} · <span className="num">{fmtJM(e.dateLimite)}</span>{' '}{tr('· لا شيء مطلوب منكم')}</>,
+        sous: <>{a.dossier?.titreAffaire ? partiesLisibles(a.dossier.titreAffaire.split(/\s+[—-]\s+/)[0]) : num} · <span className="num">{fmtJM(e.dateLimite)}</span>{' '}{tr('· لا شيء مطلوب منكم')}</>,
         hint: e.typeDelai === 'OPPOSITION' ? tr('إذا لم يتعرّض الخصم، يصبح الحكم قابلاً للتنفيذ.') : '',
         action: btn(`${a.id}:rappel`, <>{tr('ذكّروني يوم')}{' '}<span className="num">{fmtJM(new Date(new Date(e.dateLimite).getTime() + JOUR_MS))}</span></>, () => rappel(a)),
       }

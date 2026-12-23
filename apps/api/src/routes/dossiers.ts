@@ -79,8 +79,8 @@ async function listeDossiers(where: Prisma.DossierWhereInput) {
   if (!dossiers.length) return []
   const ids = dossiers.map((d) => d.id)
   const [derniers, prochaines, audiences] = await Promise.all([
-    prisma.$queryRaw<{ dossierId: string; texteArabe: string; datePublicationGreffe: Date }[]>`
-      SELECT DISTINCT ON ("dossierId") "dossierId", "texteArabe", "datePublicationGreffe"
+    prisma.$queryRaw<{ dossierId: string; texteArabe: string; typeEvenement: string | null; datePublicationGreffe: Date }[]>`
+      SELECT DISTINCT ON ("dossierId") "dossierId", "texteArabe", "typeEvenement"::text AS "typeEvenement", "datePublicationGreffe"
       FROM "Evenement" WHERE "dossierId" = ANY(${ids}) ORDER BY "dossierId", "datePublicationGreffe" DESC`,
     prisma.$queryRaw<{ id: string; dossierId: string; typeDelai: string; descriptionAr: string | null; description: string; dateLimite: Date; camp: string }[]>`
       SELECT DISTINCT ON ("dossierId") id, "dossierId", "typeDelai", "descriptionAr", description, "dateLimite", camp
@@ -97,7 +97,7 @@ async function listeDossiers(where: Prisma.DossierWhereInput) {
     const e = dernierDe.get(d.id)
     return {
       ...d,
-      dernierEvenement: e ? { texteArabe: e.texteArabe, datePublicationGreffe: e.datePublicationGreffe } : null,
+      dernierEvenement: e ? { texteArabe: e.texteArabe, typeEvenement: e.typeEvenement, datePublicationGreffe: e.datePublicationGreffe } : null,
       prochaineEcheance: prochaineDe.get(d.id) ?? null,
       prochaineAudience: audienceDe.get(d.id) ?? null,
     }
@@ -163,7 +163,7 @@ function baseDossiers(conds: Prisma.Sql[]) {
       d."derniereVerif", d."updatedAt", t."nomAr" AS tribunal_ar,
       pe.id AS pe_id, pe."typeDelai"::text AS pe_type, pe."descriptionAr" AS pe_desc_ar, pe.description AS pe_desc,
       pe."dateLimite" AS pe_date, pe.camp::text AS pe_camp,
-      pa."dateAudience" AS pa_date, de."texteArabe" AS de_texte, de."datePublicationGreffe" AS de_date,
+      pa."dateAudience" AS pa_date, de."texteArabe" AS de_texte, de."typeEvenement"::text AS de_type, de."datePublicationGreffe" AS de_date,
       jn.id AS jn_id, jn."datePublicationGreffe" AS jn_date
     FROM "Dossier" d
     LEFT JOIN "Tribunal" t ON t.code = d.tribunal
@@ -171,7 +171,7 @@ function baseDossiers(conds: Prisma.Sql[]) {
       WHERE e."dossierId" = d.id AND NOT e."estComplete" AND NOT e."estExpire" ORDER BY e."dateLimite", e.camp, e.id LIMIT 1) pe ON TRUE
     LEFT JOIN LATERAL (SELECT v."dateAudience" FROM "Evenement" v
       WHERE v."dossierId" = d.id AND v."dateAudience" >= now() ORDER BY v."dateAudience" LIMIT 1) pa ON TRUE
-    LEFT JOIN LATERAL (SELECT v."texteArabe", v."datePublicationGreffe" FROM "Evenement" v
+    LEFT JOIN LATERAL (SELECT v."texteArabe", v."typeEvenement", v."datePublicationGreffe" FROM "Evenement" v
       WHERE v."dossierId" = d.id ORDER BY v."datePublicationGreffe" DESC LIMIT 1) de ON TRUE
     LEFT JOIN LATERAL (SELECT v.id, v."datePublicationGreffe" FROM "Evenement" v
       WHERE v."dossierId" = d.id AND v."typeEvenement"::text IN ('JUGEMENT_RENDU', 'ORDONNANCE_RENDUE') AND v."dateNotification" IS NULL
@@ -190,7 +190,7 @@ type Compteurs = { c_tous: bigint; c_agir: bigint; c_surveiller: bigint; c_semai
 type LigneListe = {
   id: string; numeroDossier: string; tribunal: string; typeProcedure: string; titreAffaire: string | null; roleClient: string
   statutIA: string; derniereVerif: Date | null; updatedAt: Date; pe_id: string | null; pe_type: string | null; pe_desc_ar: string | null
-  pe_desc: string | null; pe_date: Date | null; pe_camp: string | null; pa_date: Date | null; de_texte: string | null; de_date: Date | null; jn_id: string | null; jn_date: Date | null; total: bigint
+  pe_desc: string | null; pe_date: Date | null; pe_camp: string | null; pa_date: Date | null; de_texte: string | null; de_type: string | null; de_date: Date | null; jn_id: string | null; jn_date: Date | null; total: bigint
 }
 
 router.get('/liste', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
@@ -251,7 +251,7 @@ router.get('/liste', requireAuth, async (req: AuthRequest, res: Response): Promi
     items: lignes.map((l) => ({
       id: l.id, numeroDossier: l.numeroDossier, tribunal: l.tribunal, typeProcedure: l.typeProcedure, titreAffaire: l.titreAffaire,
       roleClient: l.roleClient, statutIA: l.statutIA, derniereVerif: l.derniereVerif, updatedAt: l.updatedAt,
-      dernierEvenement: l.de_date ? { texteArabe: l.de_texte, datePublicationGreffe: l.de_date } : null,
+      dernierEvenement: l.de_date ? { texteArabe: l.de_texte, typeEvenement: l.de_type, datePublicationGreffe: l.de_date } : null,
       prochaineEcheance: l.pe_id ? { id: l.pe_id, typeDelai: l.pe_type, descriptionAr: l.pe_desc_ar, description: l.pe_desc, dateLimite: l.pe_date, camp: l.pe_camp } : null,
       prochaineAudience: l.pa_date ? { dateAudience: l.pa_date } : null,
       notificationASaisir: l.jn_id ? { evenementId: l.jn_id, dateJugement: l.jn_date } : null,

@@ -9,7 +9,8 @@ import { useToast, useActionAnnulable } from '@/components/Toast'
 import { useApi } from '@/hooks/useApi'
 import { Markdown } from './Markdown'
 import { Indicateur } from '@/components/ui/Chargement'
-import { t as tr, libelleDossier } from '@/lib/langue'
+import { t as tr } from '@/lib/langue'
+import { libelleDossier } from '@/lib/mahakimFr'
 
 interface Source { titre: string | null; article: string | null; url: string | null }
 interface Msg { id?: string; role: 'user' | 'assistant'; contenu: string; sources?: Source[]; feedback?: number | null; erreur?: boolean }

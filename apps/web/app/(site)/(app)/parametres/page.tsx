@@ -289,7 +289,7 @@ export default function ParametresPage() {
                     <tr key={l.k}>
                       <th scope="row">{l.label}</th>
                       {CANAUX.map(([c, nomCanal]) => (
-                        <td key={c}><button type="button" className={`pr-sw${c === 'whatsapp' && !prefsData?.whatsappVerifie ? ' pr-sw-attente' : ''}`} title={c === 'whatsapp' && !prefsData?.whatsappVerifie ? tr('مفعّل، لكن لن يُرسل قبل تأكيد رقمكم') : undefined} role="switch" aria-checked={!!prefs.matrice[l.k][c]} disabled={l.verrou} aria-label={`${nomCanal}، ${l.texte}${l.verrou ? tr('، دائماً مفعّل') : ''}`} onClick={() => setCanal(l.k, c)} /></td>
+                        <td key={c}><button type="button" className={`pr-sw${c === 'whatsapp' && !prefsData?.whatsappVerifie ? ' pr-sw-attente' : ''}`} title={c === 'whatsapp' && !prefsData?.whatsappVerifie ? tr('مفعّل، لكن لن يُرسل قبل تأكيد رقمكم') : undefined} role="switch" aria-checked={!!prefs.matrice[l.k][c]} disabled={l.verrou} aria-label={`${nomCanal}${langue === 'fr' ? ', ' : '، '}${l.texte}${l.verrou ? tr('، دائماً مفعّل') : ''}`} onClick={() => setCanal(l.k, c)} /></td>
                       ))}
                     </tr>
                   ))}

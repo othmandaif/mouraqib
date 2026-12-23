@@ -28,13 +28,19 @@ const CSS_GUIDE = `
 .gd-meta{font-size:14px;color:#CFE5DD;margin:0}
 .gd-sources{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px;max-width:780px}
 .gd-sources li{display:flex;flex-direction:column;gap:2px;font-size:15px;line-height:1.75;color:#3B4A47}
+.gd-centre .pg-corps{max-width:880px;margin-inline:auto;align-items:center;text-align:center}
+.gd-centre .pg-corps .lp-pastille-hero{align-self:center!important}
+.gd-centre .pg-fil{justify-content:center}
+.gd-centre .lp-sous{margin-inline:auto}
+.gd-centre .pg-article{max-width:900px}
+.gd-centre .am,.gd-centre .jr-table,.gd-centre .jr-fiche,.gd-centre .gd-etapes,.gd-centre .gd-note{max-width:none}
 .gd-sources a{font-weight:600;color:#0E5A4E;display:inline-flex;align-items:center;gap:6px;text-decoration:underline;text-underline-offset:3px}
 `
 
 /** Habillage commun : en-tête (navigation, fil d'Ariane, H1, accroche), contenu, pied de page. Réutilisé par l'annuaire des juridictions. */
-export function Coquille({ lang, json, fil, pastille, h1, lead, meta, autre, rubrique = 'guides', children }: {
+export function Coquille({ lang, json, fil, pastille, h1, lead, meta, autre, rubrique = 'guides', centre = false, children }: {
   lang: Langue; json: object; fil: { nom: string; href?: string }[]; pastille: string; h1: string; lead: string; meta: string
-  autre: string; rubrique?: Rubrique; children: ReactNode
+  autre: string; rubrique?: Rubrique; centre?: boolean; children: ReactNode
 }) {
   const ar = lang === 'ar'
   const t = ar ? AR : FR
@@ -45,7 +51,7 @@ export function Coquille({ lang, json, fil, pastille, h1, lead, meta, autre, rub
   const DEMO = lienWa(t.wa.demo)
   const script = JSON.stringify(json).replace(/</g, '\\u003c')
   return (
-    <div className="lp" lang={lang} dir={ar ? 'rtl' : 'ltr'} style={{ background: '#F5F3EE', color: '#15201E', fontFamily: POLICE[lang] }}>
+    <div className={centre ? 'lp gd-centre' : 'lp'} lang={lang} dir={ar ? 'rtl' : 'ltr'} style={{ background: '#F5F3EE', color: '#15201E', fontFamily: POLICE[lang] }}>
       <style>{CSS}</style>
       <style>{CSS_PAGE}</style>
       <style>{CSS_GUIDE}</style>

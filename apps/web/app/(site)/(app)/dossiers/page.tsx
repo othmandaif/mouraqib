@@ -15,7 +15,8 @@ import { labelProcedure } from '@/lib/labels'
 import { AjoutDossier } from '@/components/legal/AjoutDossier'
 import { joursRestants, tone, fmtJM, fmtDate, jourSemaine, heure, titreDelai, JOUR_MS } from '@/components/legal/DeadlineCard'
 import { SqueletteListe, Nombre, ErreurChargement, useEnvoi, Attente } from '@/components/ui/Chargement'
-import { t as tr, pluriel, partiesLisibles } from '@/lib/langue'
+import { t as tr, pluriel } from '@/lib/langue'
+import { acteLisible, langueActe, partiesLisibles } from '@/lib/mahakimFr'
 
 interface Dossier {
   id: string
@@ -25,7 +26,7 @@ interface Dossier {
   titreAffaire?: string | null
   statutIA?: string
   updatedAt: string
-  dernierEvenement?: { texteArabe: string; datePublicationGreffe: string } | null
+  dernierEvenement?: { texteArabe: string; typeEvenement?: string | null; datePublicationGreffe: string } | null
   prochaineEcheance?: { id: string; typeDelai: string; descriptionAr: string | null; description: string; dateLimite: string; camp: 'AGIR' | 'SURVEILLER' } | null
   prochaineAudience?: { dateAudience: string } | null
   notificationASaisir?: { evenementId: string; dateJugement: string } | null
@@ -220,7 +221,7 @@ export default function DossiersPage() {
       () => Promise.all(choisis.map((id) => apiFetch(`/dossiers/${id}`, { method: 'DELETE' }))), actualiser)
   }
   const exporter = () => {
-    const lignes = (liste.filter((d) => selection.has(d.id))).map((d) => [d.numeroDossier, d.titreAffaire ?? '', tribunalAr(d.tribunal), d.dernierEvenement?.texteArabe ?? '', d.prochaineEcheance ? `${titreDelai(d.prochaineEcheance)} ${fmtJM(d.prochaineEcheance.dateLimite)}` : ''])
+    const lignes = (liste.filter((d) => selection.has(d.id))).map((d) => [d.numeroDossier, partiesLisibles(d.titreAffaire ?? ''), tribunalAr(d.tribunal), d.dernierEvenement ? acteLisible(d.dernierEvenement.texteArabe, d.dernierEvenement.typeEvenement) : '', d.prochaineEcheance ? `${titreDelai(d.prochaineEcheance)} ${fmtJM(d.prochaineEcheance.dateLimite)}` : ''])
     const csv = '﻿' + [[tr('الملف'), tr('الموضوع'), tr('المحكمة'), tr('آخر مستجد'), tr('الأجل القادم')], ...lignes].map((l) => l.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n')
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
@@ -278,7 +279,7 @@ export default function DossiersPage() {
         <label><span className="sr-only-ar">{tr('المحكمة')}</span>
           <select value={tribunal} onChange={(e) => setTribunal(e.target.value)} style={tribunal ? SELECT_ON : SELECT}>
             <option value="">{tr('كل المحاكم')}</option>
-            {tribunauxPresents.map((t) => <option key={t} value={t}>{(tribunauxMap as any)?.[t]?.nomAr ?? tribunalAr(t)}</option>)}
+            {tribunauxPresents.map((t) => <option key={t} value={t}>{tribunalAr(t)}</option>)}
           </select>
         </label>
         <label><span className="sr-only-ar">{tr('نوع المسطرة')}</span>
@@ -341,14 +342,14 @@ export default function DossiersPage() {
                     <td><input type="checkbox" aria-label={tr('تحديد الملف {numeroDossier}', { numeroDossier: d.numeroDossier })} checked={selection.has(d.id)} onChange={() => basculer(d.id)} style={{ width: 20, height: 20, margin: 0, accentColor: '#0E5A4E', cursor: 'pointer' }} /></td>
                     <td>
                       <Link href={`/dossiers/${d.id}`} className="num ds-num">{d.numeroDossier}</Link>
-                      <span className="ds-sec ds-ar" lang="ar" title={d.titreAffaire ?? undefined}>{d.titreAffaire ? partiesLisibles(d.titreAffaire) : '—'}</span>
+                      <span className="ds-sec ds-ar" lang="ar" title={d.titreAffaire ? partiesLisibles(d.titreAffaire) : undefined}>{d.titreAffaire ? partiesLisibles(d.titreAffaire) : '—'}</span>
                       {d.roleClient && d.roleClient !== 'INCONNU' && <span className="ds-sec">{d.roleClient === 'DEMANDEUR' ? tr('موكلكم مدعٍ') : tr('موكلكم مدعى عليه')}</span>}
                     </td>
                     <td><span className="ds-trib ds-tb" style={couleurTribunal(tribunalAr(d.tribunal))} title={tribunalAr(d.tribunal)}>{tribunalAr(d.tribunal)}</span></td>
                     <td><span className="ds-mat">{labelProcedure(d.typeProcedure)}</span></td>
                     <td>{d.dernierEvenement ? <>
                       <span className="num ds-date">{fmtDate(d.dernierEvenement.datePublicationGreffe)}</span>
-                      <span className="ds-acte" lang="ar" dir="rtl" title={d.dernierEvenement.texteArabe}>{d.dernierEvenement.texteArabe}</span>
+                      <span className="ds-acte" {...langueActe()} title={d.dernierEvenement.texteArabe}>{acteLisible(d.dernierEvenement.texteArabe, d.dernierEvenement.typeEvenement)}</span>
                     </> : <span className="ds-sec">{tr('لا إجراء بعد')}</span>}</td>
                     <td><Prochain d={d} /></td>
                   </tr>
@@ -364,7 +365,7 @@ export default function DossiersPage() {
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'baseline' }}><strong className="num" style={{ fontSize: 15, fontWeight: 700 }}>{d.numeroDossier}</strong><span className="ds-mat">{labelProcedure(d.typeProcedure)}</span></div>
                   {d.titreAffaire && <span className="ds-ar" lang="ar" style={{ fontSize: 14 }}>{partiesLisibles(d.titreAffaire)}</span>}
                   <span className="ds-sec" style={{ marginTop: 0 }}>{tribunalAr(d.tribunal)}</span>
-                  {d.dernierEvenement && <span className="ds-acte" lang="ar" dir="rtl"><span className="num" style={{ fontWeight: 600 }}>{fmtJM(d.dernierEvenement.datePublicationGreffe)}</span> · {d.dernierEvenement.texteArabe}</span>}
+                  {d.dernierEvenement && <span className="ds-acte" {...langueActe()}><span className="num" style={{ fontWeight: 600 }}>{fmtJM(d.dernierEvenement.datePublicationGreffe)}</span> · {acteLisible(d.dernierEvenement.texteArabe, d.dernierEvenement.typeEvenement)}</span>}
                   <span style={{ alignSelf: 'flex-start' }}><Prochain d={d} /></span>
                 </Link>
               </li>

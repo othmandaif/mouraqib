@@ -483,7 +483,7 @@ export const FR: Record<string, string> = {
   'مسار الملف': 'Parcours du dossier',
   'المصدر: بوابة محاكم': 'Source : portail mahakim',
   'لا إجراءات مسجّلة بعد.': 'Aucun acte enregistré pour l\'instant.',
-  'نهاية': 'Fin',
+  'نهاية': 'Fin :',
   ' (عليكم)': ' (à votre charge)',
   ' · جديد': ' · nouveau',
   'الجلسة:': 'Audience :',
@@ -2147,4 +2147,5 @@ export const FR: Record<string, string> = {
   'الأداء والإصدار': 'Paiement et émission',
   'المجموع': 'Total',
   'الموكل والملف': 'Client et dossier',
+  'النص الأصلي': 'Texte original (arabe)',
 }

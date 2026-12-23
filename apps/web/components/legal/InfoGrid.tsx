@@ -17,7 +17,7 @@ export function InfoGrid({ title, items, columns = 2 }: InfoGridProps) {
     <Card padding="md">
       <div>
         {title && (
-          <h3 className="font-display text-xl font-semibold text-primary mb-5 text-right">
+          <h3 className="font-display text-xl font-semibold text-primary mb-5 text-start">
             {title}
           </h3>
         )}
@@ -27,7 +27,7 @@ export function InfoGrid({ title, items, columns = 2 }: InfoGridProps) {
           }`}
         >
           {items.map((item, i) => (
-            <div key={i} className="space-y-0.5 text-right">
+            <div key={i} className="space-y-0.5 text-start">
               <p className="text-[11px] font-medium font-sans tracking-wide text-text-muted">
                 {item.label}
               </p>

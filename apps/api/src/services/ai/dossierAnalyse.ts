@@ -5,6 +5,10 @@ import { PROMPT_ANALYSE_DOSSIER, CONSIGNE_FR_ANALYSE } from './prompts.ar'
 import { logger } from '../../utils/logger'
 
 
+/** Langue dominante d'un texte rédigé (une analyse en français peut citer des noms en arabe, et inversement). */
+const langueDuTexte = (s: string): 'ar' | 'fr' =>
+  (s.match(/[\u0600-\u06FF]/g)?.length ?? 0) > (s.match(/[A-Za-zÀ-ÿ]/g)?.length ?? 0) ? 'ar' : 'fr'
+
 export interface AnalyseDossier {
   resume: string
   statut: string
@@ -37,7 +41,7 @@ export async function analyserDossierComplet(
     if (!dernierEvt || new Date(dernierEvt).getTime() <= new Date(dossier.analyseAt).getTime()) {
       const cache = dossier.analyseIA as unknown as AnalyseDossier
       // Analyse en cache rédigée dans l'autre langue : on la refait
-      if (/[\u0600-\u06FF]/.test(cache.resume ?? '') === (langue === 'ar')) return cache
+      if (langueDuTexte(cache.resume ?? '') === langue) return cache
     }
   }
 

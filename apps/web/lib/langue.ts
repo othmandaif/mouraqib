@@ -21,6 +21,10 @@ export function langueCourante(): Langue {
   try { return localStorage.getItem(CLE) === 'fr' ? 'fr' : 'ar' } catch { return 'ar' }
 }
 
+/** Langue dominante d'un texte rédigé (une analyse en français peut citer des noms en arabe, et inversement). */
+export const langueDuTexte = (s: string): Langue =>
+  (s.match(/[\u0600-\u06FF]/g)?.length ?? 0) > (s.match(/[A-Za-zÀ-ÿ]/g)?.length ?? 0) ? 'ar' : 'fr'
+
 /** Page de connexion dans la langue courante (sinon /login, désormais toujours arabe, afficherait l'arabe à un compte français). */
 export const pageConnexion = () => (langueCourante() === 'fr' ? '/fr/login' : '/login')
 
@@ -84,13 +88,3 @@ export function pluriel(n: number, ar: { un: string; deux: string; pl: string; a
   return n === 1 ? ar.un : n === 2 ? ar.deux : r >= 3 && r <= 10 ? ar.pl : ar.acc
 }
 export const motDossiers = (n: number) => pluriel(n, { un: 'ملف', deux: 'ملفان', pl: 'ملفات', acc: 'ملفاً' }, { un: 'dossier', pl: 'dossiers' })
-
-/** Libellé d'un dossier dans une liste déroulante : en français, numéro d'abord et « ضد » → « c/ » (noms des parties gardés tels quels). */
-export function libelleDossier(d: { numeroDossier: string; titreAffaire?: string | null }): string {
-  if (!d.titreAffaire) return d.numeroDossier
-  if (langueCourante() === 'fr') return `${d.numeroDossier} · ${partiesLisibles(d.titreAffaire)}`
-  return `${d.titreAffaire} · ${d.numeroDossier}`
-}
-
-/** « X ضد Y » : en français « X c/ Y » (les noms restent en arabe, seul le mot de liaison est traduit). */
-export const partiesLisibles = (titre: string) => (langueCourante() === 'fr' ? titre.replace(/\s+ضد\s+/g, ' c/ ') : titre)

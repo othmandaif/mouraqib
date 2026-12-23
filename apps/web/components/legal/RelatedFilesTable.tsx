@@ -1,6 +1,7 @@
 import { Card } from '@/components/ui/Card'
 import { Link2 } from 'lucide-react'
 import { t as tr } from '@/lib/langue'
+import { motMahakim } from '@/lib/mahakimFr'
 
 interface DossierLie {
   numero: string
@@ -28,7 +29,7 @@ export function RelatedFilesTable({ dossiers, title = tr('الملفات الم�
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-right border-collapse font-arabic">
+          <table className="w-full text-start border-collapse font-arabic">
             <thead>
               <tr className="border-b border-border">
                 <th className="py-2 px-3 text-[11px] font-medium font-sans text-text-muted whitespace-nowrap">{tr('نوع الملف')}</th>
@@ -40,10 +41,10 @@ export function RelatedFilesTable({ dossiers, title = tr('الملفات الم�
             <tbody>
               {dossiers.map((d, i) => (
                 <tr key={i} className="border-b border-border/50 last:border-0">
-                  <td className="py-2.5 px-3 text-sm text-text-primary">{val(d.type)}</td>
+                  <td className="py-2.5 px-3 text-sm text-text-primary">{motMahakim(val(d.type))}</td>
                   <td className="py-2.5 px-3 text-sm font-semibold text-primary tabular-nums" dir="ltr">{val(d.numero)}</td>
                   <td className="py-2.5 px-3 text-sm text-text-secondary tabular-nums" dir="ltr">{val(d.dateInscription)}</td>
-                  <td className="py-2.5 px-3 text-sm text-text-secondary">{val(d.tribunal)}</td>
+                  <td className="py-2.5 px-3 text-sm text-text-secondary">{motMahakim(val(d.tribunal))}</td>
                 </tr>
               ))}
             </tbody>

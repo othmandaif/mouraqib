@@ -11,6 +11,7 @@ import { useToast } from '@/components/Toast'
 import { Attente } from '@/components/ui/Chargement'
 import { t as tr } from '@/lib/langue'
 import { fmtDate, BTN } from '@/components/legal/DeadlineCard'
+import { TexteMahakim } from '@/components/legal/TexteMahakim'
 
 export interface JugementInfo {
   id: string
@@ -85,7 +86,7 @@ export function JugementCarte({ dossierId, jugement, suggestion, roleConnu, onCh
           <h2 id={`jug-${jugement.id}`} style={{ margin: 0, fontSize: 18, fontWeight: 600, color: notifie ? '#15201E' : '#5C3A04' }}>
             {ordonnance ? tr('صدر أمر في الملف') : tr('صدر حكم في الملف')} · <span className="num">{fmtDate(jugement.datePublicationGreffe)}</span>
           </h2>
-          <span style={{ fontSize: 14, color: '#3B4A47', lineHeight: 1.7, overflowWrap: 'anywhere' }}>{jugement.texteArabe}</span>
+          <span style={{ fontSize: 14, color: '#3B4A47', lineHeight: 1.7, overflowWrap: 'anywhere' }}><TexteMahakim texte={jugement.texteArabe} type={jugement.typeEvenement} /></span>
         </div>
       </div>
 

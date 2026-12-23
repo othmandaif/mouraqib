@@ -1,6 +1,7 @@
 'use client'
 
 import { t, tx } from '@/lib/langue'
+import { partiesLisibles } from '@/lib/mahakimFr'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Search, FolderOpen, Clock, Plus, FileText, Sparkles, CornerDownLeft, History, CalendarDays, AlarmClock, UserRound, Receipt } from 'lucide-react'
@@ -93,7 +94,7 @@ export function RechercheGlobale({ ouvert, onFermer }: { ouvert: boolean; onFerm
     const estRecent = (x: DossierRech) => !mots.length && recentsD.some((r) => r.id === x.id)
     const d = (mots.length ? (trouves ?? []) : [...recentsD, ...dossiers.filter((x) => !recentsD.some((r) => r.id === x.id))])
       .slice(0, mots.length ? 6 : 4)
-      .map<Resultat>((x) => ({ groupe: estRecent(x) ? 'فُتحت مؤخراً' : 'الملفات', cle: `d-${x.id}`, Icon: estRecent(x) ? History : FolderOpen, titre: <span className="num">{x.numeroDossier}</span>, sous: [x.titreAffaire, tribunalAr(x.tribunal)].filter(Boolean).join(' · '), aller: () => aller(`/dossiers/${x.id}`) }))
+      .map<Resultat>((x) => ({ groupe: estRecent(x) ? 'فُتحت مؤخراً' : 'الملفات', cle: `d-${x.id}`, Icon: estRecent(x) ? History : FolderOpen, titre: <span className="num">{x.numeroDossier}</span>, sous: [x.titreAffaire && partiesLisibles(x.titreAffaire), tribunalAr(x.tribunal)].filter(Boolean).join(' · '), aller: () => aller(`/dossiers/${x.id}`) }))
     const e = echeances
       .filter((x) => x.camp !== 'SURVEILLER')
       .filter((x) => !mots.length || (numerique ? numeroCorrespond(x.dossier.numeroDossier, q) : correspond(`${titreDelai(x)} ${x.dossier.numeroDossier} ${x.dossier.titreAffaire ?? ''}`, mots)))

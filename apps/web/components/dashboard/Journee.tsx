@@ -11,7 +11,8 @@ import { Check, FileText, Scale, Gavel, UserRound, MessageCircle, CalendarClock,
 import {
   EcheanceItem, joursRestants, fmtDate, fmtJM, jourSemaine, heure, titreDelai, lienRediger, adversaire, lireTitre, JOUR_MS, type RoleClient,
 } from '@/components/legal/DeadlineCard'
-import { useLangue, partiesLisibles, langueCourante } from '@/lib/langue'
+import { useLangue, langueCourante } from '@/lib/langue'
+import { acteLisible, langueActe, partiesLisibles } from '@/lib/mahakimFr'
 
 export type RefDossier = { id: string; numeroDossier: string; tribunal: string; titreAffaire: string | null; roleClient?: RoleClient }
 export type Audience = { id: string; date: string; numeroDossier: string; tribunal: string; titreAffaire: string | null; dossierId: string; client?: { nom: string; telephone: string | null } | null }
@@ -308,7 +309,7 @@ export function CetteNuit({ actes, tribunalAr }: { actes: ActeNuit[]; tribunalAr
               <Icone Icon={l.Icon} bg={l.bg} fg={l.fg} />
               <span className="jr-c">
                 <span className="jr-phr">{t(l.titre)}{' '}{affaire(a.dossier)}</span>
-                <span className="jr-acte" lang="ar" dir="rtl" title={a.texteArabe}>{a.texteArabe}</span>
+                <span className="jr-acte" {...langueActe()} title={a.texteArabe}>{acteLisible(a.texteArabe, a.typeEvenement)}</span>
                 <span className="jr-cons">{consequence(a)}</span>
                 <Ref d={a.dossier} tribunalAr={tribunalAr} />
                 <span className="jr-ac">

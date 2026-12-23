@@ -15,7 +15,8 @@ import { BTN, fmtDate } from '@/components/legal/DeadlineCard'
 import { FormulaireClient } from '@/components/legal/FormulaireClient'
 import { FormulaireReglement } from '@/components/legal/FormulaireReglement'
 import { CARTE, H2, INPUT, MODE, TYPE_FACTURE, dh, etatFacture, type Client, type EtatPaiement, type ModeReglement, type Solde, type StatutFacture, type TypeFacture } from '@/lib/facturation'
-import { t as tr } from '@/lib/langue'
+import { langueCourante, t as tr } from '@/lib/langue'
+import { partiesLisibles } from '@/lib/mahakimFr'
 
 interface Fiche extends Client {
   dossiers: { id: string; numeroDossier: string; tribunal: string; titreAffaire: string | null; estActif: boolean; honorairesConvenusCentimes: number | null }[]
@@ -88,7 +89,7 @@ export default function FicheClientPage({ params }: { params: Promise<{ id: stri
           {/* Client créé depuis un dossier : seulement un nom. On réclame ce qui rend la fiche utile (appel, facture, relance). */}
           {(!c.telephone || !c.email || !c.ville || (c.type === 'SOCIETE' && !c.ice)) && (
             <div role="status" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, background: '#FDF1DC', border: '1px solid #E8C27A', borderRadius: 12, padding: '10px 14px', fontSize: 14, color: '#5C3A04' }}>
-              <span style={{ flex: '1 1 240px' }}>{tr('بطاقة غير مكتملة:')}{' '}{[!c.telephone && tr('الهاتف'), !c.email && tr('البريد'), !c.ville && tr('المدينة'), c.type === 'SOCIETE' && !c.ice && 'ICE'].filter(Boolean).join('، ')}</span>
+              <span style={{ flex: '1 1 240px' }}>{tr('بطاقة غير مكتملة:')}{' '}{[!c.telephone && tr('الهاتف'), !c.email && tr('البريد'), !c.ville && tr('المدينة'), c.type === 'SOCIETE' && !c.ice && 'ICE'].filter(Boolean).join(langueCourante() === 'fr' ? ', ' : '، ')}</span>
               <button type="button" onClick={() => setEdition(true)} style={{ ...BTN, minHeight: 40 }}>{tr('إكمال البطاقة')}</button>
             </div>
           )}
@@ -112,14 +113,14 @@ export default function FicheClientPage({ params }: { params: Promise<{ id: stri
             {lierDossier && (
               <select defaultValue="" onChange={(e) => e.target.value && action('lier', () => apiFetch(`/clients/${id}/dossiers/${e.target.value}`, { method: 'PUT' }), tr('رُبط الملف.')).then(() => setLierDossier(false))} style={INPUT} aria-label={tr('اختيار ملف')}>
                 <option value="">{tr('— اختاروا ملفاً —')}</option>
-                {(dossiersLibres ?? []).filter((d) => !lies.has(d.id)).map((d) => <option key={d.id} value={d.id}>{d.numeroDossier}{d.titreAffaire ? ` — ${d.titreAffaire.slice(0, 60)}` : ''}</option>)}
+                {(dossiersLibres ?? []).filter((d) => !lies.has(d.id)).map((d) => <option key={d.id} value={d.id}>{d.numeroDossier}{d.titreAffaire ? ` — ${partiesLisibles(d.titreAffaire).slice(0, 60)}` : ''}</option>)}
               </select>
             )}
             {c.dossiers.length === 0 ? <EtatVide Icon={FolderOpen} texte={tr('لا ملفات مرتبطة بهذا الموكل.')} /> : c.dossiers.map((d) => (
               <div key={d.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 12, borderRadius: 12, background: '#F5F3EE' }}>
                 <Link href={`/dossiers/${d.id}`} style={{ flex: 1, minWidth: 0, color: '#15201E', textDecoration: 'none', display: 'flex', flexDirection: 'column' }}>
                   <strong className="num" style={{ textAlign: 'start' }}>{d.numeroDossier}</strong>
-                  <span style={{ fontSize: 13, color: '#5E6B67' }}>{tribunalAr(d.tribunal)}{d.titreAffaire ? ` · ${d.titreAffaire.slice(0, 70)}` : ''}{!d.estActif ? tr(' · مؤرشف') : ''}</span>
+                  <span style={{ fontSize: 13, color: '#5E6B67' }}>{tribunalAr(d.tribunal)}{d.titreAffaire ? ` · ${partiesLisibles(d.titreAffaire).slice(0, 70)}` : ''}{!d.estActif ? tr(' · مؤرشف') : ''}</span>
                 </Link>
                 {d.honorairesConvenusCentimes != null && <span className="nb" style={{ fontSize: 13, color: '#3B4A47' }}>{dh(d.honorairesConvenusCentimes)}</span>}
                 <button type="button" aria-label={tr('فك الربط')} title={tr('فك الربط')} disabled={occupe} onClick={() => action(`delier:${d.id}`, () => apiFetch(`/clients/${id}/dossiers/${d.id}`, { method: 'DELETE' }), tr('فُك الربط.'))} style={{ ...BTN, padding: 0, width: 40, minHeight: 40, justifyContent: 'center', borderRadius: '50%' }}><X size={16} aria-hidden /></button>

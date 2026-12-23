@@ -36,7 +36,7 @@ export function PageMahakim({ lang }: { lang: Langue }) {
     : 'Mahakim.ma est le portail officiel du ministère de la Justice pour suivre les dossiers judiciaires, gratuitement. Saisissez votre numéro dans l’assistant ci-dessous pour connaître le type de dossier et le libellé exact de la juridiction à choisir, puis ouvrez le portail officiel.'
   const meta = ar ? 'آخر تحديث: 23 ديسمبر 2026 · ملفاتي برنامج مستقل وليس البوابة الرسمية' : 'Mis à jour le 23 décembre 2026 · MalafiPro est un logiciel indépendant, pas le portail officiel'
   return (
-    <Coquille rubrique="tribunaux" lang={lang} json={jsonLdMahakim(lang)} pastille={ar ? 'مساعد مجاني' : 'Assistant gratuit'} h1={h1} lead={lead} meta={meta}
+    <Coquille centre rubrique="tribunaux" lang={lang} json={jsonLdMahakim(lang)} pastille={ar ? 'مساعد مجاني' : 'Assistant gratuit'} h1={h1} lead={lead} meta={meta}
       autre={cheminMahakim(ar ? 'fr' : 'ar')} fil={[{ nom: T[lang].accueil, href: ar ? '/' : '/fr' }, { nom: ar ? 'محاكم تتبع الملفات' : 'Mahakim.ma suivi de dossier' }]}>
       <style>{CSS_JUR}</style>
       <style>{CSS_ASSISTANT}</style>

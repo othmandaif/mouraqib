@@ -14,19 +14,20 @@ import { useTribunaux } from '@/hooks/useTribunaux'
 import { useToast, useActionAnnulable } from '@/components/Toast'
 import { IconeRonde, EtatVide, IllusCalendrier } from '@/components/ui/Visuels'
 import { ErreurChargement, useEnvoi, Attente } from '@/components/ui/Chargement'
-import { joursRestants, fmtJM, heure, unitJours, JOURS, JOUR_MS } from '@/components/legal/DeadlineCard'
-import { t as tr, libelleDossier, langueCourante, partiesLisibles } from '@/lib/langue'
+import { joursRestants, titreCourt, fmtJM, heure, unitJours, JOURS, JOUR_MS } from '@/components/legal/DeadlineCard'
+import { t as tr, langueCourante } from '@/lib/langue'
+import { libelleDossier, partiesLisibles } from '@/lib/mahakimFr'
 
 type Dossier = { id: string; numeroDossier: string; tribunal?: string; titreAffaire: string | null }
 interface Mois {
   debut: string
   fin: string
   audiences: { id: string; date: string; titre: string; dossier: Dossier & { tribunal: string } }[]
-  echeances: { id: string; date: string; titre: string; typeDelai: string; camp: 'AGIR' | 'SURVEILLER'; estComplete: boolean; estExpire: boolean; dossier: Dossier }[]
+  echeances: { id: string; date: string; description: string; descriptionAr: string | null; typeDelai: string; camp: 'AGIR' | 'SURVEILLER'; estComplete: boolean; estExpire: boolean; dossier: Dossier }[]
   rendezVous: { id: string; date: string; titre: string; lieu: string | null; dossier: Dossier | null }[]
   prochains?: {
     audience: { id: string; date: string; dossier: Dossier & { tribunal: string } } | null
-    delai: { id: string; date: string; titre: string; dossier: Dossier } | null
+    delai: { id: string; date: string; description: string; descriptionAr: string | null; typeDelai: string; dossier: Dossier } | null
   }
 }
 type Genre = 'audience' | 'agir' | 'surveiller' | 'rdv' | 'fait'
@@ -128,7 +129,7 @@ export default function CalendrierPage() {
     return [
       ...data.audiences.map((a) => ({ id: `a${a.id}`, date: a.date, genre: 'audience' as const, court: tr('جلسة'), texte: tr('جلسة · {v0}', { v0: tribunalAr(a.dossier.tribunal) }), sous: a.dossier.titreAffaire ?? a.dossier.numeroDossier, ref: a.dossier.numeroDossier, dossierId: a.dossier.id })),
       ...data.echeances.map((e) => {
-        const titre = e.titre.split(' - ')[0]
+        const titre = titreCourt(e)
         const genre: Genre = e.estComplete ? 'fait' : e.camp === 'SURVEILLER' ? 'surveiller' : 'agir'
         return {
           id: `e${e.id}`, date: e.date, genre,
@@ -209,7 +210,7 @@ export default function CalendrierPage() {
     const h = hItem(it)
     return (
       <span className="ev-wrap">
-        <Link href={it.dossierId ? `/dossiers/${it.dossierId}` : '#'} className={cls} title={`${it.texte} — ${it.sous}`} onClick={(e) => e.stopPropagation()}>
+        <Link href={it.dossierId ? `/dossiers/${it.dossierId}` : '#'} className={cls} title={`${it.texte} — ${partiesLisibles(it.sous)}`} onClick={(e) => e.stopPropagation()}>
           <Icon size={13} strokeWidth={2} aria-hidden /><span>{it.court}{fr ? (it.ref ? <em className="ev-sous num"> · {it.ref}</em> : null) : it.sous && it.sous !== it.court ? <em className="ev-sous"> · {it.sous}</em> : null}</span>
         </Link>
         {h && <span className="ev-h num">{h}</span>}
@@ -372,7 +373,7 @@ export default function CalendrierPage() {
             <>
               <strong style={{ fontSize: 16, fontWeight: 600 }}>{JOURS[new Date(aud.date).getDay()]} {dateLongue(aud.date)}</strong>
               <span style={{ fontSize: 15 }}>{tr('ملف رقم')}{' '}<span className="num">{aud.dossier.numeroDossier}</span></span>
-              <span style={{ fontSize: 14, color: '#3B4A47' }}>{aud.dossier.titreAffaire ? `${aud.dossier.titreAffaire} · ` : ''}{tribunalAr(aud.dossier.tribunal)}</span>
+              <span style={{ fontSize: 14, color: '#3B4A47' }}>{aud.dossier.titreAffaire ? `${partiesLisibles(aud.dossier.titreAffaire)} · ` : ''}{tribunalAr(aud.dossier.tribunal)}</span>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 'auto' }}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 14, fontWeight: 600, color: '#22476A' }}>
                   <Clock size={15} aria-hidden />{heure(aud.date) ? <span className="num">{heure(aud.date)}</span> : tr('الساعة غير محددة')}
@@ -392,7 +393,7 @@ export default function CalendrierPage() {
             <>
               <strong style={{ fontSize: 16, fontWeight: 600, color: couleurDelai }}>{JOURS[new Date(delai.date).getDay()]} {dateLongue(delai.date)}</strong>
               <span style={{ fontSize: 15 }}>{tr('ملف رقم')}{' '}<span className="num">{delai.dossier.numeroDossier}</span></span>
-              <span style={{ fontSize: 14, color: '#3B4A47' }}>{delai.titre.split(' - ')[0]}</span>
+              <span style={{ fontSize: 14, color: '#3B4A47' }}>{titreCourt(delai)}</span>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 'auto' }}>
                 <span style={{ fontSize: 14, fontWeight: 600, color: couleurDelai }}>
                   {jDelai <= 0 ? tr('آخر يوم: اليوم') : <>{tr('بعد')}{' '}<span className="num">{jDelai}</span> {unitJours(jDelai)}</>}

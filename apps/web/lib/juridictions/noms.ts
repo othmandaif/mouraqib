@@ -29,6 +29,9 @@ export const VILLES_FR: Record<string, string> = {
   'تالوين': 'Taliouine', 'تاهلة': 'Tahla', 'تيسة': 'Tissa', 'تيلوكيت': 'Tilougguite', 'جمعة اسحيم': 'Jemâa Shaïm', 'دار ولد زيدوح': 'Dar Ould Zidouh',
   'دمنات': 'Demnate', 'زاوية الشيخ': 'Zaouiat Cheikh', 'سبت كزولة': 'Sebt Gzoula', 'سيدي رحال': 'Sidi Rahal', 'شيشاوة': 'Chichaoua',
   'طرفاية': 'Tarfaya', 'غفساي': 'Ghafsai', 'قرية با محمد': 'Karia Ba Mohamed', 'قلعة مكونة': 'Kelâat M’Gouna', 'كلميمة': 'Goulmima',
+  // Référentiel interne (base) : anciennes juridictions de Casablanca et variantes d'orthographe
+  'الدار البيضاء عنفا': 'Casablanca Anfa', 'الدار البيضاء الحي المحمدي': 'Casablanca Hay Mohammadi', 'الدار البيضاء عين السبع': 'Casablanca Aïn Sebaâ',
+  'الدار البيضاء بن مسيك': 'Casablanca Ben M’Sick', 'الناظور': 'Nador', 'الراشيدية': 'Errachidia', 'إفران': 'Ifrane',
   'مريرت': 'Mrirt', 'واد امليل': 'Oued Amlil', 'واويزغت': 'Ouaouizeght',
 }
 
@@ -55,6 +58,7 @@ export function analyser(libelle: string): { type: TypeJur; qualif?: Qualif; lie
   if ((m = l.match(/^محكمة\s+ال[إا]ستئناف\s+(.+)$/))) return { type: 'ca', lieu: m[1] }
   if ((m = l.match(/^المحكمة\s+التجارية\s+(.+)$/))) return { type: 'tc', lieu: m[1] }
   if ((m = l.match(/^المحكمة\s+الإدارية\s+(.+)$/))) return { type: 'ta', lieu: m[1] }
+  if ((m = l.match(/^(?:محكمة|قسم\s+قضاء)\s+الأسرة\s+(.+)$/))) return { type: 'famille', lieu: m[1] }
   if ((m = l.match(/^المركز\s+القضائي\s+(.+)$/))) return { type: 'centre', lieu: m[1] }
   if ((m = l.match(/^المحكمة\s*ال[إا]بتدائي(?:ة)?\s+(?:(المدنية|الاجتماعية|الزجرية)\s+)?(.+)$/))) {
     const qualif = ({ 'المدنية': 'civil', 'الاجتماعية': 'social', 'الزجرية': 'penal' } as const)[m[1] as 'المدنية'] as Qualif | undefined

@@ -12,13 +12,14 @@ import { dh } from '@/lib/facturation'
 import { useApi } from '@/hooks/useApi'
 import { useTribunaux } from '@/hooks/useTribunaux'
 import {
-  EcheanceItem, joursRestants, fmtDate, fmtJM, jourSemaine, heure, titreDelai,
+  EcheanceItem, joursRestants, fmtDate, fmtJM, jourSemaine, heure, titreCourt,
   useCompleteWithUndo, adversaire, BTN,
 } from '@/components/legal/DeadlineCard'
 import { StatsCabinet } from '@/components/legal/StatsCabinet'
 import { SquelettePage, ErreurChargement } from '@/components/ui/Chargement'
-import { useLangue, motDossiers, pluriel, partiesLisibles } from '@/lib/langue'
+import { useLangue, motDossiers, pluriel } from '@/lib/langue'
 import { AujourdHui, CetteNuit, PhraseFinale, CSS_JOURNEE, type RefDossier, type ActeNuit, type Audience } from '@/components/dashboard/Journee'
+import { acteLisible, langueActe, partiesLisibles } from '@/lib/mahakimFr'
 
 interface Overview {
   kpi: {
@@ -28,7 +29,7 @@ interface Overview {
   aFaire?: { notifications: { evenementId: string; date: string; dossier: RefDossier }[]; qualites: RefDossier[] }
   cetteNuit?: ActeNuit[]
 }
-interface Dossier { id: string; numeroDossier: string; tribunal: string; titreAffaire?: string | null; updatedAt: string; dernierEvenement?: { texteArabe: string; datePublicationGreffe: string | null } | null }
+interface Dossier { id: string; numeroDossier: string; tribunal: string; titreAffaire?: string | null; updatedAt: string; dernierEvenement?: { texteArabe: string; typeEvenement?: string | null; datePublicationGreffe: string | null } | null }
 interface Semaine { items: (Audience & { type: 'audience' | 'echeance'; titre: string })[] }
 interface Sync { derniereVerif: string | null }
 
@@ -124,7 +125,7 @@ export default function DashboardPage() {
   const { hidden, complete } = useCompleteWithUndo(refetch)
   const { user } = useAuth()
   const facturation = !!user && aDroit(user, 'FACTURATION')
-  const tribunauxLabels = useMemo(() => Object.fromEntries(Object.entries(tribunauxMap || {}).map(([c, i]: any) => [c, i.nomAr])), [tribunauxMap])
+  const tribunauxLabels = useMemo(() => Object.fromEntries(Object.keys(tribunauxMap || {}).map((c) => [c, tribunalAr(c)])), [tribunauxMap, tribunalAr])
 
   if (!ov && !erreurOv && loadingEch) return <SquelettePage />
 
@@ -201,7 +202,7 @@ export default function DashboardPage() {
                       <Cal date={date} couleur="#0E5A4E" locale={locale} />
                       <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
                         <Link href={`/dossiers/${d.id}`} style={{ fontWeight: 600, fontSize: 13.5, color: '#15201E', textDecoration: 'none' }}><bdi className="num">{d.numeroDossier}</bdi> <span style={{ fontWeight: 400, color: '#5E6B67' }}>· {tribunalAr(d.tribunal)}</span></Link>
-                        <span className="tb-acte" lang="ar" dir="rtl" title={d.dernierEvenement!.texteArabe}>{d.dernierEvenement!.texteArabe}</span>
+                        <span className="tb-acte" {...langueActe()} title={d.dernierEvenement!.texteArabe}>{acteLisible(d.dernierEvenement!.texteArabe, d.dernierEvenement!.typeEvenement)}</span>
                       </span>
                     </li>
                   )
@@ -242,7 +243,7 @@ export default function DashboardPage() {
                     <li key={e.id}>
                       <span className="tb-date"><b className="num">{Math.max(0, joursRestants(e.dateLimite))}</b>{pluriel(Math.max(0, joursRestants(e.dateLimite)), { un: 'يوم', deux: 'يومان', pl: 'أيام', acc: 'يوماً' }, { un: 'jour', pl: 'jours' })}</span>
                       <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                        <span style={{ fontWeight: 600, fontSize: 14 }}>{titreDelai(e).split(' - ')[0]}{adv ? ` · ${adv}` : ''}</span>
+                        <span style={{ fontWeight: 600, fontSize: 14 }}>{titreCourt(e)}{adv ? ` · ${adv}` : ''}</span>
                         <span style={{ fontSize: 12.5, color: '#5E6B67' }}><span className="num">{e.dossier.numeroDossier}</span> · {t('ينتهي')} <span className="num">{fmtDate(e.dateLimite)}</span></span>
                       </span>
                     </li>

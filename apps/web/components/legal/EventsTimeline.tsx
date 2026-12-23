@@ -30,8 +30,8 @@ export function EventsTimeline({ events, title = tr('لائحة الإجراءا
         </div>
 
         <div className="relative">
-          {/* En RTL, la ligne verticale passe à droite */}
-          <div className="absolute right-[11px] top-2 bottom-2 w-px bg-border" />
+          {/* Ligne verticale au début du sens de lecture (droite en arabe, gauche en français) */}
+          <div className="absolute start-[11px] top-2 bottom-2 w-px bg-border" />
 
           <div className="space-y-0">
             {events.map((event, i) => (
@@ -41,13 +41,13 @@ export function EventsTimeline({ events, title = tr('لائحة الإجراءا
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: i * 0.05, duration: 0.2 }}
                 className={`
-                  relative pr-8 pb-5 last:pb-0
+                  relative ps-8 pb-5 last:pb-0
                   ${event.isNew ? 'bg-accent-subtle/30 -mx-4 px-4 rounded-sm' : ''}
                 `}
               >
                 <div
                   className={`
-                    absolute right-[5px] top-[5px] h-3.5 w-3.5 rounded-full border-2 bg-surface
+                    absolute start-[5px] top-[5px] h-3.5 w-3.5 rounded-full border-2 bg-surface
                     ${event.isNew ? 'border-accent' : 'border-border'}
                   `}
                 />
