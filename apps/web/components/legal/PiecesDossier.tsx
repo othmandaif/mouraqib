@@ -11,6 +11,8 @@ import { useToast } from '@/components/Toast'
 import { confirmer } from '@/components/ui/confirmer'
 import { Attente, ErreurChargement, SqueletteListe, useEnvoi } from '@/components/ui/Chargement'
 import { EtatVide } from '@/components/ui/Visuels'
+import { LienVerrou } from '@/components/ui/Verrou'
+import { useOffre } from '@/hooks/useOffre'
 import { BTN, fmtDate } from '@/components/legal/DeadlineCard'
 import { partiesLisibles } from '@/lib/mahakimFr'
 import { t as tr } from '@/lib/langue'
@@ -45,6 +47,7 @@ const ETAT: Record<Piece['statutTexte'], () => string> = {
 }
 
 export function PiecesDossier({ dossierId }: { dossierId: string }) {
+  const offre = useOffre()
   const { data, error, refetch } = useApi<Piece[]>(`/pieces?dossier=${dossierId}`)
   const { user } = useAuth()
   const { toast } = useToast()
@@ -103,6 +106,7 @@ export function PiecesDossier({ dossierId }: { dossierId: string }) {
         <input ref={photo} type="file" hidden accept="image/*" capture="environment" onChange={(e) => { envoyer(e.target.files); e.target.value = '' }} />
       </div>
       <p style={{ margin: 0, fontSize: 13, color: '#5E6B67' }}>{tr('PDF أو صور أو Word، حتى 20 ميغابايت لكل مستند. يُقرأ النص تلقائياً بالعربية والفرنسية.')}</p>
+      {!offre.ocrAvance && <LienVerrou style={{ alignSelf: 'flex-start' }}>{tr('قراءة متقدمة للوثائق الممسوحة ضوئياً')}</LienVerrou>}
 
       {error && !data ? <ErreurChargement quoi={tr('المستندات')} onReessayer={refetch} /> : !data ? <SqueletteListe n={3} />
         : data.length === 0 ? <EtatVide Icon={FileText} texte={tr('لا مستندات في هذا الملف بعد.')} /> : (

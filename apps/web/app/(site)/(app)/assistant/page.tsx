@@ -10,6 +10,8 @@ import { useApi } from '@/hooks/useApi'
 import { Markdown } from './Markdown'
 import { CarteAction, type Action } from '@/components/assistant/CarteAction'
 import { Ecouter } from '@/components/assistant/Ecouter'
+import { LienVerrou } from '@/components/ui/Verrou'
+import { useOffre } from '@/hooks/useOffre'
 import { Micro } from '@/components/assistant/Micro'
 import { Indicateur } from '@/components/ui/Chargement'
 import { t as tr } from '@/lib/langue'
@@ -51,6 +53,7 @@ export default function AssistantPage() {
   const [histOuvert, setHistOuvert] = useState(() => { try { return localStorage.getItem('mp:assistant-hist') !== '0' } catch { return false } })
   const basculerHist = () => setHistOuvert((v) => { try { localStorage.setItem('mp:assistant-hist', v ? '0' : '1') } catch {} return !v })
   // Sélecteur de dossier (T-08) : la question porte sur un dossier précis → l'assistant lit ses actes et ses délais
+  const offre = useOffre()
   const { data: mesDossiers } = useApi<{ id: string; numeroDossier: string; titreAffaire: string | null }[]>('/dossiers')
   const [convs, setConvs] = useState<Conv[]>([])
   const [activeId, setActiveId] = useState<string | null>(null)
@@ -307,6 +310,7 @@ export default function AssistantPage() {
                 <span style={{ width: 64, height: 64, borderRadius: 20, background: 'linear-gradient(135deg, #EFEAF6, #E3F0EC)', color: IA.fg, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 12px 28px -18px rgba(91,63,140,.6)' }}><Sparkles size={30} aria-hidden /></span>
                 <strong style={{ fontSize: 22, fontWeight: 600 }}>{tr('كيف يمكنني مساعدتكم اليوم؟')}</strong>
                 <span style={{ fontSize: 15, color: '#3B4A47', lineHeight: 1.8, maxWidth: 480 }}>{tr('اسألوا عن نص أو أجل أو ملف، أو اطلبوا عملاً: فاتورة، تذكير، موعد، إعداد. يحضّره المساعد وأنتم توافقون.')}</span>
+                {offre.ia && !offre.iaPremium && <LienVerrou offre="PREMIUM">{tr('أذكى نموذج، يفكّر قبل الجواب')}</LienVerrou>}
                 {!streaming && (
                   <div className="as-sug">
                     {[...(dossier ? [] : SUGGESTIONS_AGENT), ...suggestions].map(([q, Icon, ton]) => <button key={q} type="button" onClick={() => (q === tr('أنشئ مذكرة أتعاب لموكل') ? (setInput(`${q} `), zone.current?.focus()) : envoyer(q))}><IconeRonde Icon={Icon} ton={ton} taille={36} />{q}</button>)}

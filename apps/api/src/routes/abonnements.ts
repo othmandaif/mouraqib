@@ -3,8 +3,6 @@ import { prisma } from '../utils/prisma'
 import { requireAuth, AuthRequest } from '../middleware/auth'
 import { OFFRES, PLANS_VENDUS, droitsDe, etatAbonnement, prixDe } from '../services/abonnements/offres'
 import { abonnementDe } from '../services/abonnements/rappelsAbonnement'
-import { usageIA } from '../services/abonnements/quotaIA'
-import { stockageUtilise } from '../services/pieces/usage'
 import { espaceDe } from '../services/facturation/factures'
 
 // Vente directe : les comptes et les paiements sont gérés par le commercial (routes /admin).
@@ -15,10 +13,9 @@ router.get('/current', requireAuth, async (req: AuthRequest, res: Response): Pro
   // Membre d'un cabinet : l'abonnement est celui du cabinet (porté par le responsable)
   const abonnement = await abonnementDe(req.userId!)
   const droits = droitsDe(abonnement)
-  const [dossierCount, clients, stockage, ia, utilisateurs] = await Promise.all([
+  const [dossierCount, clients, utilisateurs] = await Promise.all([
     prisma.dossier.count({ where: { userId: { in: req.equipe! }, estActif: true } }),
     prisma.facture.findMany({ where: { espace: espaceDe(req) }, distinct: ['clientId'], select: { clientId: true } }),
-    stockageUtilise(req.equipe!), usageIA(req.cabinetId ?? req.userId!),
     prisma.user.count({ where: { id: { in: req.equipe! }, statut: 'ACTIF', suppressionDemandeeAt: null } }),
   ])
   res.json({
@@ -30,7 +27,7 @@ router.get('/current', requireAuth, async (req: AuthRequest, res: Response): Pro
     },
     // Ce que le compte peut faire aujourd'hui (offre gratuite 15 jours après la fin) et ce qu'il utilise. -1 = illimité
     droits,
-    usage: { dossiers: dossierCount, clientsFactures: clients.length, stockageMo: Math.ceil(stockage / 1024 / 1024), ia, utilisateurs },
+    usage: { dossiers: dossierCount, clientsFactures: clients.length, utilisateurs },
     dossierCount,
     // Contact du commercial (variables d'environnement, facultatives)
     contact: { telephone: process.env.CONTACT_COMMERCIAL_TEL || '+212708829841', email: process.env.CONTACT_COMMERCIAL_EMAIL ?? 'contact@malafipro.ma' },

@@ -17,14 +17,13 @@ const COMPARATIF: Record<Langue, { titre: string; lead: string; groupes: { nom: 
     groupes: [
       { nom: 'السعة', lignes: [
         ['الملفات المتابَعة', String(P.gratuit.dossiers), String(P.solo.dossiers), 'بلا حد', 'بلا حد'], ['المستعملون', '1', 'محامٍ وكاتب(ة)', String(P.cabinet.utilisateurs), String(P.premium.utilisateurs)],
-        ['تخزين الوثائق', `${P.gratuit.stockageMo} ميغا`, `${P.solo.stockageGo} جيغا`, `${P.cabinet.stockageGo} جيغا`, `${P.premium.stockageGo} جيغا`],
       ] },
       { nom: 'الملفات والآجال', lignes: [
         ['متابعة تلقائية على محاكم', true, true, true, true], ['الآجال «عليكم» و«على الخصم» وأجندة الجلسات', true, true, true, true], ['تنبيهات واتساب', true, true, true, true],
         ['البحث داخل الوثائق', true, true, true, true], ['قراءة متقدمة للوثائق الممسوحة (عربية وفرنسية)', false, true, true, true],
       ] },
       { nom: 'المساعد القانوني بالذكاء الاصطناعي', lignes: [
-        ['الطلبات في الشهر', false, String(P.solo.ia), String(P.cabinet.ia), 'بلا حد'], ['تحرير المقالات بصيغة Word وتحليل الملف', false, true, true, true],
+        ['أسئلة قانونية بمصادرها', false, true, true, 'بلا حد'], ['تحرير المقالات بصيغة Word وتحليل الملف', false, true, true, true], ['تقارير نهاية اليوم أو الأسبوع', false, true, true, true],
         ['النموذج الأذكى، يفكّر قبل الجواب', false, false, false, true],
       ] },
       { nom: 'المكتب', lignes: [
@@ -41,14 +40,13 @@ const COMPARATIF: Record<Langue, { titre: string; lead: string; groupes: { nom: 
     groupes: [
       { nom: 'Capacité', lignes: [
         ['Dossiers suivis', String(P.gratuit.dossiers), String(P.solo.dossiers), 'Illimités', 'Illimités'], ['Utilisateurs', '1', '1 avocat et 1 secrétaire', String(P.cabinet.utilisateurs), String(P.premium.utilisateurs)],
-        ['Stockage des pièces', `${P.gratuit.stockageMo} Mo`, `${P.solo.stockageGo} Go`, `${P.cabinet.stockageGo} Go`, `${P.premium.stockageGo} Go`],
       ] },
       { nom: 'Dossiers et délais', lignes: [
         ['Suivi automatique sur mahakim', true, true, true, true], ['Délais « à vous » / « à l’adversaire » et agenda', true, true, true, true], ['Alertes WhatsApp', true, true, true, true],
         ['Recherche dans les pièces', true, true, true, true], ['Lecture avancée des scans (arabe et français)', false, true, true, true],
       ] },
       { nom: 'Assistant juridique IA', lignes: [
-        ['Demandes par mois', false, String(P.solo.ia), P.cabinet.ia.toLocaleString('fr-FR'), 'Illimitées'], ['Rédaction d’actes en Word et analyse du dossier', false, true, true, true],
+        ['Questions juridiques, avec les sources', false, true, true, 'Illimité'], ['Rédaction d’actes en Word et analyse du dossier', false, true, true, true], ['Rapport de fin de journée ou de semaine', false, true, true, true],
         ['Modèle le plus intelligent, qui raisonne avant de répondre', false, false, false, true],
       ] },
       { nom: 'Cabinet', lignes: [

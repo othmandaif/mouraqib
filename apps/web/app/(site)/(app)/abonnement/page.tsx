@@ -1,12 +1,12 @@
 'use client'
 
-import { BadgeCheck, Check, Gauge, Mail, MessageCircle, Phone, Server, Tags } from 'lucide-react'
+import { BadgeCheck, Check, Gauge, KeyRound, Lock, Mail, MessageCircle, Phone, Server, Tags } from 'lucide-react'
 import { IconeRonde, TitrePage } from '@/components/ui/Visuels'
 import { useApi } from '@/hooks/useApi'
 import { AbonnementCourant, EtatAbonnement, lienWhatsapp } from '@/lib/abonnement'
 import { fmtDate } from '@/components/legal/DeadlineCard'
 import { t as tr, tx } from '@/lib/langue'
-import { PLANS, PRIX, nomOffre } from '@/lib/prix'
+import { PLANS, PRIX, nomOffre, type Plan } from '@/lib/prix'
 
 const CARTE: React.CSSProperties = { background: '#FFFFFF', border: '1px solid #E4E0D6', borderRadius: 16, padding: 'clamp(16px, 3vw, 24px)', display: 'flex', flexDirection: 'column', gap: 16 }
 const BTN: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontFamily: 'inherit', fontSize: 15, fontWeight: 600, borderRadius: 999, padding: '0 18px', minHeight: 48, textDecoration: 'none', border: '1px solid #8C877C', background: '#FFFFFF', color: '#15201E' }
@@ -22,10 +22,23 @@ const ETAT: Record<EtatAbonnement, { texte: string; bg: string; fg: string }> = 
 }
 /** Ce que chaque offre ajoute à la précédente (les textes complets sont sur la page publique des tarifs). */
 const AJOUTS: Record<string, string[]> = {
-  SOLO: [tr('محامٍ وكاتب'), tr('{n} ملف', { n: PRIX.solo.dossiers }), tr('المساعد القانوني: {n} طلب في الشهر', { n: PRIX.solo.ia }), tr('فواتير لكل موكليكم'), tr('قراءة متقدمة للوثائق الممسوحة ضوئياً')],
-  CABINET: [tr('حتى {n} مستخدمين، محامين وكتّاباً', { n: PRIX.cabinet.utilisateurs }), tr('ملفات بلا حد'), tr('المساعد القانوني: {n} طلب في الشهر', { n: PRIX.cabinet.ia }), tr('{n} جيغابايت للوثائق', { n: PRIX.cabinet.stockageGo })],
-  PREMIUM: [tr('مساعد أذكى، بلا حد شهري'), tr('حتى {n} مستخدماً', { n: PRIX.premium.utilisateurs }), tr('ملفات بلا حد'), tr('{n} جيغابايت للوثائق', { n: PRIX.premium.stockageGo })],
+  SOLO: [tr('محامٍ وكاتب'), tr('{n} ملف', { n: PRIX.solo.dossiers }), tr('المساعد القانوني والتقارير'), tr('فواتير لكل موكليكم'), tr('قراءة متقدمة للوثائق الممسوحة ضوئياً')],
+  CABINET: [tr('حتى {n} مستخدمين، محامين وكتّاباً', { n: PRIX.cabinet.utilisateurs }), tr('ملفات بلا حد'), tr('المساعد لكل أعضاء المكتب'), tr('صلاحيات لكل عضو')],
+  PREMIUM: [tr('مساعد أذكى، بلا حد شهري'), tr('حتى {n} مستخدماً', { n: PRIX.premium.utilisateurs }), tr('ملفات بلا حد')],
 }
+/** Fonctions ouvertes ou verrouillées, avec la première offre qui les ouvre. */
+const acces = (d: AbonnementCourant['droits']): [string, boolean, Plan][] => [
+  [tr('متابعة محاكم والآجال وتنبيهات واتساب'), true, 'GRATUIT'],
+  [tr('الموكلون والفوترة'), true, 'GRATUIT'],
+  [tr('بطاقتي في الدليل'), true, 'GRATUIT'],
+  [tr('المساعد القانوني'), d.ia !== 0, 'SOLO'],
+  [tr('محرّر الوثائق'), d.ia !== 0, 'SOLO'],
+  [tr('تقارير المساعد'), d.ia !== 0, 'SOLO'],
+  [tr('قراءة متقدمة للوثائق الممسوحة ضوئياً'), d.ocrAvance, 'SOLO'],
+  [tr('حساب للكاتب'), d.utilisateurs !== 1, 'SOLO'],
+  [tr('فريق من عدة محامين'), d.utilisateurs < 0 || d.utilisateurs > 2, 'CABINET'],
+  [tr('المساعد بأذكى نموذج، بلا حد شهري'), d.iaPremium, 'PREMIUM'],
+]
 const ORDRE = ['GRATUIT', 'SOLO', 'PRO', 'CABINET', 'PREMIUM', 'SUR_MESURE']
 
 export default function AbonnementPage() {
@@ -78,11 +91,22 @@ export default function AbonnementPage() {
         <h2 id="conso" style={H2}><IconeRonde Icon={Gauge} taille={36} />{tr('استعمالكم')}</h2>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '18px 28px' }}>
           <Jauge titre={tr('الملفات المتابعة')} v={u.dossiers} max={d.maxDossiers} />
-          <Jauge titre={tr('طلبات المساعد هذا الشهر')} v={u.ia} max={d.ia} absent={tr('غير متاح في هذا العرض')} />
           <Jauge titre={tr('الموكلون المفوترون')} v={u.clientsFactures} max={d.clientsFactures} />
-          <Jauge titre={tr('مساحة الوثائق')} v={u.stockageMo} max={d.stockageMo} unite />
           <Jauge titre={tr('المستخدمون')} v={u.utilisateurs} max={d.utilisateurs} calme />
         </div>
+      </section>
+
+      <section style={CARTE} aria-labelledby="acces">
+        <h2 id="acces" style={H2}><IconeRonde Icon={KeyRound} taille={36} />{tr('ما يشمله حسابكم')}</h2>
+        <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '6px 28px' }}>
+          {acces(d).map(([nom, ouvert, offre]) => (
+            <li key={nom} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 40, fontSize: 15, color: ouvert ? '#15201E' : '#5E6B67' }}>
+              {ouvert ? <Check size={18} color="#0E5A4E" style={{ flex: 'none' }} aria-label={tr('مشمول')} role="img" /> : <Lock size={16} style={{ flex: 'none', marginInline: 1 }} aria-label={tr('مقفل')} role="img" />}
+              <span style={{ flex: 1 }}>{nom}</span>
+              {!ouvert && <span style={{ fontSize: 13, fontWeight: 600, color: '#0B4A40', background: '#E3F0EC', borderRadius: 999, padding: '2px 10px', whiteSpace: 'nowrap' }}>{tr('عرض «{offre}»', { offre: tr(nomOffre(offre)) })}</span>}
+            </li>
+          ))}
+        </ul>
       </section>
 
       {suivantes.length > 0 && (
@@ -124,17 +148,15 @@ function Info({ titre, valeur }: { titre: string; valeur: React.ReactNode }) {
   )
 }
 
-const taille = (mo: number) => (mo >= 1000 ? tr('{n} جيغابايت', { n: Math.round(mo / 100) / 10 }) : tr('{n} ميغابايت', { n: mo }))
-
-/** Consommation d'une limite de l'offre. max : -1 = illimité, 0 = absent de l'offre. Ambre à partir de 90 %, sauf `calme` (être au complet est normal). */
-function Jauge({ titre, v, max, absent, unite, calme }: { titre: string; v: number; max: number; absent?: string; unite?: boolean; calme?: boolean }) {
+/** Consommation d'une limite de l'offre. max : -1 = illimité. Ambre à partir de 90 %, sauf `calme` (être au complet est normal). */
+function Jauge({ titre, v, max, calme }: { titre: string; v: number; max: number; calme?: boolean }) {
   const part = max > 0 ? Math.min(1, v / max) : 0
-  const n = (x: number) => (unite ? taille(x) : <span className="num">{x}</span>)
+  const n = (x: number) => <span className="num">{x}</span>
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
       <span style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 14 }}>
         <span style={{ color: '#3B4A47' }}>{titre}</span>
-        <strong style={{ fontWeight: 600 }}>{max === 0 ? <span style={{ color: '#5E6B67', fontWeight: 400 }}>{absent}</span> : max < 0 ? <>{n(v)} · {tr('بلا حد')}</> : tx('{a} من {b}', { a: n(v), b: n(max) })}</strong>
+        <strong style={{ fontWeight: 600 }}>{max < 0 ? <>{n(v)} · {tr('بلا حد')}</> : tx('{a} من {b}', { a: n(v), b: n(max) })}</strong>
       </span>
       {max > 0 && <span role="progressbar" aria-label={titre} aria-valuenow={v} aria-valuemin={0} aria-valuemax={max} style={{ height: 8, borderRadius: 999, background: '#EEEAE1', overflow: 'hidden' }}>
         <span style={{ display: 'block', height: '100%', width: `${part * 100}%`, minWidth: v ? 6 : 0, borderRadius: 999, background: part >= 0.9 && !calme ? '#F2A93B' : '#0E5A4E' }} />

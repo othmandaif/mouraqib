@@ -9,6 +9,8 @@ import { useApi } from '@/hooks/useApi'
 import { apiFetch } from '@/lib/api'
 import { useToast } from '@/components/Toast'
 import { Attente, ErreurChargement, SqueletteListe } from '@/components/ui/Chargement'
+import { LienVerrou } from '@/components/ui/Verrou'
+import { useOffre } from '@/hooks/useOffre'
 import { BTN } from '@/components/legal/DeadlineCard'
 import { CARTE, H2, dh } from '@/lib/facturation'
 import { creerZip, telecharger } from '@/lib/zip'
@@ -27,6 +29,7 @@ export function PackDossier({ dossierId }: { dossierId: string }) {
   const { data: p, loading, refetch } = useApi<PackData>(`/dossiers/${dossierId}/pack`)
   const admins = useMemo(() => (p ? documentsAdministratifs(p) : []), [p])
   const [choisis, setChoisis] = useState<Set<string>>(() => new Set(['garde', 'convention', 'procuration', 'recu', 'bordereau', 'lettre', 'honoraires']))
+  const offre = useOffre()
   const [ia, setIa] = useState<Record<string, EtatIA>>({})
   const [apercu, setApercu] = useState<{ titre: string; html: string } | null>(null)
 
@@ -107,7 +110,7 @@ export function PackDossier({ dossierId }: { dossierId: string }) {
       <section style={CARTE}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
           <h2 style={{ ...H2, display: 'flex', alignItems: 'center', gap: 10 }}><Sparkles size={20} color="#0E5A4E" aria-hidden />{tr('أعمال إجرائية حسب مرحلة الملف')}</h2>
-          {p.actesIA.length > 1 && <button type="button" onClick={genererTout} disabled={Object.values(ia).some((x) => x.statut === 'cours')} style={{ ...BTN, minHeight: 40 }}>{tr('توليد الكل')}</button>}
+          {offre.ia && p.actesIA.length > 1 && <button type="button" onClick={genererTout} disabled={Object.values(ia).some((x) => x.statut === 'cours')} style={{ ...BTN, minHeight: 40 }}>{tr('توليد الكل')}</button>}
         </div>
         <span style={{ fontSize: 14, color: '#3B4A47', lineHeight: 1.7 }}>{tr('مسودات بالذكاء الاصطناعي من معطيات الملف، تُحفظ في «وثائقي» لتراجعوها وتعدّلوها قبل أي إيداع.')}</span>
         {p.actesIA.length === 0 ? <span style={{ fontSize: 14, color: '#5E6B67' }}>{tr('لا عمل إجرائي مقترح لهذه المرحلة. يمكنكم تحرير أي وثيقة من «محرّر الوثائق».')}</span> : p.actesIA.map((a) => {
@@ -123,7 +126,7 @@ export function PackDossier({ dossierId }: { dossierId: string }) {
                 <button type="button" onClick={() => setApercu({ titre: tr(a.titreAr), html: texteVersHtml(tr(a.titreAr), e.contenu!) })} style={ICONE_BTN} aria-label={tr('معاينة {titreAr}', { titreAr: tr(a.titreAr) })}><Eye size={18} aria-hidden /></button>
                 <button type="button" onClick={() => telechargerUn(tr(a.titreAr), texteVersHtml(tr(a.titreAr), e.contenu!))} style={ICONE_BTN} aria-label={tr('تحميل {titreAr}', { titreAr: tr(a.titreAr) })}><Download size={18} aria-hidden /></button>
                 <Link href={`/documents?id=${e.documentId}`} style={{ ...ICONE_BTN }} aria-label={tr('فتح في المحرر')} title={tr('فتح في المحرر')}><ExternalLink size={18} aria-hidden /></Link>
-              </> : (
+              </> : !offre.ia ? <LienVerrou>{tr('توليد')}</LienVerrou> : (
                 <button type="button" onClick={() => generer(a)} disabled={e?.statut === 'cours'} aria-busy={e?.statut === 'cours'} style={{ ...BTN, minHeight: 40, ...(e?.statut === 'erreur' ? { borderColor: '#C0392B', color: '#9B2C20' } : {}) }}>
                   <Attente actif={e?.statut === 'cours'} texte={tr('جارٍ التحرير…')} sombre><Sparkles size={16} aria-hidden />{e?.statut === 'erreur' ? tr('إعادة المحاولة') : tr('توليد')}</Attente>
                 </button>

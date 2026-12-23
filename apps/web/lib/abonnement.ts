@@ -4,7 +4,7 @@ export type EtatAbonnement = 'GRATUIT' | 'ESSAI' | 'PAYE' | 'ATTENTE_PAIEMENT' |
 export interface AbonnementCourant {
   abonnement: null | { plan: string; estFondateur: boolean; prixMensuel: number | null; etat: EtatAbonnement; fin: string | null; joursRestants: number | null }
   droits: { plan: string; nomAr: string; nomFr: string; maxDossiers: number; utilisateurs: number; stockageMo: number; ia: number; iaPremium: boolean; ocrAvance: boolean; clientsFactures: number }
-  usage: { dossiers: number; clientsFactures: number; stockageMo: number; ia: number; utilisateurs: number }
+  usage: { dossiers: number; clientsFactures: number; utilisateurs: number }
   dossierCount: number
   contact: { telephone: string | null; email: string }
 }

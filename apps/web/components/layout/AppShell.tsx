@@ -6,11 +6,11 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useAuth, aDroit } from '@/hooks/useAuth'
 import { useLangue, pageConnexion } from '@/lib/langue'
 import { RechercheGlobale } from '@/components/layout/RechercheGlobale'
-import { OffreRequise } from '@/components/ui/OffreRequise'
+import { PageVerrouillee, type RubriqueVerrouillee } from '@/components/ui/Verrou'
 import type { AbonnementCourant } from '@/lib/abonnement'
 import { useApi } from '@/hooks/useApi'
 import { ToastProvider } from '@/components/Toast'
-import { Splash } from '@/components/ui/Chargement'
+import { Splash, SqueletteListe } from '@/components/ui/Chargement'
 import { BarreProgression } from '@/components/layout/BarreProgression'
 import { useRaccourcis, AideRaccourcis } from '@/components/layout/Raccourcis'
 import { InviteInstallation } from '@/components/layout/InviteInstallation'
@@ -18,7 +18,7 @@ import { SuiviNouveautes, type Compteurs } from '@/components/layout/SuiviNouvea
 import { MenuNotifications } from '@/components/layout/MenuNotifications'
 import {
   Home, FolderOpen, Clock, Bell, Calendar, Menu, X, Sparkles, FileText, SlidersHorizontal, LogOut, Search, Users, Inbox, Wallet, Activity, ShieldCheck,
-  Contact, BookUser, Receipt, Plus, ChevronRight, ChevronLeft, Newspaper } from 'lucide-react'
+  Contact, BookUser, Receipt, Lock, Plus, ChevronRight, ChevronLeft, Newspaper } from 'lucide-react'
 
 interface AppShellProps { children: React.ReactNode }
 
@@ -101,7 +101,7 @@ const CSS = `
 .mp-nav.glisse a[aria-current="page"]:hover{background:transparent}
 .mp-side.replie .mp-nav a{justify-content:center;padding:0}
 .mp-side.replie .mp-nav a[aria-label]:hover::after,.mp-side.replie .mp-nav a[aria-label]:focus-visible::after{content:attr(aria-label);position:absolute;inset-inline-start:calc(100% + 10px);top:50%;transform:translateY(-50%);background:#15201E;color:#FFFFFF;font-size:13px;font-weight:600;padding:6px 10px;border-radius:8px;white-space:nowrap;z-index:50;pointer-events:none}
-.mp-sec{display:block;padding:12px 12px 4px;font-size:11.5px;font-weight:600;letter-spacing:.03em;color:#5E6B67}
+.mp-sec{display:block;white-space:nowrap;padding:12px 12px 4px;font-size:11.5px;font-weight:600;letter-spacing:.03em;color:#5E6B67}
 .mp-sep{height:1px;background:#EEEAE1;margin:8px 12px}
 .mp-sep.repli{display:none}
 .mp-side.replie .mp-sep.repli{display:block}
@@ -167,16 +167,17 @@ export function AppShell({ children }: AppShellProps) {
   const [enteteCache, setEnteteCache] = useState(false)
   const [defile, setDefile] = useState(false)
   const { aide, fermerAide } = useRaccourcis(!!user && user.role !== 'ADMIN')
-  const { data: abo } = useApi<AbonnementCourant>(user && user.role !== 'ADMIN' ? '/abonnements/current' : null)
-  // Offre gratuite : pas d'assistant. Un abonnement expiré garde ses anciennes conversations ; un document déjà écrit reste ouvert.
-  const sansIA = abo && abo.droits.ia === 0 && abo.abonnement?.etat !== 'EXPIRE' && ((p: string) =>
-    droitDePage(p) === 'IA' && !p.startsWith('/documents/') && !(p === '/documents' && window.location.search.includes('id=')))
+  const { data: abo, error: erreurAbo } = useApi<AbonnementCourant>(user && user.role !== 'ADMIN' ? '/abonnements/current' : null)
+  // Même menu pour toutes les offres : une rubrique non comprise porte un cadenas et sa page montre un aperçu et l'offre qui l'ouvre.
+  // Un abonnement expiré garde ses anciennes conversations ; un document déjà écrit reste ouvert.
+  const rubriquesIA = !!abo && abo.droits.ia === 0 && abo.abonnement?.etat !== 'EXPIRE'
+  const pageIA = droitDePage(pathname) === 'IA' && !pathname.startsWith('/documents/') && !(pathname === '/documents' && typeof window !== 'undefined' && window.location.search.includes('id='))
   const [aboMasque, setAboMasque] = useState(false)
   // Barre latérale repliée (icônes seules) : préférence gardée sur cet appareil
   const [repliePref, setReplie] = useState(() => { try { return localStorage.getItem('malafipro_menu_replie') === '1' } catch { return false } })
   // Assistant : il a son propre menu (historique des conversations), la barre de l'app se replie en icônes
   // pour n'afficher qu'un menu à la fois ; le bouton la rouvre pour cette visite seulement.
-  const pageAMenu = pathname === '/assistant' || pathname.startsWith('/assistant/')
+  const pageAMenu = !rubriquesIA && (pathname === '/assistant' || pathname.startsWith('/assistant/'))
   const [deplieIci, setDeplieIci] = useState(false)
   useEffect(() => { setDeplieIci(false) }, [pathname])
   const replie = pageAMenu ? !deplieIci : repliePref
@@ -260,14 +261,16 @@ export function AppShell({ children }: AppShellProps) {
       <div key={gi} role="group" aria-label={grp.section && t(grp.section)} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         {grp.section ? <span className="mp-sec mp-entree" style={{ '--i': n } as React.CSSProperties} aria-hidden>{t(grp.section)}</span> : gi > 0 && <span className="mp-sep" aria-hidden />}
         {gi > 0 && grp.section && <span className="mp-sep repli" aria-hidden />}
-        {grp.items.map(({ href, label, Icon, badge }) => {
-          const nom = t(label)
+        {grp.items.map(({ href, label, Icon, badge, droit }) => {
+          const verrou = droit === 'IA' && rubriquesIA
+          const nom = verrou ? t('{rubrique} (مقفل في عرضكم)', { rubrique: t(label) }) : t(label)
           const actif = isActive(href)
           return (
             <Link key={href} href={href} onClick={onClick} aria-current={actif ? 'page' : undefined} className="mp-entree" style={{ '--i': n++ } as React.CSSProperties}
               {...(compact ? { 'aria-label': nom, title: nom } : {})}>
               <Icon size={19} strokeWidth={actif ? 2.2 : 1.8} aria-hidden />
-              <span className="mp-lib" style={{ flex: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{nom}</span>
+              <span className="mp-lib" style={{ flex: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t(label)}</span>
+              {verrou && <Lock size={15} className="mp-lib" role="img" aria-label={t('مقفل في عرضكم')} style={{ color: actif ? 'inherit' : '#5E6B67' }} />}
               {badge === 'deadlines' && nbCritiques > 0 && (
                 <span className="num mp-pastille rouge mp-onde" aria-label={t('{n} آجال حرجة', { n: nbCritiques })}>{nbCritiques}</span>
               )}
@@ -383,7 +386,9 @@ export function AppShell({ children }: AppShellProps) {
               <span style={{ fontSize: 15, color: '#3B4A47', lineHeight: 1.7 }}>{t('لم يمنحكم مسؤول المكتب صلاحية الوصول إليها. تواصلوا معه إن كنتم تحتاجونها.')}</span>
               <Link href="/dashboard" className="mp-action" style={{ background: 'var(--mp-action)', color: 'var(--mp-action-texte)', borderRadius: 999, padding: '0 20px', minHeight: 44, display: 'inline-flex', alignItems: 'center', fontWeight: 600, textDecoration: 'none' }}>{t('العودة إلى الرئيسية')}</Link>
             </div>
-          ) : sansIA && sansIA(pathname) ? <OffreRequise /> : children}
+          ) : pageIA && rubriquesIA ? <PageVerrouillee rubrique={pathname.split('/')[1] as RubriqueVerrouillee} />
+            : pageIA && !abo && !erreurAbo ? <SqueletteListe n={4} /> // offre pas encore connue : pas de page ouverte puis verrouillée
+            : children}
         </main>
         <RechercheGlobale ouvert={recherche} onFermer={() => setRecherche(false)} />
         {aide && <AideRaccourcis onFermer={fermerAide} />}

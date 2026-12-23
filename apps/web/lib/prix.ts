@@ -1,10 +1,10 @@
-// Prix et limites affichés sur le site : copie de OFFRES (apps/api/src/services/abonnements/offres.ts, source de vérité).
+// Prix et limites affichés sur le site (ni stockage ni quota de l'assistant : volontairement pas affichés) : copie de OFFRES (apps/api/src/services/abonnements/offres.ts, source de vérité).
 // Fichier à part pour que l'inscription et l'administration ne chargent pas les textes de l'accueil.
 export const PRIX = {
-  gratuit: { mois: 0, dossiers: 5, clientsFactures: 5, stockageMo: 200 },
-  solo: { mois: 149, dossiers: 100, utilisateurs: 2, stockageGo: 10, ia: 100 },
-  cabinet: { mois: 349, utilisateurs: 10, stockageGo: 50, ia: 1000 },
-  premium: { mois: 849, utilisateurs: 20, stockageGo: 200 },
+  gratuit: { mois: 0, dossiers: 5, clientsFactures: 5 },
+  solo: { mois: 149, dossiers: 100, utilisateurs: 2 },
+  cabinet: { mois: 349, utilisateurs: 10 },
+  premium: { mois: 849, utilisateurs: 20 },
   moisPayesParAn: 10, // paiement annuel : 10 mois payés pour 12
 }
 

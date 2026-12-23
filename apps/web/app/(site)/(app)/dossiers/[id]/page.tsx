@@ -6,7 +6,7 @@ import { noterDossierRecent } from '@/components/layout/RechercheGlobale'
 import { IconeRonde, EtatVide } from '@/components/ui/Visuels'
 import { FolderArchive, NotebookPen, Share2, Route as IcRoute, Contact as IdCard, Microscope, Files, MessagesSquare, Users as IcUsers } from 'lucide-react'
 import Link from 'next/link'
-import { Archive, ArchiveRestore, Check, FileText, MessageSquare, RefreshCw, Sparkles } from 'lucide-react'
+import { Archive, ArchiveRestore, Check, FileText, Lock, MessageSquare, RefreshCw, Sparkles } from 'lucide-react'
 import { useApi } from '@/hooks/useApi'
 import { useAuth, aDroit } from '@/hooks/useAuth'
 import { apiFetch } from '@/lib/api'
@@ -16,6 +16,8 @@ import { labelProcedure, PROCEDURE_AR } from '@/lib/labels'
 import { JugementCarte } from '@/components/legal/JugementCarte'
 import { BellPlus } from 'lucide-react'
 import { SqueletteFiche, ErreurChargement, useEnvoi, Attente } from '@/components/ui/Chargement'
+import { LienVerrou } from '@/components/ui/Verrou'
+import { useOffre } from '@/hooks/useOffre'
 import { PackDossier } from '@/components/legal/PackDossier'
 import { ClientDossier } from '@/components/legal/ClientDossier'
 import { PiecesDossier } from '@/components/legal/PiecesDossier'
@@ -103,17 +105,18 @@ export default function DossierDetailPage({ params }: { params: Promise<{ id: st
   const { cle, occupe, lancer } = useEnvoi()
   const { user } = useAuth()
   const peutArchiver = aDroit(user, 'SUPPRESSION_DOSSIERS'), peutIA = aDroit(user, 'IA')
+  const offre = useOffre()
   // Lecture IA rédigée dans l'autre langue (avant un changement dans Paramètres) : jamais affichée, refaite une fois à l'ouverture
   const resumeAutreLangue = !!dossier?.resumeIA && langueDuTexte(dossier.resumeIA) !== langueCourante()
   const relu = useRef(false)
   const [relecture, setRelecture] = useState(false)
   useEffect(() => {
-    if (!resumeAutreLangue || !user || !peutIA || relu.current) return
+    if (!resumeAutreLangue || !user || !peutIA || !offre.ia || relu.current) return
     relu.current = true
     setRelecture(true)
     apiFetch(`/assistant/dossiers/${id}/analyser`, { method: 'POST', body: JSON.stringify({ force: true }) })
       .then(() => refetch()).catch(() => {}).finally(() => setRelecture(false)) // échec : bouton « تحليل الملف » affiché
-  }, [resumeAutreLangue, user, peutIA, id]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [resumeAutreLangue, user, peutIA, offre.ia, id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (loading) return <SqueletteFiche />
   // Erreur réseau ≠ dossier introuvable (404) : on propose de réessayer
@@ -250,7 +253,7 @@ export default function DossierDetailPage({ params }: { params: Promise<{ id: st
                 style={{ ...BTN, padding: 0, width: 44, justifyContent: 'center', borderRadius: '50%' }}>
                 <Attente actif={cle === 'archive'} sombre>{dossier.estActif === false ? <ArchiveRestore size={18} aria-hidden /> : <Archive size={18} aria-hidden />}</Attente>
               </button>)}
-              {peutIA && <Link className="mp-action" href={`/documents?dossier=${dossier.id}`} style={{ ...BTN, gap: 8, fontSize: 15, background: 'var(--mp-action)', color: 'var(--mp-action-texte)', border: 0, padding: '0 18px' }}><FileText size={18} aria-hidden />{tr('تحرير وثيقة')}</Link>}
+              {peutIA && <Link className="mp-action" href={`/documents?dossier=${dossier.id}`} style={{ ...BTN, gap: 8, fontSize: 15, background: 'var(--mp-action)', color: 'var(--mp-action-texte)', border: 0, padding: '0 18px' }}>{offre.ia ? <FileText size={18} aria-hidden /> : <Lock size={17} aria-hidden />}{tr('تحرير وثيقة')}</Link>}
             </div>
           </div>
           <dl style={{ margin: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 16, borderTop: '1px solid #EEEAE1', paddingTop: 18 }}>
@@ -430,14 +433,14 @@ export default function DossierDetailPage({ params }: { params: Promise<{ id: st
               <ul style={{ margin: 0, padding: 0, paddingInlineStart: 18, display: 'flex', flexDirection: 'column', gap: 10, fontSize: 14, lineHeight: 1.7 }}>
                 {resumeIA.slice(0, 5).map((s, i) => <li key={i}>{s}</li>)}
               </ul>
-            ) : <span style={{ fontSize: 14, lineHeight: 1.7 }}>{relecture ? tr('جارٍ التحليل…') : tr('لم يُحلَّل هذا الملف بعد.')}</span>}
+            ) : <span style={{ fontSize: 14, lineHeight: 1.7 }}>{!offre.ia ? tr('ملخص الملف في نقاط، وضعه الحالي، والخطوة التالية.') : relecture ? tr('جارٍ التحليل…') : tr('لم يُحلَّل هذا الملف بعد.')}</span>}
             <span style={{ fontSize: 12, color: '#9FC9BE', borderTop: '1px solid #1F5A4E', paddingTop: 10 }}>{tr('تحليل إرشادي لا يغني عن مراجعة الوثائق الأصلية.')}</span>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            {!offre.ia ? <LienVerrou style={{ alignSelf: 'flex-start' }}>{tr('تحليل الملف')}</LienVerrou> : <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               <Link href={`/assistant?dossier=${dossier.id}`} style={{ ...BTN, flex: '1 1 160px', justifyContent: 'center', background: '#F5F3EE', color: '#083B34', border: 0 }}>{tr('اسأل عن هذا الملف')}</Link>
               <button type="button" onClick={analyser} disabled={occupe || relecture} aria-busy={cle === 'analyser'} style={{ ...BTN, background: 'transparent', color: '#FFFFFF', border: '1px solid #6E9C90' }}>
                 <Attente actif={cle === 'analyser'} texte={tr('جارٍ التحليل…')}><Sparkles size={16} aria-hidden />{resumeIA.length ? tr('تحديث القراءة') : tr('تحليل الملف')}</Attente>
               </button>
-            </div>
+            </div>}
           </section>)}
 
           <ClientDossier dossierId={dossier.id} client={dossier.client ?? null} honorairesConvenusCentimes={dossier.honorairesConvenusCentimes ?? null}

@@ -11,6 +11,8 @@ import { useToast } from '@/components/Toast'
 import { confirmer } from '@/components/ui/confirmer'
 import { ChampDate } from '@/components/ui/ChampDate'
 import { Attente, ErreurChargement, SqueletteListe, useEnvoi } from '@/components/ui/Chargement'
+import { LienVerrou } from '@/components/ui/Verrou'
+import { useOffre } from '@/hooks/useOffre'
 import { BTN, fmtDate, joursRestants } from '@/components/legal/DeadlineCard'
 import { partiesLisibles } from '@/lib/mahakimFr'
 import { t as tr } from '@/lib/langue'
@@ -50,6 +52,7 @@ function Dictee({ onTexte, occupe }: { onTexte: (p: Proposition) => void; occupe
 
 /** `dossierId` : notes du dossier. Sans dossier : tâches ouvertes de tout le cabinet (tableau de bord). */
 export function NotesDossier({ dossierId }: { dossierId?: string }) {
+  const offre = useOffre()
   const { data, error, refetch } = useApi<{ dictee: boolean; notes: Note[] }>(dossierId ? `/notes?dossier=${dossierId}` : '/notes?taches=1')
   const { toast } = useToast()
   const { cle, occupe, lancer } = useEnvoi()
@@ -86,7 +89,7 @@ export function NotesDossier({ dossierId }: { dossierId?: string }) {
           ))}
           {form.estTache && <span style={{ width: 170 }}><ChampDate aria-label={tr('تاريخ المهمة (اختياري)')} className="mp-input num" value={form.echeance} onChange={(v) => setForm((f) => ({ ...f, echeance: v }))} /></span>}
           <span style={{ flex: 1 }} />
-          {data?.dictee && <Dictee onTexte={proposer} occupe={occupe} />}
+          {data?.dictee && (offre.ia ? <Dictee onTexte={proposer} occupe={occupe} /> : <LienVerrou>{tr('إملاء صوتي')}</LienVerrou>)}
           <button type="submit" className="mp-action" disabled={occupe || !form.texte.trim()} aria-busy={cle === 'ajout'} style={{ ...BTN, background: 'var(--mp-action)', color: 'var(--mp-action-texte)', border: 0 }}><Attente actif={cle === 'ajout'} texte={tr('جارٍ الحفظ…')}>{tr('حفظ')}</Attente></button>
         </div>
       </form>

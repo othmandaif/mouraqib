@@ -105,6 +105,7 @@ Copier `.env.example` → `.env` et remplir :
 - Chaque service dans `apps/api/src/services/`.
 - Ne jamais logger les données sensibles (numéros de dossier, noms).
 - UI : confirmation = `confirmer()` (`components/ui/confirmer.ts`, jamais `window.confirm`) ; date = `<ChampDate>` (JJ/MM/AAAA, jamais `type="date"` visible) ; nombre + nom = `pluriel()` / `motDossiers()` (`lib/langue.ts`) ; tout texte arabe passe par `t()` avec sa traduction dans `lib/i18n/fr.ts`.
+- Offres : le menu est le même pour tous ; une page non comprise reste visible avec un cadenas (`PageVerrouillee`), une fonction dans une page ouverte = `<LienVerrou offre=…>` (`components/ui/Verrou.tsx`, `hooks/useOffre.ts`), et l'API refuse toujours de son côté. Ne pas afficher le quota de l'assistant ni le stockage aux clients.
 - Pages légales : `components/pages/legal.ts` ; identité de l'éditeur via `NEXT_PUBLIC_EDITEUR_*` (à renseigner avant la mise en ligne).
 - Après chaque déploiement : `BASE_URL=… EMAIL=… MOT_DE_PASSE=… node deploy/test-fumee.mjs` (ouvre un dossier et les pages admin).
 - Spécification d'origine : `MOURAQIB_BUILD_SPEC.md` (nom de fichier historique, conservé).

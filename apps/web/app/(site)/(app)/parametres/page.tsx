@@ -6,12 +6,14 @@ import { confirmer } from '@/components/ui/confirmer'
 import { useEffect, useState } from 'react'
 import { JOURS } from '@/components/legal/DeadlineCard'
 import { IconeRonde } from '@/components/ui/Visuels'
-import { Gift, UserRound, Bell, RefreshCw, Users, ShieldCheck, Database, Languages } from 'lucide-react'
+import { Gift, UserRound, Bell, RefreshCw, Users, ShieldCheck, Database, Languages, Brain } from 'lucide-react'
 import { useLangue, type Langue, t as tr, motDossiers } from '@/lib/langue'
 import Link from 'next/link'
 import { Lock, X } from 'lucide-react'
 import { useAuth, aDroit } from '@/hooks/useAuth'
 import { Parrainage } from '@/components/legal/Parrainage'
+import { LienVerrou } from '@/components/ui/Verrou'
+import { useOffre } from '@/hooks/useOffre'
 import { MemoireAssistant } from '@/components/legal/MemoireAssistant'
 import { useApi } from '@/hooks/useApi'
 import { apiFetch } from '@/lib/api'
@@ -198,12 +200,11 @@ export default function ParametresPage() {
   const mois = moisDepuis ? Math.floor((Date.now() - new Date(moisDepuis).getTime()) / (30 * 86_400_000)) : null
   const calme = CALME.some(([a, b]) => a === prefs?.calmeDebut && b === prefs?.calmeFin) ? CALME : prefs ? [...CALME, [prefs.calmeDebut, prefs.calmeFin] as [string, string]] : CALME
   const responsable = user?.role === 'ASSOCIE_GERANT'
+  const offre = useOffre()
 
   const admin = user?.role === 'ADMIN' // compte de gestion : seulement le compte et la sécurité
   const NAV: [string, string][] = ([['acc', tr('الحساب')], ['lang', tr('اللغة')], ['notif', tr('التنبيهات')], ['mem', tr('ذاكرة المساعد')], ['mah', tr('الربط بمحاكم')], ['team', tr('الفريق')], ['sec', tr('الأمان')], ['invit', tr('دعوة زميل')], ['data', tr('البيانات والخصوصية')]] as [string, string][])
-    .filter(([id]) => (!admin || id === 'acc' || id === 'lang' || id === 'sec') && (id !== 'mem' || aDroit(user, 'IA'))
-      // M-41 : pas d'onglet « Équipe » tant que l'offre ne le permet pas (on ne montre pas une fonction inutilisable)
-      && (id !== 'team' || !equipe || !!equipe.places || (equipe.membres?.length ?? 0) > 1))
+    .filter(([id]) => (!admin || id === 'acc' || id === 'lang' || id === 'sec') && (id !== 'mem' || aDroit(user, 'IA')))
   // Onglets (M-09) : une seule section affichée à la fois ; sur mobile, la liste des sections défile en haut (M-37)
   const actif = NAV.some(([id]) => id === section) ? section : (NAV[0]?.[0] ?? 'acc')
 
@@ -318,7 +319,7 @@ export default function ParametresPage() {
               <fieldset style={{ border: 0, borderTop: '1px solid #EEEAE1', margin: 0, padding: '16px 0 0', display: 'flex', flexDirection: 'column', gap: 12 }}>
                 <legend style={{ fontSize: 15, fontWeight: 600, padding: 0, float: 'left', width: '100%', color: '#5B3F8C' }}>{tr('تقرير المساعد')}</legend>
                 <p style={{ margin: 0, fontSize: 14, color: '#3B4A47', lineHeight: 1.6 }}>{tr('خلاصة لكل ملفاتكم: ما تغيّر، والأولويات، والجلسات والآجال المقبلة.')}{' '}<Link href="/rapports">{tr('عرض التقارير')}</Link></p>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                {!offre.ia ? <LienVerrou style={{ alignSelf: 'flex-start' }}>{tr('تقرير المساعد')}</LienVerrou> : <><div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                   {([['JOUR', tr('نهاية كل يوم عمل')], ['SEMAINE', tr('نهاية كل أسبوع')], ['JAMAIS', tr('متوقف')]] as const).map(([v, l]) => <button key={v} type="button" className="pr-chip" aria-pressed={prefs.rapport.frequence === v} onClick={() => setPrefs({ ...prefs, rapport: { ...prefs.rapport, frequence: v } })}>{l}</button>)}
                 </div>
                 {prefs.rapport.frequence !== 'JAMAIS' && <>
@@ -335,7 +336,7 @@ export default function ParametresPage() {
                     {([['email', tr('البريد')], ['whatsapp', tr('واتساب')]] as const).map(([k, l]) => <button key={k} type="button" className="pr-chip" aria-pressed={prefs.rapport[k]} onClick={() => setPrefs({ ...prefs, rapport: { ...prefs.rapport, [k]: !prefs.rapport[k] } })}>{l}</button>)}
                     <span style={{ fontSize: 13, color: '#5E6B67' }}>{tr('ويبقى دائماً في «تقارير المساعد».')}</span>
                   </div>
-                </>}
+                </>}</>}
               </fieldset>
               <button type="button" onClick={() => setApercu(true)} style={{ alignSelf: 'flex-start', fontFamily: 'inherit', fontSize: 14, fontWeight: 600, background: 'transparent', color: '#0E5A4E', border: 0, minHeight: 44, cursor: 'pointer', padding: 0 }}>{tr('معاينة رسائل واتساب')}</button>
             </>}
@@ -362,7 +363,8 @@ export default function ParametresPage() {
               <h2 style={{ display: 'flex', alignItems: 'center', gap: 10 }}><IconeRonde Icon={Users} taille={40} />{tr('الفريق')}</h2>
               {equipe?.peutInviter && <button type="button" className="pr-btn p mp-action" aria-expanded={formInvite} onClick={() => { if (equipe.places?.secretaireSeulement) setInvite((i) => ({ ...i, role: 'SECRETAIRE', droitsRetires: ['SUPPRESSION_DOSSIERS'] })); setFormInvite((v) => !v) }}>{tr('إضافة عضو')}</button>}
             </div>
-            {equipe && !equipe.places && <p style={{ margin: 0, fontSize: 14, color: '#3B4A47' }}>{tr('العرض المجاني لمحامٍ واحد. يضيف عرض «أساسي» حساباً لكاتبكم، وعرض «مكتب» حسابات لمحامين وكتّاب يتابعون نفس الملفات.')}{' '}<Link href="/abonnement" style={{ fontWeight: 600 }}>{tr('مقارنة العروض')}</Link></p>}
+            {equipe && !equipe.places && <p style={{ margin: 0, fontSize: 14, color: '#3B4A47' }}>{tr('العرض المجاني لمحامٍ واحد. يضيف عرض «أساسي» حساباً لكاتبكم، وعرض «مكتب» حسابات لمحامين وكتّاب يتابعون نفس الملفات.')}</p>}
+            {equipe && !equipe.places && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}><LienVerrou>{tr('حساب للكاتب')}</LienVerrou><LienVerrou offre="CABINET">{tr('فريق من عدة محامين')}</LienVerrou></div>}
             {equipe?.places && equipe.places.max > 0 && <p style={{ margin: 0, fontSize: 14, color: '#5E6B67' }}>{tr('المستخدمون:')}{' '}<span className="num">{equipe.places.utilisees}</span>{' '}{tr('من')}{' '}<span className="num">{equipe.places.max}</span>{' '}{tr('(مع الدعوات المعلّقة) · يتشارك الفريق نفس الملفات والآجال والمفكرة.')}</p>}
             {acces && (
               // Fenêtre au premier plan : avant, l'encadré s'affichait en haut de la section, hors de l'écran après le formulaire
@@ -445,7 +447,13 @@ export default function ParametresPage() {
             </form>}
           </section>
 
-          {!admin && aDroit(user, 'IA') && <MemoireAssistant />}
+          {!admin && aDroit(user, 'IA') && (offre.ia ? <MemoireAssistant /> : (
+            <section id="mem" className="pr-card">
+              <h2 style={{ display: 'flex', alignItems: 'center', gap: 10 }}><IconeRonde Icon={Brain} taille={40} />{tr('ذاكرة المساعد')}</h2>
+              <p style={{ margin: 0, fontSize: 14, color: '#3B4A47', lineHeight: 1.7 }}>{tr('يتذكّر المساعد أسلوبكم وتفضيلاتكم وتصحيحاتكم ليجيبكم كما تريدون.')}</p>
+              <LienVerrou style={{ alignSelf: 'flex-start' }}>{tr('ذاكرة المساعد')}</LienVerrou>
+            </section>
+          ))}
 
           <section id="sec" className="pr-card">
             <h2 style={{ display: 'flex', alignItems: 'center', gap: 10 }}><IconeRonde Icon={ShieldCheck} taille={40} />{tr('الأمان')}</h2>
