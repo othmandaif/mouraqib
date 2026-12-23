@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { etatAbonnement, prolonger } from '../offres'
+import { etatAbonnement, finEssai, prolonger } from '../offres'
 
 const J = 86_400_000
 const now = new Date('2026-10-22T10:00:00Z')
@@ -21,4 +21,9 @@ describe('prolonger', () => {
   it("part d'aujourd'hui si la couverture est passée", () => expect(prolonger(new Date('2026-01-01'), 1, now).toISOString().slice(0, 10)).toBe('2026-11-22'))
   it('31 janvier + 1 mois = 28 février (pas de débordement en mars)', () => expect(prolonger(new Date('2027-01-31T10:00:00Z'), 1, now).toISOString().slice(0, 10)).toBe('2027-02-28'))
   it('part de la fin actuelle si elle est future', () => expect(prolonger(new Date('2026-12-01T00:00:00Z'), 12, now).toISOString().slice(0, 10)).toBe('2027-12-01'))
+})
+
+describe('finEssai', () => {
+  it('14 jours pour tous', () => expect(finEssai(undefined, now).toISOString()).toBe('2026-11-05T10:00:00.000Z'))
+  it("durée choisie par l'administrateur", () => expect(finEssai(30, now).toISOString().slice(0, 10)).toBe('2026-11-21'))
 })

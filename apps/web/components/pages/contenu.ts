@@ -686,7 +686,7 @@ export const PAGES: Record<PageId, Record<Langue, Page>> = {
         },
         {
           h2: `Prix membres fondateurs : ${PRIX.placesFondateurs} places`,
-          intro: `Les ${PRIX.placesFondateurs} premiers cabinets paient ${PRIX.solo.fondateur} DH par mois en Solo et ${PRIX.cabinet.fondateur} DH par mois en Cabinet, après ${PRIX.essaiFondateurJours} jours offerts. Ce prix reste bloqué à vie. Le tableau ci-dessus affiche le nombre de places restantes.`,
+          intro: `Les ${PRIX.placesFondateurs} premiers cabinets paient ${PRIX.solo.fondateur} DH par mois en Solo et ${PRIX.cabinet.fondateur} DH par mois en Cabinet, après ${PRIX.essaiJours} jours offerts. Ce prix reste bloqué à vie. Le tableau ci-dessus affiche le nombre de places restantes.`,
         },
         {
           h2: 'Essai, paiement et résiliation',
@@ -754,7 +754,7 @@ export const PAGES: Record<PageId, Record<Langue, Page>> = {
         },
         {
           h2: `سعر الأعضاء المؤسسين: ${PRIX.placesFondateurs} مقعداً`,
-          intro: `أول ${PRIX.placesFondateurs} مكتباً يؤدّون ${PRIX.solo.fondateur} درهماً في الشهر للعرض الفردي و${PRIX.cabinet.fondateur} درهماً لعرض المكتب، بعد ${PRIX.essaiFondateurJours} يوماً مجاناً، وهذا السعر ثابت مدى الحياة. الجدول أعلاه يعرض عدد المقاعد المتبقية.`,
+          intro: `أول ${PRIX.placesFondateurs} مكتباً يؤدّون ${PRIX.solo.fondateur} درهماً في الشهر للعرض الفردي و${PRIX.cabinet.fondateur} درهماً لعرض المكتب، بعد ${PRIX.essaiJours} يوماً مجاناً، وهذا السعر ثابت مدى الحياة. الجدول أعلاه يعرض عدد المقاعد المتبقية.`,
         },
         {
           h2: 'التجربة والأداء والتوقف',

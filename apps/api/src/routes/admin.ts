@@ -6,7 +6,7 @@ import { scraperQueue, nlpQueue, alertQueue, deadlineQueue, redisConnection } fr
 import { z } from 'zod'
 import bcrypt from 'bcryptjs'
 import { randomBytes } from 'crypto'
-import { ESSAI_FONDATEUR_JOURS, OFFRES, etatAbonnement, prolonger, finCouverture } from '../services/abonnements/offres'
+import { ESSAI_JOURS, OFFRES, etatAbonnement, prolonger, finCouverture, finEssai } from '../services/abonnements/offres'
 import { supprimerCompteDefinitivement } from '../services/auth/suppression'
 import { Prisma } from '@prisma/client'
 import { logger } from '../utils/logger'
@@ -255,7 +255,7 @@ const CompteSchema = z.object({
   telephone: champTelephone, barreau: z.string().trim().max(120).optional(),
   plan: z.enum(PLANS), estFondateur: z.boolean().default(false),
   prixMensuel: z.number().min(0).nullable().optional(),
-  essaiMois: z.number().int().min(0).max(12).optional(),
+  essaiJours: z.number().int().min(0).max(365).default(ESSAI_JOURS),
   note: z.string().max(1000).optional(),
   maxDossiers: champLimite,
 })
@@ -267,9 +267,7 @@ router.post('/comptes', async (req: AuthRequest, res: Response): Promise<void> =
   const d = parse.data
   if (!emailAutorise(d.email)) { res.status(400).json({ error: 'Adresse e-mail non acceptée' }); return }
   if (await prisma.user.findUnique({ where: { email: d.email } })) { res.status(409).json({ error: 'Email déjà utilisé' }); return }
-  // prolonger() s'arrête au dernier jour du mois (31 janvier + 1 mois = 28/29 février, pas le 3 mars)
-    // Fondateur sans durée choisie : ESSAI_FONDATEUR_JOURS (30 jours) offerts ; sinon le nombre de mois saisi (1 par défaut)
-  const essai = d.essaiMois != null ? prolonger(null, d.essaiMois) : d.estFondateur ? new Date(Date.now() + ESSAI_FONDATEUR_JOURS * 86_400_000) : prolonger(null, 1)
+  const essai = finEssai(d.essaiJours)
   const provisoire = motDePasseProvisoire()
   const user = await prisma.user.create({
     data: {
@@ -354,7 +352,7 @@ router.get('/comptes/:id/paiements', async (req: AuthRequest, res: Response): Pr
 const ActivationSchema = z.object({
   plan: z.enum(PLANS), estFondateur: z.boolean().default(false),
   prixMensuel: z.number().min(0).nullable().optional(),
-  essaiMois: z.number().int().min(0).max(12).default(1),
+  essaiJours: z.number().int().min(0).max(365).default(ESSAI_JOURS),
   note: z.string().max(1000).optional(),
   maxDossiers: champLimite,
 })
@@ -367,7 +365,7 @@ router.post('/comptes/:id/activer', async (req: AuthRequest, res: Response): Pro
   const u = await prisma.user.findUnique({ where: { id: req.params.id }, select: { id: true, statut: true, prenom: true, nom: true, cabinetId: true, role: true } })
   if (!u || u.role === 'ADMIN') { res.status(404).json({ error: 'Compte introuvable' }); return }
   if (u.statut !== 'EN_ATTENTE') { res.status(409).json({ error: 'Compte déjà traité' }); return }
-  const essai = prolonger(null, d.essaiMois)
+  const essai = finEssai(d.essaiJours)
   await prisma.$transaction(async (tx) => {
     await tx.user.update({
       where: { id: u.id },

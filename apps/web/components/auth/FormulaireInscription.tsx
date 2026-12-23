@@ -16,6 +16,7 @@ import { EnCours } from '@/components/ui/Chargement'
 import { useLangue } from '@/lib/langue'
 
 import { CLE_DEMANDE, SPECIALITES, JOURS, MOMENTS } from '@/lib/inscription'
+import { PRIX } from '@/lib/prix'
 
 const VOLUMES: [string, string][] = [['MOINS_50', 'أقل من 50'], ['50_200', '50 إلى 200'], ['200_500', '200 إلى 500'], ['PLUS_500', 'أكثر من 500']]
 
@@ -150,7 +151,7 @@ export function FormulaireInscription({ invitation = '', titre = 'h1' }: { invit
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6, textAlign: 'center' }}>
         <Titre style={{ margin: 0, fontSize: 26, fontWeight: 600 }}>{t(invitation ? 'إنشاء حساب' : 'أنشئوا حساب مكتبكم')}</Titre>
         <p style={{ margin: 0, fontSize: 15, color: '#5E6B67' }}>{t(invitation ? 'تمت دعوتكم للانضمام إلى مكتب على ملفاتي.' : 'أقل من دقيقتين · مخصص للمحامين')}</p>
-        {!invitation && <p className="ins-essai">{tx('تجربة مجانية {n} يوماً، دون بطاقة بنكية. في نهايتها لا يُقتطع أي مبلغ: نتصل بكم، وتختارون الاشتراك أو التوقف.', { n: <span className="num">30</span> })}</p>}
+        {!invitation && <p className="ins-essai">{tx('تجربة مجانية {n} يوماً، دون بطاقة بنكية. في نهايتها لا يُقتطع أي مبلغ: نتصل بكم، وتختارون الاشتراك أو التوقف.', { n: <span className="num">{PRIX.essaiJours}</span> })}</p>}
       </div>
 
       {!invitation && (

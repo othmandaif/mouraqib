@@ -1,20 +1,14 @@
 // Textes de la landing en deux langues (arabe = / , français = /fr).
-// Prix : copie de apps/api/src/services/abonnements/offres.ts (source de vérité). Les changer aux deux endroits.
+// Prix et essai : @/lib/prix (copie de apps/api/src/services/abonnements/offres.ts, source de vérité). Les changer aux deux endroits.
 // Pas de faux témoignages ni de chiffres inventés.
+import { PRIX } from '@/lib/prix'
 
 export type Langue = 'ar' | 'fr'
 
 /** Fonctions annoncées mais pas encore livrées : badge « قريباً / Bientôt ». Passer à false à la mise en ligne. */
 export const BIENTOT = { crm: false, horsLigne: true }
 
-export const PRIX = {
-  solo: { mois: 290, fondateur: 149 },
-  cabinet: { mois: 790, fondateur: 349, utilisateurs: 5 },
-  moisPayesParAn: 10, // paiement annuel : 10 mois payés pour 12
-  essaiJours: 30,
-  essaiFondateurJours: 30,
-  placesFondateurs: 50,
-}
+export { PRIX }
 
 type Paire = { pb: string; pbDetail: string; sol: string; solDetail: string; icone: string; bientot?: boolean }
 type Carte = { icone: string; titre: string; texte: string; bientot?: boolean; large?: boolean }
@@ -172,7 +166,7 @@ export const AR: Contenu = {
   faq: {
     titre: 'الأسئلة الشائعة', sousTitre: 'أجوبة عن أكثر ما يسأل عنه المحامون قبل البدء.',
     items: [
-      { q: 'كم الثمن بالضبط؟', r: `سعر الأعضاء المؤسسين (أول ${PRIX.placesFondateurs} مكتباً، المعروض أعلاه): فردي ${PRIX.solo.fondateur} درهماً في الشهر، ومكتب ${PRIX.cabinet.fondateur} درهماً في الشهر حتى ${PRIX.cabinet.utilisateurs} مستعملين، ثابت مدى الحياة بعد ${PRIX.essaiFondateurJours} يوماً مجاناً. بعد امتلاء المقاعد: ${PRIX.solo.mois} و${PRIX.cabinet.mois} درهماً في الشهر. الأداء السنوي: ${PRIX.moisPayesParAn} أشهر بدل 12.` },
+      { q: 'كم الثمن بالضبط؟', r: `سعر الأعضاء المؤسسين (أول ${PRIX.placesFondateurs} مكتباً، المعروض أعلاه): فردي ${PRIX.solo.fondateur} درهماً في الشهر، ومكتب ${PRIX.cabinet.fondateur} درهماً في الشهر حتى ${PRIX.cabinet.utilisateurs} مستعملين، ثابت مدى الحياة بعد ${PRIX.essaiJours} يوماً مجاناً. بعد امتلاء المقاعد: ${PRIX.solo.mois} و${PRIX.cabinet.mois} درهماً في الشهر. الأداء السنوي: ${PRIX.moisPayesParAn} أشهر بدل 12.` },
       { q: 'هل ملفاتي هو بوابة محاكم؟', r: 'لا. ملفاتي برنامج خاص ومستقل موجّه للمحامين. بوابة محاكم الرسمية التابعة لوزارة العدل تبقى مجانية ومتاحة للجميع، وملفاتي يقرأ المعطيات العمومية التي تعرضها لينبّهكم.' },
       { q: 'هل تحتاجون إلى حسابي على محاكم؟', r: 'لا. يكفي رقم الملف والمحكمة: نقرأ المعطيات العمومية كما تظهر على بوابة محاكم.' },
       { q: 'كيف تُحسب الآجال؟', r: 'حسب قانون المسطرة المدنية، انطلاقاً من الإجراءات المنشورة (حكم، تبليغ…). نختار دائماً التاريخ الأقرب احتياطاً. التنبيه وسيلة مساعدة، ويبقى التحقق النهائي من الأجل للمحامي.' },
@@ -313,7 +307,7 @@ export const FR: Contenu = {
   faq: {
     titre: 'Questions fréquentes', sousTitre: 'Les réponses aux questions que posent les avocats avant de commencer.',
     items: [
-      { q: 'Combien ça coûte, exactement ?', r: `Prix membres fondateurs (les ${PRIX.placesFondateurs} premiers cabinets, affiché ci-dessus) : Solo ${PRIX.solo.fondateur} DH par mois, Cabinet ${PRIX.cabinet.fondateur} DH par mois jusqu’à ${PRIX.cabinet.utilisateurs} utilisateurs, bloqués à vie après ${PRIX.essaiFondateurJours} jours offerts. Une fois les places prises : ${PRIX.solo.mois} et ${PRIX.cabinet.mois} DH par mois. En annuel : ${PRIX.moisPayesParAn} mois payés au lieu de 12.` },
+      { q: 'Combien ça coûte, exactement ?', r: `Prix membres fondateurs (les ${PRIX.placesFondateurs} premiers cabinets, affiché ci-dessus) : Solo ${PRIX.solo.fondateur} DH par mois, Cabinet ${PRIX.cabinet.fondateur} DH par mois jusqu’à ${PRIX.cabinet.utilisateurs} utilisateurs, bloqués à vie après ${PRIX.essaiJours} jours offerts. Une fois les places prises : ${PRIX.solo.mois} et ${PRIX.cabinet.mois} DH par mois. En annuel : ${PRIX.moisPayesParAn} mois payés au lieu de 12.` },
       { q: 'MalafiPro est-il le portail mahakim ?', r: 'Non. MalafiPro est un logiciel privé et indépendant pour les avocats. Le portail officiel mahakim, du ministère de la Justice, reste gratuit et ouvert à tous ; MalafiPro lit les informations publiques qu’il affiche pour vous alerter.' },
       { q: 'Avez-vous besoin de mon compte mahakim ?', r: 'Non. Le numéro du dossier et le tribunal suffisent : nous lisons les informations publiques affichées sur mahakim.' },
       { q: 'Comment les délais sont-ils calculés ?', r: 'Selon le Code de procédure civile, à partir des actes publiés (jugement, notification…). Nous retenons toujours la date la plus prudente. L’alerte est une aide : la vérification finale du délai reste celle de l’avocat.' },

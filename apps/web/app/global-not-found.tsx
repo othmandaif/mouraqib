@@ -39,12 +39,12 @@ const TEXTES = {
   ar: {
     h1: 'هذه الصفحة غير موجودة', p: 'ربما تغيّر الرابط أو كُتب بشكل خاطئ. هذه أكثر الصفحات زيارة:',
     cherche: 'ابحثوا عن محكمة', place: 'مثلاً: الدار البيضاء، أكادير…', ok: 'بحث', wa: 'لم تجدوا ما تبحثون عنه؟ راسلونا على واتساب', msg: 'السلام عليكم، لم أجد صفحة على موقع ملفاتي.',
-    liens: [['tarifs', 'الأسعار', 'العروض والتجربة المجانية 30 يوماً'], ['suivi', 'متابعة محاكم', 'كيف يتابع ملفاتي ملفاتكم'], ['blog', 'المدونة', 'القانون المغربي بوضوح'], ['tribunaux', 'محاكم المغرب', 'دليل المحاكم والاسم الدقيق في البوابة']],
+    liens: [['tarifs', 'الأسعار', 'العروض والتجربة المجانية 14 يوماً'], ['suivi', 'متابعة محاكم', 'كيف يتابع ملفاتي ملفاتكم'], ['blog', 'المدونة', 'القانون المغربي بوضوح'], ['tribunaux', 'محاكم المغرب', 'دليل المحاكم والاسم الدقيق في البوابة']],
   },
   fr: {
     h1: 'Cette page n’existe pas', p: 'Le lien a peut-être changé ou contient une faute. Voici les pages les plus consultées :',
     cherche: 'Chercher un tribunal', place: 'Par ex. : Casablanca, Agadir…', ok: 'Chercher', wa: 'Vous ne trouvez pas ? Écrivez-nous sur WhatsApp', msg: 'Bonjour, je ne trouve pas une page sur le site MalafiPro.',
-    liens: [['tarifs', 'Tarifs', 'Les offres et l’essai gratuit de 30 jours'], ['suivi', 'Suivi mahakim', 'Comment MalafiPro suit vos dossiers'], ['blog', 'Blog', 'Le droit marocain expliqué clairement'], ['tribunaux', 'Tribunaux du Maroc', 'L’annuaire et le libellé exact du portail']],
+    liens: [['tarifs', 'Tarifs', 'Les offres et l’essai gratuit de 14 jours'], ['suivi', 'Suivi mahakim', 'Comment MalafiPro suit vos dossiers'], ['blog', 'Blog', 'Le droit marocain expliqué clairement'], ['tribunaux', 'Tribunaux du Maroc', 'L’annuaire et le libellé exact du portail']],
   },
 } as const
 

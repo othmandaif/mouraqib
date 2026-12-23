@@ -1407,7 +1407,7 @@ export const FR: Record<string, string> = {
   'مقعداً': 'places',
   'الثمن الشهري (درهم)': 'Prix mensuel (DH)',
   'حسب عرض السعر': 'Sur devis',
-  'الفترة المجانية (أشهر)': 'Période gratuite (mois)',
+  'الفترة المجانية (أيام)': 'Période gratuite (jours)',
   'ملاحظة داخلية': 'Note interne',
   'حُفظ العرض.': 'Offre enregistrée.',
   'عرض ذ. {prenom} {nom}': 'Offre de Me {prenom} {nom}',

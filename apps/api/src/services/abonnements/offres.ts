@@ -11,11 +11,13 @@ export const OFFRES: Record<PlanAbonnement, { nomAr: string; prix: number | null
   GRATUIT: { nomAr: 'تجريبي', prix: 0, prixFondateur: null, maxDossiers: 3, utilisateurs: 1 },
 }
 
-export const ESSAI_INSCRIPTION_JOURS = 20 // compte créé seul depuis le site
-export const ESSAI_FONDATEUR_JOURS = 30 // période d'essai : 30 jours (décision du 3 nov. 2026 ; avant : 20)
+export const ESSAI_JOURS = 14 // période d'essai, la même pour tous (décision du 23 déc. 2026) ; à garder égale à PRIX.essaiJours côté web
 export const GRACE_JOURS = 15 // après la fin : les alertes continuent, l'ajout de dossiers est bloqué
 
 export type EtatAbonnement = 'ESSAI' | 'PAYE' | 'A_RENOUVELER' | 'GRACE' | 'EXPIRE'
+
+/** Fin d'un essai qui commence maintenant. */
+export const finEssai = (jours = ESSAI_JOURS, maintenant = new Date()) => new Date(maintenant.getTime() + jours * 86_400_000)
 
 /** Fin de la couverture = la plus tardive entre la période offerte et la période payée. */
 export function finCouverture(a: Pick<Abonnement, 'essaiJusquAu' | 'payeJusquAu' | 'dateFin'>): Date | null {

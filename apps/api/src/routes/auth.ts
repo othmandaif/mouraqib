@@ -10,7 +10,7 @@ import { redisConnection } from '../jobs/queues'
 import { randomBytes, randomInt } from 'crypto'
 import { emailAutorise, champNom, champTelephone, motDePasseProvisoire } from '../services/auth/comptes'
 import { abonnementDe } from '../services/abonnements/rappelsAbonnement'
-import { OFFRES } from '../services/abonnements/offres'
+import { OFFRES, finEssai } from '../services/abonnements/offres'
 import { emailConfigure, envoyerEmail, messageCodeReinitialisation, messageSimple } from '../services/email/emailService'
 import { lienActivation } from '../services/auth/activation'
 import { logger } from '../utils/logger'
@@ -62,7 +62,6 @@ const HASH_FACTICE = bcrypt.hashSync('mot-de-passe-factice-malafipro', 12)
 
 // Inscription depuis le site (déc. 2026) : la demande est validée par l'équipe avant l'accès (page « demande en cours »,
 // appel de bienvenue aux créneaux choisis). INSCRIPTION_ESSAI_IMMEDIAT=1 rétablit l'essai immédiat de 14 jours (T-03).
-export const ESSAI_IMMEDIAT_JOURS = 14
 const validationManuelle = () => process.env.INSCRIPTION_ESSAI_IMMEDIAT !== '1'
 /** Jeton de suivi de la demande : permet à la page « demande en cours » de connaître l'état du compte sans session. */
 const jetonSuivi = (id: string) => jwt.sign({ sub: id, but: 'suivi-demande' }, process.env.JWT_SECRET!, { expiresIn: '90d' })
@@ -117,7 +116,7 @@ router.post('/register', limiter('inscription-ip', 20, 3600), limiter('inscripti
   // Inscription depuis le site : essai de 14 jours ouvert immédiatement (T-03). La demande (ville, structure, nombre de
   // dossiers) est gardée pour l'appel d'accompagnement du commercial, qui voit le compte dans /admin.
   const manuel = !inv && validationManuelle()
-  const essai = new Date(Date.now() + ESSAI_IMMEDIAT_JOURS * 86_400_000)
+  const essai = finEssai()
   const user = await prisma.$transaction(async (tx) => {
     const u = await tx.user.create({
       data: {

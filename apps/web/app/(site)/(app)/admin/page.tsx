@@ -19,6 +19,7 @@ import { IconeRonde, EtatVide } from '@/components/ui/Visuels'
 import { Indicateur, useEnvoi as useActionLigne, Attente } from '@/components/ui/Chargement'
 import { t as tr } from '@/lib/langue'
 import { SPECIALITES, JOURS, MOMENTS } from '@/lib/inscription'
+import { PRIX } from '@/lib/prix'
 
 type Compte = {
   id: string; email: string; nom: string; prenom: string; telephone: string | null; barreau: string | null; role: string
@@ -645,7 +646,7 @@ function useEnvoi() {
 }
 
 function FormNouveau({ fondateursRestants, onFermer, onCree }: { fondateursRestants: number; onFermer: () => void; onCree: (a: Acces) => void }) {
-  const [f, setF] = useState({ prenom: '', nom: '', email: '', telephone: '', barreau: '', plan: 'SOLO' as Plan, estFondateur: fondateursRestants > 0, prix: '', essaiMois: fondateursRestants > 0 ? '3' : '1', note: '', limite: '' })
+  const [f, setF] = useState({ prenom: '', nom: '', email: '', telephone: '', barreau: '', plan: 'SOLO' as Plan, estFondateur: fondateursRestants > 0, prix: '', essaiJours: String(PRIX.essaiJours), note: '', limite: '' })
   const { enCours, envoyer } = useEnvoi()
   const prixDefaut = f.estFondateur ? OFFRES[f.plan].fondateur : OFFRES[f.plan].prix
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.type === 'checkbox' ? (e.target as HTMLInputElement).checked : e.target.value })
@@ -654,7 +655,7 @@ function FormNouveau({ fondateursRestants, onFermer, onCree }: { fondateursResta
     envoyer(async () => {
       const r = await apiFetch<{ motDePasseProvisoire: string }>('/admin/comptes', { method: 'POST', body: JSON.stringify({
         prenom: f.prenom, nom: f.nom, email: f.email, telephone: f.telephone, barreau: f.barreau || undefined,
-        plan: f.plan, estFondateur: f.estFondateur, prixMensuel: f.prix ? Number(f.prix) : null, essaiMois: Number(f.essaiMois), note: f.note || undefined,
+        plan: f.plan, estFondateur: f.estFondateur, prixMensuel: f.prix ? Number(f.prix) : null, essaiJours: Number(f.essaiJours), note: f.note || undefined,
         maxDossiers: versLimite(f.limite),
       }) })
       onCree({ titre: tr('الحساب جاهز'), prenom: f.prenom, telephone: f.telephone, email: f.email.trim().toLowerCase(), mdp: r.motDePasseProvisoire })
@@ -677,7 +678,7 @@ function FormNouveau({ fondateursRestants, onFermer, onCree }: { fondateursResta
         </label>
         <div className="ad-g">
           <label className="ad-l">{tr('الثمن الشهري (درهم)')}<input className="ad-in num" type="number" min={0} value={f.prix} onChange={set('prix')} placeholder={prixDefaut != null ? String(prixDefaut) : tr('حسب عرض السعر')} /></label>
-          <label className="ad-l">{tr('الفترة المجانية (أشهر)')}<input className="ad-in num" type="number" min={0} max={12} value={f.essaiMois} onChange={set('essaiMois')} /></label>
+          <label className="ad-l">{tr('الفترة المجانية (أيام)')}<input className="ad-in num" type="number" min={0} max={365} value={f.essaiJours} onChange={set('essaiJours')} /></label>
           <ChampLimite valeur={f.limite} onChange={(v) => setF({ ...f, limite: v })} />
         </div>
         <label className="ad-l">{tr('ملاحظة داخلية')}<textarea className="ad-in" rows={2} style={{ padding: 10, minHeight: 60 }} value={f.note} onChange={set('note')} /></label>
@@ -759,14 +760,14 @@ function FormPaiement({ compte, onFermer, onOk }: { compte: Compte; onFermer: ()
 
 function FormActivation({ compte, fondateursRestants, onFermer, onOk }: { compte: Compte; fondateursRestants: number; onFermer: () => void; onOk: () => void }) {
   const suggere: Plan = compte.demande?.structure === 'CABINET' ? 'CABINET' : 'SOLO' as Plan
-  const [f, setF] = useState<{ plan: Plan; estFondateur: boolean; prix: string; essaiMois: string; note: string; limite: string }>({ plan: suggere, estFondateur: fondateursRestants > 0, prix: '', essaiMois: fondateursRestants > 0 ? '3' : '1', note: '', limite: '' })
+  const [f, setF] = useState<{ plan: Plan; estFondateur: boolean; prix: string; essaiJours: string; note: string; limite: string }>({ plan: suggere, estFondateur: fondateursRestants > 0, prix: '', essaiJours: String(PRIX.essaiJours), note: '', limite: '' })
   const { enCours, envoyer } = useEnvoi()
   const prixDefaut = f.estFondateur ? OFFRES[f.plan].fondateur : OFFRES[f.plan].prix
   const soumettre = (e: React.FormEvent) => {
     e.preventDefault()
     envoyer(async () => {
       await apiFetch(`/admin/comptes/${compte.id}/activer`, { method: 'POST', body: JSON.stringify({
-        plan: f.plan, estFondateur: f.estFondateur, prixMensuel: f.prix ? Number(f.prix) : null, essaiMois: Number(f.essaiMois), note: f.note || undefined,
+        plan: f.plan, estFondateur: f.estFondateur, prixMensuel: f.prix ? Number(f.prix) : null, essaiJours: Number(f.essaiJours), note: f.note || undefined,
         maxDossiers: versLimite(f.limite),
       }) })
       onOk()
@@ -778,7 +779,7 @@ function FormActivation({ compte, fondateursRestants, onFermer, onOk }: { compte
         <div className="ad-g">
           <label className="ad-l">{tr('العرض')}<select className="ad-in" value={f.plan} onChange={(e) => setF({ ...f, plan: e.target.value as Plan })}>{(Object.keys(OFFRES) as Plan[]).map((p) => <option key={p} value={p}>{OFFRES[p].nom}</option>)}</select></label>
           <label className="ad-l">{tr('الثمن الشهري (درهم)')}<input className="ad-in num" type="number" min={0} value={f.prix} onChange={(e) => setF({ ...f, prix: e.target.value })} placeholder={prixDefaut != null ? String(prixDefaut) : tr('حسب عرض السعر')} /></label>
-          <label className="ad-l">{tr('الفترة المجانية (أشهر)')}<input className="ad-in num" type="number" min={0} max={12} value={f.essaiMois} onChange={(e) => setF({ ...f, essaiMois: e.target.value })} /></label>
+          <label className="ad-l">{tr('الفترة المجانية (أيام)')}<input className="ad-in num" type="number" min={0} max={365} value={f.essaiJours} onChange={(e) => setF({ ...f, essaiJours: e.target.value })} /></label>
           <ChampLimite valeur={f.limite} onChange={(v) => setF({ ...f, limite: v })} />
         </div>
         <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 15, minHeight: 44 }}>
