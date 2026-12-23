@@ -1,5 +1,5 @@
 // Éléments partagés par la landing et les pages « fonction » (composants serveur, aucun JavaScript client).
-export const TEL = process.env.NEXT_PUBLIC_CONTACT_TEL || process.env.CONTACT_COMMERCIAL_TEL || '+212607167594'
+export const TEL = process.env.NEXT_PUBLIC_CONTACT_TEL || process.env.CONTACT_COMMERCIAL_TEL || '+212708829841'
 export const EMAIL = process.env.CONTACT_COMMERCIAL_EMAIL || 'contact@malafipro.ma'
 
 export function lienWa(texte: string) {

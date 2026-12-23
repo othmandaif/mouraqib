@@ -4,6 +4,7 @@ import { redisConnection } from '../../jobs/queues'
 import { logger } from '../../utils/logger'
 import { joursCalendaires } from '../../utils/dateMaroc'
 import { AlertService } from '../alerts/alertService'
+import { WhatsAppService } from '../whatsapp/whatsappService'
 import { etatMahakim } from '../scraper/santeMahakim'
 import { scraperQueue } from '../../jobs/queues'
 import { lireErreurs, type ErreurNotee } from '../surveillance'
@@ -34,6 +35,8 @@ export interface RapportSante {
   evenementsEnAttente: number
   evenementsAVerifier: number
   alertesWhatsappEchouees24h: number
+  /** false = téléphone délié de WAHA : aucune alerte ni code ne part (docs/WAHA.md). */
+  whatsappConnecte: boolean
   delaisUrgentsSansWhatsapp: { userId: string; nom: string; telephone: string | null; delais: number }[]
   /** Erreurs serveur et navigateur des dernières 24 h (surveillance.ts). */
   erreurs: { derniere24h: number; recentes: ErreurNotee[] }
@@ -108,9 +111,10 @@ export async function controleSecurite(agir = true): Promise<RapportSante> {
     parAvocat.set(u.id, x)
   }
 
+  const whatsappConnecte = await new WhatsAppService().pret()
   const rapport: RapportSante = {
     // Robot en retard de plus de 2 h sur sa file = capacité insuffisante (relever SCRAPER_PAR_MINUTE, voir scraperWorker.ts)
-    ok: workers.every((w) => !w.enRetard) && evenementsEnAttente === 0 && parAvocat.size === 0 && !mahakim.panneDepuis && fileSynchro.heuresPourVider <= 2,
+    ok: workers.every((w) => !w.enRetard) && evenementsEnAttente === 0 && parAvocat.size === 0 && whatsappConnecte && !mahakim.panneDepuis && fileSynchro.heuresPourVider <= 2,
     generesLe: new Date().toISOString(),
     workers,
     dossiersNonSynchronises: nbNonSync,
@@ -119,6 +123,7 @@ export async function controleSecurite(agir = true): Promise<RapportSante> {
     evenementsEnAttente,
     evenementsAVerifier,
     alertesWhatsappEchouees24h,
+    whatsappConnecte,
     delaisUrgentsSansWhatsapp: [...parAvocat.values()],
     erreurs: await lireErreurs(),
   }

@@ -6,7 +6,7 @@ RUN if [ -f package-lock.json ]; then npm ci; else npm install; fi
 FROM base AS builder
 # Valeurs lues AU BUILD par Next.js (redéployer après modification)
 ARG NEXT_PUBLIC_API_URL
-ARG NEXT_PUBLIC_CONTACT_TEL=+212607167594
+ARG NEXT_PUBLIC_CONTACT_TEL=+212708829841
 # Version déployée (date du build par défaut) : un onglet resté ouvert sur l'ancienne version se recharge seul
 ARG NEXT_PUBLIC_VERSION
 # Identité de l'éditeur pour les pages légales (vide = ligne masquée)

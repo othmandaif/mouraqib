@@ -15,7 +15,7 @@ const LIEN: React.CSSProperties = { fontFamily: 'inherit', fontSize: 13, fontWei
 const CODE: React.CSSProperties = { fontSize: 28, fontWeight: 600, letterSpacing: '0.5em', textAlign: 'center', minHeight: 60 }
 
 type Etape = 'login' | '2fa' | 'oubli' | 'reinit'
-const CONTACT_TEL = process.env.NEXT_PUBLIC_CONTACT_TEL || '+212607167594'
+const CONTACT_TEL = process.env.NEXT_PUBLIC_CONTACT_TEL || '+212708829841'
 const chiffresCode = (v: string) => v.replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x0660)).replace(/[۰-۹]/g, (c) => String(c.charCodeAt(0) - 0x06F0)).replace(/\D/g, '').slice(0, 6)
 
 export default function LoginPage() {

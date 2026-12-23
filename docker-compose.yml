@@ -28,6 +28,32 @@ services:
       timeout: 5s
       retries: 5
 
+  # Passerelle WhatsApp (voir docs/WAHA.md) : docker compose --env-file apps/api/.env up -d waha. Port ouvert sur 127.0.0.1 seulement : qui atteint WAHA contrôle le numéro.
+  # Clé et mot de passe vides : WAHA en génère au hasard et reste fermé.
+  waha:
+    image: devlikeapro/waha:gows-2026.11.1   # moteur GOWS : sans navigateur, léger
+    restart: unless-stopped
+    ports: ["127.0.0.1:3005:3000"]
+    environment:
+      WAHA_API_KEY: ${WAHA_API_KEY:-}
+      WAHA_DASHBOARD_USERNAME: malafipro
+      WAHA_DASHBOARD_PASSWORD: ${WAHA_DASHBOARD_PASSWORD:-}
+      WHATSAPP_SWAGGER_ENABLED: "false"
+      # On n'a besoin d'aucun fichier reçu
+      WAHA_EVENTS_DOWNLOAD_MEDIA: "false"
+      WAHA_API_DOWNLOAD_MEDIA: "false"
+      TZ: Africa/Casablanca
+    volumes:
+      - waha_sessions:/app/.sessions   # liaison du téléphone : garder ce volume évite de rescanner le QR code
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:3000/ping"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+    mem_limit: 1g
+    logging: { driver: json-file, options: { max-size: 20m, max-file: "3" } }
+
   api:
     build:
       context: ./apps/api
@@ -59,4 +85,5 @@ services:
       - api
 
 volumes:
+  waha_sessions:
   postgres_data:

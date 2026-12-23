@@ -12,7 +12,7 @@ import { submitStyle } from '@/components/auth/AuthSplit'
 
 type Etat = { statut: 'EN_ATTENTE' | 'ACTIF' | 'DESACTIVE'; prenom: string; nom: string; cabinet: string | null; jours: string[]; moment: string | null; creeLe: string }
 
-const CONTACT_TEL = process.env.NEXT_PUBLIC_CONTACT_TEL || '+212607167594'
+const CONTACT_TEL = process.env.NEXT_PUBLIC_CONTACT_TEL || '+212708829841'
 
 const CSS = `
 .dm-etapes{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}

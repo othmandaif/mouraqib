@@ -668,6 +668,8 @@ const TelephoneSchema = z.object({ telephone: z.string().regex(/^\+?[\d\s]{9,16}
 function raisonEchecWhatsapp(code: number | null): string {
   switch (code) {
     case -1: return "Échec d'envoi WhatsApp : service non configuré"
+    case -2: return "Échec d'envoi WhatsApp : service déconnecté"
+    case -3: return "Échec d'envoi WhatsApp : ce numéro n'a pas WhatsApp"
     case 190: return "Échec d'envoi WhatsApp : jeton Meta expiré"
     case 131030: return "Échec d'envoi WhatsApp : numéro non autorisé (compte Meta en mode test)"
     case 131047: case 131026: return "Échec d'envoi WhatsApp : modèle de message requis"

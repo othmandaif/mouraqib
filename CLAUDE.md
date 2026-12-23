@@ -14,7 +14,7 @@ Guide complet : [`docs/MARQUE.md`](docs/MARQUE.md).
 - **Orange Action `#F69320`** (oct. 2026) : bouton principal et élément actif de la barre latérale (classe `.mp-action`, texte **Encre #15201E**, gras — le blanc échouait le contraste, audit déc. 2026) ; options choisies (classe `.mp-choix` : fond `#FEF0DC` + liseré `#C2620C`, texte Encre). Le vert reste la structure ; l'ambre reste réservé aux alertes. Variables dans `apps/web/app/globals.css`.
 - **Logo** : dossier vert avec étiquette + pastille ambre cochée. Polices : IBM Plex Sans Arabic (UI), Inter (latin, chiffres).
 - **Seuls identifiants techniques encore nommés `mouraqib`** (volontairement) : dépôt GitHub, base Docker `mouraqib_dev` / utilisateur `mouraqib` / conteneur (**ne pas renommer** : données). Tout le reste est `malafipro` : packages `@malafipro/*`, domaine `malafipro.ma`, clé `localStorage('malafipro_token')` (l'ancienne clé `mouraqib_token` est relue puis supprimée par `lib/api.ts`).
-- **Contact commercial (production)** : WhatsApp +212607167594, contact@malafipro.ma.
+- **Contact commercial (production)** : WhatsApp +212708829841, contact@malafipro.ma.
 
 ## Architecture
 
@@ -49,6 +49,7 @@ cd apps/api && npm test         # Vitest (NLP + délais)
 Copier `.env.example` → `.env` et remplir :
 - `DATABASE_URL`, `REDIS_URL`
 - `JWT_SECRET` (256 bits min), `CREDENTIALS_ENCRYPTION_KEY` (32 bytes hex)
+- `WAHA_URL`, `WAHA_API_KEY`, `WAHA_DASHBOARD_PASSWORD` : passerelle WhatsApp auto-hébergée ([`docs/WAHA.md`](docs/WAHA.md)). `WAHA_URL` vide = API Meta
 - `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_VERIFY_TOKEN`
 - `OPENAI_API_KEY` (fallback NLP)
 - `CONTACT_COMMERCIAL_TEL`, `CONTACT_COMMERCIAL_EMAIL` (vente directe : contact affiché aux avocats)

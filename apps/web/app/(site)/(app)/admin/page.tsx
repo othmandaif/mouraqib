@@ -31,7 +31,7 @@ type Compte = {
 }
 type Sante = {
   ok: boolean; workers: { nom: string; dernierPassage: string | null; enRetard: boolean }[]
-  dossiersNonSynchronises: number; evenementsEnAttente: number; evenementsAVerifier: number; alertesWhatsappEchouees24h: number
+  dossiersNonSynchronises: number; evenementsEnAttente: number; evenementsAVerifier: number; alertesWhatsappEchouees24h: number; whatsappConnecte?: boolean
   mahakim?: { panneDepuis: string | null; echecsConsecutifs: number; enPause: boolean }
   fileSynchro?: { enAttente: number; parMinute: number; heuresPourVider: number }
   delaisUrgentsSansWhatsapp: { userId: string; nom: string; telephone: string | null; delais: number }[]
@@ -458,6 +458,11 @@ function OngletSante() {
       {sante.mahakim?.panneDepuis && (
         <div role="alert" style={{ background: '#FBF1EF', border: '1px solid #F0C9C2', borderRadius: 12, padding: '12px 14px', fontSize: 14, color: '#6E1D14', lineHeight: 1.7 }}>
           <strong>{tr('بوابة محاكم لا تستجيب منذ')}{' '}<span className="num">{new Date(sante.mahakim.panneDepuis).toLocaleTimeString('fr-MA', { hour: '2-digit', minute: '2-digit' })}</span>.</strong>{' '}{tr('المزامنة متوقفة مؤقتاً وتُستأنف تلقائياً عند عودة البوابة. لا تُرسل تنبيهات «تعذّرت المزامنة» للمحامين خلال العطل.')}
+        </div>
+      )}
+      {sante.whatsappConnecte === false && (
+        <div role="alert" style={{ background: '#FBF1EF', border: '1px solid #F0C9C2', borderRadius: 12, padding: '12px 14px', fontSize: 14, color: '#6E1D14', lineHeight: 1.7 }}>
+          <strong>{tr('واتساب غير متصل.')}</strong>{' '}{tr('لا تُرسل التنبيهات ولا رموز الدخول. أعيدوا ربط الهاتف بمسح رمز QR في لوحة WAHA.')}
         </div>
       )}
       {sante.fileSynchro && sante.fileSynchro.heuresPourVider > 2 && (

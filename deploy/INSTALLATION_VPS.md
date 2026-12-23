@@ -145,7 +145,9 @@ docker compose -f docker-compose.prod.yml --env-file deploy/.env.prod exec postg
 
 ---
 
-## 9. Brancher WhatsApp (Meta)
+## 9. Brancher WhatsApp
+
+Avec notre passerelle **WAHA** (numéro +212 708 829 841) : suivre [`docs/WAHA.md`](../docs/WAHA.md), partie VPS. Ce qui suit ne concerne que l'API Meta (`WAHA_URL` vide).
 
 Dans Meta for Developers → ton app → WhatsApp → **Configuration** → Webhook :
 

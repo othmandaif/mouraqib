@@ -23,7 +23,7 @@ router.get('/current', requireAuth, async (req: AuthRequest, res: Response): Pro
     },
     dossierCount,
     // Contact du commercial (variables d'environnement, facultatives)
-    contact: { telephone: process.env.CONTACT_COMMERCIAL_TEL || '+212607167594', email: process.env.CONTACT_COMMERCIAL_EMAIL ?? 'contact@malafipro.ma' },
+    contact: { telephone: process.env.CONTACT_COMMERCIAL_TEL || '+212708829841', email: process.env.CONTACT_COMMERCIAL_EMAIL ?? 'contact@malafipro.ma' },
   })
 })
 

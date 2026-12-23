@@ -133,13 +133,15 @@ export class AlertService {
   async envoyerAlertesEnAttente(): Promise<void> {
     this.cachePrefs.clear()
     await this.envoyerEmailsEnAttente().catch((e) => logger.error('Envoi des e-mails d\'alerte:', e))
+    // Téléphone délié (WAHA) : les alertes attendent la reconnexion au lieu d'épuiser leurs tentatives
+    if (!(await whatsapp.pret())) { logger.error('WhatsApp déconnecté : alertes gardées en attente'); return }
     const debut = Date.now()
     let curseur: string | undefined
     while (Date.now() - debut < 4 * 60_000) {
       const lot = await this.lireLotWhatsapp(curseur)
       if (!lot.length) break
       curseur = lot[lot.length - 1].id
-      await this.envoyerLot(lot)
+      await this.envoyerLot(lot, debut + 4 * 60_000)
     }
   }
 
@@ -202,8 +204,9 @@ export class AlertService {
     })
   }
 
-  private async envoyerLot(alertes: Awaited<ReturnType<AlertService['lireLotWhatsapp']>>): Promise<void> {
+  private async envoyerLot(alertes: Awaited<ReturnType<AlertService['lireLotWhatsapp']>>, finAvant: number): Promise<void> {
     for (const alerte of alertes) {
+      if (Date.now() > finAvant) return // le verrou d'envoi dure 5 min : la suite part au passage suivant
       const telephone = alerte.user.whatsappNumero ?? alerte.user.telephone
       if (!telephone || !alerte.user.whatsappVerifie) {
         await this.marquerEchec(alerte.id, 'Pas de numéro WhatsApp vérifié')
@@ -407,6 +410,7 @@ export class AlertService {
     if (jourMaroc === 0 || jourMaroc === 6) return
     const heure = heureMaroc(maintenant).slice(0, 2)
 
+    if (!(await whatsapp.pret())) return // téléphone délié (WAHA) : pas de résumé aujourd'hui, un résumé en retard n'a pas d'intérêt
     const users = await prisma.user.findMany({
       where: { whatsappVerifie: true, whatsappNumero: { not: null }, suppressionDemandeeAt: null, statut: 'ACTIF' },
       select: { id: true, nom: true, whatsappNumero: true, preferences: true },

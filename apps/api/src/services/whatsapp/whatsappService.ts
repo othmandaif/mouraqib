@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { logger } from '../../utils/logger'
+import { envoyerParWaha, wahaActif, wahaConnecte } from './waha'
 import { numeroCourt } from '../alerts/preferences'
 import { fuseauMaroc } from '../../utils/dateMaroc'
 
@@ -41,6 +42,11 @@ export class WhatsAppService {
   private accessToken = process.env.WHATSAPP_ACCESS_TOKEN!
   /** Code d'erreur Meta du dernier échec (diagnostic : affiché à l'avocat pour l'envoi du code). */
   derniereErreur: number | null = null
+
+  /** Peut-on envoyer maintenant ? WAHA : téléphone relié. Meta : toujours (les erreurs viennent à l'envoi). */
+  async pret(): Promise<boolean> {
+    return wahaActif() ? wahaConnecte() : true
+  }
 
   /** Délai à agir (rappels J-7, J-3, J-1, jour J…). */
   async envoyerAlerteDelai(params: { telephone: string; numeroDossier: string; description: string; joursRestants: number; dateLimite: Date }): Promise<boolean> {
@@ -120,6 +126,10 @@ export class WhatsAppService {
     // « 0612… » → 212612… ; « 00212… » → 212… (avant : « 00212… » devenait « 2120212… », numéro faux)
     const numero = telephone.replace(/[^0-9]/g, '').replace(/^00/, '').replace(/^0/, '212')
     this.derniereErreur = null
+    if (wahaActif()) {
+      this.derniereErreur = await envoyerParWaha(numero, message, modele?.code) // texte libre : pas de modèles avec WAHA
+      return this.derniereErreur === null
+    }
     if (!this.phoneNumberId || !this.accessToken) {
       logger.error('WhatsApp : WHATSAPP_PHONE_NUMBER_ID ou WHATSAPP_ACCESS_TOKEN absent')
       this.derniereErreur = -1

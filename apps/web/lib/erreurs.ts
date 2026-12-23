@@ -32,6 +32,8 @@ const AR: [RegExp, string | ((m: RegExpMatchArray) => string)][] = [
   [/Code expiré/i, 'انتهت صلاحية الرمز، اطلبوا رمزاً جديداً.'],
   [/Patientez une minute/i, 'انتظروا دقيقة قبل طلب رمز جديد.'],
   [/Échec d'envoi WhatsApp : service non configuré/i, 'خدمة واتساب غير مفعّلة حالياً. تواصلوا مع الدعم.'],
+  [/Échec d'envoi WhatsApp : service déconnecté/i, 'خدمة واتساب متوقفة مؤقتاً. أعيدوا المحاولة بعد قليل أو تواصلوا مع الدعم.'],
+  [/Échec d'envoi WhatsApp : ce numéro n'a pas WhatsApp/i, 'هذا الرقم غير مسجّل في واتساب. تحققوا من الرقم.'],
   [/Échec d'envoi WhatsApp : jeton Meta expiré/i, 'خدمة واتساب متوقفة مؤقتاً (إعدادات). تواصلوا مع الدعم.'],
   [/Échec d'envoi WhatsApp : numéro non autorisé/i, 'هذا الرقم غير مسموح به بعد في حساب واتساب التجريبي. تواصلوا مع الدعم.'],
   [/Échec d'envoi WhatsApp : modèle/i, 'خدمة واتساب قيد الإعداد (نموذج الرسالة). تواصلوا مع الدعم.'],

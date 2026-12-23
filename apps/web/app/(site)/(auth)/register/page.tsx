@@ -6,7 +6,7 @@ import { FormulaireInscription } from '@/components/auth/FormulaireInscription'
 import { useLangue } from '@/lib/langue'
 
 // Inscription en deux étapes (components/auth/FormulaireInscription.tsx), puis page « demande en cours » (/demande).
-const CONTACT_TEL = process.env.NEXT_PUBLIC_CONTACT_TEL || '+212607167594'
+const CONTACT_TEL = process.env.NEXT_PUBLIC_CONTACT_TEL || '+212708829841'
 
 export default function RegisterPage() {
   const [invitation, setInvitation] = useState('')

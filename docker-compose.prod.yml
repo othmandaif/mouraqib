@@ -52,6 +52,32 @@ services:
       retries: 10
     mem_limit: 512m
 
+  # Passerelle WhatsApp (voir docs/WAHA.md). Port ouvert sur 127.0.0.1 seulement : qui atteint WAHA contrôle le numéro.
+  # Clé et mot de passe vides : WAHA en génère au hasard et reste fermé.
+  waha:
+    image: devlikeapro/waha:gows-2026.11.1   # moteur GOWS : sans navigateur, léger
+    restart: unless-stopped
+    ports: ["127.0.0.1:3005:3000"]
+    environment:
+      WAHA_API_KEY: ${WAHA_API_KEY:-}
+      WAHA_DASHBOARD_USERNAME: malafipro
+      WAHA_DASHBOARD_PASSWORD: ${WAHA_DASHBOARD_PASSWORD:-}
+      WHATSAPP_SWAGGER_ENABLED: "false"
+      # On n'a besoin d'aucun fichier reçu
+      WAHA_EVENTS_DOWNLOAD_MEDIA: "false"
+      WAHA_API_DOWNLOAD_MEDIA: "false"
+      TZ: Africa/Casablanca
+    volumes:
+      - waha_sessions:/app/.sessions   # liaison du téléphone : garder ce volume évite de rescanner le QR code
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:3000/ping"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+    mem_limit: 1g
+    logging: { driver: json-file, options: { max-size: 20m, max-file: "3" } }
+
   api:
     build: { context: ./apps/api, dockerfile: Dockerfile }
     restart: unless-stopped
@@ -83,7 +109,7 @@ services:
       args:
         # Adresse INTERNE de l'API : le proxy /api de Next.js et la landing l'appellent côté serveur
         NEXT_PUBLIC_API_URL: http://api:3001
-        NEXT_PUBLIC_CONTACT_TEL: ${CONTACT_COMMERCIAL_TEL:-+212607167594}
+        NEXT_PUBLIC_CONTACT_TEL: ${CONTACT_COMMERCIAL_TEL:-+212708829841}
         NEXT_PUBLIC_EDITEUR_RAISON_SOCIALE: ${NEXT_PUBLIC_EDITEUR_RAISON_SOCIALE:-}
         NEXT_PUBLIC_EDITEUR_FORME: ${NEXT_PUBLIC_EDITEUR_FORME:-}
         NEXT_PUBLIC_EDITEUR_SIEGE: ${NEXT_PUBLIC_EDITEUR_SIEGE:-}
@@ -110,5 +136,6 @@ services:
 volumes:
   postgres_data:
   redis_data:
+  waha_sessions:
   caddy_data:
   caddy_config:
