@@ -5,6 +5,8 @@ import { Prisma } from '@prisma/client'
 import { prisma } from '../../utils/prisma'
 import { finDeJourMaroc, jourMaroc } from '../../utils/dateMaroc'
 import { TAUX_TVA, calculerTotaux, etatPaiement, formaterNumero, lignesAvoir, resteAPayer, type LigneFacture } from './calculs'
+import { abonnementDe } from '../abonnements/rappelsAbonnement'
+import { droitsDe } from '../abonnements/offres'
 import { enLangue, localiser, type Langue } from './langue'
 
 /** Qui agit : mêmes champs que la requête authentifiée. */
@@ -97,6 +99,16 @@ export async function verifierLiens(a: Acteur, clientId: string, dossierId?: str
   return client
 }
 
+/** Offre gratuite : 5 clients facturés au plus. Un client déjà facturé reste facturable sans limite. */
+async function verifierLimiteClients(a: Acteur, clientId: string): Promise<void> {
+  const max = droitsDe(await abonnementDe(a.userId!)).clientsFactures
+  if (max < 0) return
+  const dejaFactures = await prisma.facture.findMany({ where: { espace: espaceDe(a) }, distinct: ['clientId'], select: { clientId: true }, take: max + 1 })
+  if (dejaFactures.length < max || dejaFactures.some((f) => f.clientId === clientId)) return
+  if (await prisma.facture.findFirst({ where: { espace: espaceDe(a), clientId }, select: { id: true } })) return
+  throw new ErreurMetier(403, 'LIMITE_CLIENTS', `Votre offre permet de facturer ${max} clients.`)
+}
+
 export async function langueFacture(a: Acteur, client: { langue: string | null }, voulue?: string): Promise<Langue> {
   if (voulue || client.langue) return enLangue(voulue ?? client.langue)
   return enLangue((await prisma.user.findUnique({ where: { id: a.userId! }, select: { langue: true } }))?.langue)
@@ -104,6 +116,7 @@ export async function langueFacture(a: Acteur, client: { langue: string | null }
 
 export async function creerFacture(a: Acteur, d: SaisieFacture): Promise<FactureComplete> {
   const client = await verifierLiens(a, d.clientId, d.dossierId)
+  await verifierLimiteClients(a, d.clientId)
   const [langue, profil] = await Promise.all([langueFacture(a, client, d.langue), d.tauxTva === undefined ? prisma.profilFacturation.findUnique({ where: { espace: espaceDe(a) }, select: { tauxTvaDefaut: true } }) : null])
   const tauxTva = d.tauxTva ?? profil?.tauxTvaDefaut ?? 0
   return prisma.facture.create({
@@ -122,6 +135,7 @@ export async function modifierFacture(a: Acteur, id: string, d: Partial<SaisieFa
   const clientId = d.clientId ?? f.clientId
   const dossierId = d.dossierId === undefined ? f.dossierId : d.dossierId
   await verifierLiens(a, clientId, dossierId)
+  if (clientId !== f.clientId) await verifierLimiteClients(a, clientId)
   const lignes = (d.lignes ?? f.lignes) as unknown as LigneFacture[]
   return prisma.facture.update({
     where: { id: f.id },

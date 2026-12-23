@@ -13,6 +13,7 @@ const SYSTEME_MODIF = `أنت محرّر قانوني خبير في القانو
 - أرجِع الوثيقة الكاملة بعد التعديل فقط، دون شرح أو تعليق.`
 
 interface ModifierParams {
+  premium?: boolean
   contenuActuel: string
   instruction: string      // ce que l'avocat demande de changer
   langue?: 'AR' | 'FR'
@@ -39,6 +40,7 @@ ${params.instruction}
       json: false,
       temperature: 0.2,    // très factuel : on ne veut pas de créativité
       maxTokens: 4000,
+      premium: params.premium,
     })
     const texte = (res || '').trim()
     if (!texte) return null

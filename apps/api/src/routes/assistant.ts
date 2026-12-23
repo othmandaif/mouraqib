@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { RoleChat } from '@prisma/client'
 import { prisma } from '../utils/prisma'
 import { requireAuth, AuthRequest } from '../middleware/auth'
-import { verifierAbonnementIA } from '../middleware/subscription'
+import { exigerOffreIA, verifierAbonnementIA } from '../middleware/subscription'
 import { limiter } from '../middleware/securite'
 import { analyserDossierComplet } from '../services/ai/dossierAnalyse'
 import { streamDeepseek, ChatMessage, askDeepseek } from '../services/ai/deepseek'
@@ -47,7 +47,7 @@ const langueDe = async (userId: string): Promise<'ar' | 'fr'> => {
 router.post('/dossiers/:id/analyser', requireAuth, verifierAbonnementIA, limiter('ia-analyse', 20, 3600), async (req: AuthRequest, res: Response): Promise<void> => {
   const force = req.body?.force === true
   try {
-    const analyse = await analyserDossierComplet(req.params.id, { in: req.equipe! }, force, await langueDe(req.userId!))
+    const analyse = await analyserDossierComplet(req.params.id, { in: req.equipe! }, force, await langueDe(req.userId!), req.iaPremium)
     if (!analyse) {
       res.status(404).json({ error: 'Dossier introuvable ou sans événements à analyser' })
       return
@@ -60,7 +60,7 @@ router.post('/dossiers/:id/analyser', requireAuth, verifierAbonnementIA, limiter
 })
 
 const SELECT_ACTION = { id: true, type: true, apercu: true, statut: true, resultat: true, expireAt: true } as const
-const contexteAgent = async (req: AuthRequest): Promise<Contexte> => ({ userId: req.userId!, equipe: req.equipe!, cabinetId: req.cabinetId, droitsRetires: req.droitsRetires, langue: await langueDe(req.userId!) })
+const contexteAgent = async (req: AuthRequest): Promise<Contexte> => ({ userId: req.userId!, equipe: req.equipe!, cabinetId: req.cabinetId, droitsRetires: req.droitsRetires, langue: await langueDe(req.userId!), premium: req.iaPremium })
 
 /* Actions préparées par l'assistant : exécutées seulement ici, quand l'avocat approuve */
 const decider = (fn: (req: AuthRequest) => Promise<unknown>) => async (req: AuthRequest, res: Response): Promise<void> => {
@@ -70,7 +70,7 @@ const decider = (fn: (req: AuthRequest) => Promise<unknown>) => async (req: Auth
     res.status(500).json({ error: 'ERREUR' })
   }
 }
-router.post('/actions/:id/approuver', requireAuth, verifierAbonnementIA, limiter('ia-actions', 120, 3600), decider(async (req) => approuverAction(await contexteAgent(req), req.params.id)))
+router.post('/actions/:id/approuver', requireAuth, exigerOffreIA, limiter('ia-actions', 120, 3600), decider(async (req) => approuverAction(await contexteAgent(req), req.params.id)))
 router.post('/actions/:id/refuser', requireAuth, decider(async (req) => { await refuserAction(req.userId!, req.params.id); return { statut: 'REFUSEE' } }))
 
 /* Liste conversations */
@@ -279,7 +279,7 @@ router.post('/chat', requireAuth, verifierAbonnementIA, limiter('ia-chat', 20, 6
     await streamDeepseek(messages, (chunk) => {
       complet += chunk
       res.write('data: ' + JSON.stringify({ delta: chunk }) + '\n\n')
-    }, { signal: arret.signal })
+    }, { signal: arret.signal, premium: req.iaPremium })
 
     // Après la réponse, en parallèle de la relecture : titre de la conversation et apprentissage de la mémoire
     const precedente = [...historique].reverse().find((h) => h.role === RoleChat.ASSISTANT)?.contenu ?? ''
@@ -305,7 +305,7 @@ router.post('/chat', requireAuth, verifierAbonnementIA, limiter('ia-chat', 20, 6
             ...messages,
             { role: 'assistant', content: complet },
             { role: 'user', content: consigneCorrection(verdict.probleme) },
-          ], () => {}, { signal: arret.signal, temperature: 0.3 })
+          ], () => {}, { signal: arret.signal, temperature: 0.3, premium: req.iaPremium })
           if (corrige.trim()) {
             complet = corrige
             res.write('data: ' + JSON.stringify({ correction: corrige }) + '\n\n')

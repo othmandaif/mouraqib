@@ -20,7 +20,7 @@ import { traduireTextes } from '../../facturation/traduction'
  * Outils de l'assistant-agent. Lecture : exécutée tout de suite. Écriture : PRÉPARÉE (aperçu lisible), puis exécutée
  * seulement quand l'avocat approuve, avec ses propres droits et les mêmes règles que les écrans.
  */
-export interface Contexte extends Acteur { userId: string; equipe: string[]; langue: Langue }
+export interface Contexte extends Acteur { userId: string; equipe: string[]; langue: Langue; premium?: boolean }
 export interface Apercu { titre: string; lignes: [string, string][]; note?: string }
 export interface Resultat { message: string; lien?: string; ouvrir?: string }
 

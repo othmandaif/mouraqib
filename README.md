@@ -432,7 +432,7 @@ Winston logger. Production : JSON structuré. Développement : colorisé avec ti
 ### Frontend Web (`apps/web/`)
 
 #### `app/page.tsx`
-Page d'accueil publique. Présentation du produit avec 3 plans tarifaires en MAD (GRATUIT, SOLO 190 MAD, PRO 390 MAD). Liens vers login et register.
+Page d'accueil publique. Présentation du produit avec les offres en MAD (Gratuit, Essentiel 149 MAD, Cabinet 349 MAD, Premium 849 MAD, sur mesure). Liens vers login et register.
 
 #### `app/(auth)/login/page.tsx`
 Formulaire email/password → appel `POST /api/v1/auth/login` → stocke JWT dans localStorage → redirige vers `/dashboard`.

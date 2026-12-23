@@ -55,6 +55,7 @@ Copier `.env.example` → `.env` et remplir :
 - `OPENAI_API_KEY` (fallback NLP)
 - `CONTACT_COMMERCIAL_TEL`, `CONTACT_COMMERCIAL_EMAIL` (vente directe : contact affiché aux avocats)
 - `PIECES_DIR` (fichiers des pièces), `TRANSCRIPTION_URL` / `_CLE` / `_MODELE` (dictée, vide = bouton masqué), `ANDROID_EMPREINTES` (web) : voir [`docs/OUTILS.md`](docs/OUTILS.md)
+- `OCR_URL`, `OCR_CLE` (lecture avancée des scans), `DEEPSEEK_MODEL_PREMIUM`, `IA_PREMIUM_JOUR` (assistant Premium) : facultatifs, voir [`docs/OUTILS.md`](docs/OUTILS.md)
 - `WHATSAPP_APP_SECRET` (facultatif : signature des webhooks Meta)
 
 ## Structure API
@@ -69,7 +70,9 @@ Copier `.env.example` → `.env` et remplir :
 | PATCH `/api/v1/echeances/:id/complete` | Marquer fait |
 | GET `/api/v1/dashboard/stats` | KPIs dashboard |
 | GET `/api/v1/webhooks/whatsapp` | Vérification webhook Meta |
-| GET `/api/v1/abonnements/current` | Offre, état, contact commercial |
+| GET `/api/v1/abonnements/current` | Offre, état, limites (`droits`), consommation (`usage`), contact commercial |
+| GET/PUT/DELETE `/api/v1/annuaire/ma-fiche` · GET `/annuaire` · `/annuaire/:slug` | Annuaire des avocats : fiche de l'avocat connecté ; recherche et fiche **publiques** |
+| GET `/api/v1/admin/annuaire` · POST `/admin/annuaire/:id/verifier` · `/masquer` · `/reafficher` | Commercial : vérifier une fiche avant qu'elle soit publique, ou la retirer |
 | GET/POST `/api/v1/admin/comptes` | Commercial : comptes, offres (rôle ADMIN) |
 | POST `/api/v1/admin/comptes/:id/paiements` | Commercial : paiement reçu (virement, chèque) |
 | GET `/api/v1/admin/sante` | Santé de la chaîne des délais |
@@ -90,9 +93,10 @@ Copier `.env.example` → `.env` et remplir :
 
 1. **Scraping** : les sélecteurs CSS dans `mahakimScraper.ts` sont à adapter après analyse manuelle de mahakim.ma
 2. **Délais légaux** : faire valider `delaiRules.ts` par un avocat marocain avant prod (fiche prête : [`docs/DELAIS_VALIDATION.md`](docs/DELAIS_VALIDATION.md)). La loi applicable dépend de la **date de la décision** (loi 58.25 depuis le 24/08/2026). `feries.json` (API et web, copies identiques) à mettre à jour chaque année
-3. **Vente directe** : pas de paiement en ligne. L'inscription sur le site crée une **demande** (`User.statut = EN_ATTENTE`, connexion refusée) ; Inscription en deux étapes (avocat, puis cabinet : spécialités, jours et moment de l'appel de bienvenue), puis page de suivi `/demande` (jeton de suivi dans `localStorage('malafipro_demande')`, `GET /auth/demande`) visible jusqu'à l'activation ; le commercial l'appelle puis l'active dans `/admin` (onglet طلبات التسجيل). `INSCRIPTION_ESSAI_IMMEDIAT=1` ouvre l'essai sans validation. Il peut aussi créer un compte à la main (lien d'activation). Offres dans `services/abonnements/offres.ts`
+3. **Vente directe** : pas de paiement en ligne. L'inscription sur le site crée une **demande** (`User.statut = EN_ATTENTE`, connexion refusée) ; Inscription en deux étapes (avocat, puis cabinet : spécialités, jours et moment de l'appel de bienvenue), puis page de suivi `/demande` (jeton de suivi dans `localStorage('malafipro_demande')`, `GET /auth/demande`) visible jusqu'à l'activation ; le commercial l'appelle puis l'active dans `/admin` (onglet طلبات التسجيل). `INSCRIPTION_ESSAI_IMMEDIAT=1` ouvre le compte gratuit sans validation. Il peut aussi créer un compte à la main (lien d'activation). Offres (GRATUIT, SOLO « Essentiel », CABINET, PREMIUM, SUR_MESURE) et leurs limites dans `services/abonnements/offres.ts`, copiées pour l'affichage dans `apps/web/lib/prix.ts`. Pas de période d'essai ; 15 jours après la fin d'un abonnement, `droitsDe()` applique les limites de l'offre gratuite sans rien supprimer
 4. **Credentials mahakim** : actuellement stockées en mémoire → ajouter colonnes chiffrées en base pour prod
-5. **WhatsApp** : vérifier les numéros OTP avant tout envoi
+5. **Annuaire des avocats** : la profession interdit la publicité (loi 66-23). Fiche factuelle, choisie par l'avocat, avec déclaration d'autorisation du bâtonnier ; ni note, ni classement, ni témoignage. Toute lecture publique passe par `VISIBLE` (`services/annuaire/fiches.ts`)
+6. **WhatsApp** : vérifier les numéros OTP avant tout envoi
 
 ## Conventions
 
@@ -122,5 +126,6 @@ Les workers démarrent automatiquement avec le serveur. Queues :
 - `deadlines` — Calcul et mise à jour des délais
 - `alerts` — Envoi WhatsApp (retry 3x)
 - `pieces` — Lecture du texte des pièces (poppler, tesseract ara+fra, concurrency 1)
+- `ocr` — Relecture des scans par Surya OCR (`OCR_URL`, offres payantes, concurrency 1)
 
 Scheduler cron : scraping 4h, NLP 30min, alertes 5min, digest 7h, délais 1h.

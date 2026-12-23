@@ -23,6 +23,7 @@ import rapportsRouter from './rapports'
 import factureClientRouter from './factureClient'
 import outilsRouter from './outils'
 import parrainageRouter from './parrainage'
+import annuaireRouter from './annuaire'
 import { requireAuth, exigerDroit } from '../middleware/auth'
 
 const router = Router()
@@ -53,5 +54,6 @@ router.use('/suivi', suiviRouter)
 router.use('/agenda', agendaRouter)
 router.use('/facture-client', factureClientRouter)
 router.use('/outils', outilsRouter)
+router.use('/annuaire', annuaireRouter)
 
 export default router

@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import {
   Plus, Copy, MessageCircle, X, Search, AlertTriangle, CheckCircle2, Inbox, Users, Wallet, Activity, ShieldCheck, KeyRound, UserRound, Phone, Power,
-  ChevronLeft, ChevronRight, BarChart3, Receipt, Banknote, Trash2, Eye, FolderOpen,
+  ChevronLeft, ChevronRight, BarChart3, Receipt, Banknote, Trash2, Eye, FolderOpen, Contact, ExternalLink, EyeOff,
 } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useApi } from '@/hooks/useApi'
@@ -20,14 +20,15 @@ import { Indicateur, useEnvoi as useActionLigne, Attente } from '@/components/ui
 import { langueCourante, t as tr } from '@/lib/langue'
 import { partiesLisibles } from '@/lib/mahakimFr'
 import { SPECIALITES, JOURS, MOMENTS } from '@/lib/inscription'
-import { PRIX } from '@/lib/prix'
+import { PLANS, nomOffre, type Plan } from '@/lib/prix'
+import { cheminFiche, villeParCode } from '@/lib/annuaire'
 
 type Compte = {
   id: string; email: string; nom: string; prenom: string; telephone: string | null; barreau: string | null; role: string
   whatsappVerifie: boolean; whatsappActif: boolean; createdAt: string; dossiers: number; dossiersCabinet: number | null; derniereConnexion: string | null; cabinet: { nom: string } | null
   parrain?: { prenom: string; nom: string } | null
   statut: 'EN_ATTENTE' | 'ACTIF' | 'DESACTIVE'; motifDesactivation: string | null; doitChangerMdp?: boolean
-  demande: { ville?: string; structure?: string; nbDossiers?: string; message?: string; cabinet?: string; specialites?: string[]; jours?: string[]; moment?: string } | null
+  demande: { ville?: string; structure?: string; nbDossiers?: string; message?: string; cabinet?: string; specialites?: string[]; jours?: string[]; moment?: string; offre?: Plan; annuaire?: { ville?: string } } | null
   abonnement: null | { id: string; plan: Plan; estFondateur: boolean; prixMensuel: number | null; note: string | null; maxDossiers: number | null; essaiJusquAu: string | null; payeJusquAu: string | null; etat: EtatAbonnement; fin: string | null; joursRestants: number | null }
 }
 type Sante = {
@@ -39,17 +40,14 @@ type Sante = {
   sauvegarde?: { date: string; horsServeur: boolean; enRetard: boolean } | null
   erreurs?: { derniere24h: number; recentes: { quand: string; source: 'serveur' | 'navigateur'; message: string; ou: string }[] }
 }
-type Plan = 'SOLO' | 'CABINET' | 'SUR_MESURE'
-
-// Mêmes valeurs que apps/api/src/services/abonnements/offres.ts
-const OFFRES: Record<Plan, { nom: string; prix: number | null; fondateur: number | null }> = {
-  SOLO: { nom: tr('فردي'), prix: 290, fondateur: 149 },
-  CABINET: { nom: tr('مكتب'), prix: 790, fondateur: 349 }, // mêmes prix que l'API (services/abonnements/offres.ts)
-  SUR_MESURE: { nom: tr('مكتب+ / تثبيت محلي'), prix: null, fondateur: null },
-}
-const PLACES_FONDATEURS = 50
+// Membres fondateurs (programme fermé) : prix bloqué, mêmes valeurs que apps/api/src/services/abonnements/offres.ts
+const PRIX_FONDATEUR: Partial<Record<Plan, number>> = { SOLO: 149, CABINET: 349 }
+const prixPlan = (plan: Plan, fondateur = false) => (fondateur ? PRIX_FONDATEUR[plan] : undefined) ?? PLANS.find((p) => p.code === plan)?.prix ?? null
+const prixCompte = (a: { plan: Plan; prixMensuel: number | null; estFondateur: boolean }) => a.prixMensuel ?? prixPlan(a.plan, a.estFondateur)
 const ETAT: Record<EtatAbonnement, { t: string; bg: string; fg: string }> = {
-  ESSAI: { t: tr('فترة مجانية'), bg: '#E3F0EC', fg: '#0B4A40' },
+  GRATUIT: { t: tr('مجاني'), bg: '#F1EFEA', fg: '#4D5B57' },
+  ATTENTE_PAIEMENT: { t: tr('في انتظار الدفعة الأولى'), bg: '#FDF1DC', fg: '#7A4E06' },
+  ESSAI: { t: tr('فترة مهداة'), bg: '#E3F0EC', fg: '#0B4A40' },
   PAYE: { t: tr('مدفوع'), bg: '#E3F0EC', fg: '#0B4A40' },
   A_RENOUVELER: { t: tr('ينتهي قريباً'), bg: '#FDF1DC', fg: '#7A4E06' },
   GRACE: { t: tr('منتهٍ (مهلة)'), bg: '#FBEAE7', fg: '#9B2C20' },
@@ -92,7 +90,7 @@ const CSS = `
 @media (max-width: 760px){.ad-tblw.ad-comptes{display:none}.ad-cartes{display:flex}}
 `
 
-type Onglet = 'demandes' | 'comptes' | 'compta' | 'sante' | 'admins'
+type Onglet = 'demandes' | 'comptes' | 'annuaire' | 'compta' | 'sante' | 'admins'
 type Compta = {
   annee: number; mois: { mois: number; recettes: number; depenses: number; resultat: number }[]; parCategorie: Record<string, number>
   totaux: { recettes: number; depenses: number; resultat: number }
@@ -128,7 +126,7 @@ export default function AdminPage() {
   const { data: comptes, refetch: refetchDemandes } = useApi<Compte[]>(estAdmin ? '/admin/comptes?vue=demandes' : null)
   const { data: pageComptes, refetch: refetchListe } = useApi<{ comptes: Compte[]; total: number; page: number; taille: number }>(
     estAdmin ? `/admin/comptes?page=${page}&taille=${TAILLE_PAGE}&filtre=${filtre}&q=${encodeURIComponent(qServeur)}` : null)
-  const { data: statsServeur, refetch: refetchStats } = useApi<{ total: number; desactives: number; fondateurs: number; essai: number; payes: number; aRelancer: number; mensuel: number }>(estAdmin ? '/admin/comptes/stats' : null)
+  const { data: statsServeur, refetch: refetchStats } = useApi<{ total: number; desactives: number; gratuits: number; essai: number; payes: number; aRelancer: number; mensuel: number }>(estAdmin ? '/admin/comptes/stats' : null)
   const refetch = () => Promise.all([refetchDemandes(), refetchListe(), refetchStats()]).then(() => {})
   const [fiche, setFiche] = useState<Compte | null>(null) // fiche complète d'un avocat
   const [nouveau, setNouveau] = useState(false)
@@ -141,10 +139,10 @@ export default function AdminPage() {
 
   const { masques, differer } = useActionAnnulable()
   const demandes = useMemo(() => (comptes ?? []).filter((c) => c.statut === 'EN_ATTENTE' && !masques.has(c.id)), [comptes, masques])
-  const stats = statsServeur ?? { total: 0, desactives: 0, fondateurs: 0, essai: 0, payes: 0, aRelancer: 0, mensuel: 0 }
+  const stats = statsServeur ?? { total: 0, desactives: 0, gratuits: 0, essai: 0, payes: 0, aRelancer: 0, mensuel: 0 }
   // Une section par adresse (/admin, /admin/comptes, /admin/compta, /admin/sante) : le menu latéral sert d'onglets
   const seg = pathname.split('/')[2]
-  const ongletActif: Onglet = seg === 'comptes' || seg === 'compta' || seg === 'sante' || seg === 'admins' ? seg : 'demandes'
+  const ongletActif: Onglet = seg === 'comptes' || seg === 'annuaire' || seg === 'compta' || seg === 'sante' || seg === 'admins' ? seg : 'demandes'
 
   useEffect(() => { if (user && !estAdmin) router.replace('/dashboard') }, [user, estAdmin, router])
   if (user && !estAdmin) return null
@@ -174,7 +172,7 @@ export default function AdminPage() {
       <details className="ad-plus">
         <summary className="ad-btn" aria-label={tr('إجراءات أخرى')}>⋯</summary>
         <div onClick={(e) => { (e.currentTarget.parentElement as HTMLDetailsElement).open = false }}>
-      <button type="button" className="ad-btn" onClick={() => setPaiement(c)} disabled={!c.abonnement}>{tr('دفعة')}</button>
+      <button type="button" className="ad-btn" onClick={() => setPaiement(c)} disabled={!c.abonnement || c.abonnement.plan === 'GRATUIT'} title={c.abonnement?.plan === 'GRATUIT' ? tr('اختاروا أولاً عرضاً مدفوعاً') : undefined}>{tr('دفعة')}</button>
       <button type="button" className="ad-btn" onClick={() => reinitialiserMdp(c)} disabled={occupe} aria-busy={envoi === `mdp:${c.id}`}><Attente actif={envoi === `mdp:${c.id}`} texte={tr('جارٍ الإنشاء…')} sombre><KeyRound size={15} aria-hidden />{tr('كلمة مرور مؤقتة')}</Attente></button>
       <button type="button" className="ad-btn" style={{ color: '#9B2C20' }} onClick={() => setDesactivation(c)}><Power size={15} aria-hidden />{tr('تعطيل')}</button>
       <button type="button" className="ad-btn" style={{ color: '#9B2C20' }} onClick={() => setFiche(c)}><Trash2 size={15} aria-hidden />{tr('حذف نهائي')}</button>
@@ -185,6 +183,7 @@ export default function AdminPage() {
   const TITRES: Record<Onglet, { t: string; sous: string; Icon: typeof Inbox }> = {
     demandes: { t: tr('طلبات التسجيل'), sous: tr('المحامون الذين ملؤوا استمارة التسجيل: اتصلوا بهم ثم فعّلوا الحساب بالعرض المتفق عليه.'), Icon: Inbox },
     comptes: { t: tr('الحسابات والاشتراكات'), sous: tr('العروض، الدفعات، التجديد، وتعطيل الحسابات أو إعادة تفعيلها.'), Icon: Users },
+    annuaire: { t: tr('دليل المحامين'), sous: tr('بطاقات المحامين المنشورة على الموقع. تحققوا من التسجيل في جدول الهيئة قبل إظهار أي بطاقة.'), Icon: Contact },
     compta: { t: tr('المحاسبة'), sous: tr('مداخيل الاشتراكات ومصاريف الخدمة، شهراً بشهر.'), Icon: Wallet },
     sante: { t: tr('سلامة النظام'), sous: tr('المزامنة مع محاكم، حساب الآجال وإرسال التنبيهات.'), Icon: Activity },
     admins: { t: tr('المشرفون'), sous: tr('حسابات فريق الإدارة والمبيعات: إضافة مشرف، حذفه، وتغيير كلمة مروركم.'), Icon: ShieldCheck },
@@ -225,6 +224,8 @@ export default function AdminPage() {
                     {c.parrain && <><dt>{tr('بدعوة من')}</dt><dd>{c.parrain.prenom} {c.parrain.nom}</dd></>}
                     {d.ville && <><dt>{tr('المدينة')}</dt><dd>{d.ville}</dd></>}
                     {!!d.specialites?.length && <><dt>{tr('التخصصات')}</dt><dd>{libelles(SPECIALITES, d.specialites)}</dd></>}
+                    {d.offre && <><dt>{tr('العرض المطلوب')}</dt><dd>{tr(nomOffre(d.offre))}</dd></>}
+                    {d.annuaire?.ville && <><dt>{tr('دليل المحامين')}</dt><dd>{tr('بطاقة مطلوبة · {ville}', { ville: nomVille(d.annuaire.ville) })}</dd></>}
                     {creneau(d) && <><dt>{tr('موعد الاتصال')}</dt><dd>{creneau(d)}</dd></>}
                     {d.structure && <><dt>{tr('الهيكلة')}</dt><dd>{STRUCTURE[d.structure] ?? d.structure}</dd></>}
                     {d.nbDossiers && <><dt>{tr('الملفات')}</dt><dd>{NB_DOSSIERS[d.nbDossiers] ?? d.nbDossiers}</dd></>}
@@ -247,8 +248,8 @@ export default function AdminPage() {
         <>
           <div className="ad-g" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))' }}>
             <Chiffre t={tr('الحسابات')} v={stats.total} />
-            <Chiffre t={tr('الأعضاء المؤسسون')} v={<>{stats.fondateurs} / {PLACES_FONDATEURS}</>} />
-            <Chiffre t={tr('في الفترة المجانية')} v={stats.essai} />
+            <Chiffre t={tr('العرض المجاني')} v={stats.gratuits} />
+            <Chiffre t={tr('فترة مهداة')} v={stats.essai} />
             <Chiffre t={tr('مدفوعة')} v={stats.payes} />
             <Chiffre t={tr('للمتابعة (تجديد)')} v={stats.aRelancer} alerte={stats.aRelancer > 0} />
             <Chiffre t={tr('معطّلة')} v={stats.desactives} />
@@ -326,14 +327,15 @@ export default function AdminPage() {
         </>
       )}
 
+      {ongletActif === 'annuaire' && <OngletAnnuaire />}
       {ongletActif === 'compta' && <OngletCompta mensuel={stats.mensuel} />}
       {ongletActif === 'sante' && <OngletSante />}
       {ongletActif === 'admins' && <OngletAdmins />}
 
-      {nouveau && <FormNouveau fondateursRestants={PLACES_FONDATEURS - stats.fondateurs} onFermer={() => setNouveau(false)} onCree={(a) => { setNouveau(false); setAcces(a); refetch() }} />}
+      {nouveau && <FormNouveau onFermer={() => setNouveau(false)} onCree={(a) => { setNouveau(false); setAcces(a); refetch() }} />}
       {edition && <FormOffre compte={edition} onFermer={() => setEdition(null)} onOk={() => { setEdition(null); refetch() }} />}
       {paiement && <FormPaiement compte={paiement} onFermer={() => setPaiement(null)} onOk={() => { setPaiement(null); refetch() }} />}
-      {activation && <FormActivation compte={activation} fondateursRestants={PLACES_FONDATEURS - stats.fondateurs} onFermer={() => setActivation(null)} onOk={() => { setActive(activation); setActivation(null); refetch() }} />}
+      {activation && <FormActivation compte={activation} onFermer={() => setActivation(null)} onOk={() => { setActive(activation); setActivation(null); refetch() }} />}
       {desactivation && <FormDesactivation compte={desactivation} onFermer={() => setDesactivation(null)} onOk={() => { setDesactivation(null); refetch() }} />}
       {active && (
         <Panneau titre={tr('الحساب مفعّل')} onFermer={() => setActive(null)}>
@@ -391,6 +393,7 @@ function FicheCompte({ compte, onFermer, onSupprime }: { compte: Compte; onFerme
           <L t="المدينة" v={dem.ville} />
           <L t="المكتب المصرّح به" v={dem.cabinet} />
           <L t="التخصصات" v={libelles(SPECIALITES, dem.specialites) || null} />
+          <L t="العرض المطلوب" v={dem.offre && tr(nomOffre(dem.offre))} />
           <L t="موعد الاتصال" v={creneau(dem) || null} />
           <L t="الهيكلة" v={dem.structure && (STRUCTURE[dem.structure] ?? dem.structure)} />
           <L t="الحساب" v={<BadgeCompte c={f} />} />
@@ -622,7 +625,7 @@ function OngletCompta({ mensuel }: { mensuel: number }) {
                 <span className="num" style={{ fontSize: 13, color: '#5E6B67', width: 74, flex: 'none' }}>{fmtDate(p.date)}</span>
                 <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                   <span style={{ fontSize: 14, fontWeight: 600 }}>{p.avocat ? tr('ذ. {avocat}', { avocat: p.avocat }) : '—'}</span>
-                  <span style={{ fontSize: 12, color: '#5E6B67' }}>{OFFRES[p.plan as Plan]?.nom ?? p.plan} · {METHODE[p.methode] ?? p.methode}{p.reference ? ` · ${p.reference}` : ''}</span>
+                  <span style={{ fontSize: 12, color: '#5E6B67' }}>{tr(nomOffre(p.plan))} · {METHODE[p.methode] ?? p.methode}{p.reference ? ` · ${p.reference}` : ''}</span>
                 </span>
                 <span className="nb" style={{ fontWeight: 600, color: '#0B4A40' }}>+{dh(p.montant)}</span>
               </li>
@@ -669,18 +672,17 @@ function useEnvoi() {
   return { enCours, envoyer }
 }
 
-function FormNouveau({ fondateursRestants, onFermer, onCree }: { fondateursRestants: number; onFermer: () => void; onCree: (a: Acces) => void }) {
-  const [f, setF] = useState({ prenom: '', nom: '', email: '', telephone: '', barreau: '', plan: 'SOLO' as Plan, estFondateur: fondateursRestants > 0, prix: '', essaiJours: String(PRIX.essaiJours), note: '', limite: '' })
+function FormNouveau({ onFermer, onCree }: { onFermer: () => void; onCree: (a: Acces) => void }) {
+  const [f, setF] = useState({ prenom: '', nom: '', email: '', telephone: '', barreau: '', plan: 'GRATUIT' as Plan, prix: '', essaiJours: '0', note: '', limite: '' })
   const { enCours, envoyer } = useEnvoi()
-  const prixDefaut = f.estFondateur ? OFFRES[f.plan].fondateur : OFFRES[f.plan].prix
-  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.type === 'checkbox' ? (e.target as HTMLInputElement).checked : e.target.value })
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value })
   const soumettre = (e: React.FormEvent) => {
     e.preventDefault()
     envoyer(async () => {
       const r = await apiFetch<{ motDePasseProvisoire: string }>('/admin/comptes', { method: 'POST', body: JSON.stringify({
         prenom: f.prenom, nom: f.nom, email: f.email, telephone: f.telephone, barreau: f.barreau || undefined,
-        plan: f.plan, estFondateur: f.estFondateur, prixMensuel: f.prix ? Number(f.prix) : null, essaiJours: Number(f.essaiJours), note: f.note || undefined,
-        maxDossiers: versLimite(f.limite),
+        plan: f.plan, prixMensuel: f.plan !== 'GRATUIT' && f.prix ? Number(f.prix) : null, essaiJours: f.plan === 'GRATUIT' ? 0 : Number(f.essaiJours), note: f.note || undefined,
+        maxDossiers: versLimite(f.limite, f.plan),
       }) })
       onCree({ titre: tr('الحساب جاهز'), prenom: f.prenom, telephone: f.telephone, email: f.email.trim().toLowerCase(), mdp: r.motDePasseProvisoire })
     }, tr('أُنشئ الحساب.'))
@@ -694,16 +696,14 @@ function FormNouveau({ fondateursRestants, onFermer, onCree }: { fondateursResta
           <label className="ad-l">{tr('البريد الإلكتروني')}<input className="ad-in" type="email" required dir="ltr" value={f.email} onChange={set('email')} /></label>
           <label className="ad-l">{tr('الهاتف')}<input className="ad-in num" type="tel" dir="ltr" required minLength={9} placeholder="06…" value={f.telephone} onChange={set('telephone')} /></label>
           <label className="ad-l">{tr('هيئة المحامين')}<input className="ad-in" value={f.barreau} onChange={set('barreau')} placeholder={tr('هيئة الدار البيضاء')} /></label>
-          <label className="ad-l">{tr('العرض')}<select className="ad-in" value={f.plan} onChange={set('plan')}>{(Object.keys(OFFRES) as Plan[]).map((p) => <option key={p} value={p}>{OFFRES[p].nom}</option>)}</select></label>
+          <label className="ad-l">{tr('العرض')}<select className="ad-in" value={f.plan} onChange={set('plan')}><OptionsOffre actuelle={f.plan} /></select></label>
         </div>
-        <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 15, minHeight: 44 }}>
-          <input type="checkbox" checked={f.estFondateur} onChange={set('estFondateur')} disabled={fondateursRestants <= 0 && !f.estFondateur} style={{ width: 22, height: 22, accentColor: '#0E5A4E' }} />
-          {tr('عضو مؤسس (سعر ثابت مدى الحياة) · تبقّت')}{' '}<span className="num">{Math.max(0, fondateursRestants)}</span>{' '}{tr('مقعداً')}
-        </label>
         <div className="ad-g">
-          <label className="ad-l">{tr('الثمن الشهري (درهم)')}<input className="ad-in num" type="number" min={0} value={f.prix} onChange={set('prix')} placeholder={prixDefaut != null ? String(prixDefaut) : tr('حسب عرض السعر')} /></label>
-          <label className="ad-l">{tr('الفترة المجانية (أيام)')}<input className="ad-in num" type="number" min={0} max={365} value={f.essaiJours} onChange={set('essaiJours')} /></label>
-          <ChampLimite valeur={f.limite} onChange={(v) => setF({ ...f, limite: v })} />
+          {f.plan !== 'GRATUIT' && <>
+            <label className="ad-l">{tr('الثمن الشهري (درهم)')}<input className="ad-in num" type="number" min={0} value={f.prix} onChange={set('prix')} placeholder={prixPlan(f.plan)?.toString() ?? tr('حسب عرض السعر')} /></label>
+            <label className="ad-l">{tr('أيام مهداة (اختياري)')}<input className="ad-in num" type="number" min={0} max={365} value={f.essaiJours} onChange={set('essaiJours')} /></label>
+          </>}
+          <ChampLimite plan={f.plan} valeur={f.limite} onChange={(v) => setF({ ...f, limite: v })} />
         </div>
         <label className="ad-l">{tr('ملاحظة داخلية')}<textarea className="ad-in" rows={2} style={{ padding: 10, minHeight: 60 }} value={f.note} onChange={set('note')} /></label>
         <button type="submit" className="ad-btn p mp-action" style={{ minHeight: 48, justifyContent: 'center' }} disabled={enCours} aria-busy={enCours}>{enCours && <Indicateur taille={16} courant />}{enCours ? tr('جارٍ الإنشاء…') : tr('إنشاء الحساب')}</button>
@@ -717,14 +717,15 @@ const versIso = (d: string) => (d ? new Date(`${d}T23:59:59`).toISOString() : nu
 
 function FormOffre({ compte, onFermer, onOk }: { compte: Compte; onFermer: () => void; onOk: () => void }) {
   const a = compte.abonnement
-  const [f, setF] = useState({ plan: (a?.plan ?? 'SOLO') as Plan, estFondateur: a?.estFondateur ?? false, prix: a?.prixMensuel?.toString() ?? '', essai: versDate(a?.essaiJusquAu ?? null), paye: versDate(a?.payeJusquAu ?? null), note: a?.note ?? '', limite: a?.maxDossiers?.toString() ?? '' })
+  const [f, setF] = useState({ plan: (a?.plan ?? 'GRATUIT') as Plan, estFondateur: a?.estFondateur ?? false, prix: a?.prixMensuel?.toString() ?? '', essai: versDate(a?.essaiJusquAu ?? null), paye: versDate(a?.payeJusquAu ?? null), note: a?.note ?? '', limite: !a || a.maxDossiers === limitePlan(a.plan) ? '' : a.maxDossiers == null ? '0' : String(a.maxDossiers) })
+  const limiteChoisie = versLimite(f.limite, f.plan)
   const { enCours, envoyer } = useEnvoi()
   const soumettre = (e: React.FormEvent) => {
     e.preventDefault()
     envoyer(async () => {
       await apiFetch(`/admin/comptes/${compte.id}/abonnement`, { method: 'PATCH', body: JSON.stringify({
         plan: f.plan, estFondateur: f.estFondateur, prixMensuel: f.prix ? Number(f.prix) : null,
-        essaiJusquAu: versIso(f.essai), payeJusquAu: versIso(f.paye), note: f.note || null, maxDossiers: versLimite(f.limite),
+        essaiJusquAu: versIso(f.essai), payeJusquAu: versIso(f.paye), note: f.note || null, maxDossiers: versLimite(f.limite, f.plan),
       }) })
       onOk()
     }, tr('حُفظ العرض.'))
@@ -733,18 +734,18 @@ function FormOffre({ compte, onFermer, onOk }: { compte: Compte; onFermer: () =>
     <Panneau titre={tr('عرض ذ. {prenom} {nom}', { prenom: compte.prenom, nom: compte.nom })} onFermer={onFermer}>
       <form onSubmit={soumettre} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div className="ad-g">
-          <label className="ad-l">{tr('العرض')}<select className="ad-in" value={f.plan} onChange={(e) => setF({ ...f, plan: e.target.value as Plan })}>{(Object.keys(OFFRES) as Plan[]).map((p) => <option key={p} value={p}>{OFFRES[p].nom}</option>)}</select></label>
-          <label className="ad-l">{tr('الثمن الشهري (درهم)')}<input className="ad-in num" type="number" min={0} value={f.prix} onChange={(e) => setF({ ...f, prix: e.target.value })} placeholder={tr('ثمن العرض')} /></label>
-          <label className="ad-l">{tr('الفترة المجانية حتى')}<ChampDate className="ad-in num" value={f.essai} onChange={(v) => setF({ ...f, essai: v })} /></label>
+          <label className="ad-l">{tr('العرض')}<select className="ad-in" value={f.plan} onChange={(e) => setF({ ...f, plan: e.target.value as Plan, prix: '', limite: '' })}><OptionsOffre actuelle={f.plan} /></select></label>
+          <label className="ad-l">{tr('الثمن الشهري (درهم)')}<input className="ad-in num" type="number" min={0} value={f.prix} onChange={(e) => setF({ ...f, prix: e.target.value })} placeholder={prixPlan(f.plan, f.estFondateur)?.toString() ?? tr('حسب عرض السعر')} /></label>
+          <label className="ad-l">{tr('فترة مهداة حتى')}<ChampDate className="ad-in num" value={f.essai} onChange={(v) => setF({ ...f, essai: v })} /></label>
           <label className="ad-l">{tr('مدفوع حتى')}<ChampDate className="ad-in num" value={f.paye} onChange={(v) => setF({ ...f, paye: v })} /></label>
-          <ChampLimite valeur={f.limite} onChange={(v) => setF({ ...f, limite: v })} />
+          <ChampLimite plan={f.plan} valeur={f.limite} onChange={(v) => setF({ ...f, limite: v })} />
         </div>
-        {f.limite && Number(f.limite) < (compte.dossiersCabinet ?? compte.dossiers) && (
+        {limiteChoisie != null && limiteChoisie < (compte.dossiersCabinet ?? compte.dossiers) && (
           <p role="alert" style={{ margin: 0, fontSize: 13, color: '#7A4E06', background: '#FDF1DC', borderRadius: 10, padding: '8px 12px' }}>
             {tr('يتابع هذا الحساب')}{' '}<span className="num">{compte.dossiersCabinet ?? compte.dossiers}</span>{' '}{tr('ملفاً، أكثر من الحد. تبقى ملفاته الحالية متابَعة، لكن لن يستطيع إضافة ملف جديد.')}
           </p>
         )}
-        <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 15, minHeight: 44 }}><input type="checkbox" checked={f.estFondateur} onChange={(e) => setF({ ...f, estFondateur: e.target.checked })} style={{ width: 22, height: 22, accentColor: '#0E5A4E' }} />{tr('عضو مؤسس')}</label>
+        {a?.estFondateur && <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 15, minHeight: 44 }}><input type="checkbox" checked={f.estFondateur} onChange={(e) => setF({ ...f, estFondateur: e.target.checked })} style={{ width: 22, height: 22, accentColor: '#0E5A4E' }} />{tr('عضو مؤسس')}</label>}
         <label className="ad-l">{tr('ملاحظة داخلية')}<textarea className="ad-in" rows={2} style={{ padding: 10, minHeight: 60 }} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></label>
         <button type="submit" className="ad-btn p mp-action" style={{ minHeight: 48, justifyContent: 'center' }} disabled={enCours} aria-busy={enCours}>{enCours && <Indicateur taille={16} courant />}{tr('حفظ')}</button>
       </form>
@@ -754,7 +755,7 @@ function FormOffre({ compte, onFermer, onOk }: { compte: Compte; onFermer: () =>
 
 function FormPaiement({ compte, onFermer, onOk }: { compte: Compte; onFermer: () => void; onOk: () => void }) {
   const a = compte.abonnement!
-  const prix = a.prixMensuel ?? (a.estFondateur ? OFFRES[a.plan]?.fondateur : OFFRES[a.plan]?.prix) ?? 0
+  const prix = prixCompte(a) ?? 0
   const [f, setF] = useState({ mois: '1', montant: String(prix), methode: 'VIREMENT', reference: '' })
   const { enCours, envoyer } = useEnvoi()
   const soumettre = (e: React.FormEvent) => {
@@ -782,17 +783,15 @@ function FormPaiement({ compte, onFermer, onOk }: { compte: Compte; onFermer: ()
   )
 }
 
-function FormActivation({ compte, fondateursRestants, onFermer, onOk }: { compte: Compte; fondateursRestants: number; onFermer: () => void; onOk: () => void }) {
-  const suggere: Plan = compte.demande?.structure === 'CABINET' ? 'CABINET' : 'SOLO' as Plan
-  const [f, setF] = useState<{ plan: Plan; estFondateur: boolean; prix: string; essaiJours: string; note: string; limite: string }>({ plan: suggere, estFondateur: fondateursRestants > 0, prix: '', essaiJours: String(PRIX.essaiJours), note: '', limite: '' })
+function FormActivation({ compte, onFermer, onOk }: { compte: Compte; onFermer: () => void; onOk: () => void }) {
+  const [f, setF] = useState({ plan: compte.demande?.offre ?? ('GRATUIT' as Plan), prix: '', essaiJours: '0', note: '', limite: '' })
   const { enCours, envoyer } = useEnvoi()
-  const prixDefaut = f.estFondateur ? OFFRES[f.plan].fondateur : OFFRES[f.plan].prix
   const soumettre = (e: React.FormEvent) => {
     e.preventDefault()
     envoyer(async () => {
       await apiFetch(`/admin/comptes/${compte.id}/activer`, { method: 'POST', body: JSON.stringify({
-        plan: f.plan, estFondateur: f.estFondateur, prixMensuel: f.prix ? Number(f.prix) : null, essaiJours: Number(f.essaiJours), note: f.note || undefined,
-        maxDossiers: versLimite(f.limite),
+        plan: f.plan, prixMensuel: f.plan !== 'GRATUIT' && f.prix ? Number(f.prix) : null, essaiJours: f.plan === 'GRATUIT' ? 0 : Number(f.essaiJours), note: f.note || undefined,
+        maxDossiers: versLimite(f.limite, f.plan),
       }) })
       onOk()
     }, tr('فُعّل الحساب.'))
@@ -801,15 +800,13 @@ function FormActivation({ compte, fondateursRestants, onFermer, onOk }: { compte
     <Panneau titre={tr('تفعيل حساب ذ. {prenom} {nom}', { prenom: compte.prenom, nom: compte.nom })} onFermer={onFermer}>
       <form onSubmit={soumettre} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div className="ad-g">
-          <label className="ad-l">{tr('العرض')}<select className="ad-in" value={f.plan} onChange={(e) => setF({ ...f, plan: e.target.value as Plan })}>{(Object.keys(OFFRES) as Plan[]).map((p) => <option key={p} value={p}>{OFFRES[p].nom}</option>)}</select></label>
-          <label className="ad-l">{tr('الثمن الشهري (درهم)')}<input className="ad-in num" type="number" min={0} value={f.prix} onChange={(e) => setF({ ...f, prix: e.target.value })} placeholder={prixDefaut != null ? String(prixDefaut) : tr('حسب عرض السعر')} /></label>
-          <label className="ad-l">{tr('الفترة المجانية (أيام)')}<input className="ad-in num" type="number" min={0} max={365} value={f.essaiJours} onChange={(e) => setF({ ...f, essaiJours: e.target.value })} /></label>
-          <ChampLimite valeur={f.limite} onChange={(v) => setF({ ...f, limite: v })} />
+          <label className="ad-l">{tr('العرض')}<select className="ad-in" value={f.plan} onChange={(e) => setF({ ...f, plan: e.target.value as Plan })}><OptionsOffre actuelle={f.plan} /></select></label>
+          {f.plan !== 'GRATUIT' && <>
+            <label className="ad-l">{tr('الثمن الشهري (درهم)')}<input className="ad-in num" type="number" min={0} value={f.prix} onChange={(e) => setF({ ...f, prix: e.target.value })} placeholder={prixPlan(f.plan)?.toString() ?? tr('حسب عرض السعر')} /></label>
+            <label className="ad-l">{tr('أيام مهداة (اختياري)')}<input className="ad-in num" type="number" min={0} max={365} value={f.essaiJours} onChange={(e) => setF({ ...f, essaiJours: e.target.value })} /></label>
+          </>}
+          <ChampLimite plan={f.plan} valeur={f.limite} onChange={(v) => setF({ ...f, limite: v })} />
         </div>
-        <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 15, minHeight: 44 }}>
-          <input type="checkbox" checked={f.estFondateur} onChange={(e) => setF({ ...f, estFondateur: e.target.checked })} disabled={fondateursRestants <= 0 && !f.estFondateur} style={{ width: 22, height: 22, accentColor: '#0E5A4E' }} />
-          {tr('عضو مؤسس (سعر ثابت مدى الحياة) · تبقّت')}{' '}<span className="num">{Math.max(0, fondateursRestants)}</span>{' '}{tr('مقعداً')}
-        </label>
         <label className="ad-l">{tr('ملاحظة داخلية')}<textarea className="ad-in" rows={2} style={{ padding: 10, minHeight: 60 }} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder={tr('مثال: اتصال يوم 24/10، مهتم بعرض المكتب')} /></label>
         <button type="submit" className="ad-btn p mp-action" style={{ minHeight: 48, justifyContent: 'center' }} disabled={enCours} aria-busy={enCours}>{enCours && <Indicateur taille={16} courant />}{enCours ? tr('جارٍ التفعيل…') : tr('تفعيل الحساب')}</button>
       </form>
@@ -903,23 +900,77 @@ function Dossiers({ c }: { c: Compte }) {
   )
 }
 
-/** Champ « حد الملفات » : vide = illimité. */
-function ChampLimite({ valeur, onChange }: { valeur: string; onChange: (v: string) => void }) {
+const limitePlan = (plan: Plan) => PLANS.find((p) => p.code === plan)?.maxDossiers ?? null
+/** Champ « حد الملفات » : vide = limite de l'offre, 0 = illimité. */
+function ChampLimite({ plan, valeur, onChange }: { plan: Plan; valeur: string; onChange: (v: string) => void }) {
   return (
     <label className="ad-l">{tr('حد الملفات')}
-      <input className="ad-in num" type="number" min={1} step={1} inputMode="numeric" value={valeur} onChange={(e) => onChange(e.target.value.replace(/[^0-9]/g, ''))} placeholder={tr('بلا حد')} />
-      <span style={{ fontSize: 12, fontWeight: 400, color: '#5E6B67' }}>{tr('اتركوه فارغاً لعدد غير محدود. يُحتسب لكل المكتب.')}</span>
+      <input className="ad-in num" type="number" min={0} step={1} inputMode="numeric" value={valeur} onChange={(e) => onChange(e.target.value.replace(/[^0-9]/g, ''))} placeholder={limitePlan(plan)?.toString() ?? tr('بلا حد')} />
+      <span style={{ fontSize: 12, fontWeight: 400, color: '#5E6B67' }}>{tr('اتركوه فارغاً لحد العرض، أو اكتبوا 0 لعدد غير محدود. يُحتسب لكل المكتب.')}</span>
     </label>
   )
 }
-const versLimite = (v: string) => (v ? Number(v) : null)
+const versLimite = (v: string, plan: Plan) => (v === '' ? limitePlan(plan) : Number(v) || null)
+
+/** Offres vendues ; une ancienne offre n'apparaît que pour le compte qui l'a encore. */
+const OptionsOffre = ({ actuelle }: { actuelle: Plan }) => <>
+  {!PLANS.some((p) => p.code === actuelle) && <option value={actuelle}>{tr(nomOffre(actuelle))}</option>}
+  {PLANS.map((p) => <option key={p.code} value={p.code}>{tr(p.nom)}{p.prix ? ` · ${p.prix} ${tr('درهم')}` : ''}</option>)}
+</>
+
+const nomVille = (code: string) => { const v = villeParCode(code); return v ? (langueCourante() === 'fr' ? v.fr : v.ar) : code }
+
+type FicheAdmin = { id: string; slug: string; nomAr: string | null; nomFr: string | null; barreau: string | null; ville: string; telephone: string | null; presentation: string | null; verifieeAt: string | null; masqueeAt: string | null; user: { id: string; email: string; statut: string } }
+/** Fiches publiées par les avocats : vérifier (tableau de l'Ordre) avant de rendre public, ou retirer du site. */
+function OngletAnnuaire() {
+  const { toast } = useToast()
+  const { data, refetch } = useApi<FicheAdmin[]>('/admin/annuaire')
+  const { cle, occupe, lancer } = useActionLigne()
+  const agir = (f: FicheAdmin, action: 'verifier' | 'masquer' | 'reafficher', ok: string) => lancer(`${action}:${f.id}`, async () => {
+    try { await apiFetch(`/admin/annuaire/${f.id}/${action}`, { method: 'POST' }); toast(ok, 'success'); await refetch() } catch (e: any) { toast(erreurAr(e?.message), 'error') }
+  })
+  if (!data) return <span style={{ color: '#5E6B67' }}>{tr('جارٍ التحميل…')}</span>
+  if (!data.length) return <div className="ad-card"><EtatVide Icon={Contact} texte={tr('لا بطاقات منشورة بعد.')} /></div>
+  return (
+    <div className="ad-demandes">
+      {data.map((f) => {
+        const [t, bg, fg] = f.masqueeAt ? [tr('محجوبة'), '#FBEAE7', '#9B2C20'] : f.verifieeAt ? [tr('ظاهرة للعموم'), '#E3F0EC', '#0B4A40'] : [tr('تنتظر التحقق'), '#FDF1DC', '#7A4E06']
+        return (
+          <article key={f.id} className="ad-card" style={{ gap: 12 }}>
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
+              <IconeRonde Icon={UserRound} taille={44} />
+              <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <strong style={{ fontSize: 17, fontWeight: 600 }}>{(langueCourante() === 'fr' ? f.nomFr ?? f.nomAr : f.nomAr ?? f.nomFr)}</strong>
+                <span dir="ltr" style={{ fontSize: 13, color: '#5E6B67', textAlign: 'start', overflowWrap: 'anywhere' }}>{f.user.email}</span>
+              </div>
+              <span style={{ fontSize: 12, fontWeight: 600, borderRadius: 999, padding: '3px 10px', background: bg, color: fg, whiteSpace: 'nowrap' }}>{t}</span>
+            </div>
+            <dl className="ad-dl">
+              <dt>{tr('الهيئة')}</dt><dd>{f.barreau ?? '—'}</dd>
+              <dt>{tr('المدينة')}</dt><dd>{nomVille(f.ville)}</dd>
+              {f.telephone && <><dt>{tr('الهاتف')}</dt><dd><span className="num">{f.telephone}</span></dd></>}
+            </dl>
+            {f.presentation && <p dir="auto" style={{ margin: 0, fontSize: 14, background: '#F7F5F0', borderRadius: 10, padding: '10px 12px', lineHeight: 1.7, overflowWrap: 'anywhere' }}>{f.presentation}</p>}
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 'auto' }}>
+              {!f.verifieeAt && !f.masqueeAt && <button type="button" className="ad-btn p mp-action" disabled={occupe} onClick={() => agir(f, 'verifier', tr('أصبحت البطاقة ظاهرة للعموم.'))}><Attente actif={cle === `verifier:${f.id}`} texte={tr('جارٍ الحفظ…')}><CheckCircle2 size={16} aria-hidden />{tr('تم التحقق، إظهار')}</Attente></button>}
+              {f.verifieeAt && !f.masqueeAt && <a className="ad-btn" target="_blank" rel="noopener" href={cheminFiche(langueCourante() === 'fr' ? 'fr' : 'ar', f.slug)}><ExternalLink size={15} aria-hidden />{tr('عرض الصفحة')}</a>}
+              {f.masqueeAt
+                ? <button type="button" className="ad-btn" disabled={occupe} onClick={() => agir(f, 'reafficher', tr('أُعيد إظهار البطاقة.'))}><Eye size={15} aria-hidden />{tr('إعادة الإظهار')}</button>
+                : <button type="button" className="ad-btn" style={{ color: '#9B2C20' }} disabled={occupe} onClick={() => agir(f, 'masquer', tr('حُجبت البطاقة عن الموقع.'))}><EyeOff size={15} aria-hidden />{tr('حجب')}</button>}
+            </div>
+          </article>
+        )
+      })}
+    </div>
+  )
+}
 
 function Offre({ a }: { a: Compte['abonnement'] }) {
   if (!a) return <span style={{ color: '#5E6B67', fontWeight: 400 }}>{tr('عضو مكتب')}</span>
-  const prix = a.prixMensuel ?? (a.estFondateur ? OFFRES[a.plan]?.fondateur : OFFRES[a.plan]?.prix)
+  const prix = prixCompte(a)
   return (
     <span style={{ display: 'inline-flex', flexDirection: 'column', gap: 2, whiteSpace: 'nowrap' }}>
-      <span>{OFFRES[a.plan]?.nom ?? a.plan}{a.estFondateur && <span style={{ marginInlineStart: 6, fontSize: 12, fontWeight: 700, background: '#F2A93B', color: '#15201E', borderRadius: 999, padding: '2px 8px' }}>{tr('مؤسس')}</span>}</span>
+      <span>{tr(nomOffre(a.plan))}{a.estFondateur && <span style={{ marginInlineStart: 6, fontSize: 12, fontWeight: 700, background: '#F2A93B', color: '#15201E', borderRadius: 999, padding: '2px 8px' }}>{tr('مؤسس')}</span>}</span>
       <span style={{ fontSize: 12, color: '#5E6B67', fontWeight: 400 }}>{prix != null ? <><span className="num">{prix}</span>{' '}{tr('درهم/شهر')}</> : tr('عرض سعر')}</span>
     </span>
   )

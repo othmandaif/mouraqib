@@ -8,7 +8,7 @@ import { WhatsAppService } from '../whatsapp/whatsappService'
 import { envoyerEmail, messageSimple } from '../email/emailService'
 import { askDeepseek } from '../ai/deepseek'
 import { abonnementDe } from '../abonnements/rappelsAbonnement'
-import { etatAbonnement } from '../abonnements/offres'
+import { droitsDe } from '../abonnements/offres'
 import { dateDue, resteDu } from '../facturation/factures'
 import { montant } from '../facturation/documentFacture'
 import type { Langue } from '../facturation/langue'
@@ -156,8 +156,7 @@ export async function envoyerRapportsDus(maintenant = new Date()): Promise<numbe
     try {
       const cle = `${u.id}:${p.frequence}:${jour}`
       if (await prisma.rapportIA.findUnique({ where: { cle }, select: { id: true } })) continue
-      const abo = await abonnementDe(u.id)
-      if (!abo || etatAbonnement(abo).etat === 'EXPIRE') continue
+      if (!droitsDe(await abonnementDe(u.id)).ia) continue
       const r = await creerRapport(u.id, p.frequence, cle, maintenant)
       n++
       if (p.email && u.email) await envoyerEmail({ ...email(r, u.prenom), to: u.email })

@@ -26,6 +26,7 @@ export async function analyserDossierComplet(
   userId: string | { in: string[] },
   force = false,
   langue: 'ar' | 'fr' = 'ar', // langue du compte (Paramètres)
+  premium = false,
 ): Promise<AnalyseDossier | null> {
   const dossier = await prisma.dossier.findFirst({
     where: { id: dossierId, userId },
@@ -76,6 +77,7 @@ ${historique}`
       json: true,
       temperature: 0.3,
       maxTokens: 1500,
+      premium,
     })
 
     const analyse: AnalyseDossier = {

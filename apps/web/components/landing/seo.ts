@@ -1,13 +1,11 @@
-// SEO de la landing : métadonnées par langue (hreflang), données structurées et places fondateurs.
+// SEO de la landing : métadonnées par langue (hreflang), données structurées.
 import type { Metadata } from 'next'
 import { BIENTOT, PRIX, type Contenu } from './contenu'
 import { EMAIL, TEL } from './commun'
 import { SITE } from '@/lib/pagesPubliques'
 
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'
-
 // Titres ≤ 60 caractères et descriptions ≤ 160 (sinon tronqués dans Google).
-// Pas de mention du hors-ligne (encore « bientôt ») ni du prix fondateur (offre limitée) dans les extraits.
+// Pas de mention du hors-ligne (encore « bientôt ») dans les extraits.
 const META = {
   ar: {
     titre: 'تتبع ملف محاكم والآجال للمحامين | ملفاتي MalafiPro',
@@ -62,19 +60,9 @@ export function jsonLd(t: Contenu, faq: { q: string; r: string }[] = t.faq.items
         // Application web (navigateur, ordinateur et mobile) ; l'application PC hors ligne n'est pas encore livrée
         operatingSystem: 'Web', inLanguage: t.lang, url: `${SITE}${m.url}`, image: `${SITE}/og-malafipro.jpg`, description: m.description,
         featureList: livrees.map((c) => c.titre), publisher: { '@id': `${SITE}/#organisation` },
-        // Même prix que celui affiché en tête de la page (prix fondateurs en cours, I2)
-        offers: [offre(t.tarifs.offres[0].nom, PRIX.solo.fondateur), offre(t.tarifs.offres[1].nom, PRIX.cabinet.fondateur)],
+        offers: t.tarifs.offres.map((o) => offre(o.nom, PRIX[o.id].mois)),
       },
       { '@type': 'FAQPage', inLanguage: t.lang, mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.r } })) },
     ],
   }
-}
-
-/** Places fondateurs restantes (mises à jour toutes les 10 min) ; null si l'API ne répond pas. */
-export async function placesRestantes(): Promise<number | null> {
-  try {
-    const r = await fetch(`${API}/api/v1/abonnements/fondateurs`, { next: { revalidate: 600 } })
-    if (!r.ok) return null
-    return (await r.json()).restants as number
-  } catch { return null }
 }

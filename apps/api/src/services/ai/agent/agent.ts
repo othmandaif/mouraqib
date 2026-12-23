@@ -61,7 +61,7 @@ export async function lancerAgent(c: Contexte, message: string, historique: { ro
     { role: 'user', content: message },
   ]
   for (let tour = 0; tour < TOURS_MAX; tour++) {
-    const { texte, appels } = await appelerOutils(messages, outils, { signal })
+    const { texte, appels } = await appelerOutils(messages, outils, { signal, premium: c.premium })
     if (!appels.length) {
       if (!actions.length && (!texte.trim() || texte.includes(PASSE))) return null
       return { texte: texte.replaceAll(PASSE, '').trim() || (c.langue === 'fr' ? 'C’est prêt : vérifiez puis approuvez.' : 'كل شيء جاهز: راجعوا ثم وافقوا.'), actions }

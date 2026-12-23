@@ -25,6 +25,24 @@ Ce qu'il faut savoir pour les mettre en route et les entretenir. Tous fonctionne
 
 Fichiers dans `PIECES_DIR` (volume `/opt/malafipro-pieces`), jamais dans la base. 20 Mo par fichier. Le texte est lu sur le serveur (poppler, tesseract arabe et français, une pièce à la fois) : une page scannée prend quelques secondes. Un texte manuscrit n'est pas lu correctement. Les pièces ne sont **pas** envoyées à l'IA.
 
+### Lecture avancée des scans (Surya OCR)
+
+Tesseract lit chaque scan tout de suite. Si `OCR_URL` est rempli, les scans des offres payantes sont ensuite relus par [Surya OCR 2.5](https://github.com/datalab-to/surya), un modèle ouvert bien meilleur en arabe, installé sur notre serveur : aucun document ne sort du VPS. Sans carte graphique, comptez une à deux minutes par page courante avec 2 cœurs, davantage pour une page dense (essai de décembre 2026 sur un jugement arabe d'une demi-page, scan de mauvaise qualité simulé : 100 s, 2 Go de mémoire, environ 1 % de caractères faux contre 12 % pour Tesseract) ; les pages passent une par une et le texte de Tesseract reste disponible en attendant. En cas d'échec, c'est lui qui est gardé.
+
+```bash
+docker stats --no-stream      # il faut environ 3 Go de mémoire libre
+docker compose -f docker-compose.prod.yml --env-file deploy/.env.prod --profile ocr up -d ocr
+# puis dans deploy/.env.prod : OCR_URL=http://ocr:8080, et relancer l'API
+```
+
+Sur le VPS de 8 Go, la mémoire est juste : arrêter la dictée ou prendre un VPS plus grand avant de l'activer. Licence : poids du modèle gratuits pour une entreprise sous 5 M$ de chiffre d'affaires, code Apache 2.0.
+
+## Annuaire des avocats
+
+Page publique `/دليل-المحامين` (`/fr/annuaire-avocats`), une page par ville et par avocat, dans le plan du site. La fiche s'écrit dans « Ma fiche d'annuaire » ou se demande à l'inscription ; elle n'est publique qu'avec la déclaration d'autorisation du bâtonnier et la qualité d'avocat vérifiée (automatique si notre équipe a activé le compte, sinon dans Administration › Annuaire des avocats). Une fiche retirée disparaît du site en 5 à 10 minutes. Une page de ville est proposée à Google à partir de 3 fiches.
+
+Règle à garder : la profession interdit la publicité et le démarchage (loi 66-23). Ni note, ni avis, ni « meilleur avocat », ni mise en avant payante.
+
 ## Dictée
 
 Le bouton des notes n'apparaît que si `TRANSCRIPTION_URL` est rempli dans `deploy/.env.prod`. Deux choix :
@@ -67,6 +85,8 @@ L'assistant prépare, l'avocat approuve : rien n'est créé, envoyé ni modifié
 Le rapport est hebdomadaire (vendredi 18 h, par e-mail) tant que l'avocat ne le change pas. Les chiffres et les listes viennent de la base ; l'IA ne rédige que le résumé, et sans clé un résumé simple le remplace.
 
 `DEEPSEEK_MODEL` vaut `deepseek-flash` par défaut. DeepSeek a retiré `deepseek-chat` et `deepseek-reasoner` en juillet 2026 : ces anciens noms sont remplacés automatiquement.
+
+L'offre Premium n'a pas de quota mensuel et utilise `DEEPSEEK_MODEL_PREMIUM` (`deepseek-v4-pro`, avec raisonnement). Au-delà de `IA_PREMIUM_JOUR` demandes par personne et par jour (100), l'assistant continue avec le modèle habituel, pour borner la dépense.
 
 ## Parrainage
 

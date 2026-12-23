@@ -5,11 +5,14 @@ import { entreesSitemapGuides } from '@/components/guides/seo'
 import { entreesSitemapJuridictions } from '@/components/juridictions/seo'
 import { entreesSitemapBlog } from '@/components/blog/seo'
 import { entreesSitemapOutils } from '@/components/outils/PageCalcul'
+import { entreesSitemapAnnuaire } from '@/components/annuaire/seo'
 import { HUB_LOIS, cheminLois } from '@/lib/lois'
 
 // Pages indexables uniquement (/register est en noindex : absente du sitemap).
 // lastmod = date réelle de modification du contenu (lib/pagesPubliques.ts), pas la date du build.
-export default function sitemap(): MetadataRoute.Sitemap {
+export const revalidate = 3600 // les fiches de l'annuaire arrivent sans déploiement
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const langues = (ar: string, fr: string) => ({ languages: { 'ar-MA': `${SITE}${ar}`, 'fr-MA': `${SITE}${fr}`, 'x-default': `${SITE}${ar}` } })
   const landing = langues('/', '/fr')
   return [
@@ -19,6 +22,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...entreesSitemapOutils(),
     ...entreesSitemapGuides(),
     ...entreesSitemapJuridictions(),
+    ...(await entreesSitemapAnnuaire()),
     ...entreesSitemapBlog(),
     ...(['ar', 'fr'] as const).map((l) => ({ url: `${SITE}${cheminLois(l)}`, lastModified: HUB_LOIS.maj, changeFrequency: 'monthly' as const, priority: 0.7, alternates: langues(cheminLois('ar'), cheminLois('fr')) })),
     ...pagesConfiancePubliees().flatMap((p) => [

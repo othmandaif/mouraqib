@@ -86,6 +86,7 @@ async function contexteConnu(userId: string, cabinetId: string | null, dossierId
 }
 
 interface GenererParams {
+  premium?: boolean
   userId: string
   cabinetId?: string | null
   typeActe?: string         // clé du registre (mode modèle/structuré)
@@ -166,6 +167,7 @@ export async function genererDocument(params: GenererParams): Promise<ResultatGe
       json: false,
       temperature: 0.3,        // factuel, peu créatif
       maxTokens: 4000,
+      premium: params.premium,
     })
     const texte = (contenu || '').trim()
     if (!texte) return null

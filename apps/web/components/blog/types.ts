@@ -46,7 +46,7 @@ export const UI_BLOG: Record<Langue, {
     sources: 'المصادر الرسمية', sourcesTexte: 'النص المنشور في الجريدة الرسمية هو المرجع الوحيد. راجعوه للتحقق من الصيغة الجارية.',
     avertissement: 'هذا المقال معلومات عامة وليس استشارة قانونية. القوانين تتغير: تحققوا من النص الرسمي الجاري أو استشيروا محامياً قبل أي قرار.',
     lies: 'مقالات أخرى', ctaTitre: 'لا تتركوا أجلاً للصدفة', ctaTexte: 'ملفاتي يتابع ملفاتكم على محاكم، ويحسب الآجال، وينبّهكم على واتساب.',
-    essai: 'جرّبوا مجاناً', fonction: 'في ملفاتي', accueil: 'الرئيسية', fil: 'مسار التصفح', sommaire: 'في هذا المقال',
+    essai: 'حساب مجاني', fonction: 'في ملفاتي', accueil: 'الرئيسية', fil: 'مسار التصفح', sommaire: 'في هذا المقال',
   },
   fr: {
     nav: 'Blog',
@@ -59,6 +59,6 @@ export const UI_BLOG: Record<Langue, {
     sources: 'Sources officielles', sourcesTexte: 'Seul le texte publié au Bulletin officiel fait foi. Consultez-le pour la version en vigueur.',
     avertissement: 'Cet article donne une information générale, pas un conseil juridique. Les lois évoluent : vérifiez le texte officiel en vigueur ou consultez un avocat avant toute décision.',
     lies: 'À lire aussi', ctaTitre: 'Ne laissez aucun délai au hasard', ctaTexte: 'MalafiPro suit vos dossiers sur mahakim, calcule les délais et vous alerte sur WhatsApp.',
-    essai: 'Essai gratuit', fonction: 'Dans MalafiPro', accueil: 'Accueil', fil: 'Fil d’Ariane', sommaire: 'Dans cet article',
+    essai: 'Compte gratuit', fonction: 'Dans MalafiPro', accueil: 'Accueil', fil: 'Fil d’Ariane', sommaire: 'Dans cet article',
   },
 }

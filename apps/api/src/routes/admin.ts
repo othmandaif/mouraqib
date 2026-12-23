@@ -7,7 +7,7 @@ import { scraperQueue, nlpQueue, alertQueue, deadlineQueue, redisConnection } fr
 import { z } from 'zod'
 import bcrypt from 'bcryptjs'
 import { randomBytes } from 'crypto'
-import { ESSAI_JOURS, OFFRES, etatAbonnement, prolonger, finCouverture, finEssai } from '../services/abonnements/offres'
+import { OFFRES, PLANS_VENDUS as PLANS, estOffreCabinet, etatAbonnement, ouverture, prixDe, prolonger, finCouverture } from '../services/abonnements/offres'
 import { supprimerCompteDefinitivement } from '../services/auth/suppression'
 import { Prisma } from '@prisma/client'
 import { logger } from '../utils/logger'
@@ -15,6 +15,7 @@ import { controleSecurite } from '../services/deadlines/controleSecurite'
 import { motDePasseProvisoire, champNom, champTelephone, emailAutorise } from '../services/auth/comptes'
 import { lienActivation } from '../services/auth/activation'
 
+import { creerFicheDepuisDemande } from '../services/annuaire/fiches'
 import { recompenserParrain } from '../services/abonnements/parrainage'
 const router = Router()
 const nlpService = new NLPService()
@@ -93,7 +94,7 @@ router.post('/users/:id/plan', async (req: AuthRequest, res: Response): Promise<
       userId: req.params.id,
       plan,
       statut: 'ACTIF',
-      maxDossiers: maxDossiers ?? -1,
+      maxDossiers: maxDossiers ?? OFFRES[plan as keyof typeof OFFRES]?.maxDossiers ?? 5,
       dateDebut: new Date(),
       dateFin: new Date(Date.now() + 365 * 86_400_000),
     },
@@ -103,8 +104,6 @@ router.post('/users/:id/plan', async (req: AuthRequest, res: Response): Promise<
 })
 
 // ─── Espace commercial ─────────────────────────────────────────────────────────
-
-const PLANS = ['SOLO', 'CABINET', 'SUR_MESURE'] as const
 
 
 // Santé de la chaîne des délais (workers, synchronisation, alertes, avocats à appeler)
@@ -195,11 +194,12 @@ router.get('/comptes/stats', async (_req: AuthRequest, res: Response): Promise<v
     total: users.length,
     desactives: users.filter((u) => u.statut === 'DESACTIVE').length,
     fondateurs: ab.filter((a) => a.estFondateur).length,
+    gratuits: ab.filter((a) => a.etat === 'GRATUIT').length,
     essai: ab.filter((a) => a.etat === 'ESSAI').length,
     payes: ab.filter((a) => a.etat === 'PAYE').length,
-    aRelancer: ab.filter((a) => ['A_RENOUVELER', 'GRACE', 'EXPIRE'].includes(a.etat)).length,
+    aRelancer: ab.filter((a) => ['ATTENTE_PAIEMENT', 'A_RENOUVELER', 'GRACE', 'EXPIRE'].includes(a.etat)).length,
     mensuel: ab.filter((a) => a.etat === 'PAYE' || a.etat === 'A_RENOUVELER')
-      .reduce((s, a) => s + (a.prixMensuel ?? (a.estFondateur ? OFFRES[a.plan]?.prixFondateur : OFFRES[a.plan]?.prix) ?? 0), 0),
+      .reduce((s, a) => s + (prixDe(a) ?? 0), 0),
   })
 })
 
@@ -258,16 +258,16 @@ router.delete('/comptes/:id', async (req: AuthRequest, res: Response): Promise<v
   res.json({ ok: true })
 })
 
-/** Limite de dossiers choisie par l'administrateur : null ou absent = illimité (-1 en base). */
+/** Limite de dossiers choisie par l'administrateur : absent = celle de l'offre, null = illimité (-1 en base). */
 const champLimite = z.number().int().min(1).max(1_000_000).nullable().optional()
-const versLimite = (v: number | null | undefined) => (v == null ? -1 : v)
+const versLimite = (v: number | null | undefined) => (v === null ? -1 : v)
 
 const CompteSchema = z.object({
   prenom: champNom, nom: champNom, email: z.string().trim().toLowerCase().email(),
   telephone: champTelephone, barreau: z.string().trim().max(120).optional(),
   plan: z.enum(PLANS), estFondateur: z.boolean().default(false),
   prixMensuel: z.number().min(0).nullable().optional(),
-  essaiJours: z.number().int().min(0).max(365).default(ESSAI_JOURS),
+  essaiJours: z.number().int().min(0).max(365).default(0), // geste commercial : jours offerts d'une offre payante
   note: z.string().max(1000).optional(),
   maxDossiers: champLimite,
 })
@@ -279,21 +279,20 @@ router.post('/comptes', async (req: AuthRequest, res: Response): Promise<void> =
   const d = parse.data
   if (!emailAutorise(d.email)) { res.status(400).json({ error: 'Adresse e-mail non acceptée' }); return }
   if (await prisma.user.findUnique({ where: { email: d.email } })) { res.status(409).json({ error: 'Email déjà utilisé' }); return }
-  const essai = finEssai(d.essaiJours)
   const provisoire = motDePasseProvisoire()
   const user = await prisma.user.create({
     data: {
       prenom: d.prenom, nom: d.nom, email: d.email, telephone: d.telephone, barreau: d.barreau,
-      role: d.plan === 'SOLO' ? 'AVOCAT' : 'ASSOCIE_GERANT', statut: 'ACTIF', activeAt: new Date(),
+      role: estOffreCabinet(d.plan) ? 'ASSOCIE_GERANT' : 'AVOCAT', statut: 'ACTIF', activeAt: new Date(),
       // Mot de passe provisoire (à changer à la 1re connexion) ; le lien d'activation reste une alternative
       passwordHash: await bcrypt.hash(provisoire, 12), doitChangerMdp: true,
-      ...(d.plan !== 'SOLO' ? { cabinet: { create: { nom: `مكتب ذ. ${d.prenom} ${d.nom}` } } } : {}),
+      ...(estOffreCabinet(d.plan) ? { cabinet: { create: { nom: `مكتب ذ. ${d.prenom} ${d.nom}` } } } : {}),
     },
   })
   await prisma.abonnement.create({
     data: {
-      userId: user.id, plan: d.plan, statut: 'ACTIF', maxDossiers: versLimite(d.maxDossiers),
-      estFondateur: d.estFondateur, prixMensuel: d.prixMensuel ?? null, essaiJusquAu: essai, dateFin: essai, note: d.note,
+      userId: user.id, ...ouverture(d.plan, d.essaiJours, versLimite(d.maxDossiers)),
+      estFondateur: d.estFondateur, prixMensuel: d.prixMensuel ?? null, note: d.note,
     },
   })
   res.status(201).json({ id: user.id, lienActivation: await lienActivation(user.id), motDePasseProvisoire: provisoire })
@@ -318,10 +317,11 @@ router.patch('/comptes/:id/abonnement', async (req: AuthRequest, res: Response):
   if (!parse.success) { res.status(400).json({ error: parse.error.flatten() }); return }
   const d = parse.data
   const a = await prisma.abonnement.findFirst({ where: { userId: req.params.id, statut: 'ACTIF' }, orderBy: { dateDebut: 'desc' } })
+  const change = !!d.plan && d.plan !== a?.plan
   const data = {
-    // Changer d'offre ne touche plus à la limite : elle se règle à part (champ « حد الملفات »)
+    // Nouvelle offre sans limite précisée : limite de cette offre. Même offre : la limite réglée à la main est gardée.
     ...(d.plan ? { plan: d.plan } : {}),
-    ...(d.maxDossiers !== undefined ? { maxDossiers: versLimite(d.maxDossiers) } : {}),
+    ...(d.maxDossiers !== undefined ? { maxDossiers: versLimite(d.maxDossiers) } : change ? { maxDossiers: OFFRES[d.plan!].maxDossiers } : {}),
     ...(d.estFondateur !== undefined ? { estFondateur: d.estFondateur } : {}),
     ...(d.prixMensuel !== undefined ? { prixMensuel: d.prixMensuel } : {}),
     ...(d.essaiJusquAu !== undefined ? { essaiJusquAu: d.essaiJusquAu ? new Date(d.essaiJusquAu) : null } : {}),
@@ -330,8 +330,13 @@ router.patch('/comptes/:id/abonnement', async (req: AuthRequest, res: Response):
   }
   const r = a
     ? await prisma.abonnement.update({ where: { id: a.id }, data })
-    : await prisma.abonnement.create({ data: { userId: req.params.id, plan: d.plan ?? 'SOLO', maxDossiers: versLimite(d.maxDossiers), statut: 'ACTIF', ...data } })
-  await prisma.abonnement.update({ where: { id: r.id }, data: { dateFin: finCouverture(r) } })
+    : await prisma.abonnement.create({ data: { userId: req.params.id, ...ouverture(d.plan ?? 'GRATUIT'), ...data } })
+  // L'offre gratuite n'a pas de fin ; une offre payante sans période offerte ni payée attend son premier paiement
+  await prisma.abonnement.update({
+    where: { id: r.id },
+    data: r.plan === 'GRATUIT' ? { essaiJusquAu: null, payeJusquAu: null, dateFin: null }
+      : { dateFin: finCouverture({ ...r, dateFin: null }) ?? (change || !r.dateFin ? new Date() : r.dateFin) },
+  })
   res.json({ ok: true })
 })
 
@@ -346,6 +351,7 @@ router.post('/comptes/:id/paiements', async (req: AuthRequest, res: Response): P
   if (!parse.success) { res.status(400).json({ error: parse.error.flatten() }); return }
   const a = await prisma.abonnement.findFirst({ where: { userId: req.params.id, statut: 'ACTIF' }, orderBy: { dateDebut: 'desc' } })
   if (!a) { res.status(404).json({ error: 'Aucun abonnement actif' }); return }
+  if (a.plan === 'GRATUIT') { res.status(409).json({ error: 'Choisissez d’abord une offre payante' }); return }
   const payeJusquAu = prolonger(a.payeJusquAu, parse.data.mois)
   await prisma.$transaction([
     prisma.paiement.create({ data: { abonnementId: a.id, montant: parse.data.montant, methode: parse.data.methode, referenceExterne: parse.data.reference, statut: 'REUSSI' } }),
@@ -365,7 +371,7 @@ router.get('/comptes/:id/paiements', async (req: AuthRequest, res: Response): Pr
 const ActivationSchema = z.object({
   plan: z.enum(PLANS), estFondateur: z.boolean().default(false),
   prixMensuel: z.number().min(0).nullable().optional(),
-  essaiJours: z.number().int().min(0).max(365).default(ESSAI_JOURS),
+  essaiJours: z.number().int().min(0).max(365).default(0), // geste commercial : jours offerts d'une offre payante
   note: z.string().max(1000).optional(),
   maxDossiers: champLimite,
 })
@@ -378,23 +384,23 @@ router.post('/comptes/:id/activer', async (req: AuthRequest, res: Response): Pro
   const u = await prisma.user.findUnique({ where: { id: req.params.id }, select: { id: true, statut: true, prenom: true, nom: true, cabinetId: true, role: true } })
   if (!u || u.role === 'ADMIN') { res.status(404).json({ error: 'Compte introuvable' }); return }
   if (u.statut !== 'EN_ATTENTE') { res.status(409).json({ error: 'Compte déjà traité' }); return }
-  const essai = finEssai(d.essaiJours)
   await prisma.$transaction(async (tx) => {
     await tx.user.update({
       where: { id: u.id },
       data: {
         statut: 'ACTIF', activeAt: new Date(),
-        ...(d.plan !== 'SOLO' && !u.cabinetId ? { role: 'ASSOCIE_GERANT', cabinet: { create: { nom: `مكتب ذ. ${u.prenom} ${u.nom}` } } } : {}),
+        ...(estOffreCabinet(d.plan) && !u.cabinetId ? { role: 'ASSOCIE_GERANT', cabinet: { create: { nom: `مكتب ذ. ${u.prenom} ${u.nom}` } } } : {}),
       },
     })
     await tx.abonnement.updateMany({ where: { userId: u.id, statut: 'ACTIF' }, data: { statut: 'ANNULE' } })
     await tx.abonnement.create({
       data: {
-        userId: u.id, plan: d.plan, statut: 'ACTIF', maxDossiers: versLimite(d.maxDossiers),
-        estFondateur: d.estFondateur, prixMensuel: d.prixMensuel ?? null, essaiJusquAu: essai, dateFin: essai, note: d.note,
+        userId: u.id, ...ouverture(d.plan, d.essaiJours, versLimite(d.maxDossiers)),
+        estFondateur: d.estFondateur, prixMensuel: d.prixMensuel ?? null, note: d.note,
       },
     })
   })
+  await creerFicheDepuisDemande(u.id).catch((e) => logger.error(`Fiche d'annuaire non créée (${u.id}): ${(e as Error).message}`))
   const parrainRecompense = await recompenserParrain(u.id)
   res.json({ ok: true, parrainRecompense })
 })
@@ -557,6 +563,24 @@ router.post('/comptes/:id/reinitialiser-mdp', async (req: AuthRequest, res: Resp
   await prisma.session.deleteMany({ where: { userId: u.id } })
   await redisConnection.del(`login-echec:${u.email.toLowerCase()}`)
   res.json({ motDePasseProvisoire: provisoire })
+})
+
+// ─── Annuaire public ──────────────────────────────────────────────────────────
+
+router.get('/annuaire', async (_req: AuthRequest, res: Response): Promise<void> => {
+  const l = await prisma.ficheAvocat.findMany({
+    where: { publiee: true }, orderBy: [{ verifieeAt: { sort: 'asc', nulls: 'first' } }, { createdAt: 'desc' }], take: 500,
+    select: { id: true, slug: true, nomAr: true, nomFr: true, barreau: true, ville: true, telephone: true, presentation: true, verifieeAt: true, masqueeAt: true, createdAt: true, user: { select: { id: true, email: true, statut: true } } },
+  })
+  res.json(l)
+})
+
+// Qualité d'avocat vérifiée (tableau de l'Ordre, appel) : la fiche devient publique ; ou retirée du site
+router.post('/annuaire/:id/:action(verifier|masquer|reafficher)', async (req: AuthRequest, res: Response): Promise<void> => {
+  const data = { verifier: { verifieeAt: new Date(), masqueeAt: null }, masquer: { masqueeAt: new Date() }, reafficher: { masqueeAt: null } }[req.params.action as 'verifier' | 'masquer' | 'reafficher']
+  const r = await prisma.ficheAvocat.updateMany({ where: { id: req.params.id }, data })
+  if (!r.count) { res.status(404).json({ error: 'Fiche introuvable' }); return }
+  res.json({ ok: true })
 })
 
 export default router

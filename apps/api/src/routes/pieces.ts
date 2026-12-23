@@ -5,7 +5,9 @@ import { prisma } from '../utils/prisma'
 import { requireAuth, sansSecretaire, AuthRequest } from '../middleware/auth'
 import { limiter } from '../middleware/securite'
 import { piecesQueue } from '../jobs/queues'
-import { QUOTA_OCTETS, TAILLE_MAX, enregistrerFichier, supprimerFichiers, typeReel } from '../services/pieces/stockage'
+import { TAILLE_MAX, enregistrerFichier, placeDisponible, supprimerFichiers, typeReel } from '../services/pieces/stockage'
+import { stockageUtilise } from '../services/pieces/usage'
+import { droitsCompte } from '../middleware/subscription'
 import { envoyerPiece } from '../services/pieces/envoi'
 import { extraitAutour, normaliserRecherche } from '../utils/texteArabe'
 
@@ -48,8 +50,9 @@ router.post('/', requireAuth, limiter('pieces', 200, 3600), recevoir.single('fic
   if (!dossier) { res.status(404).json({ error: 'Dossier non trouvé' }); return }
   const mime = typeReel(req.file.buffer)
   if (!mime) { res.status(415).json({ error: 'Type de fichier non accepté' }); return }
-  const { _sum } = await prisma.pieceDossier.aggregate({ where: { dossier: { userId: { in: req.equipe! } } }, _sum: { taille: true } })
-  if ((_sum.taille ?? 0) + req.file.size > QUOTA_OCTETS) { res.status(413).json({ error: 'Espace de stockage plein' }); return }
+  const [utilise, { stockageMo }] = await Promise.all([stockageUtilise(req.equipe!), droitsCompte(req.userId!)])
+  if (stockageMo >= 0 && utilise + req.file.size > stockageMo * 1024 * 1024) { res.status(413).json({ error: 'Espace de stockage plein', code: 'LIMITE_STOCKAGE' }); return }
+  if (!(await placeDisponible(req.file.size))) { res.status(507).json({ error: 'Stockage momentanément indisponible' }); return }
 
   // multer lit le nom en latin-1 : un nom arabe arrive déformé
   const nom = (parse.data.nom ?? Buffer.from(req.file.originalname, 'latin1').toString('utf8')).replace(/[\u0000-\u001f\\/]/g, ' ').trim().slice(0, 160) || 'piece'

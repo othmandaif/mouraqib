@@ -2,7 +2,7 @@ import { randomInt } from 'crypto'
 import { CanalAlerte, StatutAlerte, TypeAlerte } from '@prisma/client'
 import { prisma } from '../../utils/prisma'
 import { abonnementDe } from './rappelsAbonnement'
-import { finCouverture, prolonger } from './offres'
+import { finCouverture, ouverture, prolonger } from './offres'
 
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789' // sans I, L, O, 0, 1 : le code se dicte au téléphone
 
@@ -22,7 +22,7 @@ export async function codeDe(userId: string): Promise<string> {
 }
 
 /**
- * Un mois offert au parrain quand le compte du filleul est vraiment ouvert : activation par le commercial, ou premier
+ * Un mois offert au parrain (un mois d'offre Essentiel s'il est en offre gratuite) quand le compte du filleul est vraiment ouvert : activation par le commercial, ou premier
  * paiement si l'essai s'ouvre sans validation (sinon il suffirait de créer de faux comptes). Une seule fois par filleul.
  */
 export async function recompenserParrain(filleulId: string): Promise<boolean> {
@@ -33,7 +33,11 @@ export async function recompenserParrain(filleulId: string): Promise<boolean> {
   return prisma.$transaction(async (tx) => {
     const pris = await tx.user.updateMany({ where: { id: filleulId, parrainRecompenseA: null }, data: { parrainRecompenseA: new Date() } })
     if (!pris.count) return false
-    if (a && fin) {
+    if (a?.plan === 'GRATUIT') {
+      const { statut: _s, ...essentiel } = ouverture('SOLO')
+      const fin = prolonger(null, 1)
+      await tx.abonnement.update({ where: { id: a.id }, data: { ...essentiel, essaiJusquAu: fin, dateFin: fin } })
+    } else if (a && fin) {
       // Le mois s'ajoute à la fin actuelle, quelle qu'elle soit : période payée si c'est elle qui couvre, sinon période offerte
       const nouvelle = prolonger(fin, 1)
       const paye = !!a.payeJusquAu && a.payeJusquAu.getTime() === fin.getTime()

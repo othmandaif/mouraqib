@@ -21,6 +21,7 @@ export const CSS_SITE = `
 .st-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;font-size:16px;font-weight:600;border-radius:999px;padding:0 24px;min-height:52px;border:0;cursor:pointer;font-family:inherit;transition:transform .15s,background-color .15s}
 .st-btn:hover{transform:translateY(-1px)}
 .st-btn.action{background:var(--mp-action);color:var(--mp-action-texte);font-weight:700;box-shadow:0 12px 24px -14px rgba(156,82,10,.75)}
+.st-btn.vert{background:#0E5A4E;color:#FFFFFF}
 .st-btn.blanc{background:#FFFFFF;color:#083B34;border:1.5px solid #CFCAC0}
 .st-btn.blanc:hover{border-color:#0E5A4E}
 .st-btn.petit{min-height:44px;padding:0 18px;font-size:15px}
@@ -76,27 +77,35 @@ a.st-carte:hover{border-color:#0E5A4E;transform:translateY(-2px)}
 .st-etapes span{font-size:15px;line-height:1.8;color:#3B4A47}
 
 /* Prix */
-.st-prix{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch}
-.st-offre{position:relative;background:#FFFFFF;border:1px solid #E4E0D6;border-radius:20px;padding:26px;display:flex;flex-direction:column;gap:14px}
+.st-prix{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;align-items:stretch}
+.st-offre{position:relative;background:#FFFFFF;border:1px solid #E4E0D6;border-radius:20px;padding:26px 20px;display:flex;flex-direction:column;gap:14px}
 .st-offre.pop{border:2px solid #0E5A4E;box-shadow:0 30px 60px -40px rgba(8,59,52,.6)}
 .st-offre.sombre{background:linear-gradient(135deg,#0E5A4E,#083B34);border-color:#083B34;color:#E3F0EC}
 .st-offre h3{margin:0;font-size:22px;font-weight:700;color:#083B34}
 .st-offre.sombre h3{color:#FFFFFF}
 .st-offre .pour{font-size:14px;color:#5E6B67}
-.st-offre.sombre .pour{color:#9FC9BE}
+.st-offre .pour{line-height:1.6;min-height:3.2em}
+.st-offre.sombre .pour,.st-offre.sombre .st-an{color:#CFE5DD}
+.st-an{font-size:14px;color:#5E6B67}
+.st-avant{font-size:14px;color:#083B34}
+.st-offre.sombre .st-avant{color:#FFFFFF}
+.st-coches li.sans{color:#5E6B67}.st-offre .st-coches li.sans svg{color:#8C877C}
 .st-montant{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .st-montant b{font-size:42px;line-height:1;font-weight:700;color:#15201E}
-.st-offre.sombre .st-montant b{color:#FFFFFF;font-size:30px}
+.st-offre.sombre .st-montant b{color:#FFFFFF}
 .st-montant span{font-size:15px;color:#3B4A47}
 .st-offre.sombre .st-montant span{color:#CFE5DD}
 .st-badge{align-self:flex-start;font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;background:#F2A93B;color:#15201E}
-.st-ruban{position:absolute;top:-13px;inset-inline-start:24px;font-size:12px;font-weight:700;border-radius:999px;padding:4px 12px;background:#0E5A4E;color:#FFFFFF}
+.st-ruban{position:absolute;top:-14px;inset-inline-start:20px;font-size:12px;font-weight:700;border-radius:999px;padding:4px 12px;background:#E3F0EC;border:1px solid #CDE5DD;color:#083B34}
 .st-coches{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px}
 .st-coches li{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.6}
 .st-coches svg{flex:none;margin-top:3px;color:#0E5A4E}
 .st-offre.sombre .st-coches svg{color:#9FE0C6}
-.st-offre .st-btn{margin-top:auto;width:100%}
+.st-offre .st-btn{width:100%;padding:0 14px}
 .st-offre.sombre .st-btn.blanc{border-color:#FFFFFF}
+.st-mesure{margin-top:32px;background:#FFFFFF;border:1px solid #CDE5DD;border-radius:24px;padding:32px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:center}
+.st-mesure h2{margin:0;font-size:26px;line-height:1.35;color:#083B34}
+.st-mesure p{margin:0;font-size:16px;line-height:1.8;color:#3B4A47}
 .st-note{margin:20px 0 0;text-align:center;font-size:15px;color:#3B4A47}
 
 /* Tableau comparatif */
@@ -108,6 +117,7 @@ a.st-carte:hover{border-color:#0E5A4E;transform:translateY(-2px)}
 .st-table tbody th{font-weight:500;color:#15201E}
 .st-table .groupe th{background:#E3F0EC;color:#0B4A40;font-weight:700;font-size:14px}
 .st-table tr:last-child td,.st-table tr:last-child th{border-bottom:0}
+.st-table td svg{margin:0 auto}
 .st-oui{color:#0E5A4E}.st-non{color:#8C877C}
 .st-table.comp td{width:17%}
 @media (max-width:640px){.st-table.comp{min-width:0;font-size:13.5px}.st-table.comp th,.st-table.comp td{padding:10px 6px}.st-table.comp thead th{font-size:12.5px}}
@@ -238,12 +248,14 @@ a.st-carte:hover{border-color:#0E5A4E;transform:translateY(-2px)}
   .st-article-grille{grid-template-columns:1fr}
   .st-cote{position:static}
 }
+@media (min-width:901px) and (max-width:1180px){.st-prix{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}}
 @media (max-width:900px){
   .st-fonc-grille{grid-template-columns:1fr;gap:28px}.st-fonc.inverse .st-fonc-texte{order:0}
   .st-parcours{grid-template-columns:1fr 1fr}
-  .st-hero-grille,.st-sombre{grid-template-columns:1fr}
+  .st-hero-grille,.st-sombre,.st-mesure{grid-template-columns:1fr}
+  .st-offre .pour{min-height:0}
   .st-grille3,.st-prix,.st-articles,.st-etapes{grid-template-columns:1fr}
-  .st-prix{max-width:520px;margin:0 auto}
+  .st-prix{max-width:520px;margin:0 auto;gap:22px}
 }
 @media (max-width:760px){
   .st-sec{padding-top:56px;padding-bottom:56px}
@@ -252,11 +264,12 @@ a.st-carte:hover{border-color:#0E5A4E;transform:translateY(-2px)}
   .st-sous,.st-lead{font-size:16px}
   .st-sombre{padding:26px;border-radius:22px}.st-sombre h2{font-size:25px}
   .st-langue span.long{display:none}
-  .st-connexion{padding:0 10px;font-size:14px}
+  .st-actions{gap:2px}.st-barre{gap:8px}.st-langue{padding:0 10px}
+  .st-connexion{padding:0 8px;font-size:14px}
   .st-barre .st-btn.action{display:none}
   .st-flot{display:inline-flex;position:fixed;bottom:16px;inset-inline:16px;z-index:45;box-shadow:0 14px 30px -10px rgba(0,0,0,.45)}
   .st-pied{padding-bottom:96px}
-  /* La barre « Essai gratuit » ne doit rien masquer : marge sous le contenu, et elle n'apparaît qu'après le haut de page
+  /* La barre « Compte gratuit » ne doit rien masquer : marge sous le contenu, et elle n'apparaît qu'après le haut de page
      (où les boutons du hero et des offres sont déjà visibles). Navigateurs sans animation au défilement : toujours affichée. */
   .st main{padding-bottom:84px}
   @supports (animation-timeline: scroll()){

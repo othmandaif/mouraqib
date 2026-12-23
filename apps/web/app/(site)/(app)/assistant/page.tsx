@@ -156,7 +156,9 @@ export default function AssistantPage() {
       })
       if (res.status === 403) {
         const j = await res.json().catch(() => null)
-        if (j?.code === 'ABONNEMENT_EXPIRE') { viderTampon(); majDernier((m) => ({ ...m, contenu: tr('انتهت فترة اشتراككم: المساعد متوقف مؤقتاً. ملفاتكم وآجالكم ما زالت تحت المتابعة. جدّدوا من صفحة «اشتراكي».'), erreur: true })); return }
+        const refus = j?.code === 'OFFRE_SANS_IA' ? tr('المساعد غير متاح في عرضكم الحالي. ملفاتكم وآجالكم ما زالت تحت المتابعة. غيّروا العرض من صفحة «اشتراكي».')
+          : j?.code === 'QUOTA_IA' ? tr('بلغتم عدد طلبات المساعد لهذا الشهر. يعود في أول الشهر القادم، أو غيّروا العرض من صفحة «اشتراكي».') : null
+        if (refus) { viderTampon(); majDernier((m) => ({ ...m, contenu: refus, erreur: true })); return }
       }
       if (!res.ok || !res.body) throw new Error('no stream')
       const reader = res.body.getReader()

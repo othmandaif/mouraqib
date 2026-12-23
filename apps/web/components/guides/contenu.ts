@@ -6,7 +6,7 @@
 //   écrit comme une vérification à faire (« vérifiez… ») et figure dans la liste de validation : claude/GUIDES_SEO_VALIDATION.md.
 // - Les sources sont des sites officiels marocains (liste `sources` de chaque guide). Ne citer un contenu précis que si on l'a lu.
 // - Aucune fonctionnalité de MalafiPro qui n'existe pas dans le code ; aucun témoignage ni chiffre inventé.
-import { PRIX, type Langue } from '@/components/landing/contenu'
+import { type Langue } from '@/components/landing/contenu'
 import type { PageId } from '@/lib/pagesPubliques'
 import type { GuideId } from '@/lib/guidesPublics'
 import { GUIDES_FR } from './contenu.fr'
@@ -56,7 +56,7 @@ export const UI_GUIDES: Record<Langue, {
     sources: 'Sources officielles à consulter',
     sourcesTexte: 'Sites officiels de référence. Leur contenu évolue : consultez-les directement pour la version en vigueur.',
     lies: 'Guides liés', faq: 'Questions fréquentes', fonctionsTitre: 'Pour appliquer cette méthode dans MalafiPro',
-    essai: `Essai gratuit ${PRIX.essaiJours} jours`, demo: 'Démo gratuite sur WhatsApp', lire: 'Lire le guide', guidesLien: 'Tous les guides', fil: 'Fil d’Ariane', aller: 'Découvrir', tarifs: 'Tarifs',
+    essai: 'Créer un compte gratuit', demo: 'Démo gratuite sur WhatsApp', lire: 'Lire le guide', guidesLien: 'Tous les guides', fil: 'Fil d’Ariane', aller: 'Découvrir', tarifs: 'Tarifs',
   },
   ar: {
     hubNav: 'الأدلة',
@@ -71,6 +71,6 @@ export const UI_GUIDES: Record<Langue, {
     sources: 'مصادر رسمية للاطلاع',
     sourcesTexte: 'مواقع رسمية مرجعية. يتغير محتواها، فاطّلعوا عليها مباشرة للحصول على النسخة الجارية.',
     lies: 'أدلة ذات صلة', faq: 'أسئلة شائعة', fonctionsTitre: 'لتطبيق هذه الطريقة في ملفاتي',
-    essai: `جرّبوا مجاناً ${PRIX.essaiJours} يوماً`, demo: 'عرض مجاني على واتساب', lire: 'قراءة الدليل', guidesLien: 'كل الأدلة', fil: 'مسار التصفح', aller: 'اكتشفوا', tarifs: 'الأسعار',
+    essai: 'أنشئوا حساباً مجانياً', demo: 'عرض مجاني على واتساب', lire: 'قراءة الدليل', guidesLien: 'كل الأدلة', fil: 'مسار التصفح', aller: 'اكتشفوا', tarifs: 'الأسعار',
   },
 }

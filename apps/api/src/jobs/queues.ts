@@ -15,6 +15,8 @@ export const alertQueue = new Queue('alerts', { connection, defaultJobOptions })
 export const deadlineQueue = new Queue('deadlines', { connection, defaultJobOptions })
 // Lecture du texte des pièces (scans, PDF) : lente, séparée des délais et des alertes
 export const piecesQueue = new Queue('pieces', { connection, defaultJobOptions })
+// Seconde lecture des scans par le grand modèle (Surya) ; service arrêté : nouvel essai 15 min puis 30 min plus tard
+export const ocrQueue = new Queue('ocr', { connection, defaultJobOptions: { ...defaultJobOptions, attempts: 3, backoff: { type: 'exponential', delay: 15 * 60_000 } } })
 
 // File dédiée aux recherches "live" déclenchées par l'utilisateur (route /rechercher).
 // Séparée de scraperQueue pour que ces recherches interactives ne soient pas bloquées

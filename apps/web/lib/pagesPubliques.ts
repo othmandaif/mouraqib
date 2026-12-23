@@ -5,7 +5,7 @@
 export const SITE = (process.env.NEXT_PUBLIC_SITE_URL || 'https://malafipro.ma').replace(/\/$/, '')
 
 /** Landing arabe (/) et française (/fr) : dernière modification du contenu. */
-export const MAJ_LANDING = '2026-12-21'
+export const MAJ_LANDING = '2026-12-23'
 
 type PageConfiance = { ar: string; fr: string; titreAr: string; titreFr: string; publiee: boolean; maj: string }
 
@@ -18,7 +18,7 @@ export const PAGES_CONFIANCE: PageConfiance[] = [
   { ar: '/a-propos', fr: '/fr/a-propos', titreAr: 'من نحن', titreFr: 'À propos', publiee: true, maj: '2026-12-20' },
   { ar: '/mentions-legales', fr: '/fr/mentions-legales', titreAr: 'الإشعار القانوني', titreFr: 'Mentions légales', publiee: true, maj: '2026-12-20' },
   { ar: '/confidentialite', fr: '/fr/confidentialite', titreAr: 'سياسة الخصوصية', titreFr: 'Confidentialité', publiee: true, maj: '2026-12-23' },
-  { ar: '/cgu', fr: '/fr/cgu', titreAr: 'شروط الاستعمال', titreFr: 'CGU', publiee: true, maj: '2026-12-20' },
+  { ar: '/cgu', fr: '/fr/cgu', titreAr: 'شروط الاستعمال', titreFr: 'CGU', publiee: true, maj: '2026-12-23' },
 ]
 
 export const pagesConfiancePubliees = () => PAGES_CONFIANCE.filter((p) => p.publiee)
@@ -34,13 +34,13 @@ export const pagesConfiancePubliees = () => PAGES_CONFIANCE.filter((p) => p.publ
  */
 export type PageId = 'suivi' | 'alertes' | 'clients' | 'facturation' | 'assistant' | 'actes' | 'tarifs'
 export const PAGES_FONCTIONS: { id: PageId; ar: string; arRoute: string; fr: string; maj: string }[] = [
-  { id: 'suivi', ar: '/متابعة-ملفات-محاكم', arRoute: '/mutabaat-mahakim', fr: '/fr/suivi-mahakim', maj: '2026-10-31' },
-  { id: 'alertes', ar: '/تنبيهات-واتساب-للمحامي', arRoute: '/tanbihat-whatsapp', fr: '/fr/alertes-whatsapp-avocat', maj: '2026-10-31' },
-  { id: 'clients', ar: '/إدارة-الموكلين', arRoute: '/idarat-almuwakkilin', fr: '/fr/gestion-clients-avocat', maj: '2026-10-31' },
-  { id: 'facturation', ar: '/فواتير-المحامي-والأتعاب', arRoute: '/fawatir-wa-atab', fr: '/fr/facturation-honoraires-avocat', maj: '2026-10-31' },
+  { id: 'suivi', ar: '/متابعة-ملفات-محاكم', arRoute: '/mutabaat-mahakim', fr: '/fr/suivi-mahakim', maj: '2026-12-23' },
+  { id: 'alertes', ar: '/تنبيهات-واتساب-للمحامي', arRoute: '/tanbihat-whatsapp', fr: '/fr/alertes-whatsapp-avocat', maj: '2026-12-23' },
+  { id: 'clients', ar: '/إدارة-الموكلين', arRoute: '/idarat-almuwakkilin', fr: '/fr/gestion-clients-avocat', maj: '2026-12-23' },
+  { id: 'facturation', ar: '/فواتير-المحامي-والأتعاب', arRoute: '/fawatir-wa-atab', fr: '/fr/facturation-honoraires-avocat', maj: '2026-12-23' },
   { id: 'assistant', ar: '/مساعد-قانوني-بالذكاء-الاصطناعي', arRoute: '/musaid-qanuni', fr: '/fr/assistant-juridique-ia', maj: '2026-10-31' },
   { id: 'actes', ar: '/تحرير-المقالات-القانونية', arRoute: '/tahrir-almaqalat', fr: '/fr/redaction-actes-avocat', maj: '2026-10-31' },
-  { id: 'tarifs', ar: '/أسعار-برنامج-المحامي', arRoute: '/asaar', fr: '/fr/tarifs-logiciel-avocat', maj: '2026-12-20' },
+  { id: 'tarifs', ar: '/أسعار-برنامج-المحامي', arRoute: '/asaar', fr: '/fr/tarifs-logiciel-avocat', maj: '2026-12-23' },
 ]
 /** Chemin d'une page, encodé en UTF-8 : à utiliser pour tout lien, canonical, hreflang, sitemap et JSON-LD. */
 export const encoder = (chemin: string) => encodeURI(chemin)

@@ -1,5 +1,5 @@
 // Textes de la landing en deux langues (arabe = / , français = /fr).
-// Prix et essai : @/lib/prix (copie de apps/api/src/services/abonnements/offres.ts, source de vérité). Les changer aux deux endroits.
+// Prix : @/lib/prix (copie de apps/api/src/services/abonnements/offres.ts, source de vérité). Les changer aux deux endroits.
 // Pas de faux témoignages ni de chiffres inventés.
 import { PRIX } from '@/lib/prix'
 
@@ -12,7 +12,7 @@ export { PRIX }
 
 type Paire = { pb: string; pbDetail: string; sol: string; solDetail: string; icone: string; bientot?: boolean }
 type Carte = { icone: string; titre: string; texte: string; bientot?: boolean; large?: boolean }
-type Offre = { id: 'solo' | 'cabinet' | 'surMesure'; nom: string; pour: string; inclus: string[]; cta: string; populaire?: boolean }
+type Offre = { id: 'gratuit' | 'solo' | 'cabinet' | 'premium'; nom: string; pour: string; avant?: string; inclus: string[]; sans?: string; cta: string; populaire?: boolean }
 
 export type Contenu = {
   lang: Langue; dir: 'rtl' | 'ltr'; autreLangue: { href: string; label: string; court: string }
@@ -26,9 +26,8 @@ export type Contenu = {
   donnees: { pastille: string; titre: string; texte: string; options: { titre: string; texte: string; pour: string; bientot?: boolean }[]; dossierBureau: string; fichiers: string[]; synchro: string }
   tarifs: {
     pastille: string; titre: string; sousTitre: string; mensuel: string; annuel: string; economie: string
-    parMois: string; parAn: string; dh: string; fondateurBadge: (r: number | null) => string; fondateurNote: string; prixNormal: string
-    parJour: (p: number) => string; surDevis: string; surDevisNote: string; offres: Offre[]
-    tousInclus: string; garanties: string[]; utilisateurs: (n: number) => string
+    parMois: string; parAn: string; dh: string; offres: Offre[]
+    surMesure: { pastille: string; titre: string; texte: string; points: string[]; cta: string }
   }
   flux: { pastille: string; titre: string; texte: string; mahakim: string; app: string; avocat: string; etapes: [string, string][]; vous: string; frequence: string }
   ia: { pastille: string; titre: string; texte: string; cartes: { icone: string; titre: string; texte: string }[]; garde: string }
@@ -38,7 +37,7 @@ export type Contenu = {
   faq: { titre: string; sousTitre: string; items: { q: string; r: string }[] }
   fin: { titre: string; texte: string }
   pied: { slogan: string; liens: [string, string][]; droits: string }
-  wa: { demo: string; fondateur: string; devis: string }
+  wa: { demo: string; devis: string }
   avertissement: string
 }
 
@@ -51,7 +50,7 @@ export const AR: Contenu = {
     titre2: 'ولا أجل يفوتكم بعد اليوم.',
     // « sans Internet » seulement quand l'application hors ligne est livrée (BIENTOT.horsLigne = false)
     sousTitre: `ملفاتي يتابع ملفاتكم على محاكم، يحسب آجال الطعن، ينبّهكم على واتساب، ويجمع موكليكم ووثائقكم في مكان واحد. على الهاتف وعلى الحاسوب${BIENTOT.horsLigne ? '' : '، وحتى بدون إنترنت'}.`,
-    ctaEssai: `جرّبوا مجاناً ${PRIX.essaiJours} يوماً`,
+    ctaEssai: 'ابدؤوا مجاناً',
     ctaDemo: 'عرض مجاني على واتساب',
     confiance: ['بدون بطاقة بنكية', 'لا نطلب حسابكم على محاكم', 'بياناتكم ملككم، تصدّرونها متى شئتم'],
   },
@@ -75,7 +74,7 @@ export const AR: Contenu = {
     ],
   },
   fonctions: {
-    pastille: 'كل المزايا', titre: 'كل ما يحتاجه مكتبكم، في برنامج واحد', sousTitre: 'كل المزايا متوفرة في كل العروض. لا خيارات مخفية.',
+    pastille: 'كل المزايا', titre: 'كل ما يحتاجه مكتبكم، في برنامج واحد', sousTitre: 'تبدؤون مجاناً بخمسة ملفات، وتغيّرون العرض حين يكبر مكتبكم.',
     cartes: [
       { icone: 'search', titre: 'متابعة محاكم تلقائياً', texte: 'المحاكم الابتدائية ومحاكم الاستئناف. يكفي رقم الملف: لا نطلب حسابكم.', large: true },
       { icone: 'clock', titre: 'آجال «عليكم» و«على الخصم»', texte: 'ما عليكم بلون وزر إجراء. آجال الخصم تحت المراقبة دون إزعاج.' },
@@ -105,22 +104,24 @@ export const AR: Contenu = {
     dossierBureau: 'سطح المكتب ‹ ملفاتي ‹ 2026-1801-77', fichiers: ['مقال افتتاحي.docx', 'الحكم الابتدائي.pdf', 'محضر التبليغ.pdf'], synchro: BIENTOT.horsLigne ? 'متزامن · بدون إنترنت قريباً' : 'متزامن · يعمل بدون إنترنت',
   },
   tarifs: {
-    pastille: 'الأسعار', titre: 'أسعار واضحة، كل المزايا مشمولة', sousTitre: 'نفس البرنامج للجميع. يتغير فقط عدد المستعملين والمرافقة.',
+    pastille: 'الأسعار', titre: 'ابدؤوا مجاناً، واشتركوا حين تحتاجون', sousTitre: 'العرض المجاني بلا مدة محددة وبلا بطاقة بنكية.',
     mensuel: 'شهري', annuel: 'سنوي', economie: 'شهران مجاناً',
     parMois: 'درهم / شهر', parAn: 'درهم / سنة', dh: 'درهم',
-    fondateurBadge: (r) => r === null ? 'سعر الأعضاء المؤسسين' : `سعر المؤسسين · تبقّى ${r} من 50`,
-    fondateurNote: `${PRIX.essaiJours} يوماً مجاناً، ثم هذا السعر ثابت مدى الحياة`,
-    prixNormal: 'بدل',
-    parJour: (p) => `أي حوالي ${p} دراهم في اليوم`,
-    surDevis: 'حسب الطلب', surDevisNote: 'تثبيت على خوادم مكتبكم أو عدد كبير من المستعملين',
-    utilisateurs: (n) => `حتى ${n} مستعملين`,
     offres: [
-      { id: 'solo', nom: 'فردي', pour: 'للمحامي المستقل', inclus: ['مستعمل واحد', 'ملفات غير محدودة', 'كل المزايا: محاكم، آجال، واتساب، ذكاء اصطناعي، موكلون، تطبيق الحاسوب', 'دعم على واتساب'], cta: 'جرّبوا مجاناً' },
-      { id: 'cabinet', nom: 'مكتب', pour: 'للمكاتب والشركاء', populaire: true, inclus: ['حتى 5 مستعملين (محامون وكتابة)', 'ملفات غير محدودة', 'كل مزايا «فردي»', 'أدوار وصلاحيات لكل عضو', 'مستشار يضيف ملفاتكم الأولى معكم'], cta: 'جرّبوا مجاناً' },
-      { id: 'surMesure', nom: 'مكتب+ / تثبيت محلي', pour: 'للمكاتب الكبيرة', inclus: ['مستعملون بلا حد', 'تثبيت على خوادمكم داخل المكتب', 'نقل بياناتكم القديمة من Excel وغيره', 'تكوين الفريق في المكتب', 'دعم ذو أولوية'], cta: 'اطلبوا عرض سعر' },
+      { id: 'gratuit', nom: 'مجاني', pour: 'لتبدؤوا دون أن تؤدوا شيئاً', cta: 'أنشئوا حسابكم المجاني',
+        inclus: [`${PRIX.gratuit.dossiers} ملفات متابَعة على محاكم`, 'محامٍ واحد', 'الآجال والأجندة وتنبيهات واتساب', `فواتير لـ ${PRIX.gratuit.clientsFactures} موكلين`, 'بطاقة في دليل المحامين، ظاهرة على Google', `تخزين ${PRIX.gratuit.stockageMo} ميغا`], sans: 'بدون مساعد ذكي' },
+      { id: 'solo', nom: 'أساسي', pour: 'لمحامٍ مع كتابته', avant: 'كل ما في «مجاني»، مع:', cta: 'اختاروا «أساسي»',
+        inclus: [`${PRIX.solo.dossiers} ملف`, 'محامٍ وكاتب(ة)', `المساعد الذكي: ${PRIX.solo.ia} طلب في الشهر`, 'فواتير لكل موكليكم', 'تحرير المقالات بصيغة Word', 'قراءة الوثائق الممسوحة بالعربية والفرنسية', `تخزين ${PRIX.solo.stockageGo} جيغا`] },
+      { id: 'cabinet', nom: 'مكتب', pour: 'للمكاتب والشركاء', populaire: true, avant: 'كل ما في «أساسي»، مع:', cta: 'اختاروا «مكتب»',
+        inclus: ['ملفات غير محدودة', `${PRIX.cabinet.utilisateurs} مستعملين (محامون وكتابة)`, `المساعد الذكي: ${PRIX.cabinet.ia} طلب في الشهر`, 'أدوار وصلاحيات لكل عضو', 'مستشار يضيف ملفاتكم الأولى معكم', `تخزين ${PRIX.cabinet.stockageGo} جيغا`] },
+      { id: 'premium', nom: 'بريميوم', pour: 'للمكاتب التي تعمل يومياً مع المساعد', avant: 'كل ما في «مكتب»، مع:', cta: 'اختاروا «بريميوم»',
+        inclus: ['مساعد بلا حد، بأذكى نموذج لدينا', 'يفكّر قبل الجواب في المسائل المعقدة', `${PRIX.premium.utilisateurs} مستعملاً`, 'دعم ذو أولوية', `تخزين ${PRIX.premium.stockageGo} جيغا`] },
     ],
-    tousInclus: 'مشمول في كل العروض',
-    garanties: [`${PRIX.essaiJours} يوماً تجربة مجانية`, 'بدون بطاقة بنكية', 'بدون التزام: توقفون متى شئتم', 'تصدير كل بياناتكم في أي وقت', 'الأداء بالتحويل أو الشيك'],
+    surMesure: {
+      pastille: 'عرض مخصص', titre: 'مكتبكم يحتاج شيئاً آخر؟',
+      texte: 'مكتب كبير، أو بيانات يجب أن تبقى عندكم: نهيّئ ملفاتي حسب طريقة عملكم، ونقترح عليكم ثمناً بعد مكالمة.',
+      points: ['تثبيت على خوادم مكتبكم', 'مستعملون وتخزين حسب الحاجة', 'وظائف مكيّفة مع مكتبكم', 'نقل بياناتكم القديمة وتكوين الفريق'], cta: 'اطلبوا عرض سعر',
+    },
   },
   flux: {
     pastille: 'كيف يشتغل', titre: 'ملفاتي يزور محاكم مكانكم. أنتم تنظرون فقط إلى هاتفكم.', texte: 'لا حاجة لفتح البوابة ملفاً ملفاً: البرنامج يتحقق باستمرار، وأنتم ترون النتيجة جاهزة.',
@@ -166,20 +167,20 @@ export const AR: Contenu = {
   faq: {
     titre: 'الأسئلة الشائعة', sousTitre: 'أجوبة عن أكثر ما يسأل عنه المحامون قبل البدء.',
     items: [
-      { q: 'كم الثمن بالضبط؟', r: `سعر الأعضاء المؤسسين (أول ${PRIX.placesFondateurs} مكتباً، المعروض أعلاه): فردي ${PRIX.solo.fondateur} درهماً في الشهر، ومكتب ${PRIX.cabinet.fondateur} درهماً في الشهر حتى ${PRIX.cabinet.utilisateurs} مستعملين، ثابت مدى الحياة بعد ${PRIX.essaiJours} يوماً مجاناً. بعد امتلاء المقاعد: ${PRIX.solo.mois} و${PRIX.cabinet.mois} درهماً في الشهر. الأداء السنوي: ${PRIX.moisPayesParAn} أشهر بدل 12.` },
+      { q: 'كم الثمن بالضبط؟', r: `مجاني حتى ${PRIX.gratuit.dossiers} ملفات، بلا مدة محددة. ثم أساسي ${PRIX.solo.mois} درهماً في الشهر (${PRIX.solo.dossiers} ملف، محامٍ وكاتب)، ومكتب ${PRIX.cabinet.mois} درهماً (ملفات غير محدودة، ${PRIX.cabinet.utilisateurs} مستعملين)، وبريميوم ${PRIX.premium.mois} درهماً (مساعد ذكي بلا حد). الأداء السنوي: ${PRIX.moisPayesParAn} أشهر بدل 12.` },
       { q: 'هل ملفاتي هو بوابة محاكم؟', r: 'لا. ملفاتي برنامج خاص ومستقل موجّه للمحامين. بوابة محاكم الرسمية التابعة لوزارة العدل تبقى مجانية ومتاحة للجميع، وملفاتي يقرأ المعطيات العمومية التي تعرضها لينبّهكم.' },
       { q: 'هل تحتاجون إلى حسابي على محاكم؟', r: 'لا. يكفي رقم الملف والمحكمة: نقرأ المعطيات العمومية كما تظهر على بوابة محاكم.' },
       { q: 'كيف تُحسب الآجال؟', r: 'حسب قانون المسطرة المدنية، انطلاقاً من الإجراءات المنشورة (حكم، تبليغ…). نختار دائماً التاريخ الأقرب احتياطاً. التنبيه وسيلة مساعدة، ويبقى التحقق النهائي من الأجل للمحامي.' },
       { q: 'هل يعمل بدون إنترنت؟', r: 'تطبيق الحاسوب (قريباً) يحفظ ملفاتكم ووثائقكم على جهازكم ويعمل بدون إنترنت. تحتاجون الاتصال فقط لمتابعة محاكم وإرسال التنبيهات، والتزامن يتم وحده.' },
       { q: 'أين تُحفظ وثائقي؟', r: 'كما تختارون: في السحابة، أو في مجلد «ملفاتي» على سطح مكتب حاسوبكم (قريباً)، أو في الاثنين. ملف لكل قضية، مرتب تلقائياً.' },
       { q: 'هل بياناتي محمية؟', r: 'الاتصال مشفّر، كلمات المرور محفوظة بشكل آمن، والتحقق بخطوتين متاح. تُعالَج أسئلة المساعد الذكي لدى مزوّد خارجي للذكاء الاصطناعي، ولا ترسل تنبيهات واتساب أسماء الأطراف.' },
-      { q: 'ماذا يحدث إذا توقفت عن الاشتراك؟', r: 'تصدّرون كل بياناتكم متى شئتم. وحتى عند انتهاء الاشتراك، تبقى تنبيهات الآجال تصلكم خلال مهلة السماح.' },
-      { q: 'كيف أبدأ؟', r: `سجّلوا في دقيقة: نتصل بكم خلال يوم عمل، نفعّل الحساب، ويضيف معكم مستشارنا ملفاتكم الأولى. التجربة مجانية ${PRIX.essaiJours} يوماً.` },
+      { q: 'ماذا يحدث إذا توقفت عن الاشتراك؟', r: 'تصدّرون كل بياناتكم متى شئتم. بعد انتهاء الاشتراك يعود حسابكم إلى العرض المجاني: تبقى ملفاتكم الحالية متابَعة وتستمر تنبيهات الآجال.' },
+      { q: 'كيف أبدأ؟', r: `سجّلوا في دقيقة: نتصل بكم خلال يوم عمل، نفعّل الحساب، ويضيف معكم مستشارنا ملفاتكم الأولى. حتى ${PRIX.gratuit.dossiers} ملفات، الحساب مجاني.` },
     ],
   },
-  fin: { titre: 'لا تتركوا أجلاً للصدفة.', texte: `ملفاتكم تحت المراقبة من الليلة. التجربة مجانية ${PRIX.essaiJours} يوماً.` },
+  fin: { titre: 'لا تتركوا أجلاً للصدفة.', texte: `ملفاتكم تحت المراقبة من الليلة. مجاناً حتى ${PRIX.gratuit.dossiers} ملفات.` },
   pied: { slogan: 'ملفاتي برنامج مغربي لتسيير مكاتب المحاماة، مستقل عن وزارة العدل وعن بوابة محاكم الرسمية.', liens: [['#المشاكل', 'المشاكل والحلول'], ['#المزايا', 'المزايا'], ['#الأسعار', 'الأسعار'], ['#الأسئلة', 'الأسئلة'], ['/register', 'التسجيل'], ['/login', 'الدخول']], droits: 'كل الحقوق محفوظة' },
-  wa: { demo: 'السلام عليكم، أنا محامٍ وأريد عرضاً مجانياً لملفاتي.', fondateur: 'السلام عليكم، أريد حجز مقعد ضمن الأعضاء المؤسسين في ملفاتي.', devis: 'السلام عليكم، أريد عرض سعر لعرض مكتب+ أو التثبيت المحلي.' },
+  wa: { demo: 'السلام عليكم، أنا محامٍ وأريد عرضاً مجانياً لملفاتي.', devis: 'السلام عليكم، أريد عرض سعر لعرض ملفاتي المخصص.' },
   avertissement: 'ملفاتي أداة مساعدة: الحساب والتنبيه لا يعوّضان تحقق المحامي من الأجل.',
 }
 
@@ -192,7 +193,7 @@ export const FR: Contenu = {
     titre2: 'Et plus aucun délai manqué.',
     // « sans internet » seulement quand l'application hors ligne est livrée (BIENTOT.horsLigne = false)
     sousTitre: `MalafiPro suit vos dossiers sur mahakim, calcule vos délais de recours, vous prévient sur WhatsApp et réunit vos clients et vos documents. Sur mobile et sur ordinateur${BIENTOT.horsLigne ? '' : ', et même sans internet'}.`,
-    ctaEssai: `Essai gratuit ${PRIX.essaiJours} jours`,
+    ctaEssai: 'Commencer gratuitement',
     ctaDemo: 'Démo gratuite sur WhatsApp',
     confiance: ['Sans carte bancaire', 'Pas besoin de votre compte mahakim', 'Vos données vous appartiennent, exportables à tout moment'],
   },
@@ -216,7 +217,7 @@ export const FR: Contenu = {
     ],
   },
   fonctions: {
-    pastille: 'Toutes les fonctions', titre: 'Tout ce dont votre cabinet a besoin, dans un seul logiciel', sousTitre: 'Toutes les fonctions sont incluses dans toutes les offres. Aucune option cachée.',
+    pastille: 'Toutes les fonctions', titre: 'Tout ce dont votre cabinet a besoin, dans un seul logiciel', sousTitre: 'Commencez gratuitement avec 5 dossiers, changez d’offre quand le cabinet grandit.',
     cartes: [
       { icone: 'search', titre: 'Suivi mahakim automatique', texte: 'Tribunaux de première instance et cours d’appel. Le numéro du dossier suffit : pas besoin de votre compte.', large: true },
       { icone: 'clock', titre: 'Délais « à vous » et « à l’adversaire »', texte: 'Vos délais en couleur avec un bouton d’action. Ceux de l’adversaire sous surveillance, sans bruit.' },
@@ -246,22 +247,24 @@ export const FR: Contenu = {
     dossierBureau: 'Bureau › MalafiPro › 2026-1801-77', fichiers: ['Requête introductive.docx', 'Jugement 1re instance.pdf', 'PV de notification.pdf'], synchro: BIENTOT.horsLigne ? 'Synchronisé · hors ligne bientôt' : 'Synchronisé · fonctionne hors ligne',
   },
   tarifs: {
-    pastille: 'Tarifs', titre: 'Des prix clairs, toutes les fonctions incluses', sousTitre: 'Le même logiciel pour tous. Seuls le nombre d’utilisateurs et l’accompagnement changent.',
+    pastille: 'Tarifs', titre: 'Commencez gratuitement, abonnez-vous quand il le faut', sousTitre: 'L’offre gratuite n’a ni durée limitée ni carte bancaire.',
     mensuel: 'Mensuel', annuel: 'Annuel', economie: '2 mois offerts',
     parMois: 'DH / mois', parAn: 'DH / an', dh: 'DH',
-    fondateurBadge: (r) => r === null ? 'Prix membres fondateurs' : `Prix fondateurs · ${r} places sur 50`,
-    fondateurNote: `${PRIX.essaiJours} jours offerts, puis ce prix bloqué à vie`,
-    prixNormal: 'au lieu de',
-    parJour: (p) => `soit environ ${p} DH par jour`,
-    surDevis: 'Sur devis', surDevisNote: 'Installation sur les serveurs du cabinet ou nombreux utilisateurs',
-    utilisateurs: (n) => `Jusqu’à ${n} utilisateurs`,
     offres: [
-      { id: 'solo', nom: 'Solo', pour: 'Pour l’avocat indépendant', inclus: ['1 utilisateur', 'Dossiers illimités', 'Toutes les fonctions : mahakim, délais, WhatsApp, IA, clients, application PC', 'Support WhatsApp'], cta: 'Essai gratuit' },
-      { id: 'cabinet', nom: 'Cabinet', pour: 'Pour les cabinets et associés', populaire: true, inclus: ['Jusqu’à 5 utilisateurs (avocats et secrétariat)', 'Dossiers illimités', 'Tout le plan Solo', 'Rôles et droits par membre', 'Un conseiller ajoute vos premiers dossiers avec vous'], cta: 'Essai gratuit' },
-      { id: 'surMesure', nom: 'Cabinet+ / installation locale', pour: 'Pour les grands cabinets', inclus: ['Utilisateurs illimités', 'Installation sur vos serveurs, au cabinet', 'Reprise de vos anciennes données (Excel…)', 'Formation de l’équipe sur place', 'Support prioritaire'], cta: 'Demander un devis' },
+      { id: 'gratuit', nom: 'Gratuit', pour: 'Pour commencer sans rien payer', cta: 'Créer mon compte gratuit',
+        inclus: [`${PRIX.gratuit.dossiers} dossiers suivis sur mahakim`, '1 avocat', 'Délais, agenda et alertes WhatsApp', `Factures pour ${PRIX.gratuit.clientsFactures} clients`, 'Fiche dans l’annuaire, visible sur Google', `${PRIX.gratuit.stockageMo} Mo de stockage`], sans: 'Sans assistant IA' },
+      { id: 'solo', nom: 'Essentiel', pour: 'Pour un avocat et son secrétariat', avant: 'Tout le Gratuit, avec :', cta: 'Choisir Essentiel',
+        inclus: [`${PRIX.solo.dossiers} dossiers`, '1 avocat et 1 secrétaire', `Assistant IA : ${PRIX.solo.ia} demandes par mois`, 'Factures pour tous vos clients', 'Rédaction d’actes en Word', 'Lecture des scans en arabe et en français', `${PRIX.solo.stockageGo} Go de stockage`] },
+      { id: 'cabinet', nom: 'Cabinet', pour: 'Pour les cabinets et associés', populaire: true, avant: 'Tout Essentiel, avec :', cta: 'Choisir Cabinet',
+        inclus: ['Dossiers illimités', `${PRIX.cabinet.utilisateurs} utilisateurs (avocats et secrétariat)`, `Assistant IA : ${PRIX.cabinet.ia.toLocaleString('fr-FR')} demandes par mois`, 'Rôles et droits par membre', 'Un conseiller ajoute vos premiers dossiers avec vous', `${PRIX.cabinet.stockageGo} Go de stockage`] },
+      { id: 'premium', nom: 'Premium', pour: 'Pour ceux qui travaillent chaque jour avec l’assistant', avant: 'Tout Cabinet, avec :', cta: 'Choisir Premium',
+        inclus: ['Assistant illimité, avec notre modèle le plus intelligent', 'Il raisonne avant de répondre aux questions complexes', `${PRIX.premium.utilisateurs} utilisateurs`, 'Support prioritaire', `${PRIX.premium.stockageGo} Go de stockage`] },
     ],
-    tousInclus: 'Inclus dans toutes les offres',
-    garanties: [`${PRIX.essaiJours} jours d’essai gratuit`, 'Sans carte bancaire', 'Sans engagement : arrêtez quand vous voulez', 'Export de toutes vos données à tout moment', 'Paiement par virement ou chèque'],
+    surMesure: {
+      pastille: 'Sur mesure', titre: 'Il vous faut autre chose ?',
+      texte: 'Grand cabinet, ou données à garder chez vous : nous adaptons MalafiPro à votre façon de travailler et vous proposons un prix après un appel.',
+      points: ['Installation sur les serveurs du cabinet', 'Utilisateurs et stockage selon vos besoins', 'Fonctions adaptées à votre cabinet', 'Reprise de vos données et formation de l’équipe'], cta: 'Demander un devis',
+    },
   },
   flux: {
     pastille: 'Comment ça marche', titre: 'MalafiPro consulte mahakim à votre place. Vous regardez juste votre téléphone.', texte: 'Plus besoin d’ouvrir le portail dossier par dossier : l’application vérifie en continu, vous voyez le résultat prêt.',
@@ -307,20 +310,20 @@ export const FR: Contenu = {
   faq: {
     titre: 'Questions fréquentes', sousTitre: 'Les réponses aux questions que posent les avocats avant de commencer.',
     items: [
-      { q: 'Combien ça coûte, exactement ?', r: `Prix membres fondateurs (les ${PRIX.placesFondateurs} premiers cabinets, affiché ci-dessus) : Solo ${PRIX.solo.fondateur} DH par mois, Cabinet ${PRIX.cabinet.fondateur} DH par mois jusqu’à ${PRIX.cabinet.utilisateurs} utilisateurs, bloqués à vie après ${PRIX.essaiJours} jours offerts. Une fois les places prises : ${PRIX.solo.mois} et ${PRIX.cabinet.mois} DH par mois. En annuel : ${PRIX.moisPayesParAn} mois payés au lieu de 12.` },
+      { q: 'Combien ça coûte, exactement ?', r: `Gratuit jusqu’à ${PRIX.gratuit.dossiers} dossiers, sans limite de durée. Ensuite, Essentiel à ${PRIX.solo.mois} DH par mois (${PRIX.solo.dossiers} dossiers, un avocat et une secrétaire), Cabinet à ${PRIX.cabinet.mois} DH (dossiers illimités, ${PRIX.cabinet.utilisateurs} utilisateurs) et Premium à ${PRIX.premium.mois} DH (assistant IA illimité). En annuel : ${PRIX.moisPayesParAn} mois payés au lieu de 12.` },
       { q: 'MalafiPro est-il le portail mahakim ?', r: 'Non. MalafiPro est un logiciel privé et indépendant pour les avocats. Le portail officiel mahakim, du ministère de la Justice, reste gratuit et ouvert à tous ; MalafiPro lit les informations publiques qu’il affiche pour vous alerter.' },
       { q: 'Avez-vous besoin de mon compte mahakim ?', r: 'Non. Le numéro du dossier et le tribunal suffisent : nous lisons les informations publiques affichées sur mahakim.' },
       { q: 'Comment les délais sont-ils calculés ?', r: 'Selon le Code de procédure civile, à partir des actes publiés (jugement, notification…). Nous retenons toujours la date la plus prudente. L’alerte est une aide : la vérification finale du délai reste celle de l’avocat.' },
       { q: 'Ça marche sans internet ?', r: 'L’application PC (bientôt) garde vos dossiers et documents sur votre ordinateur et fonctionne hors ligne. La connexion sert seulement au suivi mahakim et à l’envoi des alertes ; la synchronisation est automatique.' },
       { q: 'Où sont stockés mes documents ?', r: 'Comme vous voulez : dans le cloud, dans un dossier « MalafiPro » sur le bureau de votre PC (bientôt), ou les deux. Un dossier par affaire, rangé automatiquement.' },
       { q: 'Mes données sont-elles protégées ?', r: 'Connexion chiffrée, mots de passe protégés, double authentification disponible. Les questions posées à l’assistant IA sont traitées par un fournisseur d’IA externe. Les alertes WhatsApp ne contiennent jamais le nom des parties.' },
-      { q: 'Et si j’arrête mon abonnement ?', r: 'Vous exportez toutes vos données quand vous voulez. Même après la fin de l’abonnement, les alertes de délais continuent pendant la période de grâce.' },
-      { q: 'Comment commencer ?', r: `Inscrivez-vous en une minute : nous vous appelons sous un jour ouvré, nous activons le compte et notre conseiller ajoute vos premiers dossiers avec vous. Essai gratuit de ${PRIX.essaiJours} jours.` },
+      { q: 'Et si j’arrête mon abonnement ?', r: 'Vous exportez toutes vos données quand vous voulez. À la fin de l’abonnement, votre compte revient à l’offre gratuite : vos dossiers actuels restent suivis et les alertes de délais continuent.' },
+      { q: 'Comment commencer ?', r: `Inscrivez-vous en une minute : nous vous appelons sous un jour ouvré, nous activons le compte et notre conseiller ajoute vos premiers dossiers avec vous. Le compte est gratuit jusqu’à ${PRIX.gratuit.dossiers} dossiers.` },
     ],
   },
-  fin: { titre: 'Ne laissez plus aucun délai au hasard.', texte: `Vos dossiers surveillés dès ce soir. Essai gratuit de ${PRIX.essaiJours} jours.` },
+  fin: { titre: 'Ne laissez plus aucun délai au hasard.', texte: `Vos dossiers surveillés dès ce soir. Gratuit jusqu’à ${PRIX.gratuit.dossiers} dossiers.` },
   pied: { slogan: 'MalafiPro est un logiciel marocain de gestion de cabinet d’avocat, indépendant du ministère de la Justice et du portail officiel mahakim.', liens: [['#problemes', 'Problèmes'], ['#fonctions', 'Fonctions'], ['#tarifs', 'Tarifs'], ['#faq', 'FAQ'], ['/register', 'Inscription'], ['/login', 'Connexion']], droits: 'Tous droits réservés' },
-  wa: { demo: 'Bonjour, je suis avocat et je souhaite une démo gratuite de MalafiPro.', fondateur: 'Bonjour, je souhaite réserver une place de membre fondateur MalafiPro.', devis: 'Bonjour, je souhaite un devis pour l’offre Cabinet+ ou l’installation locale.' },
+  wa: { demo: 'Bonjour, je suis avocat et je souhaite une démo gratuite de MalafiPro.', devis: 'Bonjour, je souhaite un devis pour une offre MalafiPro sur mesure.' },
   avertissement: 'MalafiPro est un outil d’aide : le calcul et l’alerte ne remplacent pas la vérification du délai par l’avocat.',
 }
 

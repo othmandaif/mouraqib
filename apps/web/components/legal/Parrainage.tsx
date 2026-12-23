@@ -21,7 +21,7 @@ export function Parrainage() {
     : `السلام عليكم، أستعمل ملفاتي لتتبع ملفاتي على محاكم وآجالي. يمكنكم طلب حسابكم من هنا: ${data.lien}`
   return (
     <>
-      <p style={{ margin: 0, fontSize: 15, lineHeight: 1.8, color: '#3B4A47' }}>{tr('أرسلوا رابطكم إلى زملائكم. عن كل زميل يُفعَّل حسابه، يُضاف شهر مجاني إلى اشتراككم.')}</p>
+      <p style={{ margin: 0, fontSize: 15, lineHeight: 1.8, color: '#3B4A47' }}>{tr('أرسلوا رابطكم إلى زملائكم. عن كل زميل يُفعَّل حسابه، يُضاف شهر مجاني إلى اشتراككم (شهر من عرض «أساسي» إن كان حسابكم مجانياً).')}</p>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
         <input className="mp-input" readOnly dir="ltr" aria-label={tr('رابط الدعوة')} value={data.lien} onFocus={(e) => e.target.select()} style={{ flex: '1 1 260px', fontSize: 14 }} />
         <button type="button" onClick={copier} style={{ ...BTN, gap: 6 }}><Copy size={15} aria-hidden />{tr('نسخ')}</button>

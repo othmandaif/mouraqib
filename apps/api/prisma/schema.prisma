@@ -61,8 +61,8 @@ model User {
   alertes     Alerte[]
   sessions    Session[]
 
-  createdAt       DateTime         @default(now())
-  updatedAt       DateTime         @updatedAt
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
   messagesChat    MessageChat[]
   conversations   Conversation[]
   memoires        MemoireAvocat[]
@@ -71,11 +71,41 @@ model User {
   notes           NoteDossier[]
   rapportsIA      RapportIA[]
   actionsIA       ActionAssistant[]
+  fiche           FicheAvocat?
 
   @@index([email])
   @@index([cabinetId])
   @@index([parrainId])
   @@index([statut])
+}
+
+/// Annuaire public des avocats (sans compte). Rien n'est public sans l'accord écrit de l'avocat (loi 09-08) et sa
+/// déclaration d'autorisation du bâtonnier (loi 66-23), ni avant la vérification de sa qualité d'avocat.
+model FicheAvocat {
+  id            String    @id @default(cuid())
+  userId        String    @unique
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  slug          String    @unique // adresse publique, stable après la création
+  nomAr         String?
+  nomFr         String?
+  barreau       String?
+  ville         String // code de apps/web/lib/annuaire.ts (ex. « casablanca »)
+  specialites   String[]  @default([])
+  langues       String[]  @default([])
+  anneeSerment  Int?
+  adresse       String?
+  telephone     String?
+  email         String?
+  presentation  String?
+  photo         Boolean   @default(false) // affiche la photo de profil du compte
+  publiee       Boolean   @default(false) // choix de l'avocat
+  accordOrdreAt DateTime? // l'avocat déclare avoir l'autorisation du bâtonnier
+  verifieeAt    DateTime? // qualité d'avocat vérifiée par l'équipe
+  masqueeAt     DateTime? // retirée par l'administrateur
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([ville])
 }
 
 enum StatutCompte {
@@ -442,11 +472,13 @@ model Abonnement {
 }
 
 enum PlanAbonnement {
-  GRATUIT // 10 dossiers, sans alertes WhatsApp
-  SOLO // 190 DH/mois, 100 dossiers
-  PRO // 390 DH/mois, illimité + délais
-  CABINET // 790 DH/mois, multi-users
-  SUR_MESURE // Cabinet+ (6 utilisateurs et plus) ou installation sur les serveurs du cabinet : sur devis
+  // Prix et limites : apps/api/src/services/abonnements/offres.ts
+  GRATUIT // 5 dossiers, 1 avocat, sans assistant
+  SOLO // « Essentiel » : 100 dossiers, un avocat et une secrétaire
+  PRO // ancienne offre, comptes existants seulement
+  CABINET // dossiers illimités, 10 utilisateurs
+  PREMIUM // assistant illimité avec le modèle le plus puissant, 20 utilisateurs
+  SUR_MESURE // grand cabinet ou installation sur ses serveurs : sur devis
 }
 
 enum StatutAbonnement {

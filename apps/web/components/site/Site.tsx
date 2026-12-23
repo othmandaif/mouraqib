@@ -6,11 +6,12 @@ import type { Langue } from '@/components/landing/contenu'
 import { Logo, WA, EMAIL, TEL, lienWa } from '@/components/landing/commun'
 import { PAGES } from '@/components/pages/contenu'
 import { GUIDES_TEXTES, UI_GUIDES } from '@/components/guides/contenu'
-import { PAGES_FONCTIONS, cheminPage, pagesConfiancePubliees } from '@/lib/pagesPubliques'
+import { PAGES_FONCTIONS, cheminPage, encoder, pagesConfiancePubliees } from '@/lib/pagesPubliques'
 import { GUIDES, cheminGuide, cheminHub } from '@/lib/guidesPublics'
 import { cheminCalcul } from '@/lib/outilsPublics'
 import { ORDRE_TYPES, TYPES, cheminHubJur, cheminMahakim, cheminType } from '@/lib/juridictions'
 import { ARTICLES, cheminArticle, cheminBlog } from '@/lib/blog'
+import { cheminAnnuaire } from '@/lib/annuaire'
 import { cheminLois } from '@/lib/lois'
 import { ARTICLES_TEXTES } from '@/components/blog/contenu'
 import { CSS_SITE } from './styles'
@@ -25,7 +26,7 @@ export type Rubrique = 'accueil' | 'fonctions' | 'tarifs' | 'blog' | 'lois' | 'g
 const TXT = {
   ar: {
     fonctions: 'المزايا', tarifs: 'الأسعار', blog: 'المدونة', lois: 'القوانين', guides: 'الأدلة', tribunaux: 'محاكم المغرب', connexion: 'الدخول',
-    essai: 'جرّبوا مجاناً', menu: 'القائمة', autre: 'Français', autreCourt: 'FR',
+    essai: 'حساب مجاني', menu: 'القائمة', autre: 'Français', autreCourt: 'FR',
     pied: {
       slogan: 'ملفاتي برنامج مغربي لتسيير مكاتب المحاماة: متابعة محاكم، الآجال، تنبيهات واتساب، الموكلون والفواتير. مستقل عن وزارة العدل وعن بوابة محاكم الرسمية.',
       produit: 'البرنامج', blog: 'من المدونة', ressources: 'أدلة عملية', tribunaux: 'محاكم المغرب', tousArticles: 'كل المقالات', tousGuides: 'كل الأدلة', annuaire: 'دليل المحاكم كاملاً',
@@ -34,7 +35,7 @@ const TXT = {
   },
   fr: {
     fonctions: 'Fonctionnalités', tarifs: 'Tarifs', blog: 'Blog', lois: 'Lois', guides: 'Guides', tribunaux: 'Tribunaux', connexion: 'Connexion',
-    essai: 'Essai gratuit', menu: 'Menu', autre: 'العربية', autreCourt: 'ع',
+    essai: 'Compte gratuit', menu: 'Menu', autre: 'العربية', autreCourt: 'ع',
     pied: {
       slogan: 'MalafiPro est un logiciel marocain de gestion de cabinet d’avocat : suivi mahakim, délais, alertes WhatsApp, clients et factures. Indépendant du ministère de la Justice et du portail officiel mahakim.',
       produit: 'Le logiciel', blog: 'Du blog', ressources: 'Guides pratiques', tribunaux: 'Tribunaux du Maroc', tousArticles: 'Tous les articles', tousGuides: 'Tous les guides', annuaire: 'Annuaire complet des tribunaux',
@@ -47,11 +48,11 @@ export const accueil = (lang: Langue) => (lang === 'ar' ? '/' : '/fr')
 export const ancreFonctions = (lang: Langue) => (lang === 'ar' ? '#المزايا' : '#fonctions')
 export const lienInscription = (lang: Langue) => (lang === 'ar' ? '/register' : '/fr/register')
 
-/** Bouton d'inscription : lien simple vers la page /register (deux étapes, puis page de suivi de la demande). */
-export function BoutonEssai({ lang, className = 'st-btn action', children }: { lang: Langue; className?: string; children?: ReactNode }) {
+/** Bouton d'inscription (compte gratuit, ou `offre` choisie sur la page des tarifs) : lien simple vers la page /register (deux étapes, puis page de suivi de la demande). */
+export function BoutonEssai({ lang, className = 'st-btn action', offre, children }: { lang: Langue; className?: string; offre?: string; children?: ReactNode }) {
   const Fleche = ArrowLeft // flèche « suite » : retournée en LTR par globals.css (html[dir=ltr] .lucide-arrow-left)
   return (
-    <a href={lienInscription(lang)} rel="nofollow" className={className.includes('action') ? `${className} mp-action` : className}>
+    <a href={`${lienInscription(lang)}${offre && offre !== 'GRATUIT' ? `?offre=${offre}` : ''}`} rel="nofollow" className={className.includes('action') ? `${className} mp-action` : className}>
       {children ?? <>{TXT[lang].essai}<Fleche size={18} aria-hidden /></>}
     </a>
   )
@@ -143,6 +144,7 @@ export function PiedDePage({ lang, autre }: { lang: Langue; autre: string }) {
               <li><Link href={cheminMahakim(lang)} style={{ fontWeight: 700 }}>{ar ? 'محاكم تتبع الملفات (mahakim.ma)' : 'Mahakim.ma : suivi de dossier'}</Link></li>
               <li><Link href={cheminCalcul(lang)} style={{ fontWeight: 700 }}>{ar ? 'حساب أجل الاستئناف' : 'Calcul du délai d’appel'}</Link></li>
               {ORDRE_TYPES.map((ty) => <li key={ty}><Link href={cheminType(ty, lang)}>{TYPES[ty][lang]}</Link></li>)}
+              <li><Link href={encoder(cheminAnnuaire(lang))} style={{ fontWeight: 700 }}>{ar ? 'دليل المحامين بالمغرب' : 'Annuaire des avocats'}</Link></li>
               <li><Link href={cheminHubJur(lang)} style={{ fontWeight: 700 }}>{p.annuaire}</Link></li>
             </ul>
           </nav>

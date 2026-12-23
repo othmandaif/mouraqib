@@ -1,15 +1,10 @@
-export type EtatAbonnement = 'ESSAI' | 'PAYE' | 'A_RENOUVELER' | 'GRACE' | 'EXPIRE'
+export type EtatAbonnement = 'GRATUIT' | 'ESSAI' | 'PAYE' | 'ATTENTE_PAIEMENT' | 'A_RENOUVELER' | 'GRACE' | 'EXPIRE'
 
+/** Réponse de GET /abonnements/current. Limites : -1 = illimité. `droits` tient compte de l'expiration (limites de l'offre gratuite). */
 export interface AbonnementCourant {
-  abonnement: null | {
-    plan: string
-    offre: { nomAr: string; prix: number | null; prixFondateur: number | null; maxDossiers: number; utilisateurs: number }
-    estFondateur: boolean
-    prixMensuel: number | null
-    etat: EtatAbonnement
-    fin: string | null
-    joursRestants: number | null
-  }
+  abonnement: null | { plan: string; estFondateur: boolean; prixMensuel: number | null; etat: EtatAbonnement; fin: string | null; joursRestants: number | null }
+  droits: { plan: string; nomAr: string; nomFr: string; maxDossiers: number; utilisateurs: number; stockageMo: number; ia: number; iaPremium: boolean; ocrAvance: boolean; clientsFactures: number }
+  usage: { dossiers: number; clientsFactures: number; stockageMo: number; ia: number; utilisateurs: number }
   dossierCount: number
   contact: { telephone: string | null; email: string }
 }

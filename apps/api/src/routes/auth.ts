@@ -10,16 +10,15 @@ import { redisConnection } from '../jobs/queues'
 import { randomBytes, randomInt } from 'crypto'
 import { emailAutorise, champNom, champTelephone, motDePasseProvisoire } from '../services/auth/comptes'
 import { abonnementDe } from '../services/abonnements/rappelsAbonnement'
-import { OFFRES, finEssai } from '../services/abonnements/offres'
+import { PLANS_VENDUS, droitsDe, ouverture, secretaireSeulement } from '../services/abonnements/offres'
 import { emailConfigure, envoyerEmail, messageCodeReinitialisation, messageSimple } from '../services/email/emailService'
 import { lienActivation } from '../services/auth/activation'
+import { SPECIALITES, champVille } from '../services/annuaire/fiches'
 import { logger } from '../utils/logger'
 
 const router = Router()
 const whatsapp = new WhatsAppService()
 
-/** Spécialités proposées à l'inscription (codes stables ; libellés côté web). */
-export const SPECIALITES = ['CIVIL', 'FAMILLE', 'COMMERCIAL', 'PENAL', 'SOCIAL', 'IMMOBILIER', 'ADMINISTRATIF', 'AFFAIRES'] as const
 /** Jours proposés pour l'appel de bienvenue. */
 export const JOURS_APPEL = ['LUN', 'MAR', 'MER', 'JEU', 'VEN'] as const
 
@@ -43,6 +42,9 @@ const RegisterSchema = z.object({
   moment: z.enum(['MATIN', 'APRES_MIDI']).optional(),
   // Langue dans laquelle l'avocat s'est inscrit (landing / ou /fr) : devient la langue du compte
   langue: z.enum(['ar', 'fr']).optional(),
+  offre: z.enum(PLANS_VENDUS).optional(), // offre choisie sur la page des tarifs (indication pour le commercial)
+  // Fiche dans l'annuaire public : créée à l'activation, seulement si l'avocat l'a demandée et déclare l'accord du bâtonnier
+  annuaire: z.object({ ville: champVille }).optional(),
   parrain: z.string().trim().toUpperCase().max(20).optional(), // code de parrainage (lien d'un confrère)
 })
 
@@ -62,7 +64,7 @@ const cleEchecs = (email: string, ip?: string) => `login-echec:${email.toLowerCa
 const HASH_FACTICE = bcrypt.hashSync('mot-de-passe-factice-malafipro', 12)
 
 // Inscription depuis le site (déc. 2026) : la demande est validée par l'équipe avant l'accès (page « demande en cours »,
-// appel de bienvenue aux créneaux choisis). INSCRIPTION_ESSAI_IMMEDIAT=1 rétablit l'essai immédiat de 14 jours (T-03).
+// appel de bienvenue aux créneaux choisis). INSCRIPTION_ESSAI_IMMEDIAT=1 ouvre tout de suite le compte gratuit.
 const validationManuelle = () => process.env.INSCRIPTION_ESSAI_IMMEDIAT !== '1'
 /** Jeton de suivi de la demande : permet à la page « demande en cours » de connaître l'état du compte sans session. */
 const jetonSuivi = (id: string) => jwt.sign({ sub: id, but: 'suivi-demande' }, process.env.JWT_SECRET!, { expiresIn: '90d' })
@@ -90,8 +92,8 @@ router.post('/register', limiter('inscription-ip', 20, 3600), limiter('inscripti
     return
   }
 
-  const { email, password, nom, prenom, telephone, invitation, barreau, ville, structure, nbDossiers, message, langue, cabinet, specialites, jours, moment, parrain } = parse.data
-  const demande = { ville, structure, nbDossiers, message, cabinet, specialites, jours, moment }
+  const { email, password, nom, prenom, telephone, invitation, barreau, ville, structure, nbDossiers, message, langue, cabinet, specialites, jours, moment, parrain, offre, annuaire } = parse.data
+  const demande = { ville, structure, nbDossiers, message, cabinet, specialites, jours, moment, offre, annuaire }
   // Seulement les fournisseurs d'e-mail courants (gmail, outlook…) : pas d'adresses jetables
   if (!emailAutorise(email)) { res.status(400).json({ error: 'Adresse e-mail non acceptée' }); return }
 
@@ -116,10 +118,9 @@ router.post('/register', limiter('inscription-ip', 20, 3600), limiter('inscripti
   const parrainId = !inv && parrain ? (await prisma.user.findFirst({ where: { codeParrainage: parrain, statut: 'ACTIF' }, select: { id: true } }))?.id : undefined
   const passwordHash = await bcrypt.hash(password, 12)
   // Membre invité par un cabinet client : actif tout de suite, droits du rôle.
-  // Inscription depuis le site : essai de 14 jours ouvert immédiatement (T-03). La demande (ville, structure, nombre de
-  // dossiers) est gardée pour l'appel d'accompagnement du commercial, qui voit le compte dans /admin.
+  // Inscription depuis le site : offre gratuite, ouverte après validation (ou tout de suite, voir validationManuelle).
+  // La demande (ville, offre voulue, nombre de dossiers) est gardée pour l'appel du commercial, qui la voit dans /admin.
   const manuel = !inv && validationManuelle()
-  const essai = finEssai()
   const user = await prisma.$transaction(async (tx) => {
     const u = await tx.user.create({
       data: {
@@ -132,7 +133,7 @@ router.post('/register', limiter('inscription-ip', 20, 3600), limiter('inscripti
       },
     })
     if (!inv && !manuel) {
-      await tx.abonnement.create({ data: { userId: u.id, plan: 'SOLO', statut: 'ACTIF', maxDossiers: -1, essaiJusquAu: essai, dateFin: essai, note: 'Essai immédiat (inscription en ligne)' } })
+      await tx.abonnement.create({ data: { userId: u.id, ...ouverture('GRATUIT'), note: 'Ouvert à l’inscription en ligne' } })
     }
     return u
   })
@@ -140,7 +141,7 @@ router.post('/register', limiter('inscription-ip', 20, 3600), limiter('inscripti
   if (manuel) { res.status(201).json({ message: 'Compte créé', enAttente: true, suivi: jetonSuivi(user.id) }); return }
 
   // Session ouverte tout de suite : l'avocat arrive sur le parcours de bienvenue
-  res.status(201).json({ message: 'Compte créé', enAttente: false, essaiJusquAu: inv ? null : essai, ...(await ouvrirSession(user, req, res, true)) })
+  res.status(201).json({ message: 'Compte créé', enAttente: false, ...(await ouvrirSession(user, req, res, true)) })
 })
 
 /** État d'une demande d'inscription (page « demande en cours », sans session) : jeton de suivi reçu à l'inscription. */
@@ -387,7 +388,8 @@ router.get('/me', requireAuth, async (req: AuthRequest, res: Response): Promise<
       },
     },
   })
-  res.json(user && { ...user, droits: DROITS.filter((d) => !req.droitsRetires!.includes(d)) })
+  const d = droitsDe(await abonnementDe(req.userId!))
+  res.json(user && { ...user, droits: DROITS.filter((x) => !req.droitsRetires!.includes(x)), offre: { plan: d.plan, ia: d.ia !== 0 || user.role === 'ADMIN' } })
 })
 
 const ProfilSchema = z.object({
@@ -510,9 +512,8 @@ const INVITATION_JOURS = 14
 
 /** Places du cabinet : membres + invitations encore valables. `null` = l'offre ne permet pas d'inviter. */
 async function placesCabinet(userId: string, cabinetId: string | null) {
-  const a = await abonnementDe(userId)
-  if (!a || (a.plan !== 'CABINET' && a.plan !== 'SUR_MESURE')) return null
-  const max = OFFRES[a.plan].utilisateurs
+  const { plan, utilisateurs: max } = droitsDe(await abonnementDe(userId))
+  if (max === 1) return null
   const depuis = new Date(Date.now() - INVITATION_JOURS * 86_400_000)
   const [membres, enAttente] = cabinetId
     ? await Promise.all([
@@ -520,7 +521,7 @@ async function placesCabinet(userId: string, cabinetId: string | null) {
         prisma.invitation.count({ where: { accepteeAt: null, createdAt: { gt: depuis }, invitant: { cabinetId } } }),
       ])
     : [1, 0]
-  return { max, utilisees: membres + enAttente }
+  return { max, utilisees: membres + enAttente, secretaireSeulement: secretaireSeulement(plan) }
 }
 
 const InvitationSchema = z.object({ email: z.string().trim().toLowerCase().email(), role: z.enum(['AVOCAT', 'SECRETAIRE']) })
@@ -532,9 +533,10 @@ router.post('/equipe/invitations', requireAuth, async (req: AuthRequest, res: Re
   if (!me) { res.status(404).json({ error: 'Compte introuvable' }); return }
   // Dans un cabinet, seul le responsable invite (une secrétaire ne doit pas pouvoir ajouter des membres)
   if (me.cabinetId && me.role !== 'ASSOCIE_GERANT') { res.status(403).json({ error: 'Réservé au responsable du cabinet' }); return }
-  // Vente directe : inviter = utilisateurs supplémentaires, réservé aux offres « مكتب » et dans leur limite
+  // Vente directe : inviter = utilisateurs supplémentaires, dans la limite de l'offre
   const places = await placesCabinet(me.id, me.cabinetId)
-  if (!places) { res.status(403).json({ error: 'Offre cabinet requise pour inviter' }); return }
+  if (!places) { res.status(403).json({ error: 'Offre payante requise pour inviter' }); return }
+  if (places.secretaireSeulement && parse.data.role !== 'SECRETAIRE') { res.status(403).json({ error: 'Offre Essentiel : une secrétaire seulement' }); return }
   if (places.max >= 0 && places.utilisees >= places.max) { res.status(403).json({ error: "Limite d'utilisateurs atteinte" }); return }
   if (await prisma.user.findUnique({ where: { email: parse.data.email }, select: { id: true } })) { res.status(409).json({ error: 'Email déjà utilisé' }); return }
   // Première invitation : le cabinet est créé, l'invitant en devient le responsable.
@@ -599,7 +601,8 @@ router.post('/equipe/membres', requireAuth, async (req: AuthRequest, res: Respon
   const me = await responsable(req)
   if (!me) { res.status(403).json({ error: 'Réservé au responsable du cabinet' }); return }
   const places = await placesCabinet(me.id, me.cabinetId)
-  if (!places) { res.status(403).json({ error: 'Offre cabinet requise pour inviter' }); return }
+  if (!places) { res.status(403).json({ error: 'Offre payante requise pour inviter' }); return }
+  if (places.secretaireSeulement && parse.data.role !== 'SECRETAIRE') { res.status(403).json({ error: 'Offre Essentiel : une secrétaire seulement' }); return }
   if (places.max >= 0 && places.utilisees >= places.max) { res.status(403).json({ error: "Limite d'utilisateurs atteinte" }); return }
   if (!emailAutorise(d.email)) { res.status(400).json({ error: 'Adresse e-mail non acceptée' }); return }
   if (await prisma.user.findUnique({ where: { email: d.email }, select: { id: true } })) { res.status(409).json({ error: 'Email déjà utilisé' }); return }
@@ -632,6 +635,7 @@ router.patch('/equipe/membres/:id', requireAuth, async (req: AuthRequest, res: R
   if (!parse.success) { res.status(400).json({ error: 'Rôle invalide' }); return }
   const ok = await membreDuCabinet(req, req.params.id)
   if (!ok) { res.status(403).json({ error: 'Réservé au responsable du cabinet' }); return }
+  if (parse.data.role === 'AVOCAT' && (await placesCabinet(ok.me.id, ok.me.cabinetId))?.secretaireSeulement) { res.status(403).json({ error: 'Offre Essentiel : une secrétaire seulement' }); return }
   await prisma.user.update({ where: { id: ok.m.id }, data: parse.data })
   res.json({ ok: true, maj: 1 })
 })

@@ -5,9 +5,17 @@ import { routesArJuridictions } from './lib/juridictions'
 import { routesArBlog } from './lib/blog'
 import { HUB_LOIS } from './lib/lois'
 import { PAGE_CALCUL } from './lib/outilsPublics'
+import { RACINE_AR } from './lib/annuaire'
 
 // Pages publiques à adresse arabe servies par un dossier interne latin (pages « fonction », guides, annuaire des juridictions, blog).
 const ROUTES_AR = [...PAGES_FONCTIONS, HUB_GUIDES, ...GUIDES, ...routesArJuridictions(), ...routesArBlog(), HUB_LOIS, PAGE_CALCUL]
+
+// Annuaire des avocats : villes et fiches changent chaque jour, une règle par forme d'adresse au lieu d'une par page
+const ANNUAIRE_AR = [
+  { ar: encodeURI(RACINE_AR), interne: '/dalil-almuhamin' },
+  { ar: `${encodeURI(`${RACINE_AR}/مدينة`)}/:ville`, interne: '/dalil-almuhamin/ville/:ville' },
+  { ar: `${encodeURI(RACINE_AR)}/:slug`, interne: '/dalil-almuhamin/:slug' },
+]
 
 // En-têtes de sécurité pour toutes les pages (pas de CSP stricte : les styles en ligne de l'UI l'interdiraient)
 const SECURITE = [
@@ -61,12 +69,13 @@ const nextConfig: NextConfig = {
       // comparatifs : une seule page (tarifs, tableau comparatif détaillé)
       ...['/fr/comparatif-logiciels-avocat', '/fr/vs-avocatpro', '/fr/comparatif'].map((source) => ({ source, destination: '/fr/tarifs-logiciel-avocat#t-cmp', permanent: true })),
     ]
-    return [...alias, ...ROUTES_AR.map((p) => ({ source: p.arRoute, destination: encodeURI(p.ar), permanent: true }))]
+    return [...alias, ...ANNUAIRE_AR.map((p) => ({ source: p.interne, destination: p.ar, permanent: true })), ...ROUTES_AR.map((p) => ({ source: p.arRoute, destination: encodeURI(p.ar), permanent: true }))]
   },
   async rewrites() { 
     return [
       // source encodée (%D9%85…) : c'est la forme que Next compare au chemin demandé
       ...ROUTES_AR.map((p) => ({ source: encodeURI(p.ar), destination: p.arRoute })),
+      ...ANNUAIRE_AR.map((p) => ({ source: p.ar, destination: p.interne })),
       {
         source: '/api/:path*',
         destination: `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'}/api/v1/:path*`,

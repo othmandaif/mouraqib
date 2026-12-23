@@ -1,5 +1,5 @@
 import { randomBytes } from 'crypto'
-import { mkdir, readFile, rm, writeFile } from 'fs/promises'
+import { mkdir, readFile, rm, statfs, writeFile } from 'fs/promises'
 import path from 'path'
 import { logger } from '../../utils/logger'
 
@@ -9,7 +9,22 @@ import { logger } from '../../utils/logger'
  */
 export const PIECES_DIR = path.resolve(process.env.PIECES_DIR || 'donnees/pieces')
 export const TAILLE_MAX = 20 * 1024 * 1024
-export const QUOTA_OCTETS = (Number(process.env.PIECES_QUOTA_MO) || 2000) * 1024 * 1024
+/** Place à garder libre sur le disque du serveur : base, sauvegardes et journaux y sont aussi. */
+const RESERVE_OCTETS = 3 * 1024 ** 3
+
+/** Le quota d'une offre est une promesse, pas de la place réservée : on refuse avant que le disque ne soit plein. */
+export async function placeDisponible(octets: number): Promise<boolean> {
+  try {
+    await mkdir(PIECES_DIR, { recursive: true })
+    const d = await statfs(PIECES_DIR)
+    if (d.bavail * d.bsize - octets > RESERVE_OCTETS) return true
+    logger.error('Disque du serveur presque plein : pièces refusées. Agrandir le disque ou déplacer PIECES_DIR.')
+    return false
+  } catch (e) {
+    logger.warn('Espace disque illisible:', e)
+    return true
+  }
+}
 
 export const TYPES_PIECES = {
   'application/pdf': 'pdf',

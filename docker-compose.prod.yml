@@ -146,6 +146,27 @@ services:
     mem_limit: 2g
     cpus: 2
 
+  # Lecture avancée des scans (facultatif, pas démarré par « up ») : Surya OCR 2.5, voir docs/OUTILS.md. Environ 2 Go de mémoire
+  # et une à deux minutes par page courante avec 2 cœurs, sans carte graphique ; les pages attendent dans une file, une à la fois.
+  #   … --profile ocr up -d ocr
+  ocr:
+    profiles: ["ocr"]
+    image: ghcr.io/ggml-org/llama.cpp:server
+    restart: unless-stopped
+    command: ["--hf-repo", "datalab-to/surya-ocr-2.5-gguf", "--hf-file", "surya-2.5-Q8_0.gguf", "--mmproj-url", "https://huggingface.co/datalab-to/surya-ocr-2.5-gguf/resolve/main/surya-2.5-mmproj.gguf", "--host", "0.0.0.0", "--port", "8080", "--parallel", "1", "--ctx-size", "16384", "--jinja", "--special", "--threads", "${OCR_COEURS:-2}"]
+    environment:
+      LLAMA_API_KEY: ${OCR_CLE:-}
+    volumes:
+      - ocr_modeles:/root/.cache
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/health"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 600s      # premier démarrage : téléchargement du modèle
+    mem_limit: 3g
+    cpus: ${OCR_COEURS:-2}
+
   # Outil ponctuel (pas démarré par « up ») : insère les 73 tribunaux dans une base neuve
   #   docker compose -f docker-compose.prod.yml --env-file deploy/.env.prod run --rm seed
   seed:
@@ -162,5 +183,6 @@ volumes:
   redis_data:
   waha_sessions:
   dictee_modeles:
+  ocr_modeles:
   caddy_data:
   caddy_config:

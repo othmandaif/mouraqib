@@ -15,14 +15,12 @@ import { Parrainage } from '@/components/legal/Parrainage'
 import { MemoireAssistant } from '@/components/legal/MemoireAssistant'
 import { useApi } from '@/hooks/useApi'
 import { apiFetch } from '@/lib/api'
+import { BARREAUX } from '@/lib/barreaux'
 import { erreurAr } from '@/lib/erreurs'
 import { useToast } from '@/components/Toast'
 import { useEnvoi, Attente } from '@/components/ui/Chargement'
 import type { Preferences } from '@/components/legal/preferences'
 
-// Les 17 barreaux du Maroc (un barreau par ressort de cour d'appel ou groupe de cours : Agadir couvre Guelmim et Laâyoune,
-// Marrakech couvre Ouarzazate, Meknès couvre Errachidia, Nador couvre Al Hoceïma). Un ancien choix hors liste reste affiché.
-const BARREAUX = ['هيئة أكادير', 'هيئة بني ملال', 'هيئة الدار البيضاء', 'هيئة الجديدة', 'هيئة فاس', 'هيئة القنيطرة', 'هيئة خريبكة', 'هيئة مراكش', 'هيئة مكناس', 'هيئة الناظور', 'هيئة وجدة', 'هيئة الرباط', 'هيئة آسفي', 'هيئة سطات', 'هيئة طنجة', 'هيئة تازة', 'هيئة تطوان']
 // `texte` : libellé en clair pour les lecteurs d'écran (« واتساب، بداية أجل جديد »)
 const LIGNES: { k: keyof Preferences['matrice']; label: React.ReactNode; texte: string; verrou?: boolean }[] = [
   { k: 'delai48h', label: <>{tr('أجل عليكم خلال')}{' '}<span className="num">48</span>{' '}{tr('ساعة')}</>, texte: tr('أجل عليكم خلال 48 ساعة'), verrou: true },
@@ -86,7 +84,7 @@ export default function ParametresPage() {
   const { t, langue, changerLangue } = useLangue()
   const { data: prefsData } = useApi<{ whatsappNumero: string | null; whatsappVerifie: boolean; whatsappActif: boolean; preferences: Preferences }>('/alertes/preferences')
   const { data: sync, refetch: refetchSync } = useApi<{ actifs: number; derniereVerif: string | null; prochaineVerif: string | null }>('/dossiers/sync-statut')
-  const { data: equipe, refetch: refetchEquipe } = useApi<{ membres: { id: string; nom: string; prenom: string; email: string; role: string; droitsRetires?: string[]; doitChangerMdp?: boolean }[]; invitations: { id: string; email: string; role: string; token: string }[]; places?: { max: number; utilisees: number } | null; peutInviter?: boolean }>('/auth/equipe')
+  const { data: equipe, refetch: refetchEquipe } = useApi<{ membres: { id: string; nom: string; prenom: string; email: string; role: string; droitsRetires?: string[]; doitChangerMdp?: boolean }[]; invitations: { id: string; email: string; role: string; token: string }[]; places?: { secretaireSeulement?: boolean; max: number; utilisees: number } | null; peutInviter?: boolean }>('/auth/equipe')
   const { data: sessions, refetch: refetchSessions } = useApi<{ id: string; userAgent: string | null; createdAt: string; ip?: string | null; actuelle: boolean }[]>('/auth/sessions')
   const [section, setSection] = useState('acc')
   const [prefs, setPrefs] = useState<Preferences | null>(null)
@@ -362,9 +360,9 @@ export default function ParametresPage() {
           <section id="team" className="pr-card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
               <h2 style={{ display: 'flex', alignItems: 'center', gap: 10 }}><IconeRonde Icon={Users} taille={40} />{tr('الفريق')}</h2>
-              {equipe?.peutInviter && <button type="button" className="pr-btn p mp-action" aria-expanded={formInvite} onClick={() => setFormInvite((v) => !v)}>{tr('إضافة عضو')}</button>}
+              {equipe?.peutInviter && <button type="button" className="pr-btn p mp-action" aria-expanded={formInvite} onClick={() => { if (equipe.places?.secretaireSeulement) setInvite((i) => ({ ...i, role: 'SECRETAIRE', droitsRetires: ['SUPPRESSION_DOSSIERS'] })); setFormInvite((v) => !v) }}>{tr('إضافة عضو')}</button>}
             </div>
-            {equipe && !equipe.places && <p style={{ margin: 0, fontSize: 14, color: '#3B4A47' }}>{tr('دعوة أعضاء الفريق (محامون وكتّاب يتابعون نفس الملفات) متاحة في عرض «مكتب». تواصلوا معنا لتغيير العرض.')}</p>}
+            {equipe && !equipe.places && <p style={{ margin: 0, fontSize: 14, color: '#3B4A47' }}>{tr('العرض المجاني لمحامٍ واحد. يضيف عرض «أساسي» حساباً لكاتبكم، وعرض «مكتب» حسابات لمحامين وكتّاب يتابعون نفس الملفات.')}{' '}<Link href="/abonnement" style={{ fontWeight: 600 }}>{tr('مقارنة العروض')}</Link></p>}
             {equipe?.places && equipe.places.max > 0 && <p style={{ margin: 0, fontSize: 14, color: '#5E6B67' }}>{tr('المستخدمون:')}{' '}<span className="num">{equipe.places.utilisees}</span>{' '}{tr('من')}{' '}<span className="num">{equipe.places.max}</span>{' '}{tr('(مع الدعوات المعلّقة) · يتشارك الفريق نفس الملفات والآجال والمفكرة.')}</p>}
             {acces && (
               // Fenêtre au premier plan : avant, l'encadré s'affichait en haut de la section, hors de l'écran après le formulaire
@@ -434,7 +432,8 @@ export default function ParametresPage() {
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
                 <label className="pr-l" style={{ flex: '2 1 220px' }}>{tr('البريد الإلكتروني')}<input className="pr-in" type="email" required dir="ltr" placeholder="nom@gmail.com" value={invite.email} onChange={(e) => setInvite({ ...invite, email: e.target.value })} style={{ textAlign: 'start' }} />
                   <span style={{ fontSize: 12, fontWeight: 400, color: '#5E6B67' }}>{tr('هو معرّف الدخول. بريد Gmail أو Outlook أو ما شابه.')}</span></label>
-                <label className="pr-l" style={{ flex: '1 1 140px' }}>{tr('الدور')}<select className="pr-in" value={invite.role} onChange={(e) => setInvite({ ...invite, role: e.target.value, droitsRetires: e.target.value === 'SECRETAIRE' ? ['SUPPRESSION_DOSSIERS'] : [] })}><option value="AVOCAT">{tr('محامٍ')}</option><option value="SECRETAIRE">{tr('كاتب')}</option></select></label>
+                <label className="pr-l" style={{ flex: '1 1 140px' }}>{tr('الدور')}<select className="pr-in" value={invite.role} onChange={(e) => setInvite({ ...invite, role: e.target.value, droitsRetires: e.target.value === 'SECRETAIRE' ? ['SUPPRESSION_DOSSIERS'] : [] })}>{!equipe?.places?.secretaireSeulement && <option value="AVOCAT">{tr('محامٍ')}</option>}<option value="SECRETAIRE">{tr('كاتب')}</option></select>
+                  {equipe?.places?.secretaireSeulement && <span style={{ fontSize: 12, fontWeight: 400, color: '#5E6B67' }}>{tr('عرضكم يشمل حساباً لكاتب. لإضافة محامٍ، اختاروا عرض «مكتب».')}</span>}</label>
               </div>
               <fieldset style={{ border: 0, margin: 0, padding: 0, display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
                 <legend style={{ fontSize: 14, fontWeight: 600, marginBottom: 6 }}>{tr('الصلاحيات')}{' '}<span style={{ fontWeight: 400, color: '#5E6B67' }}>{tr('(اضغطوا لمنح أو سحب صلاحية؛ يمكن تعديلها لاحقاً)')}</span></legend>

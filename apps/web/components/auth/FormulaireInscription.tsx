@@ -4,7 +4,7 @@
 //   2. Votre cabinet : nom du cabinet, ville, spécialités, nombre de dossiers, jours et moment pour l'appel de bienvenue.
 // La demande est ensuite validée par l'équipe : l'avocat arrive sur /demande (suivi en direct, components/auth/SuiviDemande.tsx).
 // Membre invité par un cabinet (?invitation=) : une seule étape, compte ouvert tout de suite.
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft, Check, CalendarClock } from 'lucide-react'
@@ -16,7 +16,8 @@ import { EnCours } from '@/components/ui/Chargement'
 import { useLangue } from '@/lib/langue'
 
 import { CLE_DEMANDE, SPECIALITES, JOURS, MOMENTS } from '@/lib/inscription'
-import { PRIX } from '@/lib/prix'
+import { PLANS, PRIX } from '@/lib/prix'
+import { VILLES_ANNUAIRE, villeSaisie } from '@/lib/annuaire'
 
 const VOLUMES: [string, string][] = [['MOINS_50', 'أقل من 50'], ['50_200', '50 إلى 200'], ['200_500', '200 إلى 500'], ['PLUS_500', 'أكثر من 500']]
 
@@ -33,7 +34,7 @@ const CSS = `
 .ins-groupe{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;min-width:0}
 .ins-groupe legend{font-size:14px;font-weight:600;padding:0;margin-bottom:8px}
 .ins-aide{font-size:13px;font-weight:400;color:#5E6B67}
-.ins-essai{margin:6px auto 0;max-width:440px;font-size:14px;line-height:1.6;color:#0B4A40;background:#E3F0EC;border-radius:10px;padding:8px 12px}
+.ins-gratuit{margin:6px auto 0;max-width:440px;font-size:14px;line-height:1.6;color:#0B4A40;background:#E3F0EC;border-radius:10px;padding:8px 12px}
 .ins-info{display:flex;gap:10px;align-items:flex-start;background:#F1F8F5;border:1px solid #CDE5DD;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.7;color:#0B4A40}
 .ins-info svg{flex:none;margin-top:3px}
 .ins-actions{display:flex;gap:10px}
@@ -70,6 +71,10 @@ export function FormulaireInscription({ invitation = '', titre = 'h1' }: { invit
   const haut = useRef<HTMLDivElement>(null)
   const [loading, setLoading] = useState(false)
   const [accepte, setAccepte] = useState(false)
+  const [annuaire, setAnnuaire] = useState(false)
+  // Offre choisie sur la page des tarifs (?offre=), lue après l'affichage : la page est générée d'avance
+  const [offre, setOffre] = useState<(typeof PLANS)[number]>()
+  useEffect(() => { const code = new URLSearchParams(window.location.search).get('offre'); setOffre(PLANS.find((p) => p.code === code)) }, [])
   const router = useRouter()
   const { t, tx, langue } = useLangue()
   const fr = langue === 'fr'
@@ -89,6 +94,7 @@ export function FormulaireInscription({ invitation = '', titre = 'h1' }: { invit
       : specialites.length === 0 ? t('اختاروا تخصصاً واحداً على الأقل.')
       : jours.length === 0 ? t('اختاروا يوماً واحداً على الأقل للاتصال بكم.')
       : moment.length === 0 ? t('اختاروا الوقت المناسب للاتصال.')
+      : annuaire && !villeSaisie(form.ville) ? t('اختاروا مدينتكم من القائمة لإنشاء بطاقتكم في الدليل.')
       : !accepte ? t('وافقوا على شروط الاستعمال وسياسة الخصوصية للمتابعة.') : ''
 
   const envoyer = async () => {
@@ -98,7 +104,7 @@ export function FormulaireInscription({ invitation = '', titre = 'h1' }: { invit
         email: form.email.trim(), password: form.password, prenom: mots[0], nom: mots.slice(1).join(' '), telephone: normaliserMaroc(form.telephone), langue,
         ...(invitation ? { invitation } : {
           cabinet: form.cabinet.trim(), ville: form.ville.trim() || undefined, specialites, jours, moment: moment[0],
-          nbDossiers: volume[0], structure: undefined,
+          nbDossiers: volume[0], offre: offre?.code, annuaire: annuaire ? { ville: villeSaisie(form.ville)!.code } : undefined,
           parrain: new URLSearchParams(window.location.search).get('parrain')?.slice(0, 20) || undefined, // lien d'invitation d'un confrère
         }),
       }
@@ -152,7 +158,9 @@ export function FormulaireInscription({ invitation = '', titre = 'h1' }: { invit
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6, textAlign: 'center' }}>
         <Titre style={{ margin: 0, fontSize: 26, fontWeight: 600 }}>{t(invitation ? 'إنشاء حساب' : 'أنشئوا حساب مكتبكم')}</Titre>
         <p style={{ margin: 0, fontSize: 15, color: '#5E6B67' }}>{t(invitation ? 'تمت دعوتكم للانضمام إلى مكتب على ملفاتي.' : 'أقل من دقيقتين · مخصص للمحامين')}</p>
-        {!invitation && <p className="ins-essai">{tx('تجربة مجانية {n} يوماً، دون بطاقة بنكية. في نهايتها لا يُقتطع أي مبلغ: نتصل بكم، وتختارون الاشتراك أو التوقف.', { n: <span className="num">{PRIX.essaiJours}</span> })}</p>}
+        {!invitation && <p className="ins-gratuit">{offre && offre.code !== 'GRATUIT'
+          ? tx('العرض المختار: {offre}. لا دفع الآن: يتصل بكم فريقنا للاتفاق على الأداء.', { offre: <strong>{t(offre.nom)}{offre.prix ? <> · <span className="num">{offre.prix}</span> {t('درهم/شهر')}</> : null}</strong> })
+          : tx('حساب مجاني: {n} ملفات، دون بطاقة بنكية ودون مدة محددة. تنتقلون إلى عرض مدفوع متى شئتم.', { n: <span className="num">{PRIX.gratuit.dossiers}</span> })}</p>}
       </div>
 
       {!invitation && (
@@ -196,13 +204,18 @@ export function FormulaireInscription({ invitation = '', titre = 'h1' }: { invit
         <form onSubmit={creer} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 12 }}>
             <label className="mp-field">{t('اسم المكتب')}<input className="mp-input" autoComplete="organization" value={form.cabinet} onChange={set('cabinet')} required maxLength={160} placeholder={t('مثلاً: مكتب الأستاذ العلوي')} /></label>
-            <label className="mp-field">{t('المدينة')}<input className="mp-input" autoComplete="address-level2" value={form.ville} onChange={set('ville')} maxLength={80} placeholder={t('مثلاً: الدار البيضاء')} /></label>
+            <label className="mp-field">{t('المدينة')}<input className="mp-input" autoComplete="address-level2" value={form.ville} onChange={set('ville')} maxLength={80} list="ins-villes" placeholder={t('مثلاً: الدار البيضاء')} /></label>
+            <datalist id="ins-villes">{VILLES_ANNUAIRE.map((v) => <option key={v.code} value={fr ? v.fr : v.ar} />)}</datalist>
           </div>
           <fieldset className="ins-groupe"><legend>{t('تخصصاتكم')}</legend><Puces options={SPECIALITES} valeur={specialites} multiple onChange={setSpecialites} t={t} /></fieldset>
           <fieldset className="ins-groupe"><legend>{t('عدد الملفات الجارية')} <span className="ins-aide">({t('اختياري')})</span></legend><Puces options={VOLUMES} valeur={volume} onChange={setVolume} t={t} /></fieldset>
           <div className="ins-info"><CalendarClock size={18} aria-hidden /><span><strong>{t('متى نتصل بكم؟')}</strong><br />{t('يراجع فريقنا كل حساب قبل تفعيله، ويتصل بكم في الوقت الذي تختارونه لتقديم البرنامج وإضافة ملفاتكم الأولى معكم.')}</span></div>
           <fieldset className="ins-groupe"><legend>{t('الأيام المناسبة')}</legend><Puces options={JOURS} valeur={jours} multiple onChange={setJours} t={t} /></fieldset>
           <fieldset className="ins-groupe"><legend>{t('الوقت المفضل')}</legend><Puces options={MOMENTS} valeur={moment} onChange={setMoment} t={t} /></fieldset>
+          <label style={{ display: 'flex', alignItems: 'flex-start', gap: 10, fontSize: 14, lineHeight: 1.7, color: '#3B4A47' }}>
+            <input type="checkbox" checked={annuaire} onChange={(e) => setAnnuaire(e.target.checked)} style={{ flex: 'none', width: 22, height: 22, marginTop: 3 }} />
+            <span>{t('أريد بطاقة مجانية باسمي في دليل المحامين، تظهر في Google، وأصرّح أنني حاصل على ترخيص النقيب.')} <span className="ins-aide">{t('(اختياري، ويمكن تعديلها أو حذفها في أي وقت)')}</span></span>
+          </label>
           {consentement}
           {error && <FormAlert>{error}</FormAlert>}
           <div className="ins-actions">

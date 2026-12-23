@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useAuth, aDroit } from '@/hooks/useAuth'
 import { useLangue, pageConnexion } from '@/lib/langue'
 import { RechercheGlobale } from '@/components/layout/RechercheGlobale'
+import { OffreRequise } from '@/components/ui/OffreRequise'
 import type { AbonnementCourant } from '@/lib/abonnement'
 import { useApi } from '@/hooks/useApi'
 import { ToastProvider } from '@/components/Toast'
@@ -17,11 +18,11 @@ import { SuiviNouveautes, type Compteurs } from '@/components/layout/SuiviNouvea
 import { MenuNotifications } from '@/components/layout/MenuNotifications'
 import {
   Home, FolderOpen, Clock, Bell, Calendar, Menu, X, Sparkles, FileText, SlidersHorizontal, LogOut, Search, Users, Inbox, Wallet, Activity, ShieldCheck,
-  Contact, Receipt, Plus, ChevronRight, ChevronLeft, Newspaper } from 'lucide-react'
+  Contact, BookUser, Receipt, Plus, ChevronRight, ChevronLeft, Newspaper } from 'lucide-react'
 
 interface AppShellProps { children: React.ReactNode }
 
-type NavItem = { href: string; label: string; Icon: typeof Home; badge?: 'deadlines' | 'dossiers' | 'alertes' | 'demandes'; droit?: string }
+type NavItem = { href: string; label: string; Icon: typeof Home; badge?: 'deadlines' | 'dossiers' | 'alertes' | 'demandes'; droit?: string; avocat?: boolean }
 const NAV: { section?: string; items: NavItem[] }[] = [
   { items: [
     { href: '/dashboard', label: 'الرئيسية', Icon: Home },
@@ -40,6 +41,7 @@ const NAV: { section?: string; items: NavItem[] }[] = [
   { section: 'المكتب', items: [
     { href: '/clients', label: 'الموكلون', Icon: Contact, droit: 'CRM' },
     { href: '/facturation', label: 'الفوترة', Icon: Receipt, droit: 'FACTURATION' },
+    { href: '/ma-fiche', label: 'بطاقتي في الدليل', Icon: BookUser, avocat: true }, // annuaire public : une secrétaire n'a pas de fiche
     { href: '/parametres', label: 'الإعدادات', Icon: SlidersHorizontal },
   ] },
 ]
@@ -48,6 +50,7 @@ const NAV_ADMIN: { section?: string; items: NavItem[] }[] = [
   { items: [
     { href: '/admin', label: 'طلبات التسجيل', Icon: Inbox, badge: 'demandes' },
     { href: '/admin/comptes', label: 'الحسابات والاشتراكات', Icon: Users },
+    { href: '/admin/annuaire', label: 'دليل المحامين', Icon: Contact },
     { href: '/admin/compta', label: 'المحاسبة', Icon: Wallet },
     { href: '/admin/sante', label: 'سلامة النظام', Icon: Activity },
   ] },
@@ -165,6 +168,9 @@ export function AppShell({ children }: AppShellProps) {
   const [defile, setDefile] = useState(false)
   const { aide, fermerAide } = useRaccourcis(!!user && user.role !== 'ADMIN')
   const { data: abo } = useApi<AbonnementCourant>(user && user.role !== 'ADMIN' ? '/abonnements/current' : null)
+  // Offre gratuite : pas d'assistant. Un abonnement expiré garde ses anciennes conversations ; un document déjà écrit reste ouvert.
+  const sansIA = abo && abo.droits.ia === 0 && abo.abonnement?.etat !== 'EXPIRE' && ((p: string) =>
+    droitDePage(p) === 'IA' && !p.startsWith('/documents/') && !(p === '/documents' && window.location.search.includes('id=')))
   const [aboMasque, setAboMasque] = useState(false)
   // Barre latérale repliée (icônes seules) : préférence gardée sur cet appareil
   const [repliePref, setReplie] = useState(() => { try { return localStorage.getItem('malafipro_menu_replie') === '1' } catch { return false } })
@@ -250,7 +256,7 @@ export function AppShell({ children }: AppShellProps) {
   // Rubriques dont le responsable du cabinet a retiré le droit : masquées (l'API refuse de toute façon)
   const navLinks = (onClick?: () => void, compact = false) => {
     let n = 0 // rang de la rubrique : délai d'apparition en cascade
-    return (estAdmin ? NAV_ADMIN : NAV).map((g) => ({ ...g, items: g.items.filter((i) => !i.droit || aDroit(user, i.droit)) })).filter((g) => g.items.length).map((grp, gi) => (
+    return (estAdmin ? NAV_ADMIN : NAV).map((g) => ({ ...g, items: g.items.filter((i) => (!i.droit || aDroit(user, i.droit)) && !(i.avocat && user?.role === 'SECRETAIRE')) })).filter((g) => g.items.length).map((grp, gi) => (
       <div key={gi} role="group" aria-label={grp.section && t(grp.section)} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         {grp.section ? <span className="mp-sec mp-entree" style={{ '--i': n } as React.CSSProperties} aria-hidden>{t(grp.section)}</span> : gi > 0 && <span className="mp-sep" aria-hidden />}
         {gi > 0 && grp.section && <span className="mp-sep repli" aria-hidden />}
@@ -358,14 +364,16 @@ export function AppShell({ children }: AppShellProps) {
               {userBlock}
             </span>
           </div>
-          {abo?.abonnement && ['A_RENOUVELER', 'GRACE', 'EXPIRE'].includes(abo.abonnement.etat) && !aboMasque && pathname !== '/abonnement' && (
+          {abo?.abonnement && ['A_RENOUVELER', 'ATTENTE_PAIEMENT', 'GRACE', 'EXPIRE'].includes(abo.abonnement.etat) && !aboMasque && pathname !== '/abonnement' && (
             <div role="status" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, background: '#FFFFFF', border: '1px solid #E4E0D6', borderRadius: 12, padding: '10px 14px', marginBottom: 16, fontSize: 14 }}>
               <span style={{ flex: '1 1 220px', color: '#3B4A47' }}>
                 {abo.abonnement.etat === 'A_RENOUVELER'
                   ? tx('تنتهي فترة اشتراككم بعد {n} أيام.', { n: <span className="num">{abo.abonnement.joursRestants}</span> })
+                  : abo.abonnement.etat === 'ATTENTE_PAIEMENT' ? t('حسابكم مفتوح في انتظار دفعتكم الأولى.')
+                  : abo.abonnement.etat === 'EXPIRE' ? t('انتهى اشتراككم: حسابكم يعمل الآن بحدود العرض المجاني. ملفاتكم الحالية ما زالت متابَعة.')
                   : t('انتهت فترة اشتراككم. التنبيهات مستمرة، تواصلوا معنا للتجديد.')}
               </span>
-              <Link href="/abonnement" style={{ fontWeight: 600, color: '#0E5A4E', minHeight: 40, display: 'inline-flex', alignItems: 'center' }}>{t('التجديد')}</Link>
+              <Link href="/abonnement" style={{ fontWeight: 600, color: '#0E5A4E', minHeight: 40, display: 'inline-flex', alignItems: 'center' }}>{t(abo.abonnement.etat === 'ATTENTE_PAIEMENT' ? 'اشتراكي' : 'التجديد')}</Link>
               <button type="button" onClick={() => setAboMasque(true)} aria-label={t('إخفاء')} className="mp-icon-btn" style={{ width: 40, height: 40 }}><X size={16} aria-hidden /></button>
             </div>
           )}
@@ -375,7 +383,7 @@ export function AppShell({ children }: AppShellProps) {
               <span style={{ fontSize: 15, color: '#3B4A47', lineHeight: 1.7 }}>{t('لم يمنحكم مسؤول المكتب صلاحية الوصول إليها. تواصلوا معه إن كنتم تحتاجونها.')}</span>
               <Link href="/dashboard" className="mp-action" style={{ background: 'var(--mp-action)', color: 'var(--mp-action-texte)', borderRadius: 999, padding: '0 20px', minHeight: 44, display: 'inline-flex', alignItems: 'center', fontWeight: 600, textDecoration: 'none' }}>{t('العودة إلى الرئيسية')}</Link>
             </div>
-          ) : children}
+          ) : sansIA && sansIA(pathname) ? <OffreRequise /> : children}
         </main>
         <RechercheGlobale ouvert={recherche} onFermer={() => setRecherche(false)} />
         {aide && <AideRaccourcis onFermer={fermerAide} />}

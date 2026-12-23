@@ -16,6 +16,8 @@ export interface AuthRequest extends Request {
   equipe?: string[]
   /** Droits retirés par le responsable du cabinet (voir DROITS). */
   droitsRetires?: string[]
+  /** Offre Premium : modèle le plus puissant pour cette demande (posé par verifierAbonnementIA). */
+  iaPremium?: boolean
 }
 
 /** Droits qu'un responsable de cabinet peut retirer à un membre. */

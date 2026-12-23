@@ -8,13 +8,14 @@ import { SITE, PAGES_FONCTIONS, PAGES_CONFIANCE } from '@/lib/pagesPubliques'
 import { HUB_GUIDES } from '@/lib/guidesPublics'
 import { HUB_BLOG } from '@/lib/blog'
 import { HUB_LOIS } from '@/lib/lois'
+import { RACINE_AR } from '@/lib/annuaire'
 import { HUB_JURIDICTIONS, PAGE_MAHAKIM } from '@/lib/juridictions'
 import { PAGE_CALCUL } from '@/lib/outilsPublics'
 
 // Pages publiques arabes : leur langue est dans l'adresse, comme / et /fr. /login, /register et /demande sont les versions
 // arabes de /fr/login, /fr/register et /fr/demande (avant, la langue mémorisée les affichait en français : bascule inopérante). Le script n'y applique jamais la langue
 // mémorisée (avant, un visiteur passé par /fr voyait une page arabe en gauche à droite).
-const PUBLIQUES_AR = ['/', '/login', '/register', '/demande', ...PAGES_FONCTIONS.flatMap((p) => [p.ar, p.arRoute]), HUB_GUIDES.ar, HUB_GUIDES.arRoute, HUB_BLOG.ar, HUB_BLOG.arRoute, HUB_LOIS.ar, HUB_LOIS.arRoute, ...PAGES_CONFIANCE.map((p) => p.ar), HUB_JURIDICTIONS.ar, HUB_JURIDICTIONS.arRoute, PAGE_MAHAKIM.ar, PAGE_MAHAKIM.arRoute, PAGE_CALCUL.ar, PAGE_CALCUL.arRoute, '/suivi']
+const PUBLIQUES_AR = ['/', '/login', '/register', '/demande', ...PAGES_FONCTIONS.flatMap((p) => [p.ar, p.arRoute]), HUB_GUIDES.ar, HUB_GUIDES.arRoute, HUB_BLOG.ar, HUB_BLOG.arRoute, HUB_LOIS.ar, HUB_LOIS.arRoute, ...PAGES_CONFIANCE.map((p) => p.ar), HUB_JURIDICTIONS.ar, HUB_JURIDICTIONS.arRoute, PAGE_MAHAKIM.ar, PAGE_MAHAKIM.arRoute, PAGE_CALCUL.ar, PAGE_CALCUL.arRoute, RACINE_AR, '/dalil-almuhamin', '/suivi']
 
 // Page publique (/fr… ou arabe ci-dessus) : sa langue est mémorisée pour les pages qui suivent (connexion, inscription),
 // même si un ancien jeton traîne dans le navigateur. Ailleurs (connexion, app) : la langue mémorisée est appliquée avant

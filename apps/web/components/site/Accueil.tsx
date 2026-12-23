@@ -33,7 +33,7 @@ function Capture({ e, alt, prioritaire }: { e: Ecran; alt: string; prioritaire?:
   )
 }
 
-export function Accueil({ lang, restants }: { lang: Langue; restants: number | null }) {
+export function Accueil({ lang }: { lang: Langue }) {
   const x = TXT_ACCUEIL[lang]
   const t = lang === 'ar' ? AR : FR
   const ar = lang === 'ar'
@@ -193,7 +193,7 @@ export function Accueil({ lang, restants }: { lang: Langue; restants: number | n
             <h2 id="t-prix" className="st-h2">{x.prixTitre}</h2>
             <p className="st-lead">{x.prixLead}</p>
           </div>
-          <Offres lang={lang} restants={restants} court />
+          <Offres lang={lang} court />
           <p style={{ textAlign: 'center', margin: '8px 0 0' }}><Link href={cheminPage('tarifs', lang)} className="st-lien">{x.comparer}<Fleche size={16} aria-hidden /></Link></p>
         </div>
       </section>

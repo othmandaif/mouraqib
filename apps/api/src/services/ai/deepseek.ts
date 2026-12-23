@@ -8,6 +8,26 @@ const MODEL = ['deepseek-chat', 'deepseek-reasoner'].includes(DEMANDE) ? 'deepse
 /** Réponse directe, comme « deepseek-chat » : sans ce réglage, les modèles actuels réfléchissent d'abord (lent, plus cher). */
 const SANS_REFLEXION = { thinking: { type: 'disabled' } }
 const API_KEY = process.env.DEEPSEEK_API_KEY
+/** Offre Premium : modèle le plus puissant, qui raisonne avant de répondre (environ dix fois plus cher). */
+const MODEL_PREMIUM = process.env.DEEPSEEK_MODEL_PREMIUM || 'deepseek-v4-pro'
+
+/** Modèle et longueur d'un appel. Le raisonnement compte dans max_tokens : sans marge, la réponse serait coupée. */
+function reglages(premium: boolean | undefined, maxTokens: number, raisonner = true) {
+  if (!premium) return { model: MODEL, max_tokens: maxTokens, ...SANS_REFLEXION }
+  return raisonner ? { model: MODEL_PREMIUM, max_tokens: maxTokens + 8000, thinking: { type: 'enabled' } } : { model: MODEL_PREMIUM, max_tokens: maxTokens * 2, ...SANS_REFLEXION }
+}
+
+/** Modèle Premium refusé ou saturé avant le premier mot : la demande repart avec le modèle habituel, l'avocat a sa réponse. */
+async function avecRepli<T>(premium: boolean | undefined, signal: AbortSignal | undefined, fn: (premium: boolean) => Promise<T>): Promise<T> {
+  if (!premium) return fn(false)
+  try { return await fn(true) } catch (e) {
+    if (signal?.aborted || e instanceof FluxInterrompu) throw e
+    logger.warn(`Modèle Premium indisponible, modèle habituel: ${(e as Error).message}`)
+    return fn(false)
+  }
+}
+/** Le flux s'est coupé après le début de la réponse : la relancer l'écrirait deux fois. */
+class FluxInterrompu extends Error {}
 
 export interface ChatMessage {
   role: 'system' | 'user' | 'assistant'
@@ -20,6 +40,7 @@ interface AskOptions {
   maxTokens?: number
   timeoutMs?: number    // défaut 60 s ; court pour les petites décisions (routage du chat)
   tentatives?: number   // défaut 2
+  premium?: boolean     // offre Premium : modèle le plus puissant
 }
 
 function ensureKey() {
@@ -32,23 +53,21 @@ function ensureKey() {
  * Appel simple (non-stream). Retourne le texte de la réponse.
  * Si options.json = true, parse et retourne l'objet (avec nettoyage des ```json).
  */
-export async function askDeepseek<T = string>(
-  system: string,
-  user: string,
-  options: AskOptions = {},
-): Promise<T> {
+export async function askDeepseek<T = string>(system: string, user: string, options: AskOptions = {}): Promise<T> {
+  return avecRepli(options.premium, undefined, (premium) => demander<T>(system, user, premium ? { ...options, premium, tentatives: 1, timeoutMs: 150_000 } : { ...options, premium }))
+}
+
+async function demander<T>(system: string, user: string, options: AskOptions): Promise<T> {
   ensureKey()
   const { json = false, temperature = 0.3, maxTokens = 1500, timeoutMs = 60_000, tentatives = 2 } = options
 
   const body: Record<string, unknown> = {
-    model: MODEL,
+    ...reglages(options.premium, maxTokens),
     messages: [
       { role: 'system', content: system },
       { role: 'user', content: user },
     ],
     temperature,
-    max_tokens: maxTokens,
-    ...SANS_REFLEXION,
   }
   if (json) body.response_format = { type: 'json_object' }
 
@@ -101,11 +120,12 @@ export async function askDeepseek<T = string>(
  * Appel en streaming (pour le chat). Appelle onToken pour chaque fragment.
  * Retourne le texte complet à la fin.
  */
-export async function streamDeepseek(
-  messages: ChatMessage[],
-  onToken: (chunk: string) => void,
-  options: { temperature?: number; maxTokens?: number; signal?: AbortSignal } = {},
-): Promise<string> {
+export async function streamDeepseek(messages: ChatMessage[], onToken: (chunk: string) => void, options: OptionsFlux = {}): Promise<string> {
+  return avecRepli(options.premium, options.signal, (premium) => ecouter(messages, onToken, { ...options, premium }))
+}
+interface OptionsFlux { temperature?: number; maxTokens?: number; signal?: AbortSignal; premium?: boolean }
+
+async function ecouter(messages: ChatMessage[], onToken: (chunk: string) => void, options: OptionsFlux): Promise<string> {
   ensureKey()
   const { temperature = 0.6, maxTokens = 1500, signal } = options
 
@@ -115,7 +135,7 @@ export async function streamDeepseek(
       'Content-Type': 'application/json',
       Authorization: `Bearer ${API_KEY}`,
     },
-    body: JSON.stringify({ model: MODEL, messages, temperature, max_tokens: maxTokens, stream: true, ...SANS_REFLEXION }),
+    body: JSON.stringify({ ...reglages(options.premium, maxTokens), messages, temperature, stream: true }),
     signal, // l'avocat ferme la page : on arrête la génération (et la facturation)
   })
 
@@ -130,7 +150,7 @@ export async function streamDeepseek(
   let buffer = ''
 
   while (true) {
-    const { done, value } = await reader.read()
+    const { done, value } = await reader.read().catch((e) => { throw full && !signal?.aborted ? new FluxInterrompu((e as Error).message) : e })
     if (done) break
     buffer += decoder.decode(value, { stream: true })
     const lines = buffer.split('\n')
@@ -149,6 +169,7 @@ export async function streamDeepseek(
       }
     }
   }
+  if (!full.trim() && options.premium) throw new Error('réponse vide')
   return full
 }
 
@@ -157,13 +178,18 @@ export type MessageOutils = ChatMessage | { role: 'assistant'; content: string |
 export interface Outil { type: 'function'; function: { name: string; description: string; parameters: object } }
 
 /** Un tour de conversation avec outils : le modèle répond, ou demande des outils (exécutés par l'appelant). */
-export async function appelerOutils(messages: MessageOutils[], outils: Outil[], options: { signal?: AbortSignal; timeoutMs?: number } = {}): Promise<{ texte: string; appels: AppelOutil[] }> {
+export async function appelerOutils(messages: MessageOutils[], outils: Outil[], options: OptionsOutils = {}): Promise<{ texte: string; appels: AppelOutil[] }> {
+  return avecRepli(options.premium, options.signal, (premium) => tourOutils(messages, outils, { ...options, premium }))
+}
+interface OptionsOutils { signal?: AbortSignal; timeoutMs?: number; premium?: boolean }
+
+async function tourOutils(messages: MessageOutils[], outils: Outil[], options: OptionsOutils): Promise<{ texte: string; appels: AppelOutil[] }> {
   ensureKey()
   const delai = AbortSignal.timeout(options.timeoutMs ?? 40_000)
   const res = await fetch(`${BASE_URL}/chat/completions`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${API_KEY}` },
-    body: JSON.stringify({ model: MODEL, messages, tools: outils, tool_choice: 'auto', temperature: 0.1, max_tokens: 1500, ...SANS_REFLEXION }),
+    body: JSON.stringify({ ...reglages(options.premium, 1500, false), messages, tools: outils, tool_choice: 'auto', temperature: 0.1 }),
     signal: options.signal ? AbortSignal.any([options.signal, delai]) : delai,
   })
   if (!res.ok) throw new Error(`DeepSeek outils ${res.status}: ${(await res.text().catch(() => '')).slice(0, 200)}`)

@@ -55,7 +55,7 @@ router.post('/modifier', requireAuth, verifierAbonnementIA, limiter('ia-doc', 60
     return
   }
   try {
-    const contenu = await modifierDocument({ contenuActuel, instruction, langue })
+    const contenu = await modifierDocument({ contenuActuel, instruction, langue, premium: req.iaPremium })
     if (!contenu) {
       res.status(500).json({ error: 'La modification a échoué' })
       return
@@ -94,6 +94,7 @@ router.post('/generer', requireAuth, verifierAbonnementIA, limiter('ia-doc', 60,
       dossierId,
       langue,
       modeleContenu,
+      premium: req.iaPremium,
     })
     if (!resultat) {
       res.status(500).json({ error: 'La génération n\'a rien produit' })
