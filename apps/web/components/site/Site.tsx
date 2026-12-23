@@ -8,7 +8,7 @@ import { PAGES } from '@/components/pages/contenu'
 import { GUIDES_TEXTES, UI_GUIDES } from '@/components/guides/contenu'
 import { PAGES_FONCTIONS, cheminPage, pagesConfiancePubliees } from '@/lib/pagesPubliques'
 import { GUIDES, cheminGuide, cheminHub } from '@/lib/guidesPublics'
-import { ORDRE_TYPES, TYPES, cheminHubJur, cheminType } from '@/lib/juridictions'
+import { ORDRE_TYPES, TYPES, cheminHubJur, cheminMahakim, cheminType } from '@/lib/juridictions'
 import { ARTICLES, cheminArticle, cheminBlog } from '@/lib/blog'
 import { cheminLois } from '@/lib/lois'
 import { ARTICLES_TEXTES } from '@/components/blog/contenu'
@@ -139,6 +139,7 @@ export function PiedDePage({ lang, autre }: { lang: Langue; autre: string }) {
           <nav aria-labelledby="pied-trib">
             <h2 id="pied-trib">{p.tribunaux}</h2>
             <ul>
+              <li><Link href={cheminMahakim(lang)} style={{ fontWeight: 700 }}>{ar ? 'محاكم تتبع الملفات (mahakim.ma)' : 'Mahakim.ma : suivi de dossier'}</Link></li>
               {ORDRE_TYPES.map((ty) => <li key={ty}><Link href={cheminType(ty, lang)}>{TYPES[ty][lang]}</Link></li>)}
               <li><Link href={cheminHubJur(lang)} style={{ fontWeight: 700 }}>{p.annuaire}</Link></li>
             </ul>

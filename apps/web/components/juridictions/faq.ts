@@ -52,3 +52,22 @@ export function faqJuridiction(j: Juridiction, lang: Langue) {
     { q: 'Peut-on être prévenu à chaque nouveauté dans le dossier ?', r: 'Le portail n’envoie pas d’alertes. MalafiPro, logiciel payant pour avocats, consulte le portail régulièrement, enregistre chaque nouvel acte et prévient sur WhatsApp.' },
   ]
 }
+
+/** FAQ de la page « محاكم تتبع الملفات / mahakim.ma suivi de dossier ». */
+export function faqMahakim(lang: Langue) {
+  return lang === 'ar' ? [
+    { q: 'ما هو موقع محاكم mahakim.ma؟', r: 'هو البوابة الرسمية للخدمات الإلكترونية للمحاكم التابعة لوزارة العدل. خدمة «تتبع الملفات» فيها تعرض مآل الملف وتواريخ جلساته انطلاقاً من رقمه ومحكمته.' },
+    { q: 'هل تتبع الملفات في محاكم مجاني؟', r: 'نعم، الاطلاع على الملف في البوابة الرسمية مجاني. والمساعد في هذه الصفحة مجاني كذلك ولا يحتاج إلى حساب.' },
+    { q: 'كيف أعرف رمز الملف؟', r: 'الرمز هو الجزء الثاني من رقم الملف (السنة/الرمز/الرقم)، ويوجد في الاستدعاء أو وصل الإيداع. أول رقم فيه يحدد النوع: 1 مدني (16 للأسرة)، 2 أو 3 زجري، 7 إداري، 8 تجاري.' },
+    { q: 'كيف أتتبع ملفي بالهاتف؟', r: 'من متصفح الهاتف على mahakim.ma، أو من تطبيق Mahakim Mobile الذي تقترحه وزارة العدل على Google Play وApp Store.' },
+    { q: 'لماذا لا يظهر ملفي في البوابة؟', r: 'غالباً بسبب محكمة أو تسمية غير مطابقة، أو رمز من نوع آخر، أو رقم المرحلة الابتدائية لملف أصبح في الاستئناف، أو ملف حديث جداً. المساعد أعلاه يعطيكم التسمية الدقيقة.' },
+    { q: 'هل هذه الصفحة هي بوابة محاكم الرسمية؟', r: 'لا. ملفاتي برنامج مستقل لمكاتب المحاماة. هذه الصفحة تساعدكم على البحث، والبحث نفسه يتم في البوابة الرسمية mahakim.ma.' },
+  ] : [
+    { q: 'Qu’est-ce que le site mahakim.ma ?', r: 'C’est le portail officiel des services en ligne des juridictions, rattaché au ministère de la Justice. Son service « suivi des dossiers » affiche l’avancement d’un dossier et ses audiences à partir de son numéro et de sa juridiction.' },
+    { q: 'Le suivi de dossier sur mahakim est-il gratuit ?', r: 'Oui, la consultation sur le portail officiel est gratuite. L’assistant de cette page est gratuit lui aussi, sans compte.' },
+    { q: 'Comment connaître le code de mon dossier ?', r: 'Le code est la deuxième partie du numéro (année/code/numéro), indiquée sur la convocation ou le récépissé. Son premier chiffre donne le type : 1 civil (16 famille), 2 ou 3 pénal, 7 administratif, 8 commercial.' },
+    { q: 'Comment suivre mon dossier sur téléphone ?', r: 'Depuis le navigateur du téléphone sur mahakim.ma, ou avec l’application Mahakim Mobile proposée par le ministère de la Justice sur Google Play et l’App Store.' },
+    { q: 'Pourquoi mon dossier n’apparaît-il pas sur mahakim ?', r: 'Le plus souvent : juridiction ou libellé différent, code d’un autre type, numéro de première instance pour un dossier passé en appel, ou dossier trop récent. L’assistant ci-dessus donne le libellé exact.' },
+    { q: 'Cette page est-elle le portail officiel mahakim ?', r: 'Non. MalafiPro est un logiciel indépendant pour cabinets d’avocats. Cette page aide à préparer la recherche ; la recherche se fait sur le portail officiel mahakim.ma.' },
+  ]
+}

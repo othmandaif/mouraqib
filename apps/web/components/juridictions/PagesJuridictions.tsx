@@ -10,13 +10,13 @@ import { PAGES } from '@/components/pages/contenu'
 import { cheminPage } from '@/lib/pagesPubliques'
 import { cheminGuide } from '@/lib/guidesPublics'
 import {
-  JURIDICTIONS, LISTES, ORDRE_TYPES, TYPES, CASSATION, cheminHubJur, cheminJur, cheminType, duType, enfants, juridiction, memeVille,
+  JURIDICTIONS, LISTES, ORDRE_TYPES, TYPES, CASSATION, cheminHubJur, cheminMahakim, cheminJur, cheminType, duType, enfants, juridiction, memeVille,
   type Juridiction, type TypeJur,
 } from '@/lib/juridictions'
 import { jsonLdHubJur, jsonLdJuridiction, jsonLdType, jsonLdCassation } from './seo'
 import { faqHub, faqJuridiction, faqType } from './faq'
 
-const CSS_JUR = `
+export const CSS_JUR = `
 .jr-liens{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 18px}
 .jr-liens a{display:inline-flex;min-height:44px;align-items:center;color:#0E5A4E;font-weight:500;text-decoration:underline;text-underline-offset:3px;line-height:1.5}
 .jr-table{width:100%;max-width:880px;border-collapse:collapse;background:#FFFFFF;border:1px solid #E4E0D6;border-radius:12px;overflow:hidden;font-size:15px}
@@ -33,7 +33,7 @@ const CSS_JUR = `
 @media (max-width:760px){.jr-liens,.jr-fiche{grid-template-columns:1fr}}
 `
 
-const T = {
+export const T = {
   ar: {
     hub: 'محاكم المغرب', accueil: 'ملفاتي', maj: 'آخر تحديث: 20 ديسمبر 2026 · المصدر: لوائح المحاكم كما تعرضها بوابة محاكم',
     pastille: 'تتبع الملفات', faq: 'أسئلة شائعة', voir: 'صفحات ذات صلة', essai: 'تتبع ملفاتي تلقائياً',
@@ -50,7 +50,7 @@ const nom = (j: Juridiction, lang: Langue) => (lang === 'ar' ? j.nomAr : j.nomFr
 // Isolé en LTR (U+2066 … U+2069) : sans cela « 2026/1201/15 » s'affiche à l'envers dans une phrase arabe
 const exemple = (code: string) => `\u20662026/${code}/15\u2069`
 
-function Faq({ items, lang }: { items: { q: string; r: string }[]; lang: Langue }) {
+export function Faq({ items, lang }: { items: { q: string; r: string }[]; lang: Langue }) {
   return (
     <section aria-labelledby="faq" className="pg-bloc">
       <h2 id="faq" className="pg-h2">{T[lang].faq}</h2>
@@ -72,7 +72,7 @@ function Liens({ js, lang }: { js: Juridiction[]; lang: Langue }) {
 }
 
 /** Bloc « le numéro et le code » : commun aux trois niveaux de page. */
-function BlocCodes({ lang }: { lang: Langue }) {
+export function BlocCodes({ lang }: { lang: Langue }) {
   const ar = lang === 'ar'
   return (
     <section aria-labelledby="codes" className="pg-bloc">
@@ -98,7 +98,7 @@ function BlocCodes({ lang }: { lang: Langue }) {
   )
 }
 
-function BlocMalafi({ lang }: { lang: Langue }) {
+export function BlocMalafi({ lang }: { lang: Langue }) {
   const ar = lang === 'ar'
   const Fleche = ArrowLeft
   return (
@@ -115,7 +115,19 @@ function BlocMalafi({ lang }: { lang: Langue }) {
   )
 }
 
-const filBase = (lang: Langue) => [{ nom: T[lang].accueil, href: lang === 'ar' ? '/' : '/fr' }, { nom: T[lang].hub, href: cheminHubJur(lang) }]
+/** Lien vers l'assistant gratuit « محاكم تتبع الملفات » (ancre riche en mots-clés, sur toutes les pages de l'annuaire). */
+function LienAssistant({ lang }: { lang: Langue }) {
+  const ar = lang === 'ar'
+  return (
+    <p className="gd-note" style={{ background: '#E3F0EC', borderColor: '#B9DACF', color: '#083B34' }}>
+      {ar ? 'لا تعرفون التسمية الدقيقة؟ ' : 'Vous ne connaissez pas le libellé exact ? '}
+      <Link href={cheminMahakim(lang)} className="lp-lien" style={{ fontWeight: 700 }}>{ar ? 'مساعد محاكم تتبع الملفات (mahakim.ma)' : 'Assistant de suivi de dossier mahakim.ma'}</Link>
+      {ar ? ': أدخلوا رقم الملف والمدينة، ويعطيكم المساعد مجاناً المحكمة والتسمية التي تختارونها.' : ' : saisissez le numéro et la ville, il vous indique gratuitement la juridiction et le libellé à choisir.'}
+    </p>
+  )
+}
+
+export const filBase = (lang: Langue) => [{ nom: T[lang].accueil, href: lang === 'ar' ? '/' : '/fr' }, { nom: T[lang].hub, href: cheminHubJur(lang) }]
 
 // ───────────────────────────── Index ─────────────────────────────
 export function HubJuridictions({ lang }: { lang: Langue }) {
@@ -128,6 +140,7 @@ export function HubJuridictions({ lang }: { lang: Langue }) {
     <Coquille rubrique="tribunaux" lang={lang} json={jsonLdHubJur(lang)} pastille={T[lang].pastille} h1={h1} lead={lead} meta={T[lang].maj} autre={cheminHubJur(ar ? 'fr' : 'ar')}
       fil={[filBase(lang)[0], { nom: T[lang].hub }]}>
       <style>{CSS_JUR}</style>
+      <LienAssistant lang={lang} />
       <BlocCodes lang={lang} />
       <section aria-labelledby="t-cass" className="pg-bloc">
         <h2 id="t-cass" className="pg-h2"><Link href={cheminJur(CASSATION, lang)}>{ar ? CASSATION.nomAr : CASSATION.nomFr}</Link></h2>
@@ -166,6 +179,7 @@ export function PageType({ type, lang }: { type: TypeJur; lang: Langue }) {
       <style>{CSS_JUR}</style>
       <section aria-labelledby="liste" className="pg-bloc">
         <h2 id="liste" className="pg-h2">{ar ? `لائحة ${ty.ar}` : `Liste des ${ty.fr.toLowerCase()}`}</h2>
+        <LienAssistant lang={lang} />
         {[...groupes.entries()].map(([parent, liste]) => {
           const p = parent ? juridiction(parent) : undefined
           return (
@@ -236,6 +250,7 @@ export function PageJuridiction({ j, lang }: { j: Juridiction; lang: Langue }) {
             'Lancez la recherche, puis notez le dernier acte et la date de la prochaine audience, avec la date de consultation.',
           ]).map((x) => <li key={x}>{x}</li>)}
         </ol>
+        <LienAssistant lang={lang} />
         <div className="jr-tableau">
           <table className="jr-table">
             <caption style={{ captionSide: 'top', textAlign: 'start', padding: '0 0 8px', color: '#5E6B67', fontSize: 14 }}>{ar ? 'التسمية الدقيقة في كل لائحة من لوائح البوابة' : 'Libellé exact dans chaque liste du portail (en arabe, comme sur mahakim)'}</caption>

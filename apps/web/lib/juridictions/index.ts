@@ -100,7 +100,12 @@ export const cheminType = (t: TypeJur, lang: 'ar' | 'fr') => cheminJur({ id: TYP
  */
 export const CASSATION = { id: 'cour-de-cassation', slugAr: 'محكمة-النقض', nomAr: 'محكمة النقض', nomFr: 'Cour de cassation', villeAr: 'الرباط', villeFr: 'Rabat' } as const
 
+/** Page « محاكم تتبع الملفات » / « mahakim.ma suivi de dossier » : guide + assistant de recherche gratuit. */
+export const PAGE_MAHAKIM = { ar: '/محاكم-تتبع-الملفات', arRoute: '/mahakim-tatabbu', fr: '/fr/mahakim-suivi-dossier', maj: '2026-12-23' }
+export const cheminMahakim = (lang: 'ar' | 'fr') => encoder(PAGE_MAHAKIM[lang])
+
 export const routesArJuridictions = (): { ar: string; arRoute: string }[] => [
+  PAGE_MAHAKIM,
   HUB_JURIDICTIONS,
   { ar: `${HUB_JURIDICTIONS.ar}/${CASSATION.slugAr}`, arRoute: `${HUB_JURIDICTIONS.arRoute}/${CASSATION.id}` },
   ...ORDRE_TYPES.map((t) => ({ ar: `${HUB_JURIDICTIONS.ar}/${TYPES[t].slugAr}`, arRoute: `${HUB_JURIDICTIONS.arRoute}/${TYPES[t].id}` })),

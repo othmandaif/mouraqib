@@ -4,9 +4,9 @@ import type { Metadata } from 'next'
 import type { Langue } from '@/components/landing/contenu'
 import { SITE } from '@/lib/pagesPubliques'
 import {
-  JURIDICTIONS, MAJ_JURIDICTIONS, ORDRE_TYPES, TYPES, cheminHubJur, cheminJur, cheminType, duType, juridiction, type Juridiction, type TypeJur, CASSATION,
+  JURIDICTIONS, MAJ_JURIDICTIONS, ORDRE_TYPES, TYPES, cheminHubJur, cheminJur, cheminType, duType, juridiction, type Juridiction, type TypeJur, CASSATION, PAGE_MAHAKIM, cheminMahakim,
 } from '@/lib/juridictions'
-import { faqHub, faqJuridiction, faqType } from './faq'
+import { faqHub, faqJuridiction, faqMahakim, faqType } from './faq'
 
 const LOCALE = { ar: { loc: 'ar_MA', autre: 'fr_MA' }, fr: { loc: 'fr_MA', autre: 'ar_MA' } } as const
 const INLANG = { ar: 'ar-MA', fr: 'fr-MA' } as const
@@ -101,6 +101,7 @@ export function entreesSitemapJuridictions() {
     return [ar, fr].map((c) => ({ url: `${SITE}${c}`, lastModified: MAJ_JURIDICTIONS, changeFrequency: 'monthly' as const, priority, alternates: { languages } }))
   }
   return [
+    ...paire(cheminMahakim('ar'), cheminMahakim('fr'), 0.9).map((e) => ({ ...e, lastModified: PAGE_MAHAKIM.maj, changeFrequency: 'weekly' as const })),
     ...paire(cheminHubJur('ar'), cheminHubJur('fr'), 0.7),
     ...paire(cheminJur(CASSATION, 'ar'), cheminJur(CASSATION, 'fr'), 0.6),
     ...ORDRE_TYPES.flatMap((t) => paire(cheminType(t, 'ar'), cheminType(t, 'fr'), 0.6)),
@@ -118,4 +119,34 @@ export function jsonLdCassation(lang: Langue, faq: { q: string; r: string }[]) {
   const t = textesCass(lang)
   const about = { '@type': 'Courthouse', name: lang === 'ar' ? CASSATION.nomAr : CASSATION.nomFr, alternateName: lang === 'ar' ? CASSATION.nomFr : CASSATION.nomAr, address: { '@type': 'PostalAddress', addressLocality: lang === 'ar' ? CASSATION.villeAr : CASSATION.villeFr, addressCountry: 'MA' } }
   return { '@context': 'https://schema.org', '@graph': [page('WebPage', url, lang, t.titre, t.description, { about }), filLd(url, [...base(lang), { nom: lang === 'ar' ? CASSATION.nomAr : CASSATION.nomFr, url }]), faqLd(url, lang, faq)] }
+}
+
+// ───────── Page « محاكم تتبع الملفات » / « Mahakim.ma : suivi de dossier » ─────────
+const textesMahakim = (lang: Langue) => lang === 'ar'
+  ? { titre: 'محاكم تتبع الملفات mahakim.ma: تتبع ملفك برقمه (2026) | ملفاتي', description: 'بوابة محاكم mahakim.ma هي البوابة الرسمية لوزارة العدل لتتبع الملفات. أدخلوا رقم ملفكم (السنة/الرمز/الرقم) واعرفوا مجاناً نوع الملف والتسمية الدقيقة للمحكمة.' }
+  : { titre: 'Mahakim.ma suivi de dossier : suivre une affaire au tribunal (2026)', description: 'Mahakim.ma est le portail officiel de la Justice pour suivre un dossier. Saisissez le numéro (année/code/numéro) et trouvez gratuitement le type de dossier et la juridiction exacte.' }
+
+export const metaMahakim = (lang: Langue) => { const t = textesMahakim(lang); return meta(t.titre, t.description, cheminMahakim('ar'), cheminMahakim('fr'), lang) }
+
+export function jsonLdMahakim(lang: Langue) {
+  const url = `${SITE}${cheminMahakim(lang)}`
+  const t = textesMahakim(lang)
+  const outil = {
+    '@type': 'WebApplication', '@id': `${url}#outil`, name: lang === 'ar' ? 'مساعد تتبع الملفات في محاكم' : 'Assistant de suivi de dossier mahakim',
+    url, applicationCategory: 'UtilitiesApplication', operatingSystem: 'Web', inLanguage: INLANG[lang], isAccessibleForFree: true,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'MAD' }, publisher: { '@id': `${SITE}/#organisation` },
+  }
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      { '@type': 'WebPage', '@id': `${url}#page`, url, name: t.titre, description: t.description, inLanguage: INLANG[lang], dateModified: PAGE_MAHAKIM.maj,
+        isPartOf: { '@id': `${SITE}/#site` }, publisher: { '@id': `${SITE}/#organisation` }, breadcrumb: { '@id': `${url}#fil` }, mainEntity: { '@id': `${url}#outil` } },
+      outil,
+      { '@type': 'BreadcrumbList', '@id': `${url}#fil`, itemListElement: [
+        { '@type': 'ListItem', position: 1, name: lang === 'ar' ? 'ملفاتي' : 'MalafiPro', item: accueil(lang) },
+        { '@type': 'ListItem', position: 2, name: lang === 'ar' ? 'محاكم تتبع الملفات' : 'Mahakim.ma suivi de dossier', item: url },
+      ] },
+      { '@type': 'FAQPage', '@id': `${url}#faq`, inLanguage: lang, mainEntity: faqMahakim(lang).map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.r } })) },
+    ],
+  }
 }
