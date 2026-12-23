@@ -66,7 +66,7 @@ function Dictee({ onTexte, occupe }: { onTexte: (p: Proposition) => void; occupe
   if (etat === 'enregistre') {
     return (
       <button type="button" onClick={() => enreg.current?.stop()} style={{ ...BTN, gap: 8, background: '#C0392B', color: '#FFFFFF', border: 0 }}>
-        <Square size={14} fill="#FFFFFF" aria-hidden />{tr('إيقاف')} <span className="num" aria-live="off">{Math.floor(sec / 60)}:{String(sec % 60).padStart(2, '0')}</span>
+        <Square size={14} fill="#FFFFFF" aria-hidden />{tr('إنهاء التسجيل')} <span className="num" aria-live="off">{Math.floor(sec / 60)}:{String(sec % 60).padStart(2, '0')}</span>
       </button>
     )
   }
@@ -136,7 +136,7 @@ export function NotesDossier({ dossierId }: { dossierId?: string }) {
                   <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3, marginInlineStart: 4 }}>
                     <p dir="auto" style={{ margin: 0, fontSize: 15, lineHeight: 1.7, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', textAlign: 'start', ...(n.faiteAt ? { color: '#5E6B67', textDecoration: 'line-through' } : {}) }}>{n.texte}</p>
                     <span style={{ fontSize: 13, color: '#5E6B67', display: 'flex', flexWrap: 'wrap', gap: '2px 8px' }}>
-                      {n.echeance && <span style={j !== null && j <= 1 ? { color: j < 0 ? '#9B2C20' : '#7A4E06', fontWeight: 600 } : undefined}><CalendarClock size={13} aria-hidden style={{ verticalAlign: '-2px' }} /> {j !== null && j < 0 ? tr('متأخرة:') : tr('الموعد:')} <span className="num">{fmtDate(n.echeance)}</span></span>}
+                      {n.echeance && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, ...(j !== null && j <= 1 ? { color: j < 0 ? '#9B2C20' : '#7A4E06', fontWeight: 600 } : {}) }}><CalendarClock size={13} aria-hidden /> {j !== null && j < 0 ? tr('متأخرة:') : tr('الموعد:')} <span className="num">{fmtDate(n.echeance)}</span></span>}
                       <span>{n.user.prenom} {n.user.nom} · <span className="num">{fmtDate(n.createdAt)}</span></span>
                       {!dossierId && n.dossier && <Link href={`/dossiers/${n.dossier.id}`} style={{ color: '#0E5A4E' }}><span className="num">{n.dossier.numeroDossier}</span>{n.dossier.titreAffaire && <> · <bdi>{partiesLisibles(n.dossier.titreAffaire)}</bdi></>}</Link>}
                     </span>

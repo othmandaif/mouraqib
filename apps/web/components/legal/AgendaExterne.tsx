@@ -42,7 +42,7 @@ export function AgendaExterne({ onFermer }: { onFermer: () => void }) {
           <div role="group" aria-label={tr('التطبيق')} style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             {([['google', 'Google Agenda'], ['iphone', tr('آيفون / ماك')], ['outlook', 'Outlook']] as const).map(([k, l]) => <button key={k} type="button" className="mp-choix" aria-pressed={app === k} onClick={() => setApp(k)} style={BTN}>{l}</button>)}
           </div>
-          <ol style={{ margin: 0, paddingInlineStart: 22, fontSize: 14, lineHeight: 2, color: '#15201E' }}>
+          <ol style={{ margin: 0, paddingInlineStart: 22, listStyle: 'decimal', fontSize: 14, lineHeight: 2, color: '#15201E' }}>
             {app === 'google' && <><li>{tr('من الحاسوب، افتحوا')} <a href="https://calendar.google.com/calendar/r/settings/addbyurl" target="_blank" rel="noopener noreferrer" style={{ color: '#0E5A4E' }}>{tr('إضافة تقويم عبر رابط في Google')}</a>.</li><li>{tr('ألصقوا الرابط ثم أكّدوا الإضافة. يظهر التقويم في هاتفكم أيضاً.')}</li></>}
             {app === 'iphone' && <><li><a href={webcal} style={{ color: '#0E5A4E' }}>{tr('افتحوا هذا الرابط من الآيفون')}</a>.</li><li>{tr('اضغطوا «اشتراك» ثم «إضافة».')}</li></>}
             {app === 'outlook' && <><li>{tr('في Outlook على الويب: التقويم، ثم «إضافة تقويم»، ثم «اشتراك من الويب».')}</li><li>{tr('ألصقوا الرابط ثم اضغطوا «استيراد».')}</li></>}

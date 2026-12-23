@@ -40,7 +40,8 @@ const nextConfig: NextConfig = {
   // globalNotFound : page 404 complète (app/global-not-found.tsx), nécessaire avec deux layouts racines (ar / fr).
   // inlineCss : la feuille de style est écrite dans le HTML au lieu d'un fichier /_next/static/css bloquant le premier rendu
   // (audit render-blocking, −90 ms mobile). Possible car le CSS est petit (Tailwind purgé, polices réduites à 4 @font-face).
-  experimental: { proxyTimeout: 300_000, globalNotFound: true, inlineCss: true },
+  // proxyClientMaxBodySize : pièces jusqu'à 20 Mo (10 Mo par défaut : au-delà, l'envoi restait bloqué).
+  experimental: { proxyTimeout: 300_000, proxyClientMaxBodySize: '25mb', globalNotFound: true, inlineCss: true },
   async headers() {
     return [
       { source: '/:path*', headers: SECURITE },

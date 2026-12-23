@@ -2312,4 +2312,5 @@ export const FR: Record<string, string> = {
   'كلمة أو اسم أو مبلغ ورد في مستند…': 'Un mot, un nom ou un montant présent dans une pièce…',
   'لا نتيجة. جرّبوا كلمة واحدة.': 'Aucun résultat. Essayez un seul mot.',
   'الموعد:': 'À faire avant le',
+  'إنهاء التسجيل': 'Arrêter',
 }

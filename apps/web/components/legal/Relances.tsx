@@ -20,7 +20,9 @@ interface Impayee {
   dateEmission: string; resteCentimes: number; joursRetard: number; derniereRelance: { niveau: number; date: string } | null; niveauPropose: 1 | 2 | 3
 }
 const NIVEAUX: [1 | 2 | 3, () => string][] = [[1, () => tr('تذكير ودي')], [2, () => tr('تذكير ثانٍ')], [3, () => tr('تذكير أخير')]]
-const montant = (c: number, fr: boolean) => `${(c / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2 }).replace(/\s/g, ' ')} ${fr ? 'DH' : 'درهم'}`
+// Isolés de gauche à droite : dans une phrase arabe, « 4 000,00 » et « 2026-0001 » s'afficheraient à l'envers
+const ltr = (s: string) => `\u2066${s}\u2069`
+const montant = (c: number, fr: boolean) => `${(fr ? (x: string) => x : ltr)((c / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2 }).replace(/\s/g, ' '))} ${fr ? 'DH' : 'درهم'}`
 
 // Écrits dans la langue du CLIENT, pas celle de l'interface
 function message(f: Impayee, niveau: 1 | 2 | 3, langue: 'ar' | 'fr', signature: string): string {
@@ -33,9 +35,9 @@ function message(f: Impayee, niveau: 1 | 2 | 3, langue: 'ar' | 'fr', signature: 
     ][niveau - 1] + `\n\nCordialement,\n${signature}`
   }
   return [
-    `السلام عليكم ${f.client.nom}،\n\nنذكركم، ما لم يكن هناك خطأ من جانبنا، بأن مبلغ ${m} ما زال مستحقاً من الفاتورة ${f.numero} المؤرخة في ${d}. إذا تم الأداء، فلا تأخذوا هذه الرسالة بعين الاعتبار.`,
-    `السلام عليكم ${f.client.nom}،\n\nنعود إليكم بخصوص الفاتورة ${f.numero} المؤرخة في ${d}، حيث ما زال مبلغ ${m} مستحقاً. نرجو إخبارنا بالتاريخ المتوقع للأداء. وإذا كانت لديكم صعوبة، يمكن الاتفاق على أداء مجزأ.`,
-    `السلام عليكم ${f.client.nom}،\n\nرغم تذكيراتنا السابقة، ما زال مبلغ ${m} مستحقاً من الفاتورة ${f.numero} المؤرخة في ${d}. نرجو الأداء أو الاتصال بنا خلال 8 أيام.`,
+    `السلام عليكم ${f.client.nom}،\n\nنذكركم، ما لم يكن هناك خطأ من جانبنا، بأن مبلغ ${m} ما زال مستحقاً من الفاتورة ${ltr(f.numero)} المؤرخة في ${ltr(d)}. إذا تم الأداء، فلا تأخذوا هذه الرسالة بعين الاعتبار.`,
+    `السلام عليكم ${f.client.nom}،\n\nنعود إليكم بخصوص الفاتورة ${ltr(f.numero)} المؤرخة في ${ltr(d)}، حيث ما زال مبلغ ${m} مستحقاً. نرجو إخبارنا بالتاريخ المتوقع للأداء. وإذا كانت لديكم صعوبة، يمكن الاتفاق على أداء مجزأ.`,
+    `السلام عليكم ${f.client.nom}،\n\nرغم تذكيراتنا السابقة، ما زال مبلغ ${m} مستحقاً من الفاتورة ${ltr(f.numero)} المؤرخة في ${ltr(d)}. نرجو الأداء أو الاتصال بنا خلال 8 أيام.`,
   ][niveau - 1] + `\n\nمع التحية،\n${signature}`
 }
 

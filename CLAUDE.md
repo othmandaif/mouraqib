@@ -22,6 +22,7 @@ Guide complet : [`docs/MARQUE.md`](docs/MARQUE.md).
 apps/api/   — Express + TypeScript + Prisma + BullMQ
 apps/web/   — Next.js 14 App Router + Tailwind
 packages/shared/ — Types TypeScript partagés
+apps/android/ — Application Android (affiche le site, voir LISEZMOI.md)
 ```
 
 ## Commandes essentielles
@@ -53,6 +54,7 @@ Copier `.env.example` → `.env` et remplir :
 - `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_VERIFY_TOKEN`
 - `OPENAI_API_KEY` (fallback NLP)
 - `CONTACT_COMMERCIAL_TEL`, `CONTACT_COMMERCIAL_EMAIL` (vente directe : contact affiché aux avocats)
+- `PIECES_DIR` (fichiers des pièces), `TRANSCRIPTION_URL` / `_CLE` / `_MODELE` (dictée, vide = bouton masqué), `ANDROID_EMPREINTES` (web) : voir [`docs/OUTILS.md`](docs/OUTILS.md)
 - `WHATSAPP_APP_SECRET` (facultatif : signature des webhooks Meta)
 
 ## Structure API
@@ -75,11 +77,14 @@ Copier `.env.example` → `.env` et remplir :
 | POST `/api/v1/admin/comptes/:id/desactiver` · `/reactiver` | Couper / rouvrir l'accès (sessions fermées, plus de synchro ni d'alertes) |
 | DELETE `/api/v1/admin/demandes/:id` | Refuser une demande (supprimée) |
 | GET/POST/DELETE `/api/v1/admin/depenses` · GET `/admin/compta?annee=` | Comptabilité : dépenses et synthèse mensuelle |
+| `/api/v1/pieces` · `/notes` (`/notes/dictee`) · `/partages/:dossierId` | Pièces (fichiers + texte lu), notes et tâches, lien de suivi du client |
+| GET `/api/v1/suivi/:jeton` · `/agenda/:jeton.ics` · `/outils/delais` | **Publics, sans compte** : page du client, agenda externe, calculateur |
+| POST `/api/v1/dossiers/import` · GET `/api/v1/parrainage` · `/facturation/relances` | Import Excel (lots de 50), parrainage, impayés à relancer |
 
 ## Points d'attention critiques
 
 1. **Scraping** : les sélecteurs CSS dans `mahakimScraper.ts` sont à adapter après analyse manuelle de mahakim.ma
-2. **Délais légaux** : faire valider `delaiRules.ts` par un avocat marocain avant prod
+2. **Délais légaux** : faire valider `delaiRules.ts` par un avocat marocain avant prod (fiche prête : [`docs/DELAIS_VALIDATION.md`](docs/DELAIS_VALIDATION.md)). La loi applicable dépend de la **date de la décision** (loi 58.25 depuis le 24/08/2026). `feries.json` (API et web, copies identiques) à mettre à jour chaque année
 3. **Vente directe** : pas de paiement en ligne. L'inscription sur le site crée une **demande** (`User.statut = EN_ATTENTE`, connexion refusée) ; Inscription en deux étapes (avocat, puis cabinet : spécialités, jours et moment de l'appel de bienvenue), puis page de suivi `/demande` (jeton de suivi dans `localStorage('malafipro_demande')`, `GET /auth/demande`) visible jusqu'à l'activation ; le commercial l'appelle puis l'active dans `/admin` (onglet طلبات التسجيل). `INSCRIPTION_ESSAI_IMMEDIAT=1` ouvre l'essai sans validation. Il peut aussi créer un compte à la main (lien d'activation). Offres dans `services/abonnements/offres.ts`
 4. **Credentials mahakim** : actuellement stockées en mémoire → ajouter colonnes chiffrées en base pour prod
 5. **WhatsApp** : vérifier les numéros OTP avant tout envoi
@@ -111,5 +116,6 @@ Les workers démarrent automatiquement avec le serveur. Queues :
 - `nlp` — Classification Arabic rules + GPT-4o-mini
 - `deadlines` — Calcul et mise à jour des délais
 - `alerts` — Envoi WhatsApp (retry 3x)
+- `pieces` — Lecture du texte des pièces (poppler, tesseract ara+fra, concurrency 1)
 
 Scheduler cron : scraping 4h, NLP 30min, alertes 5min, digest 7h, délais 1h.

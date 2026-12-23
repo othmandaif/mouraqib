@@ -34,6 +34,7 @@ const T = {
   },
 } as const
 
+const deux = { ar: ': ', fr: ' : ' }
 const fmt = (iso: string) => iso.split('-').reverse().join('/')
 const aujourdhui = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Casablanca' }).format(new Date())
 
@@ -87,8 +88,8 @@ export function CalculDelais({ lang }: { lang: Lang }) {
                     <div key={d.type} className="cd-delai">
                       <h3>{d.libelle[lang]}</h3>
                       <p className="cd-grand"><CalendarCheck size={24} aria-hidden /><span>{t.agir} <b className="num">{fmt(d.depot)}</b></span></p>
-                      <p><span className="num">{d.jours}</span> {t.jours} {t.dep[d.departDe]} (<span className="num">{fmt(d.depart)}</span>){d.depot !== d.limite && <> · {d.ferie ? `${t.chome}: ${d.ferie[lang]}` : null}{d.ferie ? ' · ' : ''}{t.depose}: <b className="num">{fmt(d.depot)}</b></>}</p>
-                      <p className="cd-aide">{t.fin}: <span className="num">{fmt(d.finLegale)}</span> · {d.article[lang]} ({t.cert[d.certitude]})</p>
+                      <p><span className="num">{d.jours}</span> {t.jours} {t.dep[d.departDe]} (<span className="num">{fmt(d.depart)}</span>){d.depot !== d.limite && <> · {d.ferie ? `${t.chome}${deux[lang]}${d.ferie[lang]}` : null}{d.ferie ? ' · ' : ''}{t.depose}{deux[lang]}<b className="num">{fmt(d.depot)}</b></>}</p>
+                      <p className="cd-aide">{t.fin}{deux[lang]}<span className="num">{fmt(d.finLegale)}</span> · {d.article[lang]} ({t.cert[d.certitude]})</p>
                       {passe && <p className="cd-err">{t.passe}</p>}
                     </div>
                   )

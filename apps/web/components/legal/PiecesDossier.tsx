@@ -69,7 +69,9 @@ export function PiecesDossier({ dossierId }: { dossierId: string }) {
           // Les photos du téléphone s'appellent toutes « image.jpg » : un nom daté est plus utile
           const nom = /^(image|img[_-]?\d*|\d+)\.(jpe?g|png|webp)$/i.test(f.name) ? tr('صورة {date}', { date: fmtDate(new Date()) }) : f.name
           corps.append('nom', nom)
-          corps.append('fichier', await alleger(f), f.name)
+          const contenu = await alleger(f)
+          if (contenu.size > 20 * 1024 * 1024) throw new Error('Fichier trop lourd')
+          corps.append('fichier', contenu, f.name)
           await apiFetch('/pieces', { method: 'POST', body: corps })
           ok++
         } catch (e) { toast(`${f.name} : ${erreurAr((e as Error).message)}`, 'error') }
