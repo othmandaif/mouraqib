@@ -5,11 +5,12 @@ import { TitrePage } from '@/components/ui/Visuels'
 import { confirmer } from '@/components/ui/confirmer'
 import { useEffect, useState } from 'react'
 import { IconeRonde } from '@/components/ui/Visuels'
-import { UserRound, Bell, RefreshCw, Users, ShieldCheck, Database, Languages } from 'lucide-react'
+import { Gift, UserRound, Bell, RefreshCw, Users, ShieldCheck, Database, Languages } from 'lucide-react'
 import { useLangue, type Langue, t as tr, motDossiers } from '@/lib/langue'
 import Link from 'next/link'
 import { Lock, X } from 'lucide-react'
 import { useAuth, aDroit } from '@/hooks/useAuth'
+import { Parrainage } from '@/components/legal/Parrainage'
 import { MemoireAssistant } from '@/components/legal/MemoireAssistant'
 import { useApi } from '@/hooks/useApi'
 import { apiFetch } from '@/lib/api'
@@ -200,7 +201,7 @@ export default function ParametresPage() {
   const responsable = user?.role === 'ASSOCIE_GERANT'
 
   const admin = user?.role === 'ADMIN' // compte de gestion : seulement le compte et la sécurité
-  const NAV: [string, string][] = ([['acc', tr('الحساب')], ['lang', tr('اللغة')], ['notif', tr('التنبيهات')], ['mem', tr('ذاكرة المساعد')], ['mah', tr('الربط بمحاكم')], ['team', tr('الفريق')], ['sec', tr('الأمان')], ['data', tr('البيانات والخصوصية')]] as [string, string][])
+  const NAV: [string, string][] = ([['acc', tr('الحساب')], ['lang', tr('اللغة')], ['notif', tr('التنبيهات')], ['mem', tr('ذاكرة المساعد')], ['mah', tr('الربط بمحاكم')], ['team', tr('الفريق')], ['sec', tr('الأمان')], ['invit', tr('دعوة زميل')], ['data', tr('البيانات والخصوصية')]] as [string, string][])
     .filter(([id]) => (!admin || id === 'acc' || id === 'lang' || id === 'sec') && (id !== 'mem' || aDroit(user, 'IA'))
       // M-41 : pas d'onglet « Équipe » tant que l'offre ne le permet pas (on ne montre pas une fonction inutilisable)
       && (id !== 'team' || !equipe || !!equipe.places || (equipe.membres?.length ?? 0) > 1))
@@ -462,6 +463,11 @@ export default function ParametresPage() {
                 ))}
               </ul>
             </div>
+          </section>
+
+          <section id="invit" className="pr-card">
+            <h2 style={{ display: 'flex', alignItems: 'center', gap: 10 }}><IconeRonde Icon={Gift} ton="violet" taille={40} />{tr('دعوة زميل')}</h2>
+            {actif === 'invit' && <Parrainage />}
           </section>
 
           <section id="data" className="pr-card">

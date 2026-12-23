@@ -25,6 +25,7 @@ import { PRIX } from '@/lib/prix'
 type Compte = {
   id: string; email: string; nom: string; prenom: string; telephone: string | null; barreau: string | null; role: string
   whatsappVerifie: boolean; whatsappActif: boolean; createdAt: string; dossiers: number; dossiersCabinet: number | null; derniereConnexion: string | null; cabinet: { nom: string } | null
+  parrain?: { prenom: string; nom: string } | null
   statut: 'EN_ATTENTE' | 'ACTIF' | 'DESACTIVE'; motifDesactivation: string | null; doitChangerMdp?: boolean
   demande: { ville?: string; structure?: string; nbDossiers?: string; message?: string; cabinet?: string; specialites?: string[]; jours?: string[]; moment?: string } | null
   abonnement: null | { id: string; plan: Plan; estFondateur: boolean; prixMensuel: number | null; note: string | null; maxDossiers: number | null; essaiJusquAu: string | null; payeJusquAu: string | null; etat: EtatAbonnement; fin: string | null; joursRestants: number | null }
@@ -221,6 +222,7 @@ export default function AdminPage() {
                     {c.telephone && <><dt>{tr('الهاتف')}</dt><dd><span className="num">{c.telephone}</span></dd></>}
                     {c.barreau && <><dt>{tr('الهيئة')}</dt><dd>{c.barreau}</dd></>}
                     {d.cabinet && <><dt>{tr('المكتب')}</dt><dd>{d.cabinet}</dd></>}
+                    {c.parrain && <><dt>{tr('بدعوة من')}</dt><dd>{c.parrain.prenom} {c.parrain.nom}</dd></>}
                     {d.ville && <><dt>{tr('المدينة')}</dt><dd>{d.ville}</dd></>}
                     {!!d.specialites?.length && <><dt>{tr('التخصصات')}</dt><dd>{libelles(SPECIALITES, d.specialites)}</dd></>}
                     {creneau(d) && <><dt>{tr('موعد الاتصال')}</dt><dd>{creneau(d)}</dd></>}

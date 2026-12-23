@@ -5,13 +5,14 @@ import { TitrePage } from '@/components/ui/Visuels'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ChevronDown, ChevronsUpDown, Plus, Search, X } from 'lucide-react'
+import { FileSpreadsheet, ChevronDown, ChevronsUpDown, Plus, Search, X } from 'lucide-react'
 import { useApi } from '@/hooks/useApi'
 import { apiFetch } from '@/lib/api'
 import { useTribunaux } from '@/hooks/useTribunaux'
 import { useToast, useActionAnnulable } from '@/components/Toast'
 import { useRestaurerDefilement } from '@/hooks/useDefilement'
 import { labelProcedure } from '@/lib/labels'
+import { ImportDossiers } from '@/components/legal/ImportDossiers'
 import { AjoutDossier } from '@/components/legal/AjoutDossier'
 import { joursRestants, tone, fmtJM, fmtDate, jourSemaine, heure, titreDelai, JOUR_MS } from '@/components/legal/DeadlineCard'
 import { SqueletteListe, Nombre, ErreurChargement, useEnvoi, Attente } from '@/components/ui/Chargement'
@@ -125,6 +126,7 @@ export default function DossiersPage() {
   const [tri, setTri] = useState<Tri>('recent')
   const [selection, setSelection] = useState<Set<string>>(new Set())
   const [ajout, setAjout] = useState(false)
+  const [importer, setImporter] = useState(false)
   const champ = useRef<HTMLInputElement>(null)
   const { masques, differer } = useActionAnnulable()
 
@@ -142,6 +144,7 @@ export default function DossiersPage() {
     const tp = p.get('tri') as Tri | null
     if (tp && ['urgence', 'recent', 'tribunal', 'numero'].includes(tp)) setTri(tp)
     if (p.get('ajouter')) setAjout(true)
+    if (p.get('importer')) setImporter(true)
     if (p.get('focus')) champ.current?.focus()
     setFiltresLus(true)
   }, [])
@@ -238,6 +241,8 @@ export default function DossiersPage() {
     )
   }
 
+  if (importer) return <ImportDossiers onFermer={() => { setImporter(false); actualiser() }} />
+
   const ONGLETS: { k: Onglet; label: string; dot?: boolean }[] = [
     { k: 'tous', label: tr('الكل') },
     { k: 'agir', label: tr('أجل عليكم'), dot: true },
@@ -257,7 +262,10 @@ export default function DossiersPage() {
           <TitrePage Icon={FolderOpenTitre} ton="menthe">{tr('الملفات')}</TitrePage>
           <span style={{ fontSize: 15, color: '#3B4A47' }}><Nombre v={compteurs?.tous} />{' '}{pluriel(compteurs?.tous ?? 0, { un: 'ملف قيد المتابعة', deux: 'ملفان قيد المتابعة', pl: 'ملفات قيد المتابعة', acc: 'ملفاً قيد المتابعة' }, { un: 'dossier suivi', pl: 'dossiers suivis' })}{' · '}{tr('مرتبة حسب')}{' '}{LIB_TRI[tri]}</span>
         </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+        <button type="button" onClick={() => setImporter(true)} style={{ ...CHIP, gap: 8, fontSize: 15, padding: '0 18px', minHeight: 46 }}><FileSpreadsheet size={18} aria-hidden />{tr('استيراد من Excel')}</button>
         <button className="mp-action" type="button" onClick={() => setAjout(true)} style={{ ...CHIP_ON, gap: 8, fontSize: 15, background: 'var(--mp-action)', color: 'var(--mp-action-texte)', padding: '0 20px', minHeight: 46 }}><Plus size={18} aria-hidden />{tr('إضافة ملف')}</button>
+        </div>
       </div>
 
       <div role="tablist" aria-label={tr('تصفية الملفات')} style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>

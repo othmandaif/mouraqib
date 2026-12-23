@@ -4,16 +4,18 @@ import { GUIDES, HUB_GUIDES } from './lib/guidesPublics'
 import { routesArJuridictions } from './lib/juridictions'
 import { routesArBlog } from './lib/blog'
 import { HUB_LOIS } from './lib/lois'
+import { PAGE_CALCUL } from './lib/outilsPublics'
 
 // Pages publiques à adresse arabe servies par un dossier interne latin (pages « fonction », guides, annuaire des juridictions, blog).
-const ROUTES_AR = [...PAGES_FONCTIONS, HUB_GUIDES, ...GUIDES, ...routesArJuridictions(), ...routesArBlog(), HUB_LOIS]
+const ROUTES_AR = [...PAGES_FONCTIONS, HUB_GUIDES, ...GUIDES, ...routesArJuridictions(), ...routesArBlog(), HUB_LOIS, PAGE_CALCUL]
 
 // En-têtes de sécurité pour toutes les pages (pas de CSP stricte : les styles en ligne de l'UI l'interdiraient)
 const SECURITE = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-  { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=()' },
+  // microphone : dictée d'une note (components/legal/NotesDossier.tsx)
+  { key: 'Permissions-Policy', value: 'camera=(), microphone=(self), geolocation=(), payment=()' },
   // M-16 : CSP complète en production (scripts et connexions limités au site ; 'unsafe-inline' requis par les scripts
   // de langue et les styles en ligne). Cloudflare Web Analytics (beacon injecté par Cloudflare) autorisé : bloqué, il remplissait la
   // console d'erreurs CSP (Bonnes pratiques 92 au lieu de 100). En développement, React a besoin d'eval : on garde la version minimale.

@@ -1,11 +1,12 @@
 'use client'
 
 import { TitrePage } from '@/components/ui/Visuels'
+import { AgendaExterne } from '@/components/legal/AgendaExterne'
 import { ChampDate } from '@/components/ui/ChampDate'
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import {
-  ChevronLeft, ChevronRight, Plus, X, CalendarDays, CalendarRange, List, Scale, Clock, Eye, CalendarCheck, CheckCircle2, Lightbulb, ListChecks,
+  ChevronLeft, ChevronRight, Plus, X, CalendarPlus, CalendarDays, CalendarRange, List, Scale, Clock, Eye, CalendarCheck, CheckCircle2, Lightbulb, ListChecks,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useApi } from '@/hooks/useApi'
@@ -126,6 +127,7 @@ export default function CalendrierPage() {
   const [jourSel, setJourSel] = useState<Date>(new Date(now.getFullYear(), now.getMonth(), now.getDate()))
   const [semaine, setSemaine] = useState(0) // décalage en semaines (vue semaine)
   const [form, setForm] = useState(false)
+  const [externe, setExterne] = useState(false)
   const { data, error, refetch } = useApi<Mois>(`/calendrier/mois?annee=${annee}&mois=${mois + 1}`)
   const { masques, differer } = useActionAnnulable()
   const { data: dossiers } = useApi<Dossier[]>(form ? '/dossiers' : null)
@@ -243,9 +245,12 @@ export default function CalendrierPage() {
               <button key={k} type="button" role="tab" aria-selected={vue === k} onClick={() => setVue(k)}><Icon size={16} strokeWidth={1.8} aria-hidden />{l}</button>
             ))}
           </div>
+          <button type="button" aria-expanded={externe} onClick={() => setExterne(!externe)} style={{ ...BTN, gap: 8, fontSize: 15, minHeight: 46 }}><CalendarPlus size={17} aria-hidden />{tr('ربط بتقويمي')}</button>
           <button className="mp-action" type="button" onClick={() => setForm(true)} style={{ ...BTN, gap: 8, fontSize: 15, background: 'var(--mp-action)', color: 'var(--mp-action-texte)', border: 0, padding: '0 20px', minHeight: 46 }}><Plus size={18} aria-hidden />{tr('إضافة موعد')}</button>
         </div>
       </div>
+
+      {externe && <AgendaExterne onFermer={() => setExterne(false)} />}
 
       {form && (
         <form key={cle(jourSel)} onSubmit={ajouterRdv} style={{ background: '#FFFFFF', border: '1px solid #E4E0D6', borderRadius: 16, padding: 20, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12, alignItems: 'end' }}>

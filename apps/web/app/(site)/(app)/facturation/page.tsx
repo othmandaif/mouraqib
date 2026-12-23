@@ -3,18 +3,19 @@
 import { Suspense, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { AlertTriangle, Plus, Receipt, Wallet, ArrowUpRight, ArrowDownLeft, BarChart3, Building2, FileText, FileMinus, Landmark, Banknote, CreditCard, Home, Users, Scale, Car, PenTool, MonitorSmartphone, Percent, MoreHorizontal, PiggyBank, Hourglass, PlusCircle, type LucideIcon } from 'lucide-react'
+import { BellRing, AlertTriangle, Plus, Receipt, Wallet, ArrowUpRight, ArrowDownLeft, BarChart3, Building2, FileText, FileMinus, Landmark, Banknote, CreditCard, Home, Users, Scale, Car, PenTool, MonitorSmartphone, Percent, MoreHorizontal, PiggyBank, Hourglass, PlusCircle, type LucideIcon } from 'lucide-react'
 import { useApi } from '@/hooks/useApi'
 import { apiFetch } from '@/lib/api'
 import { useToast, useActionAnnulable } from '@/components/Toast'
 import { EtatVide, TitrePage, TitreCarte, IconeRonde, TONS, type Ton } from '@/components/ui/Visuels'
+import { Relances } from '@/components/legal/Relances'
 import { ChampDate } from '@/components/ui/ChampDate'
 import { Attente, ErreurChargement, SqueletteListe, useEnvoi } from '@/components/ui/Chargement'
 import { BTN, fmtDate } from '@/components/legal/DeadlineCard'
 import { CARTE, H2, INPUT, LABEL, MODE, TAUX_TVA, TYPE_FACTURE, dh, etatFacture, versCentimes, CATEGORIE_CHARGE, type Facture, type Profil, type Reglement } from '@/lib/facturation'
 import { t as tr } from '@/lib/langue'
 
-type Onglet = 'factures' | 'reglements' | 'charges' | 'synthese' | 'profil'
+type Onglet = 'factures' | 'relances' | 'reglements' | 'charges' | 'synthese' | 'profil'
 interface Synthese {
   annee: number; factureTtcCentimes: number; factureHtCentimes: number; tvaCentimes: number; encaisseCentimes: number
   provisionsNonImputeesCentimes: number; impayesCentimes: number; impayes: Facture[]; mois: { mois: number; factureCentimes: number; encaisseCentimes: number; chargesCentimes?: number }[]
@@ -49,7 +50,7 @@ function Facturation() {
   const router = useRouter()
   const [onglet, setOnglet] = useState<Onglet>((params.get('onglet') as Onglet) || 'factures')
   useEffect(() => { router.replace(`/facturation${onglet === 'factures' ? '' : `?onglet=${onglet}`}`, { scroll: false }) }, [onglet, router])
-  const ONGLETS: [Onglet, string, LucideIcon, string][] = [['factures', tr('الفواتير'), Receipt, '#0E5A4E'], ['reglements', tr('الأداءات'), ArrowDownLeft, '#22476A'], ['charges', tr('المصاريف'), ArrowUpRight, '#8A5A2B'], ['synthese', tr('الحصيلة'), BarChart3, '#5B3F8C'], ['profil', tr('معلومات المكتب'), Building2, '#4D5B57']]
+  const ONGLETS: [Onglet, string, LucideIcon, string][] = [['factures', tr('الفواتير'), Receipt, '#0E5A4E'], ['relances', tr('التذكير بالأداء'), BellRing, '#8A5A0B'], ['reglements', tr('الأداءات'), ArrowDownLeft, '#22476A'], ['charges', tr('المصاريف'), ArrowUpRight, '#8A5A2B'], ['synthese', tr('الحصيلة'), BarChart3, '#5B3F8C'], ['profil', tr('معلومات المكتب'), Building2, '#4D5B57']]
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
@@ -67,6 +68,7 @@ function Facturation() {
         ))}
       </div>
       {onglet === 'factures' && <ListeFactures />}
+      {onglet === 'relances' && <Relances />}
       {onglet === 'reglements' && <ListeReglements />}
       {onglet === 'charges' && <ListeCharges />}
       {onglet === 'synthese' && <VueSynthese />}

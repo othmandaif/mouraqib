@@ -5,7 +5,7 @@
 // Pas de graphique décoratif : chaque chiffre est un lien vers la liste qui le détaille.
 import { useMemo } from 'react'
 import Link from 'next/link'
-import { Plus, Clock, Gavel, Scale, Bell, FolderOpen, Moon, ChevronLeft, Wallet, FileText, Eye, ArrowDownLeft, ArrowUpRight, PiggyBank, Hourglass, Receipt, TrendingUp, type LucideIcon } from 'lucide-react'
+import { ListChecks, Plus, Clock, Gavel, Scale, Bell, FolderOpen, Moon, ChevronLeft, Wallet, FileText, Eye, ArrowDownLeft, ArrowUpRight, PiggyBank, Hourglass, Receipt, TrendingUp, type LucideIcon } from 'lucide-react'
 import { IconeRonde } from '@/components/ui/Visuels'
 import { useAuth, aDroit } from '@/hooks/useAuth'
 import { dh } from '@/lib/facturation'
@@ -15,6 +15,7 @@ import {
   EcheanceItem, joursRestants, fmtDate, fmtJM, jourSemaine, heure, titreCourt,
   useCompleteWithUndo, adversaire, BTN,
 } from '@/components/legal/DeadlineCard'
+import { NotesDossier } from '@/components/legal/NotesDossier'
 import { StatsCabinet } from '@/components/legal/StatsCabinet'
 import { SquelettePage, ErreurChargement } from '@/components/ui/Chargement'
 import { useLangue, motDossiers, pluriel } from '@/lib/langue'
@@ -231,6 +232,11 @@ export default function DashboardPage() {
                 ))}
               </ul>
             )}
+          </section>
+
+          <section className="tb-carte" aria-labelledby="tb-taches">
+            <header><h2 id="tb-taches"><IconeRonde Icon={ListChecks} ton="violet" taille={34} />{t('مهام المكتب')}</h2></header>
+            <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}><NotesDossier /></div>
           </section>
 
           {aSurveiller.length > 0 && (

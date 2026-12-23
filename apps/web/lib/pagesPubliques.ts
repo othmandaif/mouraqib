@@ -17,7 +17,7 @@ type PageConfiance = { ar: string; fr: string; titreAr: string; titreFr: string;
 export const PAGES_CONFIANCE: PageConfiance[] = [
   { ar: '/a-propos', fr: '/fr/a-propos', titreAr: 'من نحن', titreFr: 'À propos', publiee: true, maj: '2026-12-20' },
   { ar: '/mentions-legales', fr: '/fr/mentions-legales', titreAr: 'الإشعار القانوني', titreFr: 'Mentions légales', publiee: true, maj: '2026-12-20' },
-  { ar: '/confidentialite', fr: '/fr/confidentialite', titreAr: 'سياسة الخصوصية', titreFr: 'Confidentialité', publiee: true, maj: '2026-12-20' },
+  { ar: '/confidentialite', fr: '/fr/confidentialite', titreAr: 'سياسة الخصوصية', titreFr: 'Confidentialité', publiee: true, maj: '2026-12-23' },
   { ar: '/cgu', fr: '/fr/cgu', titreAr: 'شروط الاستعمال', titreFr: 'CGU', publiee: true, maj: '2026-12-20' },
 ]
 

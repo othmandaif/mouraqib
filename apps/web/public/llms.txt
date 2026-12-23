@@ -12,6 +12,9 @@ Avocats et cabinets d'avocats au Maroc.
 - Délais et agenda : délais « à vous » et « à l'adversaire », agenda des audiences et des rendez-vous. Le délai affiché est une aide ; sa vérification reste celle de l'avocat.
 - Alertes WhatsApp : numéro vérifié, heures calmes, messages sans nom des parties, copie dans l'application.
 - Gestion des clients : fiche client, dossiers liés, historique des échanges, signal en cas de nom proche d'un client ou d'un adversaire.
+- Pièces du dossier : scans, PDF et photos rangés dans le dossier, texte cherchable en arabe et en français.
+- Page de suivi pour le client : lien personnel, sans compte, que l'avocat peut couper.
+- Import des dossiers depuis Excel, agenda externe (Google, Outlook, iPhone), notes et tâches.
 - Facturation : factures numérotées, avoirs, règlements, provisions, synthèse des impayés.
 - Assistant juridique IA en arabe : réponses avec les articles cités, résumé de dossier, mémoire contrôlable. Les questions sont traitées par un fournisseur d'IA externe.
 - Rédaction d'actes : 23 types d'actes en arabe préparés depuis le dossier, modification par discussion, export Word.
@@ -25,6 +28,7 @@ Avocats et cabinets d'avocats au Maroc.
 - [Facturation et honoraires](https://malafipro.ma/fr/facturation-honoraires-avocat)
 - [Assistant juridique IA](https://malafipro.ma/fr/assistant-juridique-ia)
 - [Rédaction d'actes](https://malafipro.ma/fr/redaction-actes-avocat)
+- [Calcul du délai d'appel au Maroc, outil gratuit et indicatif](https://malafipro.ma/fr/calcul-delai-appel)
 - [Tarifs](https://malafipro.ma/fr/tarifs-logiciel-avocat)
 - [Tribunaux du Maroc (suivi de dossier par juridiction)](https://malafipro.ma/fr/tribunaux-maroc)
 - [Guides pratiques](https://malafipro.ma/fr/guides)

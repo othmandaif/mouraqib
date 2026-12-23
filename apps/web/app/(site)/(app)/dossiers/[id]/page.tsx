@@ -4,7 +4,7 @@ import { ChampDate } from '@/components/ui/ChampDate'
 import { use, useEffect, useRef, useState } from 'react'
 import { noterDossierRecent } from '@/components/layout/RechercheGlobale'
 import { IconeRonde, EtatVide } from '@/components/ui/Visuels'
-import { Route as IcRoute, Contact as IdCard, Microscope, Files, MessagesSquare, Users as IcUsers } from 'lucide-react'
+import { FolderArchive, NotebookPen, Share2, Route as IcRoute, Contact as IdCard, Microscope, Files, MessagesSquare, Users as IcUsers } from 'lucide-react'
 import Link from 'next/link'
 import { Archive, ArchiveRestore, Check, FileText, MessageSquare, RefreshCw, Sparkles } from 'lucide-react'
 import { useApi } from '@/hooks/useApi'
@@ -18,6 +18,9 @@ import { BellPlus } from 'lucide-react'
 import { SqueletteFiche, ErreurChargement, useEnvoi, Attente } from '@/components/ui/Chargement'
 import { PackDossier } from '@/components/legal/PackDossier'
 import { ClientDossier } from '@/components/legal/ClientDossier'
+import { PiecesDossier } from '@/components/legal/PiecesDossier'
+import { NotesDossier } from '@/components/legal/NotesDossier'
+import { PartageClient } from '@/components/legal/PartageClient'
 import { langueCourante, langueDuTexte, t as tr, tx } from '@/lib/langue'
 import { TexteMahakim } from '@/components/legal/TexteMahakim'
 import { acteLisible, motMahakim, valeurMahakim } from '@/lib/mahakimFr'
@@ -48,7 +51,7 @@ interface DossierDetail {
     dossiersLies: { type: string; numeroDossier: string; dateInscription: string; tribunal: string }[]
   }
 }
-type Onglet = 'apercu' | 'procedures' | 'delais' | 'travail' | 'documents' | 'conversations'
+type Onglet = 'apercu' | 'procedures' | 'delais' | 'travail' | 'pieces' | 'notes' | 'documents' | 'conversations'
 
 const STATUT: Record<string, { label: string; bg: string; fg: string }> = {
   OUVERT: { label: tr('قضية جارية'), bg: '#E3F0EC', fg: '#0B4A40' },
@@ -91,6 +94,8 @@ export default function DossierDetailPage({ params }: { params: Promise<{ id: st
   useEffect(() => { if (dossier) noterDossierRecent(id) }, [dossier, id])
   const { tribunalAr } = useTribunaux()
   const [onglet, setOnglet] = useState<Onglet>('apercu')
+  // Lien direct vers un onglet (recherche dans les pièces : ?onglet=pieces)
+  useEffect(() => { const o = new URLSearchParams(window.location.search).get('onglet'); if (o === 'pieces' || o === 'notes') setOnglet(o) }, [])
   const [rappelOuvert, setRappelOuvert] = useState(false)
   const [rappel, setRappel] = useState({ titre: '', date: '' })
   const [editRole, setEditRole] = useState(false)
@@ -188,6 +193,8 @@ export default function DossierDetailPage({ params }: { params: Promise<{ id: st
     { k: 'procedures', label: tr('الإجراءات'), n: dossier.evenements.length },
     { k: 'delais', label: tr('الآجال'), n: ouvertes.length },
     { k: 'travail', label: tr('ملف العمل') },
+    { k: 'pieces', label: tr('المستندات') },
+    { k: 'notes', label: tr('ملاحظات ومهام') },
     { k: 'documents', label: tr('الوثائق'), n: dossier.documents.length || undefined },
     { k: 'conversations', label: tr('المحادثات'), n: dossier.conversations.length || undefined },
   ]
@@ -323,6 +330,19 @@ export default function DossierDetailPage({ params }: { params: Promise<{ id: st
             )}
           </>}
 
+          {onglet === 'pieces' && (
+            <section style={CARD}>
+              <h2 style={{ ...H2, display: 'flex', alignItems: 'center', gap: 10 }}><IconeRonde Icon={FolderArchive} taille={36} />{tr('مستندات الملف')}</h2>
+              <PiecesDossier dossierId={dossier.id} />
+            </section>
+          )}
+          {onglet === 'notes' && (
+            <section style={CARD}>
+              <h2 style={{ ...H2, display: 'flex', alignItems: 'center', gap: 10 }}><IconeRonde Icon={NotebookPen} ton="bleu" taille={36} />{tr('ملاحظات ومهام')}</h2>
+              <NotesDossier dossierId={dossier.id} />
+            </section>
+          )}
+
           {(onglet === 'apercu' || onglet === 'procedures') && (
             <section style={CARD}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}><h2 style={{ ...H2, display: 'flex', alignItems: 'center', gap: 10 }}><IconeRonde Icon={IcRoute} taille={36} />{tr('مسار الملف')}</h2><span style={{ fontSize: 13, color: '#5E6B67' }}>{tr('المصدر: بوابة محاكم')}</span></div>
@@ -437,6 +457,11 @@ export default function DossierDetailPage({ params }: { params: Promise<{ id: st
               })}
             </section>
           )}
+
+          <section style={{ ...CARD, padding: 20, gap: 12 }}>
+            <h2 style={{ ...H2, display: 'flex', alignItems: 'center', gap: 10 }}><IconeRonde Icon={Share2} taille={36} />{tr('صفحة المتابعة للموكل')}</h2>
+            <PartageClient dossierId={dossier.id} telephone={dossier.client?.telephone} />
+          </section>
 
           <section style={{ ...CARD, padding: 20, gap: 12 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><h2 style={{ ...H2, display: 'flex', alignItems: 'center', gap: 10 }}><IconeRonde Icon={Files} taille={36} />{tr('الوثائق')}</h2><Link href={`/documents?dossier=${dossier.id}`} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: '0 8px', fontSize: 14, fontWeight: 600, textDecoration: 'none' }}>{tr('+ وثيقة')}</Link></div>

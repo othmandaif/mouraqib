@@ -123,6 +123,10 @@ services:
         NEXT_PUBLIC_EDITEUR_IF: ${NEXT_PUBLIC_EDITEUR_IF:-}
         NEXT_PUBLIC_EDITEUR_DIRECTEUR: ${NEXT_PUBLIC_EDITEUR_DIRECTEUR:-}
         NEXT_PUBLIC_EDITEUR_CNDP: ${NEXT_PUBLIC_EDITEUR_CNDP:-}
+    environment:
+      # Application Android : lien entre l'application et le site (apps/android/LISEZMOI.md)
+      ANDROID_PACKAGE: ${ANDROID_PACKAGE:-ma.malafipro.app}
+      ANDROID_EMPREINTES: ${ANDROID_EMPREINTES:-}
     restart: unless-stopped
     depends_on: [api]
     mem_limit: 768m

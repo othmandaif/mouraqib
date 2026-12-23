@@ -11,7 +11,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: [{
       userAgent: '*',
       allow: '/',
-      disallow: ['/api/', '/dashboard', '/dossiers', '/echeances', '/calendrier', '/assistant', '/documents', '/alertes', '/clients', '/facturation', '/parametres', '/abonnement', '/admin', '/onboarding', '/activer', '/login', '/mot-de-passe-provisoire'],
+      disallow: ['/api/', '/suivi/', '/fr/suivi/', '/dashboard', '/dossiers', '/echeances', '/calendrier', '/assistant', '/documents', '/alertes', '/clients', '/facturation', '/parametres', '/abonnement', '/admin', '/onboarding', '/activer', '/login', '/mot-de-passe-provisoire'],
     }],
     sitemap: `${SITE}/sitemap.xml`,
   }

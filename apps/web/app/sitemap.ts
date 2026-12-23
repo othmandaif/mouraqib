@@ -4,6 +4,7 @@ import { entreesSitemap } from '@/components/pages/seo'
 import { entreesSitemapGuides } from '@/components/guides/seo'
 import { entreesSitemapJuridictions } from '@/components/juridictions/seo'
 import { entreesSitemapBlog } from '@/components/blog/seo'
+import { entreesSitemapOutils } from '@/components/outils/PageCalcul'
 import { HUB_LOIS, cheminLois } from '@/lib/lois'
 
 // Pages indexables uniquement (/register est en noindex : absente du sitemap).
@@ -15,6 +16,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${SITE}/`, lastModified: MAJ_LANDING, changeFrequency: 'weekly', priority: 1, alternates: landing },
     { url: `${SITE}/fr`, lastModified: MAJ_LANDING, changeFrequency: 'weekly', priority: 0.9, alternates: landing },
     ...entreesSitemap(),
+    ...entreesSitemapOutils(),
     ...entreesSitemapGuides(),
     ...entreesSitemapJuridictions(),
     ...entreesSitemapBlog(),

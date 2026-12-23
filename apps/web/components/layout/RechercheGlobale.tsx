@@ -4,9 +4,10 @@ import { t, tx } from '@/lib/langue'
 import { partiesLisibles } from '@/lib/mahakimFr'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Search, FolderOpen, Clock, Plus, FileText, Sparkles, CornerDownLeft, History, CalendarDays, AlarmClock, UserRound, Receipt } from 'lucide-react'
+import { Search, FolderOpen, Clock, Plus, FileText, Sparkles, CornerDownLeft, History, CalendarDays, AlarmClock, UserRound, Receipt, FolderArchive } from 'lucide-react'
 import { apiGet, lireCache } from '@/lib/api'
 import { useTribunaux } from '@/hooks/useTribunaux'
+import type { PieceTrouvee } from '@/components/legal/PiecesDossier'
 import { joursRestants, titreDelai, unitJours, numeroCorrespond, type EcheanceItem } from '@/components/legal/DeadlineCard'
 
 type PageListe = { items: DossierRech[] }
@@ -45,6 +46,7 @@ export function RechercheGlobale({ ouvert, onFermer }: { ouvert: boolean; onFerm
   const [trouves, setTrouves] = useState<DossierRech[] | null>(null)
   const [clients, setClients] = useState<ClientRech[]>([])
   const [factures, setFactures] = useState<FactureRech[]>([])
+  const [pieces, setPieces] = useState<PieceTrouvee[]>([])
   const [echeances, setEcheances] = useState<EcheanceItem[]>(() => lireCache<EcheanceItem[]>('/echeances') ?? [])
   const input = useRef<HTMLInputElement>(null)
   const avant = useRef<HTMLElement | null>(null)
@@ -69,12 +71,14 @@ export function RechercheGlobale({ ouvert, onFermer }: { ouvert: boolean; onFerm
   // Recherche dans les dossiers : côté serveur (mêmes règles : chiffres = code ou numéro, arabe sans tachkil)
   useEffect(() => {
     const t = q.trim()
-    if (!ouvert || !t) { setTrouves(null); setClients([]); setFactures([]); return }
+    if (!ouvert || !t) { setTrouves(null); setClients([]); setFactures([]); setPieces([]); return }
     const h = setTimeout(() => {
       apiGet<PageListe>(`/dossiers/liste?q=${encodeURIComponent(t)}&taille=6`).then((p) => setTrouves(p.items)).catch(() => {})
       // Clients et factures aussi (sans droit facturation, l'appel échoue en silence)
       apiGet<ClientRech[]>(`/clients?q=${encodeURIComponent(t)}`).then((l) => setClients(l.slice(0, 4))).catch(() => setClients([]))
       apiGet<FactureRech[]>(`/facturation/factures?q=${encodeURIComponent(t)}`).then((l) => setFactures(l.slice(0, 4))).catch(() => setFactures([]))
+      if (t.length >= 3) apiGet<PieceTrouvee[]>(`/pieces?q=${encodeURIComponent(t)}`).then((l) => setPieces(l.slice(0, 4))).catch(() => setPieces([])) // mots lus dans les scans et PDF
+      else setPieces([])
     }, 200)
     return () => clearTimeout(h)
   }, [q, ouvert])
@@ -106,13 +110,14 @@ export function RechercheGlobale({ ouvert, onFermer }: { ouvert: boolean; onFerm
       })
     const c = mots.length ? clients.map<Resultat>((x) => ({ groupe: 'الموكلون', cle: `c-${x.id}`, Icon: UserRound, titre: x.nom, sous: [x.telephone, x.ville].filter(Boolean).join(' · ') || undefined, aller: () => aller(`/clients/${x.id}`) })) : []
     const f = mots.length ? factures.map<Resultat>((x) => ({ groupe: 'الفواتير', cle: `f-${x.id}`, Icon: Receipt, titre: x.numero ? <span className="num">{x.numero}</span> : t('مسودة فاتورة'), sous: x.client.nom, aller: () => aller(`/facturation/${x.id}`) })) : []
+    const p = mots.length ? pieces.map<Resultat>((x) => ({ groupe: 'المستندات', cle: `p-${x.id}`, Icon: FolderArchive, titre: <bdi>{x.nom}</bdi>, sous: <><span className="num">{x.dossier.numeroDossier}</span>{x.extrait && <> · <bdi>{x.extrait}</bdi></>}</>, aller: () => aller(`/dossiers/${x.dossier.id}?onglet=pieces`) })) : []
     const filtreActions = mots.length ? actions.filter((a) => a.cle === 'a-ia' || correspond(String(a.titre), mots)) : actions
     const raccourcis = filtreActions.filter((a) => a.groupe === 'اختصارات')
     // Un numéro tapé cherche d'abord le dossier ; un mot cherche d'abord dans les délais
     const autres = filtreActions.filter((a) => a.groupe !== 'اختصارات')
-    return numerique ? [...d, ...f, ...e, ...autres] : [...raccourcis, ...e, ...d, ...c, ...f, ...autres]
+    return numerique ? [...d, ...f, ...e, ...p, ...autres] : [...raccourcis, ...e, ...d, ...c, ...f, ...p, ...autres]
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, dossiers, trouves, clients, factures, echeances, recentsD, tribunalAr])
+  }, [q, dossiers, trouves, clients, factures, pieces, echeances, recentsD, tribunalAr])
 
   useEffect(() => { setActif(0) }, [q])
   if (!ouvert) return null

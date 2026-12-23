@@ -104,7 +104,7 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}): Prom
 async function requete<T>(path: string, options: RequestInit): Promise<T> {
   if (typeof window !== 'undefined') await migrerAncienJeton()
   const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
+    ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }), // fichier : le navigateur pose l'en-tête lui-même
     ...authHeaders(),
     ...(options.headers as Record<string, string>),
   }

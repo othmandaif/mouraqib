@@ -99,6 +99,7 @@ export function FormulaireInscription({ invitation = '', titre = 'h1' }: { invit
         ...(invitation ? { invitation } : {
           cabinet: form.cabinet.trim(), ville: form.ville.trim() || undefined, specialites, jours, moment: moment[0],
           nbDossiers: volume[0], structure: undefined,
+          parrain: new URLSearchParams(window.location.search).get('parrain')?.slice(0, 20) || undefined, // lien d'invitation d'un confrère
         }),
       }
       const r = await apiFetch<{ enAttente?: boolean; suivi?: string }>('/auth/register', { method: 'POST', body: JSON.stringify(body) })
