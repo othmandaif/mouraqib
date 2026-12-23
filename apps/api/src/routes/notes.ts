@@ -65,6 +65,9 @@ router.delete('/:id', requireAuth, async (req: AuthRequest, res: Response): Prom
 })
 
 // Dictée : le son devient un texte PROPOSÉ, rien n'est enregistré ici
+/** La dictée du serveur est-elle active ? (sinon le micro du navigateur prend le relais dans l'assistant) */
+router.get('/dictee', requireAuth, (req: AuthRequest, res: Response): void => { res.json({ active: dicteeActive() && !req.droitsRetires?.includes('IA') }) })
+
 router.post('/dictee', requireAuth, exigerDroit('IA'), verifierAbonnementIA, limiter('dictee', 60, 3600), recevoirSon.single('son'), async (req: AuthRequest, res: Response): Promise<void> => {
   if (!dicteeActive()) { res.status(503).json({ error: 'Dictée non configurée' }); return }
   if (!req.file || !formatAudio(req.file.mimetype)) { res.status(400).json({ error: 'Enregistrement illisible' }); return }
@@ -74,6 +77,8 @@ router.post('/dictee', requireAuth, exigerDroit('IA'), verifierAbonnementIA, lim
     res.status(502).json({ error: 'Transcription indisponible' }); return
   }
   if (!texte) { res.status(422).json({ error: 'Aucune parole reconnue' }); return }
+  // Question à l'assistant : le texte tel quel, sans en faire une note
+  if (req.query.brut === '1') { res.json({ brut: texte }); return }
   res.json({ brut: texte, ...(await proposerNote(texte, jourMaroc(new Date()))) })
 })
 

@@ -8,8 +8,8 @@ import { apiFetch } from '@/lib/api'
 import { useToast } from '@/components/Toast'
 import { Attente, useEnvoi } from '@/components/ui/Chargement'
 import { BTN } from '@/components/legal/DeadlineCard'
-import { INPUT, LABEL, type Client } from '@/lib/facturation'
-import { t as tr } from '@/lib/langue'
+import { INPUT, LABEL, autreLangue, type Client } from '@/lib/facturation'
+import { langueCourante, t as tr } from '@/lib/langue'
 
 interface Conflits { commeClient: { id: string; nom: string }[]; commeAdversaire: { dossierId: string; numeroDossier: string; adversaire: string }[] }
 
@@ -23,6 +23,8 @@ export function FormulaireClient({ initial, onFerme, onCree }: { initial?: Clien
   useEffect(() => { const t = setTimeout(() => setNomDebounce(f.nom ?? ''), 400); return () => clearTimeout(t) }, [f.nom])
   const { data: conflits } = useApi<Conflits>(nomDebounce.trim().length >= 3 ? `/clients/conflits?nom=${encodeURIComponent(nomDebounce.trim())}${initial ? `&sauf=${initial.id}` : ''}` : null)
   const champ = (k: keyof Client) => ({ value: (f[k] as string) ?? '', onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF((x) => ({ ...x, [k]: e.target.value })) })
+  const langueClient = f.langue ?? langueCourante()
+  const traduit = (k: string) => ({ value: f.traductions?.[langueClient]?.[k] ?? '', onChange: (e: React.ChangeEvent<HTMLInputElement>) => setF((x) => ({ ...x, traductions: { ...x.traductions, [langueClient]: { ...x.traductions?.[langueClient], [k]: e.target.value } } })) })
   const societe = f.type === 'SOCIETE'
 
   const enregistrer = (e: React.FormEvent) => {
@@ -77,6 +79,16 @@ export function FormulaireClient({ initial, onFerme, onCree }: { initial?: Clien
           <label style={LABEL}>{tr('المدينة')}<input {...champ('ville')} style={INPUT} /></label>
         </div>
         <label style={LABEL}>{tr('العنوان')}<input {...champ('adresse')} style={INPUT} /></label>
+        <div role="group" aria-label={tr('لغة فواتيره ورسائله')} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+          <span style={{ fontSize: 13, fontWeight: 600, color: '#3B4A47' }}>{tr('لغة فواتيره ورسائله')}</span>
+          {(['ar', 'fr'] as const).map((l) => <button key={l} type="button" lang={l} className="mp-choix" aria-pressed={(f.langue ?? langueCourante()) === l} onClick={() => setF((x) => ({ ...x, langue: l }))} style={BTN}>{l === 'ar' ? 'العربية' : 'Français'}</button>)}
+        </div>
+        {!!f.nom?.trim() && autreLangue(f.nom, langueClient) && (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
+            <label style={LABEL}>{langueClient === 'fr' ? tr('اسمه بالفرنسية على الفاتورة') : tr('اسمه بالعربية على الفاتورة')}<input lang={langueClient} dir={langueClient === 'ar' ? 'rtl' : 'ltr'} {...traduit('nom')} style={INPUT} /></label>
+            {!!f.adresse && autreLangue(f.adresse, langueClient) && <label style={LABEL}>{langueClient === 'fr' ? tr('عنوانه بالفرنسية') : tr('عنوانه بالعربية')}<input lang={langueClient} dir={langueClient === 'ar' ? 'rtl' : 'ltr'} {...traduit('adresse')} style={INPUT} /></label>}
+          </div>
+        )}
         <label style={LABEL}>{tr('ملاحظات')}<textarea {...champ('notes')} rows={3} style={{ ...INPUT, padding: 12, minHeight: 80, resize: 'vertical' }} /></label>
         <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-start' }}>
           <button type="submit" className="mp-action" disabled={cle === 'ok'} style={{ ...BTN, background: 'var(--mp-action)', color: 'var(--mp-action-texte)', border: 0, minHeight: 48, padding: '0 22px' }}><Attente actif={cle === 'ok'} texte={tr('جارٍ الحفظ…')}>{tr('حفظ')}</Attente></button>

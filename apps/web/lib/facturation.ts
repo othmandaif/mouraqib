@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { t as tr } from '@/lib/langue'
+import { t as tr, type Langue } from '@/lib/langue'
 // Types et libellés partagés par les pages Clients, Facturation et le pack du dossier.
 // Montants reçus de l'API en centimes (entiers).
 
@@ -12,13 +12,23 @@ export type EtatPaiement = 'NON_PAYEE' | 'PARTIELLE' | 'PAYEE'
 export interface Client {
   id: string; type: TypeClient; nom: string; cin?: string | null; ice?: string | null; rc?: string | null; identifiantFiscal?: string | null
   representant?: string | null; telephone?: string | null; email?: string | null; adresse?: string | null; ville?: string | null; notes?: string | null; estArchive?: boolean
+  /** Langue de ses factures et messages ; null = langue du compte de l'avocat */
+  langue?: Langue | null
+  /** Écriture dans l'autre langue (nom, adresse…), pour des factures entièrement en français ou en arabe */
+  traductions?: Traductions | null
 }
+export type Traductions = Partial<Record<Langue, Record<string, string | null | undefined>>>
+export type Canal = 'WHATSAPP' | 'EMAIL'
+/** Message parti au client : niveau 0 = envoi de la facture, 1 à 3 = relances */
+export interface MessageClient { id: string; niveau: number; canal: Canal; automatique: boolean; statut: 'EN_COURS' | 'ENVOYEE' | 'ECHEC'; erreur: string | null; createdAt: string }
+export interface ResultatEnvoi { statut: 'ENVOYEE' | 'ECHEC' | 'A_OUVRIR'; canal: Canal; erreur?: string; url?: string }
 export interface Ligne { designation: string; quantite: number; prixUnitaireCentimes: number }
 export interface Profil {
   existe: boolean; nom: string; barreau?: string | null; adresse?: string | null; ville?: string | null; telephone?: string | null; email?: string | null
   ice?: string | null; identifiantFiscal?: string | null; taxeProfessionnelle?: string | null; rib?: string | null; banque?: string | null; piedPage?: string | null
   /** Taux de TVA réglé une fois, pré-rempli sur chaque facture */
   tauxTvaDefaut?: number | null
+  traductions?: Traductions | null
 }
 export interface Reglement { id: string; montantCentimes: number; date: string; mode: ModeReglement; reference?: string | null; note?: string | null; factureId?: string | null; facture?: { id?: string; numero: string | null } | null; client?: { id: string; nom: string }; dossier?: { id: string; numeroDossier: string } | null }
 export interface Facture {
@@ -28,10 +38,15 @@ export interface Facture {
   /** Remise sur le HT ; provision déjà reçue, déduite du reste à payer affiché */
   remiseCentimes?: number; provisionCentimes?: number; resteAPayerCentimes?: number
   emetteur?: Partial<Profil> | null; destinataire?: Partial<Client> | null
-  client: { id: string; nom: string; type: TypeClient }; dossier: { id: string; numeroDossier: string } | null
+  langue: Langue; relancesPausees: boolean; relances: MessageClient[]
+  /** Reste à réclamer au client (provision déduite) ; échéance dépassée */
+  resteDuCentimes: number; enRetard: boolean
+  /** Fiche seule : textes encore écrits dans l'autre langue (brouillon), page du client (émise) */
+  autreLangue?: string[]; lien?: string | null
+  client: { id: string; nom: string; type: TypeClient; telephone?: string | null; email?: string | null }; dossier: { id: string; numeroDossier: string } | null
   reglements: Reglement[]; regleCentimes: number; resteCentimes: number; etatPaiement: EtatPaiement | null
   avoir?: { id: string; numero: string | null } | null; factureOrigine?: { id: string; numero: string | null } | null
-  createdAt: string
+  createdAt: string; updatedAt?: string
 }
 export interface Solde { factureCentimes: number; regleCentimes: number; resteCentimes: number; resteSurConvenuCentimes: number | null }
 
@@ -47,6 +62,47 @@ export const ETAT: Record<EtatPaiement | 'BROUILLON' | 'ANNULEE', { label: strin
   ANNULEE: { label: tr('ملغاة'), bg: '#F1EFEA', fg: '#5E6B67' },
 }
 export const etatFacture = (f: Pick<Facture, 'statut' | 'etatPaiement'>) => ETAT[f.statut === 'EMISE' ? (f.etatPaiement ?? 'NON_PAYEE') : f.statut]
+
+// Même règle que l'API (services/facturation/langue.ts) : sigles et adresses s'écrivent en latin dans les deux langues
+const NEUTRE = /\b(ICE|RIB|IBAN|SWIFT|TVA|SARL|S\.?A\.?|SA|TP|RC|IF|CIN|PDF|MalafiPro)\b|\S+@\S+|https?:\/\/\S+|www\.\S+/gi
+/** Ce texte contient-il des mots de l'autre langue que celle de la facture ? */
+export const autreLangue = (texte: string | null | undefined, langue: Langue): boolean =>
+  !!texte && (langue === 'fr' ? /[\u0600-\u06ff]/.test(texte) : /[A-Za-zÀ-ÿ]{3,}/.test(texte.replace(NEUTRE, '')))
+/** Champs d'une fiche encore écrits dans l'autre langue, sans traduction saisie. */
+export const champsATraduire = (fiche: object | null | undefined, champs: string[], langue: Langue): string[] => {
+  const f = (fiche ?? {}) as Record<string, unknown> & { traductions?: Traductions | null }
+  return champs.filter((c) => typeof f[c] === 'string' && autreLangue(f[c] as string, langue) && !f.traductions?.[langue]?.[c])
+}
+
+/** Nom d'un message au client selon son niveau. */
+export const NIVEAU_MESSAGE = [tr('إرسال الفاتورة'), tr('تذكير ودي'), tr('تذكير ثانٍ'), tr('تذكير أخير')]
+export const CANAL: Record<Canal, string> = { WHATSAPP: tr('واتساب'), EMAIL: tr('البريد') }
+/** Refus renvoyés par l'API (codes) : phrase claire pour l'avocat. */
+const REFUS: Record<string, string> = {
+  PROFIL_INCOMPLET: tr('أكملوا ICE والتعريف الضريبي للمكتب في «معلومات المكتب» قبل الإصدار.'),
+  ICE_CLIENT: tr('المعرّف الموحد (ICE) للموكل (شركة) إلزامي على الفاتورة: أضيفوه في بطاقة الموكل.'),
+  DATE_ANTERIEURE: tr('التاريخ أقدم من آخر فاتورة مصدرة: يجب أن يبقى الترقيم متسلسلاً زمنياً.'),
+  DATE_FUTURE: tr('لا يمكن إصدار فاتورة بتاريخ لاحق.'),
+  MONTANT_NUL: tr('مبلغ الفاتورة منعدم.'),
+  PROVISION: tr('التسبيق أكبر من مجموع الفاتورة.'),
+  SANS_EMAIL: tr('لا بريد إلكتروني لهذا الموكل.'),
+  SANS_TELEPHONE: tr('لا رقم هاتف صحيح لهذا الموكل.'),
+  EMAIL_NON_CONFIGURE: tr('إرسال البريد غير مفعّل بعد في ملفاتي. استعملوا واتساب أو تواصلوا معنا.'),
+  WHATSAPP_NON_CONFIGURE: tr('خدمة واتساب غير متصلة حالياً. استعملوا واتساب الخاص بكم أو البريد.'),
+  WHATSAPP_REFUSE: tr('تعذّر الإرسال عبر واتساب. أعيدوا المحاولة بعد قليل.'),
+  SANS_WHATSAPP: tr('هذا الرقم غير مسجّل في واتساب.'),
+  REPORTE: tr('بلغت الرسائل حدها اليومي. سيُعاد الإرسال غداً.'),
+  EMAIL_REFUSE: tr('لم يُقبل البريد. تحقّقوا من العنوان ثم أعيدوا المحاولة.'),
+  ERREUR_ENVOI: tr('تعذّر الإرسال. أعيدوا المحاولة بعد قليل.'),
+  DEJA_ENVOYE: tr('أُرسلت هذه الرسالة قبل لحظات.'),
+  ACTION_EXPIREE: tr('انتهت صلاحية هذا الاقتراح. أعيدوا الطلب.'),
+  ACTION_DEJA_TRAITEE: tr('عولج هذا الاقتراح من قبل.'),
+  MONTANT_TROP_ELEVE: tr('المبلغ أكبر من الباقي للأداء.'),
+  DATE_PASSEE: tr('هذا التاريخ مضى.'),
+  FACTURE_SOLDEE: tr('هذه الفاتورة مؤداة بالكامل.'),
+  A_LA_MAIN: tr('يُفتح واتساب بنقرة منكم: لا إرسال تلقائي بهذه الطريقة.'),
+}
+export const texteRefus = (code: string | null | undefined, defaut = tr('تعذّر الإرسال. أعيدوا المحاولة بعد قليل.')) => (code && REFUS[code]) || defaut
 
 /** 1155110 → « 11 551,10 » (format marocain, espace pour les milliers). */
 export function dh(centimes: number | null | undefined, avecDevise = true): string {

@@ -1,7 +1,12 @@
 import { logger } from '../../utils/logger'
 
-const BASE_URL = 'https://api.deepseek.com/v1'
-const MODEL = process.env.DEEPSEEK_MODEL || 'deepseek-chat'
+const BASE_URL = (process.env.DEEPSEEK_URL || 'https://api.deepseek.com/v1').replace(/\/+$/, '')
+// « deepseek-chat » et « deepseek-reasoner » sont retirés par DeepSeek depuis le 24/07/2026 (api-docs.deepseek.com/updates) :
+// un ancien réglage est remplacé par le modèle actuel équivalent.
+const DEMANDE = process.env.DEEPSEEK_MODEL || 'deepseek-flash'
+const MODEL = ['deepseek-chat', 'deepseek-reasoner'].includes(DEMANDE) ? 'deepseek-flash' : DEMANDE
+/** Réponse directe, comme « deepseek-chat » : sans ce réglage, les modèles actuels réfléchissent d'abord (lent, plus cher). */
+const SANS_REFLEXION = { thinking: { type: 'disabled' } }
 const API_KEY = process.env.DEEPSEEK_API_KEY
 
 export interface ChatMessage {
@@ -43,6 +48,7 @@ export async function askDeepseek<T = string>(
     ],
     temperature,
     max_tokens: maxTokens,
+    ...SANS_REFLEXION,
   }
   if (json) body.response_format = { type: 'json_object' }
 
@@ -109,7 +115,7 @@ export async function streamDeepseek(
       'Content-Type': 'application/json',
       Authorization: `Bearer ${API_KEY}`,
     },
-    body: JSON.stringify({ model: MODEL, messages, temperature, max_tokens: maxTokens, stream: true }),
+    body: JSON.stringify({ model: MODEL, messages, temperature, max_tokens: maxTokens, stream: true, ...SANS_REFLEXION }),
     signal, // l'avocat ferme la page : on arrête la génération (et la facturation)
   })
 
@@ -144,6 +150,25 @@ export async function streamDeepseek(
     }
   }
   return full
+}
+
+export interface AppelOutil { id: string; type: 'function'; function: { name: string; arguments: string } }
+export type MessageOutils = ChatMessage | { role: 'assistant'; content: string | null; tool_calls: AppelOutil[] } | { role: 'tool'; tool_call_id: string; content: string }
+export interface Outil { type: 'function'; function: { name: string; description: string; parameters: object } }
+
+/** Un tour de conversation avec outils : le modèle répond, ou demande des outils (exécutés par l'appelant). */
+export async function appelerOutils(messages: MessageOutils[], outils: Outil[], options: { signal?: AbortSignal; timeoutMs?: number } = {}): Promise<{ texte: string; appels: AppelOutil[] }> {
+  ensureKey()
+  const delai = AbortSignal.timeout(options.timeoutMs ?? 40_000)
+  const res = await fetch(`${BASE_URL}/chat/completions`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${API_KEY}` },
+    body: JSON.stringify({ model: MODEL, messages, tools: outils, tool_choice: 'auto', temperature: 0.1, max_tokens: 1500, ...SANS_REFLEXION }),
+    signal: options.signal ? AbortSignal.any([options.signal, delai]) : delai,
+  })
+  if (!res.ok) throw new Error(`DeepSeek outils ${res.status}: ${(await res.text().catch(() => '')).slice(0, 200)}`)
+  const m = ((await res.json()) as { choices?: { message?: { content?: string | null; tool_calls?: AppelOutil[] } }[] }).choices?.[0]?.message
+  return { texte: m?.content ?? '', appels: (m?.tool_calls ?? []).filter((a) => a?.function?.name) }
 }
 
 /** Tronque une liste d'événements pour rester sous une limite de caractères. */

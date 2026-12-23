@@ -1,9 +1,10 @@
 'use client'
 // Notes et tâches, écrites ou dictées (arabe, darija, français). La dictée remplit le formulaire : l'avocat relit avant d'enregistrer.
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import Link from 'next/link'
 import { CalendarClock, Check, Mic, NotebookPen, Square, Trash2 } from 'lucide-react'
 import { useApi } from '@/hooks/useApi'
+import { useEnregistreur } from '@/hooks/useEnregistreur'
 import { apiFetch } from '@/lib/api'
 import { erreurAr } from '@/lib/erreurs'
 import { useToast } from '@/components/Toast'
@@ -20,52 +21,22 @@ interface Note {
 }
 interface Proposition { texte: string; estTache: boolean; echeance: string | null }
 
-const DUREE_MAX = 180 // secondes
 const VIDE = { texte: '', estTache: false, echeance: '', dictee: false }
 
 /** Bouton micro : enregistre, envoie le son, rend le texte proposé. */
 function Dictee({ onTexte, occupe }: { onTexte: (p: Proposition) => void; occupe: boolean }) {
   const { toast } = useToast()
-  const [etat, setEtat] = useState<'repos' | 'enregistre' | 'transcrit'>('repos')
-  const [sec, setSec] = useState(0)
-  const enreg = useRef<MediaRecorder | null>(null)
-  const annule = useRef(false)
-
-  useEffect(() => {
-    if (etat !== 'enregistre') return
-    const h = setInterval(() => setSec((s) => s + 1), 1000)
-    return () => clearInterval(h)
-  }, [etat])
-  useEffect(() => { if (sec >= DUREE_MAX) enreg.current?.stop() }, [sec])
-  useEffect(() => () => { annule.current = true; if (enreg.current?.state === 'recording') enreg.current.stop() }, []) // page quittée : micro coupé
-
-  const demarrer = async () => {
-    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') { toast(tr('هذا المتصفح لا يدعم التسجيل الصوتي.'), 'error'); return }
-    let flux: MediaStream
-    try { flux = await navigator.mediaDevices.getUserMedia({ audio: true }) } catch { toast(tr('اسمحوا باستعمال الميكروفون في إعدادات المتصفح ثم أعيدوا المحاولة.'), 'error'); return }
-    const type = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'].find((m) => MediaRecorder.isTypeSupported(m))
-    const r = new MediaRecorder(flux, { ...(type ? { mimeType: type } : {}), audioBitsPerSecond: 32_000 })
-    const morceaux: Blob[] = []
-    r.ondataavailable = (e) => { if (e.data.size) morceaux.push(e.data) }
-    r.onstop = async () => {
-      flux.getTracks().forEach((p) => p.stop())
-      if (annule.current) return
-      setEtat('transcrit')
-      try {
-        const son = new Blob(morceaux, { type: r.mimeType })
-        const corps = new FormData()
-        corps.append('son', son, 'note')
-        onTexte(await apiFetch<Proposition>('/notes/dictee', { method: 'POST', body: corps }))
-      } catch (e) { toast(erreurAr((e as Error).message), 'error') }
-      if (!annule.current) setEtat('repos')
-    }
-    enreg.current = r
-    setSec(0); r.start(); setEtat('enregistre')
-  }
+  const { etat, sec, demarrer, arreter } = useEnregistreur(async (son) => {
+    try {
+      const corps = new FormData()
+      corps.append('son', son, 'note')
+      onTexte(await apiFetch<Proposition>('/notes/dictee', { method: 'POST', body: corps }))
+    } catch (e) { toast(erreurAr((e as Error).message), 'error') }
+  })
 
   if (etat === 'enregistre') {
     return (
-      <button type="button" onClick={() => enreg.current?.stop()} style={{ ...BTN, gap: 8, background: '#C0392B', color: '#FFFFFF', border: 0 }}>
+      <button type="button" onClick={arreter} style={{ ...BTN, gap: 8, background: '#C0392B', color: '#FFFFFF', border: 0 }}>
         <Square size={14} fill="#FFFFFF" aria-hidden />{tr('إنهاء التسجيل')} <span className="num" aria-live="off">{Math.floor(sec / 60)}:{String(sec % 60).padStart(2, '0')}</span>
       </button>
     )

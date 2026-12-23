@@ -190,4 +190,22 @@ router.get('/overview', requireAuth, async (req: AuthRequest, res: Response): Pr
   })
 })
 
+/* ── Carte des tribunaux : dossiers en cours par juridiction (les villes sont placées par l'interface) ── */
+router.get('/carte', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
+  const enCours: Prisma.DossierWhereInput = { userId: { in: req.equipe! }, estActif: true, statutIA: { not: 'CLOS' } }
+  const maintenant = new Date(), dans7j = new Date(maintenant.getTime() + 7 * DAY_MS)
+  const compter = (where: Prisma.DossierWhereInput) => prisma.dossier.groupBy({ by: ['tribunal'], where: { AND: [enCours, where] }, _count: { _all: true } })
+  const [tous, delibere, audiences, urgents] = await Promise.all([
+    compter({}), compter({ statutIA: 'EN_DELIBERE' }),
+    compter({ evenements: { some: { dateAudience: { gte: maintenant, lte: dans7j } } } }),
+    compter({ echeances: { some: { camp: 'AGIR', estComplete: false, estExpire: false, dateLimite: { lte: dans7j } } } }),
+  ])
+  const de = (l: typeof tous) => new Map(l.map((x) => [x.tribunal, x._count._all]))
+  const d = de(delibere), a = de(audiences), u = de(urgents)
+  res.json({
+    total: tous.reduce((s, x) => s + x._count._all, 0),
+    tribunaux: tous.map((x) => ({ tribunal: x.tribunal, total: x._count._all, enDelibere: d.get(x.tribunal) ?? 0, audiences7j: a.get(x.tribunal) ?? 0, urgents: u.get(x.tribunal) ?? 0 })).sort((x, y) => y.total - x.total),
+  })
+})
+
 export default router

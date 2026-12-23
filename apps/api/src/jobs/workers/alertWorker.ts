@@ -8,6 +8,8 @@ import { logger } from '../../utils/logger'
 import { avecVerrou } from '../../utils/verrou'
 import { battement, controleSecurite } from '../../services/deadlines/controleSecurite'
 import { alerterFinsAbonnement } from '../../services/abonnements/rappelsAbonnement'
+import { relancesAutomatiques } from '../../services/facturation/relancesAuto'
+import { envoyerRapportsDus } from '../../services/rapport/rapport'
 import { supprimerCompteDefinitivement } from '../../services/auth/suppression'
 
 const alertService = new AlertService()
@@ -28,6 +30,10 @@ export const alertWorker = new Worker(
       await avecVerrou('envoi-whatsapp', 300, () => alertService.envoyerAlertesEnAttente())
     } else if (job.name === 'digest-quotidien') {
       await avecVerrou('digest', 900, () => alertService.envoyerDigestQuotidien())
+    } else if (job.name === 'relances-factures') {
+      await avecVerrou('relances-factures', 3000, () => relancesAutomatiques())
+    } else if (job.name === 'rapports-ia') {
+      await avecVerrou('rapports-ia', 3000, () => envoyerRapportsDus())
     }
     await battement('alerts')
   },

@@ -12,6 +12,7 @@ const router = Router()
 const vide = (v: unknown) => (typeof v === 'string' && !v.trim() ? null : v)
 const texte = (max: number) => z.preprocess(vide, z.string().trim().max(max).nullable().optional())
 
+const Traduction = z.object({ nom: texte(200), adresse: texte(400), ville: texte(80), representant: texte(200) })
 const ClientSchema = z.object({
   type: z.enum(['PERSONNE', 'SOCIETE']).optional(),
   nom: z.string().trim().min(2, 'الاسم قصير جداً').max(200),
@@ -25,6 +26,9 @@ const ClientSchema = z.object({
   adresse: texte(400),
   ville: texte(80),
   notes: texte(5000),
+  // Langue de ses factures et relances ; écriture de son nom et de son adresse dans l'autre langue
+  langue: z.enum(['ar', 'fr']).nullable().optional(),
+  traductions: z.object({ fr: Traduction.optional(), ar: Traduction.optional() }).nullable().optional().transform((v) => (v === null ? Prisma.JsonNull : v) as Prisma.InputJsonValue | undefined),
 })
 
 const InteractionSchema = z.object({

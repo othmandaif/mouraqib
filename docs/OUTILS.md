@@ -6,11 +6,16 @@ Ce qu'il faut savoir pour les mettre en route et les entretenir. Tous fonctionne
 |---|---|---|
 | Pièces du dossier (scan, PDF, Word, photo) et recherche dans le texte | dossier › Pièces, et recherche Ctrl K | non |
 | Notes et tâches | dossier › Notes et tâches, accueil | non |
-| Dictée vocale | bouton « Dicter » des notes | **oui** |
+| Dictée vocale des notes | bouton « Dicter » des notes | **oui** |
+| Micro et lecture à voix haute de l'assistant | Assistant juridique | non (meilleur avec la dictée activée) |
 | Page de suivi du client | dossier, colonne de droite | non |
 | Import Excel ou CSV | Dossiers › Importer depuis Excel | non |
-| Google Agenda, Outlook, iPhone | Agenda › Relier à mon agenda | non |
-| Relances d'impayés par WhatsApp | Facturation › Relances | non |
+| Google Agenda, Outlook, iPhone | trois icônes en haut de l'agenda | non (site en HTTPS) |
+| Factures en français ou en arabe, envoi et relance (WhatsApp ou e-mail) | Facturation | e-mail : clé Resend |
+| Procédure de relance et envois automatiques | Facturation › Procédure de relance | choix de chaque avocat |
+| Carte des dossiers par tribunal | accueil | non |
+| Rapport de fin de journée ou de semaine | Rapports de l'assistant ; réglage dans Paramètres › Alertes | clé DeepSeek pour le résumé rédigé |
+| Assistant qui agit (factures, relances, rendez-vous, réglages) | Assistant juridique | clé DeepSeek |
 | Parrainage | Paramètres › Inviter un confrère | non |
 | Calculateur public de délais | `/حساب-أجل-الاستئناف` et `/fr/calcul-delai-appel` | non |
 | Sauvegarde hors du VPS | `deploy/sauvegarde.sh` | **oui**, voir INSTALLATION_VPS.md §10 |
@@ -22,7 +27,7 @@ Fichiers dans `PIECES_DIR` (volume `/opt/malafipro-pieces`), jamais dans la base
 
 ## Dictée
 
-Le bouton n'apparaît que si `TRANSCRIPTION_URL` est rempli dans `deploy/.env.prod`. Deux choix :
+Le bouton des notes n'apparaît que si `TRANSCRIPTION_URL` est rempli dans `deploy/.env.prod`. Deux choix :
 
 1. **Service en ligne** (qualité supérieure, son envoyé à un prestataire, payé à la minute) :
    `TRANSCRIPTION_URL=https://api.openai.com/v1`, `TRANSCRIPTION_CLE=…`, `TRANSCRIPTION_MODELE=gpt-4o-transcribe`.
@@ -31,17 +36,37 @@ Le bouton n'apparaît que si `TRANSCRIPTION_URL` est rempli dans `deploy/.env.pr
 
 L'avocat relit toujours le texte avant de l'enregistrer. Le son n'est pas conservé.
 
+Le micro de l'assistant utilise ce même service. S'il n'est pas activé, il passe par la reconnaissance vocale du navigateur, quand elle existe : le son est alors traité par l'éditeur du navigateur (Google, Apple ou Microsoft). La lecture à voix haute utilise la voix de l'appareil.
+
 ## Page de suivi du client
 
 Montre : état du dossier, prochaine audience, étapes, pièces cochées « Visible par le client », coordonnées de l'avocat. Ne montre jamais : délais, notes, analyses, honoraires. Lien valable 1, 6 ou 12 mois, coupé en un clic.
 
 ## Agenda externe
 
-Lien `.ics` privé en lecture seule. Google et Outlook décident eux-mêmes de la fréquence de lecture (souvent plusieurs heures) : ce n'est pas un moyen d'alerte.
+L'avocat clique sur l'icône de son agenda puis accepte l'ajout. Derrière : un lien `.ics` privé en lecture seule. Google et Outlook doivent pouvoir le lire depuis Internet : cela ne marche ni en local ni sans HTTPS. Les adresses d'ajout direct de Google et d'Outlook ne sont pas documentées officiellement ; si l'une change, « copier le lien » reste possible. Google et Outlook décident eux-mêmes de la fréquence de lecture (souvent plusieurs heures) : ce n'est pas un moyen d'alerte.
 
 ## Relances
 
-Le message s'ouvre dans le WhatsApp de l'avocat, qui l'envoie lui-même. MalafiPro note seulement la date et le niveau. Rien ne part automatiquement.
+Un bouton « Relancer », puis WhatsApp ou e-mail. Le message est écrit dans la langue de la facture et ne contient aucun détail du dossier.
+
+- **WhatsApp, numéro de l'avocat** (par défaut) : la conversation s'ouvre avec le message prêt, l'avocat appuie sur Envoyer. Rien ne part tout seul par ce canal.
+- **WhatsApp, numéro MalafiPro** : envoi automatique par la passerelle ([WAHA.md](WAHA.md)). Ne le proposer que si le volume reste faible : un numéro qui écrit à beaucoup d'inconnus peut être bloqué par WhatsApp.
+- **E-mail** : facture PDF jointe, réponse vers l'adresse du cabinet. Demande `RESEND_API_KEY` et `EMAIL_FROM`.
+
+Chaque avocat définit ses étapes (jours avant ou après l'échéance, ton, canal, texte). Les envois automatiques sont **éteints** au départ. Une fois allumés : une étape par passage, les jours ouvrés de 9 h à 18 h, jamais après paiement complet, et chaque facture peut être suspendue.
+
+## Langue des factures
+
+Le document entier (libellés, montant en lettres, PDF, Word, message, page du client) est dans la langue choisie pour la facture, quelle que soit celle de l'interface. Quand un nom ou une ligne reste dans l'autre langue, l'écran le signale et « Traduire » le complète ; l'avocat relit avant d'émettre. L'écriture du cabinet et du client dans l'autre langue est gardée dans leurs fiches.
+
+## Assistant : actions et rapports
+
+L'assistant prépare, l'avocat approuve : rien n'est créé, envoyé ni modifié sans clic sur « Approuver ». Les droits du membre de l'équipe s'appliquent. Une facture approuvée passe par les mêmes contrôles que l'écran Facturation.
+
+Le rapport est hebdomadaire (vendredi 18 h, par e-mail) tant que l'avocat ne le change pas. Les chiffres et les listes viennent de la base ; l'IA ne rédige que le résumé, et sans clé un résumé simple le remplace.
+
+`DEEPSEEK_MODEL` vaut `deepseek-flash` par défaut. DeepSeek a retiré `deepseek-chat` et `deepseek-reasoner` en juillet 2026 : ces anciens noms sont remplacés automatiquement.
 
 ## Parrainage
 

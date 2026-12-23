@@ -2,24 +2,29 @@
 
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import Link from 'next/link'
-import { Sparkles, Plus, Lock, X, FolderOpen, ThumbsUp, ThumbsDown, Copy, ArrowUp, Trash2, Menu, FileText, MessageSquare, Clock, Bell, Scale, Gavel, Landmark, BookOpen, type LucideIcon } from 'lucide-react'
+import { Sparkles, Plus, Lock, X, FolderOpen, ThumbsUp, ThumbsDown, Copy, ArrowUp, Trash2, Menu, FileText, MessageSquare, Clock, Bell, Scale, Gavel, Landmark, BookOpen, CalendarPlus, Receipt, type LucideIcon } from 'lucide-react'
 import { IconeRonde, TONS, type Ton } from '@/components/ui/Visuels'
 import { apiFetch, authHeaders } from '@/lib/api'
 import { useToast, useActionAnnulable } from '@/components/Toast'
 import { useApi } from '@/hooks/useApi'
 import { Markdown } from './Markdown'
+import { CarteAction, type Action } from '@/components/assistant/CarteAction'
+import { Ecouter } from '@/components/assistant/Ecouter'
+import { Micro } from '@/components/assistant/Micro'
 import { Indicateur } from '@/components/ui/Chargement'
 import { t as tr } from '@/lib/langue'
 import { libelleDossier } from '@/lib/mahakimFr'
 
 interface Source { titre: string | null; article: string | null; url: string | null }
-interface Msg { id?: string; role: 'user' | 'assistant'; contenu: string; sources?: Source[]; feedback?: number | null; erreur?: boolean }
+interface Msg { id?: string; role: 'user' | 'assistant'; contenu: string; sources?: Source[]; feedback?: number | null; erreur?: boolean; actions?: Action[] }
 interface Conv { id: string; titre: string; dossierId: string | null; updatedAt: string; dossier?: { numeroDossier: string } | null }
 
 
-const ETAPES: Record<string, string> = { thinking: tr('أفكّر…'), searching: tr('أبحث في القوانين…'), analyzing: tr('أحلّل المواد…'), writing: tr('أحرّر الجواب…'), checking: tr('أراجع الجواب قانونياً…') }
+const ETAPES: Record<string, string> = { thinking: tr('أفكّر…'), searching: tr('أبحث في القوانين…'), analyzing: tr('أحلّل المواد…'), writing: tr('أحرّر الجواب…'), checking: tr('أراجع الجواب قانونياً…'), reading: tr('أقرأ معطيات مكتبكم…'), preparing: tr('أحضّر ما طلبتموه…') }
 // Suggestions de départ : une carte colorée par sujet (délai, actualité, procédure)
 const SUGGESTIONS_DOSSIER: [string, LucideIcon, Ton][] = [[tr('هل يوقف الاستئناف التنفيذ؟'), Gavel, 'ambre'], [tr('لخّص آخر حكم في الملف'), FileText, 'menthe'], [tr('اجتهادات محكمة النقض المشابهة'), Landmark, 'bleu']]
+// Ce que l'assistant sait faire dans l'application : il prépare, l'avocat approuve
+const SUGGESTIONS_AGENT: [string, LucideIcon, Ton][] = [[tr('حضّر تذكيراً لكل موكل تأخر في الأداء'), Bell, 'violet'], [tr('أنشئ مذكرة أتعاب لموكل'), Receipt, 'violet'], [tr('أضف موعداً غداً على العاشرة صباحاً'), CalendarPlus, 'violet']]
 const SUGGESTIONS: [string, LucideIcon, Ton][] = [[tr('ما أجل الطعن بالنقض؟'), Clock, 'ambre'], [tr('لخّص آخر المستجدات في ملفاتي'), Bell, 'menthe'], [tr('شروط قبول التعرّض'), Scale, 'bleu']]
 // Couleur de l'intelligence artificielle (assistant, rédacteur)
 const IA = TONS.violet
@@ -31,13 +36,13 @@ const CSS = `
 .as-sug{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:100%;margin-top:18px}
 .as-sug button{display:flex;flex-direction:column;align-items:flex-start;gap:10px;text-align:start;font-family:inherit;font-size:14.5px;font-weight:600;line-height:1.5;color:#15201E;background:#FFFFFF;border:1px solid #E4E0D6;border-radius:16px;padding:14px;cursor:pointer;transition:border-color .15s,box-shadow .15s,transform .15s}
 .as-sug button:hover{border-color:#C9BBE3;box-shadow:0 10px 24px -18px rgba(91,63,140,.5);transform:translateY(-1px)}
-@media (max-width: 640px){.as-sug{grid-template-columns:minmax(0,1fr)}.as-sug button{flex-direction:row;align-items:center}}
+@media (max-width: 640px){.as-desc{display:none}.as-sug{grid-template-columns:minmax(0,1fr)}.as-sug button{flex-direction:row;align-items:center}}
 .as-hist-btn{display:none !important}
 @media (max-width: 900px){.as-hist-bureau{display:none !important}}
 @media (max-width: 900px){.as-hist{display:none !important}.as-hist-btn{display:inline-flex !important}.as-pad{padding-left:16px !important;padding-right:16px !important}}
 `
 const BTN: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 6, fontFamily: 'inherit', fontSize: 14, fontWeight: 600, background: '#FFFFFF', color: '#15201E', border: '1px solid #8C877C', borderRadius: 999, padding: '0 16px', minHeight: 44, cursor: 'pointer', textDecoration: 'none' }
-const ROND: React.CSSProperties = { width: 44, height: 44, borderRadius: '50%', border: '1px solid #E4E0D6', background: '#FFFFFF', color: '#3B4A47', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }
+const ROND: React.CSSProperties = { width: 44, height: 44, borderRadius: '50%', border: '1px solid #E4E0D6', background: '#FFFFFF', color: '#3B4A47', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flex: 'none' }
 
 export default function AssistantPage() {
   const { toast } = useToast()
@@ -89,7 +94,7 @@ export default function AssistantPage() {
       const r = await fetch(`/api/assistant/conversations/${id}/messages`, { headers: authHeaders() })
       if (r.ok) {
         const data: any[] = await r.json()
-        setMessages(data.map((m) => ({ id: m.id, role: m.role === 'USER' ? 'user' : 'assistant', contenu: m.contenu, sources: m.sources ?? undefined, feedback: m.feedback ?? null })))
+        setMessages(data.map((m) => ({ id: m.id, role: m.role === 'USER' ? 'user' : 'assistant', contenu: m.contenu, sources: m.sources ?? undefined, feedback: m.feedback ?? null, actions: m.actions })))
       }
     } catch {}
   }, [])
@@ -105,7 +110,7 @@ export default function AssistantPage() {
     if (c) ouvrirConv(c)
   }, [chargerConvs, ouvrirConv])
 
-  useEffect(() => { scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' }) }, [messages, streaming, etape])
+  useEffect(() => { if (messages.length) scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' }) }, [messages, streaming, etape])
 
   const nouvelleConv = () => { viderTampon(); setActiveId(null); setMessages([]); setInput(''); setListOpen(false); setDossier(null) }
 
@@ -170,6 +175,7 @@ export default function AssistantPage() {
             if (p.conversationId && !activeId) setActiveId(p.conversationId)
             if (p.etape) setEtape(p.etape)
             if (p.sources) majDernier((m) => ({ ...m, sources: p.sources }))
+            if (Array.isArray(p.actions)) majDernier((m) => ({ ...m, actions: p.actions }))
             if (p.delta) { setEtape(null); tampon.current += p.delta; ecrire() }
             // Sources réellement citées dans la réponse (envoyées à la fin) : remplacent la première liste
             if (p.sourcesCitees) majDernier((m) => ({ ...m, sources: p.sourcesCitees }))
@@ -192,6 +198,16 @@ export default function AssistantPage() {
       await new Promise<void>((fin) => { const attendre = () => (tampon.current ? setTimeout(attendre, 50) : fin()); attendre() })
       setStreaming(false); setEtape(null)
     }
+  }
+
+  const majAction = (a: Action) => setMessages((l) => l.map((m) => (m.actions?.some((x) => x.id === a.id) ? { ...m, actions: m.actions.map((x) => (x.id === a.id ? a : x)) } : m)))
+  // Dictée : le texte s'ajoute à ce qui est déjà écrit
+  const avantDictee = useRef<string | null>(null)
+  const [noteMicro, setNoteMicro] = useState<string | null>(null)
+  const dicter = (texte: string, fini: boolean) => {
+    avantDictee.current ??= input.trim()
+    setInput(`${avantDictee.current} ${texte}`.trim())
+    if (fini) { avantDictee.current = null; zone.current?.focus() }
   }
 
   const avis = async (m: Msg, valeur: 1 | -1) => {
@@ -260,7 +276,7 @@ export default function AssistantPage() {
             <IconeRonde Icon={Sparkles} ton="violet" taille={42} />
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
               <h1 style={{ margin: 0, fontSize: 22, fontWeight: 600 }}>{tr('المساعد القانوني')}</h1>
-              <span style={{ fontSize: 14, color: '#3B4A47' }}>{tr('يجيب من النصوص المغربية ويذكر مصدر كل فقرة.')}</span>
+              <span className="as-desc" style={{ fontSize: 14, color: '#3B4A47' }}>{tr('يجيب من النصوص المغربية، ويحضّر لكم الفواتير والتذكيرات والمواعيد.')}</span>
             </div>
           </div>
           {!dossier && !activeId && (mesDossiers?.length ?? 0) > 0 && (
@@ -288,10 +304,10 @@ export default function AssistantPage() {
               <div style={{ margin: '32px auto 0', textAlign: 'center', maxWidth: 680, width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
                 <span style={{ width: 64, height: 64, borderRadius: 20, background: 'linear-gradient(135deg, #EFEAF6, #E3F0EC)', color: IA.fg, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 12px 28px -18px rgba(91,63,140,.6)' }}><Sparkles size={30} aria-hidden /></span>
                 <strong style={{ fontSize: 22, fontWeight: 600 }}>{tr('كيف يمكنني مساعدتكم اليوم؟')}</strong>
-                <span style={{ fontSize: 15, color: '#3B4A47', lineHeight: 1.8, maxWidth: 480 }}>{tr('اسألوا عن نص، أجل، مسطرة أو ملف. يجيب من النصوص المغربية ويذكر القانون والفصل.')}</span>
+                <span style={{ fontSize: 15, color: '#3B4A47', lineHeight: 1.8, maxWidth: 480 }}>{tr('اسألوا عن نص أو أجل أو ملف، أو اطلبوا عملاً: فاتورة، تذكير، موعد، إعداد. يحضّره المساعد وأنتم توافقون.')}</span>
                 {!streaming && (
                   <div className="as-sug">
-                    {suggestions.map(([q, Icon, ton]) => <button key={q} type="button" onClick={() => envoyer(q)}><IconeRonde Icon={Icon} ton={ton} taille={36} />{q}</button>)}
+                    {[...(dossier ? [] : SUGGESTIONS_AGENT), ...suggestions].map(([q, Icon, ton]) => <button key={q} type="button" onClick={() => (q === tr('أنشئ مذكرة أتعاب لموكل') ? (setInput(`${q} `), zone.current?.focus()) : envoyer(q))}><IconeRonde Icon={Icon} ton={ton} taille={36} />{q}</button>)}
                   </div>
                 )}
               </div>
@@ -317,14 +333,16 @@ export default function AssistantPage() {
                       ))}
                     </div>
                   )}
+                  {m.actions?.map((a) => <CarteAction key={a.id} action={a} onChange={majAction} />)}
                   {/* Pas de réponse (service indisponible) : ni mention « إجابة استرشادية » ni actions, seulement réessayer */}
                   {m.erreur && !streaming && messages[i - 1]?.role === 'user' && (
                     <button type="button" onClick={() => envoyer(messages[i - 1].contenu)} style={{ ...BTN, alignSelf: 'flex-start' }}>{tr('إعادة المحاولة')}</button>
                   )}
                   {m.contenu && !m.erreur && !(streaming && i === messages.length - 1) && <>
-                    <span style={{ fontSize: 13, color: '#5E6B67', lineHeight: 1.6 }}>{tr('إجابة استرشادية مبنية على النصوص المذكورة. تحققوا من الصيغة الرسمية المحيَّنة.')}</span>
+                    {!m.actions?.length && <span style={{ fontSize: 13, color: '#5E6B67', lineHeight: 1.6 }}>{tr('إجابة استرشادية مبنية على النصوص المذكورة. تحققوا من الصيغة الرسمية المحيَّنة.')}</span>}
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-                      <Link href={dossier ? `/documents?dossier=${dossier.id}` : '/documents'} style={{ ...BTN, background: IA.fg, color: '#FFFFFF', border: 0 }}><FileText size={16} aria-hidden />{tr('تحرير وثيقة')}</Link>
+                      {!m.actions?.length && <Link href={dossier ? `/documents?dossier=${dossier.id}` : '/documents'} style={{ ...BTN, background: IA.fg, color: '#FFFFFF', border: 0 }}><FileText size={16} aria-hidden />{tr('تحرير وثيقة')}</Link>}
+                      <Ecouter texte={m.contenu} style={BTN} />
                       <button type="button" onClick={() => copier(m.contenu)} style={BTN}><Copy size={16} aria-hidden />{tr('نسخ')}</button>
                       <span style={{ flex: 1 }} />
                       <button type="button" aria-label={tr('إجابة مفيدة')} aria-pressed={m.feedback === 1} disabled={!m.id} onClick={() => avis(m, 1)} style={{ ...ROND, ...(m.feedback === 1 ? { background: '#E3F0EC', color: '#0B4A40', border: '1px solid #0E5A4E' } : {}) }}><ThumbsUp size={18} aria-hidden /></button>
@@ -340,12 +358,14 @@ export default function AssistantPage() {
         <div style={{ position: 'sticky', bottom: 0, padding: '16px 32px 24px', background: 'linear-gradient(to top, #F5F3EE 70%, rgba(245,243,238,0))' }} className="as-pad">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10, maxWidth: 860, margin: '0 auto' }}>
             {/* Suggestions : cartes dans l'écran d'accueil, elles disparaissent dès la première question (T-08) */}
+            {noteMicro && <span role="status" style={{ fontSize: 13, color: '#5B3F8C', lineHeight: 1.6 }}>{noteMicro}</span>}
             <form onSubmit={(e) => { e.preventDefault(); envoyer() }} style={{ display: 'flex', alignItems: 'flex-end', gap: 10, background: '#FFFFFF', border: '1px solid #8C877C', borderRadius: 20, padding: 8, boxShadow: '0 1px 0 rgba(8,59,52,.04), 0 14px 30px -18px rgba(8,59,52,.28)' }}>
               <label style={{ flex: 1, minWidth: 0, display: 'flex' }}>
                 <span className="sr-only-ar">{tr('سؤالكم')}</span>
                 <textarea ref={zone} rows={2} value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); envoyer() } }}
-                  placeholder={tr('اسألوا عن نص، أجل، مسطرة أو اجتهاد…')} style={{ flex: 1, minWidth: 0, border: 0, outline: 0, resize: 'none', background: 'transparent', fontSize: 16, lineHeight: 1.6, padding: '10px 8px', color: '#15201E', boxShadow: 'none' }} />
+                  placeholder={tr('اسألوا، أو اطلبوا: حضّر فاتورة، ذكّر موكلاً…')} style={{ flex: 1, minWidth: 0, border: 0, outline: 0, resize: 'none', background: 'transparent', fontSize: 16, lineHeight: 1.6, padding: '10px 8px', color: '#15201E', boxShadow: 'none' }} />
               </label>
+              <Micro onTexte={dicter} occupe={streaming} onEcoute={setNoteMicro} />
               <button type="submit" className="mp-action" aria-label={tr('إرسال')} disabled={streaming || !input.trim()} aria-busy={streaming} style={{ flex: 'none', width: 44, height: 44, borderRadius: '50%', border: 0, background: 'var(--mp-action)', color: 'var(--mp-action-texte)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: streaming || !input.trim() ? 'default' : 'pointer' }}>
                 {streaming ? <Indicateur taille={20} courant /> : <ArrowUp size={20} aria-hidden />}
               </button>

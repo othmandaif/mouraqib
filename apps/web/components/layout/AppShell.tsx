@@ -17,8 +17,7 @@ import { SuiviNouveautes, type Compteurs } from '@/components/layout/SuiviNouvea
 import { MenuNotifications } from '@/components/layout/MenuNotifications'
 import {
   Home, FolderOpen, Clock, Bell, Calendar, Menu, X, Sparkles, FileText, SlidersHorizontal, LogOut, Search, Users, Inbox, Wallet, Activity, ShieldCheck,
-  Contact, Receipt, Plus, ChevronRight, ChevronLeft,
-} from 'lucide-react'
+  Contact, Receipt, Plus, ChevronRight, ChevronLeft, Newspaper } from 'lucide-react'
 
 interface AppShellProps { children: React.ReactNode }
 
@@ -34,6 +33,7 @@ const NAV: { section?: string; items: NavItem[] }[] = [
   // Rédaction : outil de travail (modèles, documents enregistrés), l'IA n'en est qu'une aide ; même nom que le titre de la page
   { section: 'الذكاء الاصطناعي', items: [
     { href: '/assistant', label: 'المساعد القانوني', Icon: Sparkles, droit: 'IA' },
+    { href: '/rapports', label: 'تقارير المساعد', Icon: Newspaper, droit: 'IA' },
     { href: '/documents', label: 'محرّر الوثائق', Icon: FileText, droit: 'IA' },
   ] },
   // CRM et facturation : visibles seulement avec le droit correspondant (Paramètres › الفريق)

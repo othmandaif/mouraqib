@@ -42,6 +42,10 @@ export async function startScheduler(): Promise<void> {
     { name: 'digest-quotidien', data: {} }
   )
 
+  // Relances de factures (procédure définie par chaque avocat) et rapports de l'assistant : chaque heure, heure du Maroc
+  await alertQueue.upsertJobScheduler('relances-factures-recurring', { pattern: '20 * * * *' }, { name: 'relances-factures', data: {} })
+  await alertQueue.upsertJobScheduler('rapports-ia-recurring', { pattern: '4 * * * *' }, { name: 'rapports-ia', data: {} })
+
   // Deadline generation + status update — every hour
   await deadlineQueue.upsertJobScheduler(
     'deadlines-recurring',

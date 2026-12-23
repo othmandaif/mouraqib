@@ -79,6 +79,11 @@ Copier `.env.example` → `.env` et remplir :
 | GET/POST/DELETE `/api/v1/admin/depenses` · GET `/admin/compta?annee=` | Comptabilité : dépenses et synthèse mensuelle |
 | `/api/v1/pieces` · `/notes` (`/notes/dictee`) · `/partages/:dossierId` | Pièces (fichiers + texte lu), notes et tâches, lien de suivi du client |
 | GET `/api/v1/suivi/:jeton` · `/agenda/:jeton.ics` · `/outils/delais` | **Publics, sans compte** : page du client, agenda externe, calculateur |
+| `/api/v1/facturation/…` | Factures (`langue` ar ou fr pour TOUT le document), `/factures/:id/pdf`, envoi et relance, `/procedure` (étapes et envois automatiques) |
+| GET `/api/v1/facture-client/:jeton` (et `/pdf`) | **Public** : facture vue par le client |
+| GET `/api/v1/dashboard/carte` | Dossiers en cours par tribunal (carte animée) |
+| `/api/v1/rapports` | Rapports de fin de journée ou de semaine |
+| POST `/api/v1/assistant/actions/:id/approuver` · `/refuser` | Actions préparées par l'assistant (`services/ai/agent/outils.ts`) : jamais exécutées sans approbation |
 | POST `/api/v1/dossiers/import` · GET `/api/v1/parrainage` · `/facturation/relances` | Import Excel (lots de 50), parrainage, impayés à relancer |
 
 ## Points d'attention critiques

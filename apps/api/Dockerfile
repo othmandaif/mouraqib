@@ -22,6 +22,8 @@ RUN if [ -f package-lock.json ]; then npm ci --omit=dev; else npm install --omit
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
 COPY prisma ./prisma
+# Polices des factures PDF (IBM Plex, arabe et latin)
+COPY assets ./assets
 EXPOSE 3001
 # Les migrations (ajouts seulement) sont appliquées à chaque déploiement, puis le serveur démarre
 CMD ["sh", "-c", "npx prisma migrate deploy && node dist/server.js"]

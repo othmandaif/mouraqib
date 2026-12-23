@@ -3,19 +3,21 @@
 import { Suspense, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { BellRing, AlertTriangle, Plus, Receipt, Wallet, ArrowUpRight, ArrowDownLeft, BarChart3, Building2, FileText, FileMinus, Landmark, Banknote, CreditCard, Home, Users, Scale, Car, PenTool, MonitorSmartphone, Percent, MoreHorizontal, PiggyBank, Hourglass, PlusCircle, type LucideIcon } from 'lucide-react'
+import { BellRing, Languages, ListOrdered, AlertTriangle, Plus, Receipt, Wallet, ArrowUpRight, ArrowDownLeft, BarChart3, Building2, FileText, FileMinus, Landmark, Banknote, CreditCard, Home, Users, Scale, Car, PenTool, MonitorSmartphone, Percent, MoreHorizontal, PiggyBank, Hourglass, PlusCircle, type LucideIcon } from 'lucide-react'
 import { useApi } from '@/hooks/useApi'
 import { apiFetch } from '@/lib/api'
 import { useToast, useActionAnnulable } from '@/components/Toast'
 import { EtatVide, TitrePage, TitreCarte, IconeRonde, TONS, type Ton } from '@/components/ui/Visuels'
-import { Relances } from '@/components/legal/Relances'
+import { ListeFactures } from '@/components/facturation/ListeFactures'
+import { ProcedureRelance } from '@/components/facturation/ProcedureRelance'
+import { Relances } from '@/components/facturation/Relances'
 import { ChampDate } from '@/components/ui/ChampDate'
 import { Attente, ErreurChargement, SqueletteListe, useEnvoi } from '@/components/ui/Chargement'
 import { BTN, fmtDate } from '@/components/legal/DeadlineCard'
-import { CARTE, H2, INPUT, LABEL, MODE, TAUX_TVA, TYPE_FACTURE, dh, etatFacture, versCentimes, CATEGORIE_CHARGE, type Facture, type Profil, type Reglement } from '@/lib/facturation'
-import { t as tr } from '@/lib/langue'
+import { CARTE, H2, INPUT, LABEL, MODE, TAUX_TVA, TYPE_FACTURE, dh, etatFacture, versCentimes, CATEGORIE_CHARGE, type Facture, type Profil, type Reglement, type Traductions } from '@/lib/facturation'
+import { langueDuTexte, t as tr, type Langue } from '@/lib/langue'
 
-type Onglet = 'factures' | 'relances' | 'reglements' | 'charges' | 'synthese' | 'profil'
+type Onglet = 'factures' | 'relances' | 'procedure' | 'reglements' | 'charges' | 'synthese' | 'profil'
 interface Synthese {
   annee: number; factureTtcCentimes: number; factureHtCentimes: number; tvaCentimes: number; encaisseCentimes: number
   provisionsNonImputeesCentimes: number; impayesCentimes: number; impayes: Facture[]; mois: { mois: number; factureCentimes: number; encaisseCentimes: number; chargesCentimes?: number }[]
@@ -30,8 +32,7 @@ const CSS = `.fa-tbl th{font-size:13px;font-weight:600;color:#5E6B67;text-align:
 .fa-tab{display:inline-flex;align-items:center;gap:8px}
 .fa-num{color:#0E5A4E;font-weight:600}`
 
-// Couleur et icône de chaque type de facture, mode de paiement et catégorie de dépense
-const TYPE_STYLE: Record<string, { Icon: LucideIcon; ton: Ton }> = { FACTURE: { Icon: Receipt, ton: 'menthe' }, NOTE_HONORAIRES: { Icon: FileText, ton: 'bleu' }, AVOIR: { Icon: FileMinus, ton: 'rouge' } }
+// Icône de chaque mode de paiement et catégorie de dépense
 const MODE_ICONE: Record<string, LucideIcon> = { ESPECES: Banknote, CHEQUE: PenTool, VIREMENT: Landmark, EFFET: CreditCard, AUTRE: MoreHorizontal }
 const CAT_STYLE: Record<string, { Icon: LucideIcon; ton: Ton }> = {
   LOYER: { Icon: Home, ton: 'bleu' }, SALAIRES: { Icon: Users, ton: 'violet' }, FRAIS_JUSTICE: { Icon: Scale, ton: 'menthe' }, DEPLACEMENTS: { Icon: Car, ton: 'ambre' },
@@ -49,8 +50,11 @@ function Facturation() {
   const params = useSearchParams()
   const router = useRouter()
   const [onglet, setOnglet] = useState<Onglet>((params.get('onglet') as Onglet) || 'factures')
-  useEffect(() => { router.replace(`/facturation${onglet === 'factures' ? '' : `?onglet=${onglet}`}`, { scroll: false }) }, [onglet, router])
-  const ONGLETS: [Onglet, string, LucideIcon, string][] = [['factures', tr('الفواتير'), Receipt, '#0E5A4E'], ['relances', tr('التذكير بالأداء'), BellRing, '#8A5A0B'], ['reglements', tr('الأداءات'), ArrowDownLeft, '#22476A'], ['charges', tr('المصاريف'), ArrowUpRight, '#8A5A2B'], ['synthese', tr('الحصيلة'), BarChart3, '#5B3F8C'], ['profil', tr('معلومات المكتب'), Building2, '#4D5B57']]
+  // Un lien (menu, assistant) peut changer d'onglet alors que la page est déjà ouverte
+  const demande = params.get('onglet') as Onglet | null
+  useEffect(() => { if (demande) setOnglet(demande) }, [demande])
+  const ouvrir = (o: Onglet) => { setOnglet(o); router.replace(`/facturation${o === 'factures' ? '' : `?onglet=${o}`}`, { scroll: false }) }
+  const ONGLETS: [Onglet, string, LucideIcon, string][] = [['factures', tr('الفواتير'), Receipt, '#0E5A4E'], ['relances', tr('التذكير بالأداء'), BellRing, '#8A5A0B'], ['procedure', tr('مسطرة التذكير'), ListOrdered, '#0E5A4E'], ['reglements', tr('الأداءات'), ArrowDownLeft, '#22476A'], ['charges', tr('المصاريف'), ArrowUpRight, '#8A5A2B'], ['synthese', tr('الحصيلة'), BarChart3, '#5B3F8C'], ['profil', tr('معلومات المكتب'), Building2, '#4D5B57']]
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
@@ -64,55 +68,17 @@ function Facturation() {
       </header>
       <div role="tablist" aria-label={tr('أقسام الفوترة')} style={{ display: 'flex', gap: 4, borderBottom: '1px solid #E4E0D6', overflowX: 'auto' }}>
         {ONGLETS.map(([k, l, Icon, c]) => (
-          <button key={k} type="button" role="tab" className="fa-tab" aria-selected={onglet === k} onClick={() => setOnglet(k)} style={{ fontFamily: 'inherit', fontSize: 15, fontWeight: onglet === k ? 600 : 400, background: 'transparent', color: onglet === k ? '#15201E' : '#3B4A47', border: 0, borderBottom: onglet === k ? '3px solid var(--mp-action)' : '3px solid transparent', padding: '12px 16px', minHeight: 44, cursor: 'pointer', whiteSpace: 'nowrap' }}><Icon size={17} color={c} aria-hidden />{l}</button>
+          <button key={k} type="button" role="tab" className="fa-tab" aria-selected={onglet === k} onClick={() => ouvrir(k)} style={{ fontFamily: 'inherit', fontSize: 15, fontWeight: onglet === k ? 600 : 400, background: 'transparent', color: onglet === k ? '#15201E' : '#3B4A47', border: 0, borderBottom: onglet === k ? '3px solid var(--mp-action)' : '3px solid transparent', padding: '12px 16px', minHeight: 44, cursor: 'pointer', whiteSpace: 'nowrap' }}><Icon size={17} color={c} aria-hidden />{l}</button>
         ))}
       </div>
       {onglet === 'factures' && <ListeFactures />}
-      {onglet === 'relances' && <Relances />}
+      {onglet === 'relances' && <Relances onProcedure={() => ouvrir('procedure')} />}
+      {onglet === 'procedure' && <ProcedureRelance />}
       {onglet === 'reglements' && <ListeReglements />}
       {onglet === 'charges' && <ListeCharges />}
       {onglet === 'synthese' && <VueSynthese />}
       {onglet === 'profil' && <ProfilCabinet />}
     </div>
-  )
-}
-
-function ListeFactures() {
-  const router = useRouter()
-  const [statut, setStatut] = useState('')
-  const { data, loading, error, refetch } = useApi<Facture[]>(`/facturation/factures${statut ? `?statut=${statut}` : ''}`)
-  if (loading && !data) return <section style={CARTE}><SqueletteListe n={6} label={tr('جارٍ تحميل الفواتير')} /></section>
-  if (error && !data) return <ErreurChargement quoi={tr('الفواتير')} onReessayer={refetch} />
-  return (
-    <>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        {[['', tr('الكل')], ['BROUILLON', tr('مسودات')], ['EMISE', tr('مصدرة')], ['ANNULEE', tr('ملغاة')]].map(([v, l]) => (
-          <button key={v} type="button" className="mp-choix" onClick={() => setStatut(v)} aria-pressed={statut === v} style={{ ...BTN, minHeight: 40 }}>{l}</button>
-        ))}
-      </div>
-      {!data?.length ? <section style={CARTE}><EtatVide Icon={Receipt} texte={tr('لا فواتير بعد.')} action={<Link href="/facturation/nouvelle" style={{ ...BTN, background: '#E3F0EC', border: '1px solid #CDE5DD', color: '#0E5A4E' }}>{tr('إنشاء فاتورة')}</Link>} /></section> : (
-        <div style={{ ...CARTE, padding: 0, overflowX: 'auto' }}>
-          <table className="fa-tbl" style={{ width: '100%', minWidth: 760, borderCollapse: 'collapse' }}>
-            <thead><tr><th>{tr('الرقم')}</th><th>{tr('النوع')}</th><th>{tr('الموكل')}</th><th>{tr('الملف')}</th><th>{tr('التاريخ')}</th><th>{tr('المبلغ')}</th><th>{tr('الباقي')}</th><th>{tr('الحالة')}</th></tr></thead>
-            <tbody>{data.map((f) => {
-              const e = etatFacture(f)
-              return (
-                <tr key={f.id} onClick={() => router.push(`/facturation/${f.id}`)}>
-                  <td><Link href={`/facturation/${f.id}`} className="num" style={{ fontWeight: 600, color: '#15201E' }}>{f.numero ?? '—'}</Link></td>
-                  <td><Badge {...(TYPE_STYLE[f.type] ?? TYPE_STYLE.FACTURE)}>{TYPE_FACTURE[f.type]}</Badge></td>
-                  <td style={{ fontWeight: 600 }}>{f.client.nom}</td>
-                  <td className="num fa-num">{f.dossier?.numeroDossier ?? '—'}</td>
-                  <td className="num">{fmtDate(f.dateEmission ?? f.createdAt)}</td>
-                  <td className="num" style={{ fontWeight: 600, color: f.type === 'AVOIR' ? '#9B2C20' : '#0B4A40' }}>{dh(f.totalTtcCentimes, false)}</td>
-                  <td className="num" style={{ color: f.statut === 'EMISE' && f.resteCentimes > 0 ? '#7A4E06' : '#5E6B67' }}>{f.statut === 'EMISE' && f.type !== 'AVOIR' ? dh(f.resteCentimes, false) : '—'}</td>
-                  <td><span style={{ fontSize: 12, fontWeight: 600, borderRadius: 999, padding: '2px 10px', background: e.bg, color: e.fg, whiteSpace: 'nowrap' }}>{e.label}</span></td>
-                </tr>
-              )
-            })}</tbody>
-          </table>
-        </div>
-      )}
-    </>
   )
 }
 
@@ -303,8 +269,25 @@ function ProfilCabinet() {
           <span style={{ fontWeight: 400, color: '#5E6B67' }}>{tr('يُملأ تلقائياً في كل فاتورة جديدة، ويمكن تغييره فيها.')}</span>
         </label>
       </div>
+      <EcritureAutreLangue f={f} onChange={(traductions) => setF((x) => ({ ...x, traductions }))} />
       <label style={LABEL}>{tr('تذييل الفاتورة (اختياري)')}<textarea {...champ('piedPage')} rows={2} style={{ ...INPUT, padding: 10, minHeight: 60 }} /></label>
       <button type="submit" className="mp-action" disabled={cle === 'ok'} style={{ ...BTN, alignSelf: 'flex-start', background: 'var(--mp-action)', color: 'var(--mp-action-texte)', border: 0, minHeight: 48, padding: '0 22px' }}><Attente actif={cle === 'ok'} texte={tr('جارٍ الحفظ…')}>{tr('حفظ')}</Attente></button>
     </form>
+  )
+}
+
+const CHAMPS_TRADUITS: [keyof Profil, string][] = [['nom', tr('الاسم')], ['barreau', tr('الهيئة')], ['adresse', tr('العنوان')], ['ville', tr('المدينة')], ['banque', tr('البنك')], ['piedPage', tr('التذييل')]]
+/** Le cabinet écrit dans l'autre langue : une facture française ne garde aucun mot arabe, et inversement. */
+function EcritureAutreLangue({ f, onChange }: { f: Partial<Profil>; onChange: (t: Traductions) => void }) {
+  const autre: Langue = langueDuTexte(f.nom ?? '') === 'ar' ? 'fr' : 'ar'
+  const v = f.traductions?.[autre] ?? {}
+  return (
+    <fieldset style={{ margin: 0, border: '1px solid #CDE5DD', background: '#F3F9F7', borderRadius: 14, padding: 16, display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 }}>
+      <legend style={{ padding: '0 8px', fontWeight: 600, color: '#0B4A40', display: 'inline-flex', alignItems: 'center', gap: 8 }}><Languages size={17} aria-hidden />{autre === 'fr' ? tr('مكتبكم بالفرنسية') : tr('مكتبكم بالعربية')}</legend>
+      <p style={{ margin: 0, fontSize: 14, color: '#3B4A47', lineHeight: 1.7 }}>{autre === 'fr' ? tr('تُستعمل في الفواتير الفرنسية حتى تكون بالفرنسية بالكامل. تُملأ أيضاً عند ترجمة أول فاتورة.') : tr('تُستعمل في الفواتير العربية حتى تكون بالعربية بالكامل. تُملأ أيضاً عند ترجمة أول فاتورة.')}</p>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
+        {CHAMPS_TRADUITS.filter(([k]) => f[k]).map(([k, l]) => <label key={k} style={LABEL}>{l}<input dir={autre === 'ar' ? 'rtl' : 'ltr'} lang={autre} value={v[k] ?? ''} onChange={(e) => onChange({ ...f.traductions, [autre]: { ...v, [k]: e.target.value } })} style={INPUT} /></label>)}
+      </div>
+    </fieldset>
   )
 }

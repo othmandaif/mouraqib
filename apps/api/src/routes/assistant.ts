@@ -17,6 +17,10 @@ import { TypeMemoire } from '@prisma/client'
 import { fuseauMaroc } from '../utils/dateMaroc'
 import { blocReperes, questionSurDelai, titreSourcePropre, REPERES_DELAIS } from '../services/ai/ficheProcedure'
 
+import { lancerAgent, demandeAction, approuverAction, refuserAction } from '../services/ai/agent/agent'
+import type { Contexte } from '../services/ai/agent/outils'
+import { ErreurMetier } from '../services/facturation/factures'
+
 const router = Router()
 
 /** L'article (ex. « 254 », « الفصل 254 ») figure-t-il dans la réponse ? Chiffres arabes ou latins, nombre entier seulement. */
@@ -55,6 +59,20 @@ router.post('/dossiers/:id/analyser', requireAuth, verifierAbonnementIA, limiter
   }
 })
 
+const SELECT_ACTION = { id: true, type: true, apercu: true, statut: true, resultat: true, expireAt: true } as const
+const contexteAgent = async (req: AuthRequest): Promise<Contexte> => ({ userId: req.userId!, equipe: req.equipe!, cabinetId: req.cabinetId, droitsRetires: req.droitsRetires, langue: await langueDe(req.userId!) })
+
+/* Actions préparées par l'assistant : exécutées seulement ici, quand l'avocat approuve */
+const decider = (fn: (req: AuthRequest) => Promise<unknown>) => async (req: AuthRequest, res: Response): Promise<void> => {
+  try { res.json(await fn(req)) } catch (e) {
+    if (e instanceof ErreurMetier) { res.status(e.status).json({ error: e.code, message: e.message }); return }
+    logger.error(`Action de l\'assistant: ${(e as Error).message}`)
+    res.status(500).json({ error: 'ERREUR' })
+  }
+}
+router.post('/actions/:id/approuver', requireAuth, verifierAbonnementIA, limiter('ia-actions', 120, 3600), decider(async (req) => approuverAction(await contexteAgent(req), req.params.id)))
+router.post('/actions/:id/refuser', requireAuth, decider(async (req) => { await refuserAction(req.userId!, req.params.id); return { statut: 'REFUSEE' } }))
+
 /* Liste conversations */
 router.get('/conversations', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
   const convs = await prisma.conversation.findMany({
@@ -87,7 +105,9 @@ router.get('/conversations/:id/messages', requireAuth, async (req: AuthRequest, 
     orderBy: { createdAt: 'asc' },
     take: 200,
   })
-  res.json(messages)
+  // Cartes d'action préparées par l'assistant, sous la réponse qui les a proposées
+  const actions = await prisma.actionAssistant.findMany({ where: { conversationId: conv.id, userId: req.userId! }, select: { ...SELECT_ACTION, messageId: true }, orderBy: { createdAt: 'asc' } })
+  res.json(messages.map((m) => { const a = actions.filter((x) => x.messageId === m.id); return a.length ? { ...m, actions: a } : m }))
 })
 
 /* Supprimer conversation */
@@ -175,6 +195,28 @@ router.post('/chat', requireAuth, verifierAbonnementIA, limiter('ia-chat', 20, 6
   // Helper : envoyer une étape de chargement au front (thinking/searching/analyzing/writing).
   const envoyerEtape = (etape: string) =>
     res.write('data: ' + JSON.stringify({ etape }) + '\n\n')
+
+  // ── Agent : la demande porte sur l'application (facture, relance, agenda, réglage…) ou sur les données du cabinet ──
+  if (demandeAction(message, historique)) {
+    try {
+      envoyerEtape('thinking')
+      const reponse = await lancerAgent(await contexteAgent(req), message, historique, conv.id, arret.signal, envoyerEtape)
+      if (reponse) {
+        const m = await prisma.messageChat.create({ data: { userId, conversationId: conv.id, dossierId: dossierId ?? conv.dossierId ?? null, role: RoleChat.ASSISTANT, contenu: reponse.texte } })
+        if (reponse.actions.length) await prisma.actionAssistant.updateMany({ where: { id: { in: reponse.actions.map((a) => a.id) } }, data: { messageId: m.id } })
+        const titre = estPremierMessage ? message.replace(/\s+/g, ' ').slice(0, 48) : undefined
+        await prisma.conversation.update({ where: { id: conv.id }, data: { updatedAt: new Date(), ...(titre ? { titre } : {}) } })
+        res.write('data: ' + JSON.stringify({ delta: reponse.texte }) + '\n\n')
+        if (reponse.actions.length) res.write('data: ' + JSON.stringify({ actions: reponse.actions }) + '\n\n')
+        res.write('data: ' + JSON.stringify({ done: true, titre, messageId: m.id }) + '\n\n')
+        res.end()
+        return
+      }
+    } catch (e) {
+      if (arret.signal.aborted) return
+      logger.warn(`Agent indisponible, réponse classique: ${(e as Error).message}`)
+    }
+  }
 
   // ── RAG juridique : on cherche dans les lois seulement si la question le nécessite ──
   const dernierEchange = historique.slice(-2).map((h) => h.contenu).join(' | ')

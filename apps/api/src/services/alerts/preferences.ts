@@ -6,6 +6,8 @@ import { fuseauMaroc } from '../../utils/dateMaroc'
 const Canaux = z.object({ whatsapp: z.boolean(), app: z.boolean(), email: z.boolean() })
 const Heure = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
 
+const RAPPORT_DEFAUT = { frequence: 'SEMAINE' as const, heure: '18:00', jour: 5, email: true, whatsapp: false }
+
 export const PreferencesSchema = z.object({
   matrice: z.object({
     delai48h: Canaux,     // toujours actif (verrouillé côté UI et ici)
@@ -19,6 +21,14 @@ export const PreferencesSchema = z.object({
   calmeDebut: Heure,
   calmeFin: Heure,
   rappels: z.array(z.number().int().min(0).max(30)).max(6),
+  // Rapport de l'assistant : fin de journée (jours ouvrables) ou fin de semaine ; toujours visible dans l'application
+  rapport: z.object({
+    frequence: z.enum(['JAMAIS', 'JOUR', 'SEMAINE']),
+    heure: Heure,
+    jour: z.number().int().min(0).max(6), // 0 = dimanche (fréquence SEMAINE)
+    email: z.boolean(),
+    whatsapp: z.boolean(),
+  }).default(RAPPORT_DEFAUT), // absent : onglet ouvert avant l'arrivée du rapport
 })
 export type Preferences = z.infer<typeof PreferencesSchema>
 export type CleEvenement = keyof Preferences['matrice']
@@ -36,6 +46,7 @@ export const PREFERENCES_DEFAUT: Preferences = {
   calmeDebut: '21:00',
   calmeFin: '07:00',
   rappels: [7, 3, 1, 0],
+  rapport: RAPPORT_DEFAUT,
 }
 
 /** Fusionne ce qui est stocké avec les valeurs par défaut (champs manquants ou invalides → défaut). */
@@ -46,6 +57,7 @@ export function lirePreferences(brut: unknown): Preferences {
     ...b,
     // Ligne par ligne : les préférences enregistrées avant l'arrivée de l'e-mail gardent leurs choix
     matrice: Object.fromEntries(Object.entries(PREFERENCES_DEFAUT.matrice).map(([k, v]) => [k, { ...v, ...((b.matrice as Record<string, object> | undefined)?.[k] ?? {}) }])) as Preferences['matrice'],
+    rapport: { ...PREFERENCES_DEFAUT.rapport, ...(b.rapport ?? {}) },
   }
   // Rappel « عليكم » à 48 h, la veille et le jour même : jamais désactivable, sur tous les canaux (M-07)
   fusion.matrice.delai48h = { whatsapp: true, app: true, email: true }

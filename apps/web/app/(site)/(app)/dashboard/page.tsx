@@ -2,7 +2,7 @@
 // Tableau de bord (déc. 2026, version « pro ») : dire en trois secondes ce qui est urgent, avec des chiffres qui
 // appellent une action. Une ligne de compteurs, puis « À faire » (délais à votre charge, notifications à saisir,
 // qualité du client manquante), les audiences des 14 prochains jours et les derniers actes publiés sur mahakim.
-// Pas de graphique décoratif : chaque chiffre est un lien vers la liste qui le détaille.
+// Une petite carte montre où sont les dossiers en cours ; chaque chiffre reste un lien vers la liste qui le détaille.
 import { useMemo } from 'react'
 import Link from 'next/link'
 import { ListChecks, Plus, Clock, Gavel, Scale, Bell, FolderOpen, Moon, ChevronLeft, Wallet, FileText, Eye, ArrowDownLeft, ArrowUpRight, PiggyBank, Hourglass, Receipt, TrendingUp, type LucideIcon } from 'lucide-react'
@@ -18,6 +18,8 @@ import {
 import { NotesDossier } from '@/components/legal/NotesDossier'
 import { StatsCabinet } from '@/components/legal/StatsCabinet'
 import { SquelettePage, ErreurChargement } from '@/components/ui/Chargement'
+import { CarteTribunaux } from '@/components/dashboard/CarteTribunaux'
+import { DernierRapport } from '@/components/dashboard/DernierRapport'
 import { useLangue, motDossiers, pluriel } from '@/lib/langue'
 import { AujourdHui, CetteNuit, PhraseFinale, CSS_JOURNEE, type RefDossier, type ActeNuit, type Audience } from '@/components/dashboard/Journee'
 import { acteLisible, langueActe, partiesLisibles } from '@/lib/mahakimFr'
@@ -214,6 +216,9 @@ export default function DashboardPage() {
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
+          <CarteTribunaux />
+          {!!user && aDroit(user, 'IA') && <DernierRapport />}
+
           <section className="tb-carte" aria-labelledby="tb-aud">
             <header><h2 id="tb-aud" style={{ color: '#22476A' }}><IconeRonde Icon={Scale} ton="bleu" taille={34} />{t('الجلسات · 14 يوماً')}</h2><Link href="/calendrier">{t('الأجندة')}</Link></header>
             {audiences.length === 0 ? <div className="tb-vide">{t('لا جلسة خلال الأسبوعين القادمين.')}</div> : (

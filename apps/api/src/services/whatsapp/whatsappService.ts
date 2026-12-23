@@ -124,7 +124,12 @@ export class WhatsAppService {
     return this.envoyer(telephone, message)
   }
 
-  private async envoyer(telephone: string, message: string, modele?: Modele): Promise<boolean> {
+  /** Message au CLIENT d'un avocat (facture, relance) : sans le pied « numéro officiel de vos alertes », écrit pour l'avocat. */
+  async envoyerAuClient(telephone: string, message: string): Promise<boolean> {
+    return this.envoyer(telephone, message, undefined, true)
+  }
+
+  private async envoyer(telephone: string, message: string, modele?: Modele, client = false): Promise<boolean> {
     // « 0612… » → 212612… ; « 00212… » → 212… (avant : « 00212… » devenait « 2120212… », numéro faux)
     const numero = normaliserNumero(telephone)
     this.derniereErreur = null
@@ -132,7 +137,7 @@ export class WhatsAppService {
       // Codes et délais à 48 h : jamais retenus par le plafond de nouveaux destinataires
       const nouveau = !(await dejaContacte(numero))
       if (nouveau && !modele?.code && !modele?.urgent && (await quotaAtteint())) { this.derniereErreur = WAHA_REPORTE; return false }
-      const texte = nouveau && !modele?.code ? message + PIED_PREMIER_MESSAGE : message
+      const texte = nouveau && !modele?.code && !client ? message + PIED_PREMIER_MESSAGE : message
       this.derniereErreur = await envoyerParWaha(numero, texte, modele?.code) // texte libre : pas de modèles avec WAHA
       if (nouveau && this.derniereErreur === null) await noterContact(numero)
       return this.derniereErreur === null

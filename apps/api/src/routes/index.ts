@@ -19,6 +19,8 @@ import partagesRouter from './partages'
 import suiviRouter from './suivi'
 import agendaRouter from './agenda'
 import notesRouter from './notes'
+import rapportsRouter from './rapports'
+import factureClientRouter from './factureClient'
 import outilsRouter from './outils'
 import parrainageRouter from './parrainage'
 import { requireAuth, exigerDroit } from '../middleware/auth'
@@ -35,6 +37,7 @@ router.use('/calendrier', calendrierRouter)
 router.use('/webhooks', webhooksRouter)
 router.use('/admin', adminRouter)
 router.use('/assistant', requireAuth, exigerDroit('IA'), assistantRouter)
+router.use('/rapports', requireAuth, exigerDroit('IA'), rapportsRouter)
 router.use('/tribunaux', tribunauxRouter)
 router.use('/erreurs-client', erreursClientRouter)
 router.use('/documents', requireAuth, exigerDroit('IA'), documentsRouter)
@@ -48,6 +51,7 @@ router.use('/parrainage', parrainageRouter)
 // Sans compte : page de suivi du client et agenda (adresses secrètes), outils gratuits du site
 router.use('/suivi', suiviRouter)
 router.use('/agenda', agendaRouter)
+router.use('/facture-client', factureClientRouter)
 router.use('/outils', outilsRouter)
 
 export default router

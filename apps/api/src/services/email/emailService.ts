@@ -4,18 +4,38 @@ import { logger } from '../../utils/logger'
  * Envoi d'e-mails via l'API HTTP de Resend (pas de dépendance ajoutée).
  * Variables : RESEND_API_KEY, EMAIL_FROM (ex. « MalafiPro <noreply@malafipro.ma> », domaine vérifié chez Resend).
  */
-const RESEND_URL = 'https://api.resend.com/emails'
+const RESEND_URL = process.env.RESEND_URL || 'https://api.resend.com/emails'
 
 export const emailConfigure = () => !!process.env.RESEND_API_KEY && !!process.env.EMAIL_FROM
 
-export async function envoyerEmail(m: { to: string; subject: string; html: string; text: string }): Promise<boolean> {
+export interface OptionsEmail {
+  /** Nom affiché de l'expéditeur (cabinet) ; l'adresse reste celle du domaine vérifié. */
+  nomExpediteur?: string
+  /** La réponse du client arrive chez l'avocat, pas chez MalafiPro. */
+  repondreA?: string | null
+  piecesJointes?: { nom: string; contenu: Buffer }[]
+}
+
+/** « Cabinet Alaoui via MalafiPro <noreply@…> » : guillemets, chevrons et retours à la ligne retirés du nom. */
+export function expediteur(nom?: string): string {
+  const base = process.env.EMAIL_FROM ?? ''
+  const adresse = /<([^>]+)>/.exec(base)?.[1] ?? base.trim()
+  const propre = nom?.replace(/[\r\n"<>\\]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80)
+  return propre ? `"${propre} via MalafiPro" <${adresse}>` : base
+}
+
+export async function envoyerEmail(m: { to: string; subject: string; html: string; text: string } & OptionsEmail): Promise<boolean> {
   if (!emailConfigure()) return false
   try {
     const r = await fetch(RESEND_URL, {
       method: 'POST',
       headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: process.env.EMAIL_FROM, to: [m.to], subject: m.subject, html: m.html, text: m.text }),
-      signal: AbortSignal.timeout(15_000),
+      body: JSON.stringify({
+        from: expediteur(m.nomExpediteur), to: [m.to], subject: m.subject, html: m.html, text: m.text,
+        ...(m.repondreA ? { reply_to: m.repondreA } : {}),
+        ...(m.piecesJointes?.length ? { attachments: m.piecesJointes.map((p) => ({ filename: p.nom, content: p.contenu.toString('base64') })) } : {}),
+      }),
+      signal: AbortSignal.timeout(m.piecesJointes?.length ? 30_000 : 15_000),
     })
     if (!r.ok) {
       // Jamais l'adresse dans les journaux : seulement le statut et le message de Resend
@@ -76,10 +96,10 @@ function messageCodeReinitialisationFr(p: string, prenom: string, lisible: strin
  * Message générique (alertes de délais, invitations, avis à l'administrateur) dans la langue du compte.
  * `lignes` : paragraphes en texte brut (échappés ici) ; `bouton` : lien principal facultatif.
  */
-export function messageSimple(o: { langue?: string; sujet: string; titre: string; lignes: string[]; bouton?: { texte: string; url: string }; pied?: string }) {
+export function messageSimple(o: { langue?: string; sujet: string; titre: string; lignes: string[]; bouton?: { texte: string; url: string }; pied?: string; enTete?: string }) {
   const fr = o.langue === 'fr'
   const dir = fr ? 'ltr' : 'rtl', align = fr ? 'left' : 'right'
-  const corps = o.lignes.map((l) => `<p style="margin:0 0 12px">${echapper(l)}</p>`).join('')
+  const corps = o.lignes.map((l) => `<p style="margin:0 0 12px">${echapper(l).replace(/\n/g, '<br>')}</p>`).join('')
   const bouton = o.bouton
     ? `<p style="margin:18px 0 8px;text-align:center"><a href="${echapper(o.bouton.url)}" style="display:inline-block;background:#083B34;color:#FFFFFF;text-decoration:none;font-weight:bold;border-radius:999px;padding:12px 22px">${echapper(o.bouton.texte)}</a></p>`
     : ''
@@ -90,7 +110,7 @@ export function messageSimple(o: { langue?: string; sujet: string; titre: string
     html: `<!doctype html><html lang="${fr ? 'fr' : 'ar'}" dir="${dir}"><body style="margin:0;background:#F5F3EE;font-family:${fr ? 'Arial' : 'Tahoma,Arial'},sans-serif;color:#15201E">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F5F3EE;padding:24px 12px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#FFFFFF;border:1px solid #E4E0D6;border-radius:16px;overflow:hidden">
-<tr><td style="background:#083B34;padding:18px 24px;color:#FFFFFF;font-size:20px;font-weight:bold" dir="ltr" align="${align}">MalafiPro</td></tr>
+<tr><td style="background:#083B34;padding:18px 24px;color:#FFFFFF;font-size:20px;font-weight:bold" dir="${o.enTete ? dir : 'ltr'}" align="${align}">${o.enTete ? echapper(o.enTete) : 'MalafiPro'}</td></tr>
 <tr><td dir="${dir}" style="padding:24px;text-align:${align};font-size:15px;line-height:1.8">
 <p style="margin:0 0 14px;font-size:18px;font-weight:bold">${echapper(o.titre)}</p>${corps}${bouton}
 <p style="margin:16px 0 0;color:#5E6B67;font-size:12px">${echapper(pied)}</p>

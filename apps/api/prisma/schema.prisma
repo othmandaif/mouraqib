@@ -69,6 +69,8 @@ model User {
   modelesDocument ModeleDocument[]
   documents       Document[]
   notes           NoteDossier[]
+  rapportsIA      RapportIA[]
+  actionsIA       ActionAssistant[]
 
   @@index([email])
   @@index([cabinetId])
@@ -665,6 +667,8 @@ model Client {
   ville             String?
   notes             String? @db.Text
   estArchive        Boolean @default(false)
+  langue            String? // langue des factures et relances de ce client : "ar" | "fr" (null = langue de l'avocat)
+  traductions       Json? // { fr: { nom, adresse, ville, representant }, ar: { … } } : écriture dans l'autre langue
 
   dossiers     Dossier[]
   interactions InteractionClient[]
@@ -729,6 +733,7 @@ model ProfilFacturation {
   tauxTvaDefaut       Float? // réglé une fois (0, 7, 10, 14, 20) : pré-rempli sur chaque facture
   banque              String?
   piedPage            String?  @db.Text
+  traductions         Json? // { fr: { nom, barreau, adresse, ville, banque, piedPage }, ar: { … } }
   updatedAt           DateTime @updatedAt
 }
 
@@ -771,6 +776,8 @@ model Facture {
   totalTtcCentimes  Int       @default(0)
   modePaiement      String?
   notes             String?   @db.Text
+  langue            String    @default("ar") // langue du document entier, figée à l'émission
+  relancesPausees   Boolean   @default(false) // l'avocat suspend les relances automatiques de cette facture
 
   // Copies figées à l'émission : la facture émise ne change plus si le profil ou le client changent
   emetteur     Json?
@@ -960,15 +967,71 @@ model PartageDossier {
   createdAt   DateTime  @default(now())
 }
 
-// ─── Relances d'impayés : trace de chaque message envoyé par l'avocat depuis SON WhatsApp ───
-
+/// Chaque message au client sur une facture : envoi initial (niveau 0) et relances (1 à 3), à la main ou automatiques.
 model RelanceFacture {
-  id        String   @id @default(cuid())
-  factureId String
-  facture   Facture  @relation(fields: [factureId], references: [id], onDelete: Cascade)
-  userId    String
-  niveau    Int // 1 = rappel courtois, 2 = relance, 3 = dernier rappel
-  createdAt DateTime @default(now())
+  id          String   @id @default(cuid())
+  factureId   String
+  facture     Facture  @relation(fields: [factureId], references: [id], onDelete: Cascade)
+  userId      String
+  niveau      Int // 0 = envoi de la facture, 1 = rappel courtois, 2 = relance, 3 = dernier rappel
+  canal       String   @default("WHATSAPP") // WHATSAPP | EMAIL
+  automatique Boolean  @default(false)
+  statut      String   @default("ENVOYEE") // EN_COURS | ENVOYEE | ECHEC
+  erreur      String? // code court, jamais le contact
+  etape       Int? // rang de l'étape de la procédure
+  essais      Int      @default(1)
+  cle         String?  @unique // « facture:etape » : une étape automatique ne part jamais deux fois
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @default(now()) @updatedAt
 
   @@index([factureId, createdAt])
+}
+
+/// Procédure définie par l'avocat : envoi de la facture à l'émission, puis relances. Une par cabinet (sinon par avocat).
+model ProcedureRelance {
+  espace       String   @id
+  userId       String // qui l'a réglée en dernier
+  envoiAuto    Boolean  @default(false)
+  canalEnvoi   String   @default("EMAIL")
+  relanceAuto  Boolean  @default(false)
+  etapes       Json // [{ jours, canal, ton, message? : { ar?, fr? } }]
+  whatsappMode String   @default("PERSONNEL") // PERSONNEL (WhatsApp de l'avocat, un clic) | SERVICE (numéro MalafiPro)
+  updatedAt    DateTime @updatedAt
+}
+
+/// Rapport de l'assistant (fin de journée, fin de semaine ou à la demande).
+model RapportIA {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  periode   String // JOUR | SEMAINE
+  debut     DateTime
+  fin       DateTime
+  langue    String
+  contenu   Json // { titre, resume, points[], aFaire[], chiffres }
+  cle       String?   @unique // « user:JOUR:2026-12-23 » : un seul rapport automatique par période
+  luAt      DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
+}
+
+/// Action préparée par l'assistant : exécutée seulement quand l'avocat l'approuve.
+model ActionAssistant {
+  id             String    @id @default(cuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversationId String?
+  messageId      String? // réponse sous laquelle la carte est affichée
+  type           String
+  params         Json
+  apercu         Json // { titre, lignes: [[libellé, valeur]] } déjà dans la langue du compte
+  statut         String    @default("PROPOSEE") // PROPOSEE | EN_COURS | EXECUTEE | REFUSEE | ECHEC
+  resultat       Json? // { message, lien? }
+  expireAt       DateTime
+  createdAt      DateTime  @default(now())
+  decideeAt      DateTime?
+
+  @@index([userId, createdAt])
+  @@index([conversationId])
 }

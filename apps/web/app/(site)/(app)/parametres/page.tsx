@@ -4,6 +4,7 @@ import { SlidersHorizontal as SlidersHorizontalTitre } from 'lucide-react'
 import { TitrePage } from '@/components/ui/Visuels'
 import { confirmer } from '@/components/ui/confirmer'
 import { useEffect, useState } from 'react'
+import { JOURS } from '@/components/legal/DeadlineCard'
 import { IconeRonde } from '@/components/ui/Visuels'
 import { Gift, UserRound, Bell, RefreshCw, Users, ShieldCheck, Database, Languages } from 'lucide-react'
 import { useLangue, type Langue, t as tr, motDossiers } from '@/lib/langue'
@@ -106,7 +107,7 @@ export default function ParametresPage() {
   useEffect(() => { if (prefsData) { setPrefs(prefsData.preferences); setPrefsOrigine(JSON.stringify(prefsData.preferences)) } }, [prefsData])
   useEffect(() => { if (user) setProfil({ nom: user.nom, prenom: user.prenom, barreau: user.barreau ?? '' }) }, [user])
   useEffect(() => {
-    const h = window.location.hash.slice(1)
+    const h = new URLSearchParams(window.location.search).get('section') || window.location.hash.slice(1)
     if (h) setSection(h)
   }, [])
 
@@ -315,6 +316,28 @@ export default function ParametresPage() {
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                   {RAPPELS.map(([n, l]) => <button key={n} type="button" className="pr-chip" aria-pressed={prefs.rappels.includes(n)} onClick={() => basculerRappel(n)}>{l}</button>)}
                 </div>
+              </fieldset>
+              <fieldset style={{ border: 0, borderTop: '1px solid #EEEAE1', margin: 0, padding: '16px 0 0', display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <legend style={{ fontSize: 15, fontWeight: 600, padding: 0, float: 'left', width: '100%', color: '#5B3F8C' }}>{tr('تقرير المساعد')}</legend>
+                <p style={{ margin: 0, fontSize: 14, color: '#3B4A47', lineHeight: 1.6 }}>{tr('خلاصة لكل ملفاتكم: ما تغيّر، والأولويات، والجلسات والآجال المقبلة.')}{' '}<Link href="/rapports">{tr('عرض التقارير')}</Link></p>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                  {([['JOUR', tr('نهاية كل يوم عمل')], ['SEMAINE', tr('نهاية كل أسبوع')], ['JAMAIS', tr('متوقف')]] as const).map(([v, l]) => <button key={v} type="button" className="pr-chip" aria-pressed={prefs.rapport.frequence === v} onClick={() => setPrefs({ ...prefs, rapport: { ...prefs.rapport, frequence: v } })}>{l}</button>)}
+                </div>
+                {prefs.rapport.frequence !== 'JAMAIS' && <>
+                  <div className="pr-g2">
+                    {prefs.rapport.frequence === 'SEMAINE' && <label className="pr-l">{tr('يوم الإرسال')}
+                      <select className="pr-in" value={prefs.rapport.jour} onChange={(e) => setPrefs({ ...prefs, rapport: { ...prefs.rapport, jour: Number(e.target.value) } })}>{[1, 2, 3, 4, 5, 6, 0].map((j) => <option key={j} value={j}>{JOURS[j]}</option>)}</select>
+                    </label>}
+                    <label className="pr-l">{tr('الساعة')}
+                      <select className="pr-in" value={prefs.rapport.heure} onChange={(e) => setPrefs({ ...prefs, rapport: { ...prefs.rapport, heure: e.target.value } })}>{HEURES.slice(15, 23).map((h) => <option key={h} value={h}>{h}</option>)}</select>
+                    </label>
+                  </div>
+                  <div role="group" aria-label={tr('إرسال التقرير عبر')} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+                    <span style={{ fontSize: 14 }}>{tr('إرسال التقرير عبر')}</span>
+                    {([['email', tr('البريد')], ['whatsapp', tr('واتساب')]] as const).map(([k, l]) => <button key={k} type="button" className="pr-chip" aria-pressed={prefs.rapport[k]} onClick={() => setPrefs({ ...prefs, rapport: { ...prefs.rapport, [k]: !prefs.rapport[k] } })}>{l}</button>)}
+                    <span style={{ fontSize: 13, color: '#5E6B67' }}>{tr('ويبقى دائماً في «تقارير المساعد».')}</span>
+                  </div>
+                </>}
               </fieldset>
               <button type="button" onClick={() => setApercu(true)} style={{ alignSelf: 'flex-start', fontFamily: 'inherit', fontSize: 14, fontWeight: 600, background: 'transparent', color: '#0E5A4E', border: 0, minHeight: 44, cursor: 'pointer', padding: 0 }}>{tr('معاينة رسائل واتساب')}</button>
             </>}

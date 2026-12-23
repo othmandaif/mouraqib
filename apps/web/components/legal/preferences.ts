@@ -7,4 +7,5 @@ export interface Preferences {
   calmeDebut: string
   calmeFin: string
   rappels: number[]
+  rapport: { frequence: 'JAMAIS' | 'JOUR' | 'SEMAINE'; heure: string; jour: number; email: boolean; whatsapp: boolean }
 }
