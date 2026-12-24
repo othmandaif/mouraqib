@@ -10,7 +10,7 @@ import { redisConnection } from '../jobs/queues'
 import { randomBytes, randomInt } from 'crypto'
 import { emailAutorise, champNom, champTelephone, motDePasseProvisoire } from '../services/auth/comptes'
 import { abonnementDe } from '../services/abonnements/rappelsAbonnement'
-import { PLANS_VENDUS, droitsDe, ouverture, secretaireSeulement } from '../services/abonnements/offres'
+import { PLANS_VENDUS, droitsDe, estBloque, ouverture, secretaireSeulement } from '../services/abonnements/offres'
 import { emailConfigure, envoyerEmail, messageCodeReinitialisation, messageSimple } from '../services/email/emailService'
 import { lienActivation } from '../services/auth/activation'
 import { SPECIALITES, champVille } from '../services/annuaire/fiches'
@@ -388,8 +388,9 @@ router.get('/me', requireAuth, async (req: AuthRequest, res: Response): Promise<
       },
     },
   })
-  const d = droitsDe(await abonnementDe(req.userId!))
-  res.json(user && { ...user, droits: DROITS.filter((x) => !req.droitsRetires!.includes(x)), offre: { plan: d.plan, ia: d.ia !== 0 || user.role === 'ADMIN' } })
+  const a = await abonnementDe(req.userId!)
+  const d = droitsDe(a)
+  res.json(user && { ...user, bloque: user.role !== 'ADMIN' && estBloque(a), droits: DROITS.filter((x) => !req.droitsRetires!.includes(x)), offre: { plan: d.plan, ia: d.ia !== 0 || user.role === 'ADMIN' } })
 })
 
 const ProfilSchema = z.object({

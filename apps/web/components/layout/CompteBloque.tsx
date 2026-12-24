@@ -1,0 +1,61 @@
+'use client'
+
+import { BellRing, Database, Lock, LogOut, Mail, MessageCircle, Phone, RefreshCw, type LucideIcon } from 'lucide-react'
+import { IconeRonde } from '@/components/ui/Visuels'
+import { fmtDate } from '@/components/legal/DeadlineCard'
+import { useToast } from '@/components/Toast'
+import { useEnvoi, Attente } from '@/components/ui/Chargement'
+import { lienWhatsapp, type AbonnementCourant } from '@/lib/abonnement'
+import { t as tr, tx } from '@/lib/langue'
+import { nomOffre } from '@/lib/prix'
+
+const BTN: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontFamily: 'inherit', fontSize: 15, fontWeight: 600, borderRadius: 999, padding: '0 20px', minHeight: 48, textDecoration: 'none', border: '1px solid #8C877C', background: '#FFFFFF', color: '#15201E', cursor: 'pointer' }
+
+/** Abonnement payé terminé : cet écran remplace toute l'application (l'API refuse aussi tout) jusqu'au déblocage par l'admin. */
+export function CompteBloque({ abo, membre, onVerifier, onSortir }: { abo?: AbonnementCourant | null; membre: boolean; onVerifier: () => Promise<unknown>; onSortir: () => void }) {
+  const { toast } = useToast()
+  const { cle, lancer } = useEnvoi()
+  const a = abo?.abonnement, tel = abo?.contact.telephone ?? null, email = abo?.contact.email
+  const message = a ? tr('السلام عليكم، أريد تجديد اشتراكي في ملفاتي (عرض {offre}).', { offre: tr(nomOffre(a.plan)) }) : tr('السلام عليكم، أريد تجديد اشتراكي في ملفاتي.')
+  // Débloqué : l'application remplace cet écran. Sinon, on le dit.
+  const verifier = () => lancer('verif', async () => { await onVerifier().catch(() => {}); toast(tr('لم يُفعّل التجديد بعد. نفتح حسابكم فور تسجيل الدفعة.'), 'info') })
+  return (
+    <main style={{ minHeight: '100dvh', background: '#F5F3EE', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 20, padding: '28px 16px' }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/brand/malafipro-symbol.svg" alt="MalafiPro" width={44} height={44} />
+      <section aria-labelledby="t-bloque" style={{ width: '100%', maxWidth: 560, background: '#FFFFFF', border: '1px solid #E4E0D6', borderRadius: 20, padding: 'clamp(20px, 5vw, 32px)', display: 'flex', flexDirection: 'column', gap: 20 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'flex-start' }}>
+          <IconeRonde Icon={Lock} ton="vert" taille={56} />
+          <h1 id="t-bloque" style={{ margin: 0, fontSize: 26, fontWeight: 600, lineHeight: 1.4 }}>{tr('حسابكم موقوف: انتهى الاشتراك')}</h1>
+          <p style={{ margin: 0, fontSize: 16, lineHeight: 1.8, color: '#3B4A47' }}>
+            {a?.fin && <>{tx('انتهى اشتراككم في عرض «{offre}» يوم {date}.', { offre: tr(nomOffre(a.plan)), date: <span className="num">{fmtDate(a.fin)}</span> })}{' '}</>}
+            {tr('جدّدوا الاشتراك لنعيد فتح الحساب بكل ما فيه.')}
+          </p>
+          {membre && <p style={{ margin: 0, fontSize: 15, lineHeight: 1.7, color: '#3B4A47' }}>{tr('اشتراك المكتب بيد مسؤوله: أخبروه بهذا التوقف.')}</p>}
+        </div>
+        <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <Point Icon={BellRing} titre={tr('تنبيهات آجالكم مستمرة')} texte={tr('نواصل مراقبة ملفاتكم المسجّلة ونرسل تنبيهاتها كالمعتاد، حتى لا يفوتكم أجل.')} />
+          <Point Icon={Database} titre={tr('بياناتكم محفوظة')} texte={tr('لم يُحذف شيء. تحتاجون نسخة منها أو حذفها؟ راسلونا.')} />
+        </ul>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+          {tel && <a className="mp-action" href={lienWhatsapp(tel, message)} target="_blank" rel="noopener noreferrer" style={{ ...BTN, flex: '1 1 100%', background: 'var(--mp-action)', color: 'var(--mp-action-texte)', border: 0 }}><MessageCircle size={19} aria-hidden />{tr('جدّدوا عبر واتساب')}</a>}
+          {tel && <a href={`tel:${tel}`} style={{ ...BTN, flex: '1 1 180px' }}><Phone size={18} aria-hidden /><span className="num">{tel}</span></a>}
+          {email && <a href={`mailto:${email}?subject=${encodeURIComponent(tr('تجديد اشتراك ملفاتي'))}`} style={{ ...BTN, flex: '1 1 180px' }}><Mail size={18} aria-hidden />{tr('البريد')}</a>}
+        </div>
+      </section>
+      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 8 }}>
+        <button type="button" onClick={verifier} disabled={!!cle} aria-busy={!!cle} style={{ ...BTN, border: 0, background: 'transparent', color: '#0E5A4E' }}><Attente actif={!!cle} texte={tr('جارٍ التحقق…')} sombre><RefreshCw size={18} aria-hidden />{tr('جدّدتم؟ تحقّقوا الآن')}</Attente></button>
+        <button type="button" onClick={onSortir} style={{ ...BTN, border: 0, background: 'transparent', color: '#3B4A47' }}><LogOut size={18} aria-hidden />{tr('خروج')}</button>
+      </div>
+    </main>
+  )
+}
+
+function Point({ Icon, titre, texte }: { Icon: LucideIcon; titre: string; texte: string }) {
+  return (
+    <li style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+      <IconeRonde Icon={Icon} taille={40} />
+      <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}><strong style={{ fontSize: 16, fontWeight: 600 }}>{titre}</strong><span style={{ fontSize: 15, lineHeight: 1.7, color: '#3B4A47' }}>{texte}</span></span>
+    </li>
+  )
+}

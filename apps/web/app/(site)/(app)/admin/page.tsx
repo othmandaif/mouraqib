@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import {
   Plus, Copy, MessageCircle, X, Search, AlertTriangle, CheckCircle2, Inbox, Users, Wallet, Activity, ShieldCheck, KeyRound, UserRound, Phone, Power,
-  ChevronLeft, ChevronRight, BarChart3, Receipt, Banknote, Trash2, Eye, FolderOpen, Contact, ExternalLink, EyeOff,
+  ChevronLeft, ChevronRight, BarChart3, Receipt, Banknote, Trash2, Eye, Unlock, FolderOpen, Contact, ExternalLink, EyeOff,
 } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useApi } from '@/hooks/useApi'
@@ -51,6 +51,7 @@ const ETAT: Record<EtatAbonnement, { t: string; bg: string; fg: string }> = {
   PAYE: { t: tr('مدفوع'), bg: '#E3F0EC', fg: '#0B4A40' },
   A_RENOUVELER: { t: tr('ينتهي قريباً'), bg: '#FDF1DC', fg: '#7A4E06' },
   GRACE: { t: tr('منتهٍ (مهلة)'), bg: '#FBEAE7', fg: '#9B2C20' },
+  BLOQUE: { t: tr('موقوف'), bg: '#FBEAE7', fg: '#9B2C20' },
   EXPIRE: { t: tr('منتهٍ'), bg: '#FBEAE7', fg: '#9B2C20' },
 }
 const WORKER_AR: Record<string, string> = { scraper: tr('مزامنة محاكم'), nlp: tr('تصنيف الإجراءات'), alerts: tr('إرسال التنبيهات'), deadlines: tr('حساب الآجال') }
@@ -120,26 +121,27 @@ export default function AdminPage() {
   const [q, setQ] = useState('')
   const [qServeur, setQServeur] = useState('') // recherche envoyée au serveur, 300 ms après la frappe
   useEffect(() => { const t = setTimeout(() => { setQServeur(q.trim()); setPage(1) }, 300); return () => clearTimeout(t) }, [q])
-  const [filtre, setFiltre] = useState<'tous' | 'actifs' | 'desactives'>('tous')
+  const [filtre, setFiltre] = useState<'tous' | 'actifs' | 'bloques' | 'desactives'>('tous')
   const [page, setPage] = useState(1)
   // Liste paginée côté serveur ; demandes et chiffres à part (la liste ne contient qu'une page)
   const { data: comptes, refetch: refetchDemandes } = useApi<Compte[]>(estAdmin ? '/admin/comptes?vue=demandes' : null)
   const { data: pageComptes, refetch: refetchListe } = useApi<{ comptes: Compte[]; total: number; page: number; taille: number }>(
     estAdmin ? `/admin/comptes?page=${page}&taille=${TAILLE_PAGE}&filtre=${filtre}&q=${encodeURIComponent(qServeur)}` : null)
-  const { data: statsServeur, refetch: refetchStats } = useApi<{ total: number; desactives: number; gratuits: number; essai: number; payes: number; aRelancer: number; mensuel: number }>(estAdmin ? '/admin/comptes/stats' : null)
+  const { data: statsServeur, refetch: refetchStats } = useApi<{ total: number; bloques: number; desactives: number; gratuits: number; essai: number; payes: number; aRelancer: number; mensuel: number }>(estAdmin ? '/admin/comptes/stats' : null)
   const refetch = () => Promise.all([refetchDemandes(), refetchListe(), refetchStats()]).then(() => {})
   const [fiche, setFiche] = useState<Compte | null>(null) // fiche complète d'un avocat
   const [nouveau, setNouveau] = useState(false)
   const [edition, setEdition] = useState<Compte | null>(null)
   const [paiement, setPaiement] = useState<Compte | null>(null)
   const [activation, setActivation] = useState<Compte | null>(null)
+  const [deblocage, setDeblocage] = useState<Compte | null>(null)
   const [desactivation, setDesactivation] = useState<Compte | null>(null)
   const [acces, setAcces] = useState<Acces | null>(null) // identifiants provisoires à transmettre
   const [active, setActive] = useState<Compte | null>(null) // message « compte activé » à envoyer
 
   const { masques, differer } = useActionAnnulable()
   const demandes = useMemo(() => (comptes ?? []).filter((c) => c.statut === 'EN_ATTENTE' && !masques.has(c.id)), [comptes, masques])
-  const stats = statsServeur ?? { total: 0, desactives: 0, gratuits: 0, essai: 0, payes: 0, aRelancer: 0, mensuel: 0 }
+  const stats = statsServeur ?? { total: 0, bloques: 0, desactives: 0, gratuits: 0, essai: 0, payes: 0, aRelancer: 0, mensuel: 0 }
   // Une section par adresse (/admin, /admin/comptes, /admin/compta, /admin/sante) : le menu latéral sert d'onglets
   const seg = pathname.split('/')[2]
   const ongletActif: Onglet = seg === 'comptes' || seg === 'annuaire' || seg === 'compta' || seg === 'sante' || seg === 'admins' ? seg : 'demandes'
@@ -163,15 +165,23 @@ export default function AdminPage() {
     try { await apiFetch(`/admin/comptes/${c.id}/reactiver`, { method: 'POST' }); toast(tr('أُعيد تفعيل الحساب.'), 'success'); await refetch() } catch (e: any) { toast(erreurAr(e?.message), 'error') }
   })
 
-  const actions = (c: Compte) => c.statut === 'DESACTIVE'
-    ? <button type="button" className="ad-btn p mp-action" onClick={() => reactiver(c)} disabled={occupe} aria-busy={envoi === `react:${c.id}`}><Attente actif={envoi === `react:${c.id}`} texte={tr('جارٍ التفعيل…')}><Power size={15} aria-hidden />{tr('إعادة التفعيل')}</Attente></button>
-    : <>
+  const actions = (c: Compte) => {
+    // Compte bloqué : le déblocage prend la place des boutons courants, qui passent dans le menu « ⋯ »
+    const bloque = c.abonnement?.etat === 'BLOQUE'
+    const voir = <>
       <button type="button" className="ad-btn" onClick={() => setFiche(c)}><Eye size={15} aria-hidden />{tr('التفاصيل')}</button>
       <button type="button" className="ad-btn" onClick={() => setEdition(c)}>{tr('العرض')}</button>
+    </>
+    return c.statut === 'DESACTIVE'
+    ? <button type="button" className="ad-btn p mp-action" onClick={() => reactiver(c)} disabled={occupe} aria-busy={envoi === `react:${c.id}`}><Attente actif={envoi === `react:${c.id}`} texte={tr('جارٍ التفعيل…')}><Power size={15} aria-hidden />{tr('إعادة التفعيل')}</Attente></button>
+    : <>
+      {bloque && <button type="button" className="ad-btn p mp-action" onClick={() => setDeblocage(c)}><Unlock size={15} aria-hidden />{tr('فك التوقيف')}</button>}
+      {!bloque && voir}
       {/* Actions moins fréquentes : menu « ⋯ » (la ligne reste sur une hauteur) */}
       <details className="ad-plus">
         <summary className="ad-btn" aria-label={tr('إجراءات أخرى')}>⋯</summary>
         <div onClick={(e) => { (e.currentTarget.parentElement as HTMLDetailsElement).open = false }}>
+      {bloque && voir}
       <button type="button" className="ad-btn" onClick={() => setPaiement(c)} disabled={!c.abonnement || c.abonnement.plan === 'GRATUIT'} title={c.abonnement?.plan === 'GRATUIT' ? tr('اختاروا أولاً عرضاً مدفوعاً') : undefined}>{tr('دفعة')}</button>
       <button type="button" className="ad-btn" onClick={() => reinitialiserMdp(c)} disabled={occupe} aria-busy={envoi === `mdp:${c.id}`}><Attente actif={envoi === `mdp:${c.id}`} texte={tr('جارٍ الإنشاء…')} sombre><KeyRound size={15} aria-hidden />{tr('كلمة مرور مؤقتة')}</Attente></button>
       <button type="button" className="ad-btn" style={{ color: '#9B2C20' }} onClick={() => setDesactivation(c)}><Power size={15} aria-hidden />{tr('تعطيل')}</button>
@@ -179,6 +189,7 @@ export default function AdminPage() {
         </div>
       </details>
     </>
+  }
 
   const TITRES: Record<Onglet, { t: string; sous: string; Icon: typeof Inbox }> = {
     demandes: { t: tr('طلبات التسجيل'), sous: tr('المحامون الذين ملؤوا استمارة التسجيل: اتصلوا بهم ثم فعّلوا الحساب بالعرض المتفق عليه.'), Icon: Inbox },
@@ -252,6 +263,7 @@ export default function AdminPage() {
             <Chiffre t={tr('فترة مهداة')} v={stats.essai} />
             <Chiffre t={tr('مدفوعة')} v={stats.payes} />
             <Chiffre t={tr('للمتابعة (تجديد)')} v={stats.aRelancer} alerte={stats.aRelancer > 0} />
+            <Chiffre t={tr('موقوفة')} v={stats.bloques} alerte={stats.bloques > 0} />
             <Chiffre t={tr('معطّلة')} v={stats.desactives} />
           </div>
           <section className="ad-card">
@@ -261,7 +273,7 @@ export default function AdminPage() {
                 <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('اسم، بريد، هاتف، هيئة…')} style={{ flex: 1, border: 0, outline: 0, minHeight: 42, fontFamily: 'inherit', fontSize: 15, background: 'transparent', boxShadow: 'none' }} />
               </label>
               <div className="ad-seg" role="group" aria-label={tr('تصفية')}>
-                {([['tous', tr('الكل')], ['actifs', tr('نشطة')], ['desactives', tr('معطّلة')]] as const).map(([k, t]) => <button key={k} type="button" aria-pressed={filtre === k} onClick={() => { setFiltre(k); setPage(1) }}>{t}</button>)}
+                {([['tous', tr('الكل')], ['actifs', tr('نشطة')], ['bloques', tr('موقوفة')], ['desactives', tr('معطّلة')]] as const).map(([k, t]) => <button key={k} type="button" aria-pressed={filtre === k} onClick={() => { setFiltre(k); setPage(1) }}>{t}</button>)}
               </div>
               <button type="button" className="ad-btn" style={{ marginInlineStart: 'auto' }} onClick={() => setNouveau(true)}><Plus size={16} aria-hidden />{' '}{tr('حساب يدوي')}</button>
             </div>
@@ -275,8 +287,8 @@ export default function AdminPage() {
                     return (
                       <tr key={c.id} style={off ? { background: '#FAF8F4' } : undefined}>
                         <td><span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                          <button type="button" onClick={() => setFiche(c)} style={{ all: 'unset', cursor: 'pointer', flex: 1, minWidth: 0 }} aria-label={tr('تفاصيل {prenom} {nom}', { prenom: c.prenom, nom: c.nom })}><Identite c={c} /></button>
-                          {c.whatsappActif ? <span title={tr('واتساب مفعّل')}><CheckCircle2 size={16} color="#0E5A4E" aria-label={tr('واتساب مفعّل')} /></span> : <span title={tr('واتساب غير مفعّل')} style={{ color: '#9B2C20', fontSize: 12, fontWeight: 600 }}>WA ✕</span>}
+                          <button type="button" onClick={() => setFiche(c)} style={{ all: 'unset', cursor: 'pointer', flex: 1, minWidth: 130 }} aria-label={tr('تفاصيل {prenom} {nom}', { prenom: c.prenom, nom: c.nom })}><Identite c={c} /></button>
+                          {c.whatsappActif ? <span title={tr('واتساب مفعّل')}><CheckCircle2 size={16} color="#0E5A4E" aria-label={tr('واتساب مفعّل')} /></span> : <span title={tr('واتساب غير مفعّل')} style={{ color: '#9B2C20', fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap' }}>WA ✕</span>}
                           <BadgeCompte c={c} />
                         </span></td>
                         <td><span style={{ display: 'inline-flex', flexDirection: 'column', gap: 2, alignItems: 'flex-start' }}><span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}><Offre a={a} /><BadgeEtat a={a} /></span>{a?.fin && <span style={{ fontSize: 12, color: '#5E6B67', whiteSpace: 'nowrap' }}>{tr('حتى')}{' '}<span className="num">{fmtDate(a.fin)}</span></span>}</span></td>
@@ -336,6 +348,7 @@ export default function AdminPage() {
       {edition && <FormOffre compte={edition} onFermer={() => setEdition(null)} onOk={() => { setEdition(null); refetch() }} />}
       {paiement && <FormPaiement compte={paiement} onFermer={() => setPaiement(null)} onOk={() => { setPaiement(null); refetch() }} />}
       {activation && <FormActivation compte={activation} onFermer={() => setActivation(null)} onOk={() => { setActive(activation); setActivation(null); refetch() }} />}
+      {deblocage && <FormDeblocage compte={deblocage} onFermer={() => setDeblocage(null)} onPaiement={() => { setPaiement(deblocage); setDeblocage(null) }} onOk={() => { setDeblocage(null); refetch() }} />}
       {desactivation && <FormDesactivation compte={desactivation} onFermer={() => setDesactivation(null)} onOk={() => { setDesactivation(null); refetch() }} />}
       {active && (
         <Panneau titre={tr('الحساب مفعّل')} onFermer={() => setActive(null)}>
@@ -779,6 +792,47 @@ function FormPaiement({ compte, onFermer, onOk }: { compte: Compte; onFermer: ()
         <p style={{ margin: 0, fontSize: 13, color: '#5E6B67' }}>{tr('يُمدَّد الاشتراك ابتداءً من')}{' '}{a.payeJusquAu && new Date(a.payeJusquAu) > new Date() ? <>{tr('نهاية الفترة المدفوعة (')}<span className="num">{fmtDate(a.payeJusquAu)}</span>)</> : tr('اليوم')}.</p>
         <button type="submit" className="ad-btn p mp-action" style={{ minHeight: 48, justifyContent: 'center' }} disabled={enCours} aria-busy={enCours}>{enCours && <Indicateur taille={16} courant />}{tr('تسجيل الدفعة')}</button>
       </form>
+    </Panneau>
+  )
+}
+
+/** Compte bloqué (abonnement terminé) : paiement reçu, quelques jours accordés, ou retour à l'offre gratuite. */
+function FormDeblocage({ compte, onFermer, onPaiement, onOk }: { compte: Compte; onFermer: () => void; onPaiement: () => void; onOk: () => void }) {
+  const [jours, setJours] = useState('7')
+  const { enCours, envoyer } = useEnvoi()
+  const accorder = () => envoyer(async () => {
+    await apiFetch(`/admin/comptes/${compte.id}/debloquer`, { method: 'POST', body: JSON.stringify({ jours: Number(jours) }) })
+    onOk()
+  }, tr('أُعيد فتح الحساب.'))
+  const gratuit = async () => {
+    if (!(await confirmer({ message: tr('نقل حساب ذ. {prenom} {nom} إلى العرض المجاني؟ تبقى ملفاته متابَعة، وتُطبّق حدود العرض المجاني على الإضافات.', { prenom: compte.prenom, nom: compte.nom }), action: tr('النقل إلى المجاني') }))) return
+    envoyer(async () => {
+      await apiFetch(`/admin/comptes/${compte.id}/abonnement`, { method: 'PATCH', body: JSON.stringify({ plan: 'GRATUIT', prixMensuel: null }) })
+      onOk()
+    }, tr('أُعيد فتح الحساب.'))
+  }
+  const LIGNE: React.CSSProperties = { border: '1px solid #E4E0D6', borderRadius: 12, padding: 14, display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }
+  const TEXTE: React.CSSProperties = { flex: '1 1 200px', display: 'flex', flexDirection: 'column', gap: 2, fontSize: 14, color: '#3B4A47', lineHeight: 1.6 }
+  return (
+    <Panneau titre={tr('إعادة فتح حساب ذ. {prenom} {nom}', { prenom: compte.prenom, nom: compte.nom })} onFermer={onFermer}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        {compte.abonnement?.fin && <p style={{ margin: 0, fontSize: 14, color: '#3B4A47' }}>{tr('انتهى الاشتراك يوم')}{' '}<span className="num">{fmtDate(compte.abonnement.fin)}</span></p>}
+        <div style={LIGNE}>
+          <span style={TEXTE}><strong style={{ fontSize: 15, color: '#15201E' }}>{tr('توصلتم بالدفعة')}</strong>{tr('سجّلوها: يُفتح الحساب ويُمدَّد الاشتراك.')}</span>
+          <button type="button" className="ad-btn p mp-action" style={{ minHeight: 44 }} onClick={onPaiement} disabled={enCours}><Banknote size={16} aria-hidden />{tr('تسجيل دفعة')}</button>
+        </div>
+        <div style={LIGNE}>
+          <span style={TEXTE}><strong style={{ fontSize: 15, color: '#15201E' }}>{tr('الدفعة في الطريق')}</strong>{tr('يُفتح الحساب بكل مزايا عرضه لهذه المدة، ثم يُوقف من جديد.')}</span>
+          <span style={{ display: 'inline-flex', gap: 8 }}>
+            <select className="ad-in" style={{ width: 'auto' }} value={jours} onChange={(e) => setJours(e.target.value)} aria-label={tr('عدد الأيام')}>{[3, 7, 15, 30].map((j) => <option key={j} value={j}>{j === 15 || j === 30 ? tr('{j} يوماً', { j }) : tr('{j} أيام', { j })}</option>)}</select>
+            <button type="button" className="ad-btn" style={{ minHeight: 44 }} onClick={accorder} disabled={enCours} aria-busy={enCours}><Unlock size={16} aria-hidden />{tr('فتح')}</button>
+          </span>
+        </div>
+        <div style={LIGNE}>
+          <span style={TEXTE}><strong style={{ fontSize: 15, color: '#15201E' }}>{tr('لن يجدّد الآن')}</strong>{tr('يُفتح الحساب بحدود العرض المجاني، بلا مدة محددة.')}</span>
+          <button type="button" className="ad-btn" style={{ minHeight: 44 }} onClick={gratuit} disabled={enCours}>{tr('العرض المجاني')}</button>
+        </div>
+      </div>
     </Panneau>
   )
 }

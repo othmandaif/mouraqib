@@ -2,7 +2,7 @@ import { randomInt } from 'crypto'
 import { CanalAlerte, StatutAlerte, TypeAlerte } from '@prisma/client'
 import { prisma } from '../../utils/prisma'
 import { abonnementDe } from './rappelsAbonnement'
-import { finCouverture, ouverture, prolonger } from './offres'
+import { estBloque, finCouverture, ouverture, prolonger } from './offres'
 
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789' // sans I, L, O, 0, 1 : le code se dicte au téléphone
 
@@ -29,6 +29,8 @@ export async function recompenserParrain(filleulId: string): Promise<boolean> {
   const f = await prisma.user.findUnique({ where: { id: filleulId }, select: { parrainId: true, parrainRecompenseA: true, prenom: true, parrain: { select: { statut: true, langue: true } } } })
   if (!f?.parrainId || f.parrainRecompenseA || f.parrain?.statut !== 'ACTIF') return false
   const a = await abonnementDe(f.parrainId)
+  // Compte bloqué : seul l'admin le rouvre. Le mois n'est pas perdu, il est ajouté au prochain paiement du filleul.
+  if (estBloque(a)) return false
   const fin = a && finCouverture(a)
   return prisma.$transaction(async (tx) => {
     const pris = await tx.user.updateMany({ where: { id: filleulId, parrainRecompenseA: null }, data: { parrainRecompenseA: new Date() } })

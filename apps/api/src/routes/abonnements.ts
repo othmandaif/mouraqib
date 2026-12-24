@@ -24,8 +24,9 @@ router.get('/current', requireAuth, async (req: AuthRequest, res: Response): Pro
       estFondateur: abonnement.estFondateur,
       prixMensuel: prixDe(abonnement),
       ...etatAbonnement(abonnement),
+      paye: !!abonnement.payeJusquAu,
     },
-    // Ce que le compte peut faire aujourd'hui (offre gratuite 15 jours après la fin) et ce qu'il utilise. -1 = illimité
+    // Ce que le compte peut faire aujourd'hui (offre gratuite après une période offerte) et ce qu'il utilise. -1 = illimité
     droits,
     usage: { dossiers: dossierCount, clientsFactures: clients.length, utilisateurs },
     dossierCount,

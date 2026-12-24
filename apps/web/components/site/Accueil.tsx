@@ -193,7 +193,7 @@ export function Accueil({ lang }: { lang: Langue }) {
             <h2 id="t-prix" className="st-h2">{x.prixTitre}</h2>
             <p className="st-lead">{x.prixLead}</p>
           </div>
-          <Offres lang={lang} court />
+          <Offres lang={lang} />
           <p style={{ textAlign: 'center', margin: '8px 0 0' }}><Link href={cheminPage('tarifs', lang)} className="st-lien">{x.comparer}<Fleche size={16} aria-hidden /></Link></p>
         </div>
       </section>

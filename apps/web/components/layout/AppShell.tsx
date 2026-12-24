@@ -6,8 +6,10 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useAuth, aDroit } from '@/hooks/useAuth'
 import { useLangue, pageConnexion } from '@/lib/langue'
 import { RechercheGlobale } from '@/components/layout/RechercheGlobale'
+import { CompteBloque } from '@/components/layout/CompteBloque'
 import { PageVerrouillee, type RubriqueVerrouillee } from '@/components/ui/Verrou'
 import type { AbonnementCourant } from '@/lib/abonnement'
+import { fmtDate } from '@/components/legal/DeadlineCard'
 import { useApi } from '@/hooks/useApi'
 import { ToastProvider } from '@/components/Toast'
 import { Splash, SqueletteListe } from '@/components/ui/Chargement'
@@ -167,7 +169,7 @@ html[data-grand] .mp-bnav a,html[data-grand] .mp-bnav button{font-size:13.5px}
 `
 
 export function AppShell({ children }: AppShellProps) {
-  const { user, loading, logout } = useAuth()
+  const { user, loading, logout, refresh } = useAuth()
   const { t, tx } = useLangue()
   const router = useRouter()
   const pathname = usePathname()
@@ -208,7 +210,7 @@ export function AppShell({ children }: AppShellProps) {
   const navRef = useRef<HTMLElement>(null)
   const [indic, setIndic] = useState<{ y: number; h: number } | null>(null)
   // Pastilles : délais critiques à agir, nombre de dossiers, alertes non lues.
-  const { data: compteurs, refetch: recompter } = useApi<Compteurs>(user ? '/dashboard/compteurs' : null, [pathname])
+  const { data: compteurs, refetch: recompter } = useApi<Compteurs>(user && !user.bloque ? '/dashboard/compteurs' : null, [pathname])
   // Alerte lue sur la page des alertes : la pastille du menu suit sans attendre un changement de page
   useEffect(() => {
     const maj = () => { recompter() }
@@ -246,6 +248,13 @@ export function AppShell({ children }: AppShellProps) {
     window.addEventListener('scroll', defiler, { passive: true })
     return () => window.removeEventListener('scroll', defiler)
   }, [])
+  // Compte bloqué pendant la session, ou débloqué pendant que l'écran est ouvert : on relit le compte
+  useEffect(() => {
+    const relire = () => { refresh().catch(() => {}) }
+    window.addEventListener('mp:compte-bloque', relire)
+    if (user?.bloque) window.addEventListener('focus', relire)
+    return () => { window.removeEventListener('mp:compte-bloque', relire); window.removeEventListener('focus', relire) }
+  }, [refresh, user?.bloque])
   useEffect(() => { if (user?.doitChangerMdp) router.replace('/mot-de-passe-provisoire') }, [user, router])
   useEffect(() => {
     if (user?.role === 'ADMIN' && !PAGES_ADMIN.some((p) => pathname === p || pathname.startsWith(p + '/'))) router.replace('/admin')
@@ -268,6 +277,11 @@ export function AppShell({ children }: AppShellProps) {
     return <Splash />
   }
   if (!user) return null
+  if (user.bloque) return (
+    <ToastProvider>
+      <CompteBloque abo={abo} membre={!!user.cabinet && user.role !== 'ASSOCIE_GERANT'} onVerifier={refresh} onSortir={logout} />
+    </ToastProvider>
+  )
 
   const initials = `${(user.prenom?.[0] ?? '')}${(user.nom?.[0] ?? '')}`.toUpperCase() || 'م'
   const isActive = (href: string) =>
@@ -395,10 +409,10 @@ export function AppShell({ children }: AppShellProps) {
             <div role="status" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, background: '#FFFFFF', border: '1px solid #E4E0D6', borderRadius: 12, padding: '10px 14px', marginBottom: 16, fontSize: 14 }}>
               <span style={{ flex: '1 1 220px', color: '#3B4A47' }}>
                 {abo.abonnement.etat === 'A_RENOUVELER'
-                  ? tx('تنتهي فترة اشتراككم بعد {n} أيام.', { n: <span className="num">{abo.abonnement.joursRestants}</span> })
+                  ? <>{tx('تنتهي فترة اشتراككم يوم {date}.', { date: <span className="num">{fmtDate(abo.abonnement.fin!)}</span> })}{abo.abonnement.paye && <>{' '}{t('بعدها يُوقف الحساب حتى التجديد.')}</>}</>
                   : abo.abonnement.etat === 'ATTENTE_PAIEMENT' ? t('حسابكم مفتوح في انتظار دفعتكم الأولى.')
-                  : abo.abonnement.etat === 'EXPIRE' ? t('انتهى اشتراككم: حسابكم يعمل الآن بحدود العرض المجاني. ملفاتكم الحالية ما زالت متابَعة.')
-                  : t('انتهت فترة اشتراككم. التنبيهات مستمرة، تواصلوا معنا للتجديد.')}
+                  : abo.abonnement.etat === 'EXPIRE' ? t('انتهت الفترة المهداة: حسابكم يعمل الآن بحدود العرض المجاني. ملفاتكم الحالية ما زالت متابَعة.')
+                  : t('انتهت الفترة المهداة. تواصلوا معنا للاشتراك والاحتفاظ بكل المزايا.')}
               </span>
               <Link href="/abonnement" style={{ fontWeight: 600, color: '#0E5A4E', minHeight: 40, display: 'inline-flex', alignItems: 'center' }}>{t(abo.abonnement.etat === 'ATTENTE_PAIEMENT' ? 'اشتراكي' : 'التجديد')}</Link>
               <button type="button" onClick={() => setAboMasque(true)} aria-label={t('إخفاء')} className="mp-icon-btn" style={{ width: 40, height: 40 }}><X size={16} aria-hidden /></button>

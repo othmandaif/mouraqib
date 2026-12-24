@@ -157,6 +157,9 @@ async function requete<T>(path: string, options: RequestInit): Promise<T> {
     throw new Error('Mot de passe provisoire à changer')
   }
 
+  // Abonnement terminé pendant la session : AppShell relit le compte et affiche l'écran « compte bloqué »
+  if (res.status === 403 && data?.code === 'COMPTE_BLOQUE') signaler('mp:compte-bloque')
+
   // Compte désactivé par le commercial pendant la session : retour à la connexion avec le message
   if (res.status === 403 && data?.error === 'Compte désactivé' && !path.startsWith('/auth/login')) {
     marquerDeconnecte()

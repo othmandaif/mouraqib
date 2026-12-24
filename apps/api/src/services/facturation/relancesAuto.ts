@@ -1,3 +1,4 @@
+import { compteBloque } from '../abonnements/rappelsAbonnement'
 import { prisma } from '../../utils/prisma'
 import { logger } from '../../utils/logger'
 import { estJourNonOuvrable, jourMaroc } from '../../utils/dateMaroc'
@@ -23,6 +24,8 @@ export async function relancesAutomatiques(maintenant = new Date()): Promise<num
     if (!p.relanceAuto) continue
     const factures = await prisma.facture.findMany({ where: { espace, statut: 'EMISE', type: { not: 'AVOIR' }, relancesPausees: false }, include: INCLURE, orderBy: { dateEmission: 'asc' }, take: 1000 })
     const actifs = new Set((await prisma.user.findMany({ where: { id: { in: [...new Set(factures.map((f) => f.userId))] }, statut: 'ACTIF', suppressionDemandeeAt: null }, select: { id: true } })).map((u) => u.id))
+    // Compte bloqué (abonnement terminé) : plus rien ne part en son nom
+    for (const id of actifs) if (await compteBloque(id)) actifs.delete(id)
     for (const f of factures) {
       if (!actifs.has(f.userId) || resteDu(f) <= 0) continue
       try { if (await relancerUne(f, p, maintenant)) envoyees++ } catch (e) { logger.error(`Relance automatique ignorée: ${(e as Error).message}`) }

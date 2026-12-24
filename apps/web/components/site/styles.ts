@@ -103,9 +103,17 @@ a.st-carte:hover{border-color:#0E5A4E;transform:translateY(-2px)}
 .st-offre.sombre .st-coches svg{color:#9FE0C6}
 .st-offre .st-btn{width:100%;padding:0 14px}
 .st-offre.sombre .st-btn.blanc{border-color:#FFFFFF}
-.st-mesure{margin-top:32px;background:#FFFFFF;border:1px solid #CDE5DD;border-radius:24px;padding:32px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:center}
-.st-mesure h2{margin:0;font-size:26px;line-height:1.35;color:#083B34}
-.st-mesure p{margin:0;font-size:16px;line-height:1.8;color:#3B4A47}
+.st-chez{margin-top:20px;background:linear-gradient(120deg,#E3F0EC,#FFFFFF 62%);border:1px solid #CDE5DD;border-radius:24px;padding:28px;display:grid;grid-template-columns:auto minmax(0,1fr) minmax(240px,280px);gap:32px;align-items:center}
+.st-chez-dessin{display:flex;flex-direction:column;align-items:center;gap:10px;font-size:14px;font-weight:600;color:#083B34;text-align:center}
+.st-chez-dessin svg{max-width:100%;height:auto}
+.st-chez-texte{display:flex;flex-direction:column;gap:12px}
+.st-chez h3{margin:0;font-size:24px;line-height:1.4;font-weight:700;color:#083B34}
+.st-chez p{margin:0;font-size:16px;line-height:1.8;color:#3B4A47}
+.st-chez .st-coches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 20px}
+.st-chez-prix{background:#FFFFFF;border:1px solid #CDE5DD;border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:12px}
+.st-chez-prix strong{font-size:26px;line-height:1.3;font-weight:700;color:#15201E}
+.st-chez-prix>span{font-size:14px;line-height:1.7;color:#5E6B67}
+.st-chez-prix .st-btn{width:100%;padding:0 14px}
 .st-note{margin:20px 0 0;text-align:center;font-size:15px;color:#3B4A47}
 
 /* Tableau comparatif */
@@ -248,11 +256,12 @@ a.st-carte:hover{border-color:#0E5A4E;transform:translateY(-2px)}
   .st-article-grille{grid-template-columns:1fr}
   .st-cote{position:static}
 }
-@media (min-width:901px) and (max-width:1180px){.st-prix{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}}
+@media (min-width:901px) and (max-width:1180px){.st-chez{grid-template-columns:minmax(0,1fr) minmax(240px,280px)}.st-chez-dessin{display:none}.st-prix{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}}
 @media (max-width:900px){
   .st-fonc-grille{grid-template-columns:1fr;gap:28px}.st-fonc.inverse .st-fonc-texte{order:0}
   .st-parcours{grid-template-columns:1fr 1fr}
-  .st-hero-grille,.st-sombre,.st-mesure{grid-template-columns:1fr}
+  .st-hero-grille,.st-sombre,.st-chez{grid-template-columns:1fr}
+  .st-chez{max-width:520px;margin-inline:auto;padding:22px;gap:22px}.st-chez-dessin svg{width:170px}.st-chez .st-coches{grid-template-columns:1fr}
   .st-offre .pour{min-height:0}
   .st-grille3,.st-prix,.st-articles,.st-etapes{grid-template-columns:1fr}
   .st-prix{max-width:520px;margin:0 auto;gap:22px}

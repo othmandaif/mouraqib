@@ -20,6 +20,8 @@ export interface User {
   createdAt?: string
   cabinet?: { id: string; nom: string } | null
   barreau?: string | null
+  /** Abonnement payé terminé : AppShell n'affiche que l'écran « compte bloqué ». */
+  bloque?: boolean
   /** Droits accordés par le responsable du cabinet (SUPPRESSION_DOSSIERS, CRM, FACTURATION, IA). */
   droits?: string[]
   /** Photo de profil (data URL 192 px) */

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { droitsDe, etatAbonnement, ouverture, prixDe, prolonger } from '../offres'
+import { droitsDe, estBloque, etatAbonnement, ouverture, prixDe, prolonger } from '../offres'
 
 const J = 86_400_000
 const now = new Date('2026-10-22T10:00:00Z')
@@ -36,6 +36,22 @@ describe('ouverture et droits', () => {
     const a = { ...ab(), ...ouverture('SOLO', 0, undefined, now) }
     expect(etatAbonnement(a, new Date(now.getTime() + 3 * J)).etat).toBe('ATTENTE_PAIEMENT')
     expect(droitsDe(a, now)).toMatchObject({ plan: 'SOLO', maxDossiers: 100, utilisateurs: 2, ia: 100 })
+  })
+  it('payé puis terminé : bloqué dès le lendemain du dernier jour, heure du Maroc', () => {
+    const a = ab(undefined, 0) // finit le 22/10 à 10:00
+    expect(estBloque(a, new Date('2026-10-22T23:30:00Z'))).toBe(false)
+    expect(estBloque(a, new Date('2026-10-23T00:30:00Z'))).toBe(true)
+    expect(etatAbonnement(ab(-60, -1), now).etat).toBe('BLOQUE')
+    expect(droitsDe(ab(-60, -1), now)).toMatchObject({ plan: 'GRATUIT', ia: 0 })
+  })
+  it('jamais bloqué : gratuit, sans abonnement, ou jamais payé', () => {
+    expect(estBloque(null)).toBe(false)
+    expect(estBloque({ ...ab(-400, -400), plan: 'GRATUIT' }, now)).toBe(false)
+    expect(estBloque(ab(-400), now)).toBe(false)
+  })
+  it('débloqué par des jours accordés ou un paiement', () => {
+    expect(etatAbonnement(ab(10, -30), now).etat).toBe('ESSAI')
+    expect(etatAbonnement({ ...ab(undefined, -30), payeJusquAu: prolonger(ab(undefined, -30).payeJusquAu, 1, now) }, now).etat).toBe('PAYE')
   })
   it('jamais payée : offre gratuite après 15 jours', () => expect(droitsDe({ ...ab(), ...ouverture('CABINET', 0, undefined, now) }, new Date(now.getTime() + 17 * J)).plan).toBe('GRATUIT'))
   it('fin dépassée : encore 15 jours, puis offre gratuite', () => {

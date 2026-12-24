@@ -1,4 +1,4 @@
-// Cartes des offres (landing et page Tarifs), puis l'offre sur mesure. Composant serveur : prix au mois, paiement annuel en note.
+// Cartes des offres (landing et page Tarifs), puis l'hébergement chez le client (prix sur mesure). Composant serveur : prix au mois, paiement annuel en note.
 // Prix et limites : lib/prix.ts, copie de apps/api/src/services/abonnements/offres.ts.
 import { Check, MessageCircle, Minus, Phone } from 'lucide-react'
 import { AR, FR, PRIX, type Langue } from '@/components/landing/contenu'
@@ -8,8 +8,7 @@ import { BoutonEssai } from './Site'
 const num = (n: number) => n.toLocaleString('fr-FR').replace(/[\u202f\u00a0]/g, ' ')
 const CODE = { gratuit: 'GRATUIT', solo: 'SOLO', cabinet: 'CABINET', premium: 'PREMIUM' } as const
 
-/** `court` : sur l'accueil, sans l'offre sur mesure (elle a sa place sur la page Tarifs). */
-export function Offres({ lang, court = false }: { lang: Langue; court?: boolean }) {
+export function Offres({ lang }: { lang: Langue }) {
   const t = lang === 'ar' ? AR : FR
   const T = t.tarifs
   const ar = lang === 'ar'
@@ -43,31 +42,52 @@ export function Offres({ lang, court = false }: { lang: Langue; court?: boolean 
           )
         })}
       </div>
+      <ChezVous lang={lang} />
       <p className="st-note">
         {ar ? `الأداء السنوي: ${PRIX.moisPayesParAn} أشهر بدل 12 · بالتحويل أو الشيك · بدون التزام` : `Paiement annuel : ${PRIX.moisPayesParAn} mois payés sur 12 · par virement ou chèque · sans engagement`}
         <br />
         {ar ? 'لا نطلب أي بطاقة بنكية. نتصل بكم بعد التسجيل، نتحقق من صفتكم كمحامٍ ونفتح الحساب.' : 'Aucune carte bancaire demandée. Après l’inscription, nous vous appelons, vérifions votre qualité d’avocat et ouvrons le compte.'}
       </p>
-      {!court && <SurMesure lang={lang} />}
     </>
   )
 }
 
-function SurMesure({ lang }: { lang: Langue }) {
+/** Sous les quatre offres : MalafiPro installé sur le serveur du cabinet, sur devis. */
+function ChezVous({ lang }: { lang: Langue }) {
   const t = lang === 'ar' ? AR : FR
   const l = t.tarifs.surMesure
   return (
-    <section className="st-mesure" aria-labelledby="t-mesure">
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+    <section className="st-chez" aria-labelledby="t-chez">
+      <div className="st-chez-dessin" aria-hidden><Serveur /><span>{l.schema}</span></div>
+      <div className="st-chez-texte">
         <span className="st-pastille" style={{ alignSelf: 'flex-start' }}>{l.pastille}</span>
-        <h2 id="t-mesure">{l.titre}</h2>
+        <h3 id="t-chez">{l.titre}</h3>
         <p>{l.texte}</p>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 4 }}>
-          <a href={lienWa(t.wa.devis)} target="_blank" rel="noopener noreferrer" className="st-btn vert"><MessageCircle size={18} aria-hidden />{l.cta}</a>
-          <a href={`tel:${TEL.replace(/\s/g, '')}`} className="st-btn blanc"><Phone size={18} aria-hidden /><span className="num">{TEL}</span></a>
-        </div>
+        <ul className="st-coches">{l.points.map((x) => <li key={x}><Check size={16} strokeWidth={3} aria-hidden />{x}</li>)}</ul>
       </div>
-      <ul className="st-coches">{l.points.map((x) => <li key={x}><Check size={18} strokeWidth={3} aria-hidden />{x}</li>)}</ul>
+      <div className="st-chez-prix">
+        <strong>{l.prix}</strong>
+        <span>{l.prixNote}</span>
+        <a href={lienWa(t.wa.devis)} target="_blank" rel="noopener noreferrer" className="st-btn vert"><MessageCircle size={18} aria-hidden />{l.cta}</a>
+        <a href={`tel:${TEL.replace(/\s/g, '')}`} className="st-btn blanc"><Phone size={18} aria-hidden /><span className="num">{TEL}</span></a>
+      </div>
     </section>
   )
 }
+
+/** Un cabinet (toit, murs) qui garde son serveur et ses dossiers à l'intérieur. */
+const Serveur = () => (
+  <svg viewBox="0 0 220 176" width="220" height="176" fill="none">
+    <path d="M24 80 110 26l86 54v84a8 8 0 0 1-8 8H32a8 8 0 0 1-8-8z" fill="#0E5A4E" />
+    <path d="M10 84 110 20l100 64" stroke="#2E8B6E" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+    {[78, 106, 134].map((y, i) => (
+      <g key={y}>
+        <rect x="46" y={y} width="78" height="23" rx="6" fill="#F5F3EE" />
+        <circle cx="58" cy={y + 11.5} r="3.6" fill="#2E8B6E" /><circle cx="69" cy={y + 11.5} r="3.6" fill={i === 1 ? '#2E8B6E' : '#CDE5DD'} />
+        <path d={`M86 ${y + 11.5}h28`} stroke="#8C877C" strokeWidth="3" strokeLinecap="round" />
+      </g>
+    ))}
+    <path d="M134 115a5 5 0 0 1 5-5h10l5 6h15a5 5 0 0 1 5 5v31a5 5 0 0 1-5 5h-30a5 5 0 0 1-5-5z" fill="#9FE0C6" />
+    <path d="m146 137 6 6 11-12" stroke="#083B34" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+)

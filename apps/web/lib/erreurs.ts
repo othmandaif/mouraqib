@@ -6,6 +6,8 @@ const AR: [RegExp, string | ((m: RegExpMatchArray) => string)][] = [
     : `البريد أو كلمة المرور غير صحيحين. تبقّت ${m[1]} محاولات قبل إيقاف مؤقت.`],
   [/Identifiants incorrects/i, 'البريد أو كلمة المرور غير صحيحين.'],
   [/Compte en attente d'activation/i, 'طلبكم قيد المعالجة: سنتصل بكم قريباً لتفعيل حسابكم.'],
+  [/Compte bloqué/i, 'حسابكم موقوف: انتهى الاشتراك. تواصلوا معنا للتجديد.'],
+  [/n.est pas bloqué/i, 'هذا الحساب غير موقوف.'],
   [/Compte désactivé/i, 'هذا الحساب معطّل. تواصلوا معنا على واتساب لإعادة تفعيله.'],
   [/Adresse e-mail non acceptée/i, 'استعملوا بريداً من مزوّد معروف (Gmail، Outlook، Hotmail، Yahoo، iCloud…).'],
   [/différent du mot de passe provisoire/i, 'اختاروا كلمة مرور مختلفة عن الكلمة المؤقتة.'],

@@ -1,6 +1,9 @@
 import { CanalAlerte, StatutAlerte, TypeAlerte } from '@prisma/client'
 import { prisma } from '../../utils/prisma'
-import { etatAbonnement } from './offres'
+import { jourMaroc } from '../../utils/dateMaroc'
+import { estBloque, etatAbonnement } from './offres'
+
+const jour = (d: Date) => jourMaroc(d).split('-').reverse().join('/')
 
 /**
  * Fin de période offerte ou payée dans 7 jours (ou dépassée) : une alerte dans l'app pour l'avocat,
@@ -13,18 +16,21 @@ export async function alerterFinsAbonnement(): Promise<number> {
   })
   let n = 0
   for (const a of abonnements) {
-    const { etat, fin, joursRestants } = etatAbonnement(a)
+    const { etat, fin } = etatAbonnement(a)
     if (!fin || (etat !== 'A_RENOUVELER' && etat !== 'GRACE')) continue
     const cle = `abonnement:fin:${fin.toISOString().slice(0, 10)}`
     if (await prisma.alerte.findFirst({ where: { userId: a.userId!, message: cle } })) continue
     // Texte dans la langue du compte (Paramètres)
-    const texte = a.user?.langue === 'fr'
-      ? joursRestants! >= 0
-        ? `Votre abonnement se termine dans ${joursRestants} jours. Contactez-nous pour le renouveler. Sinon, votre compte passera à l'offre gratuite : vos dossiers restent suivis et les alertes continuent.`
-        : 'Votre abonnement est arrivé à échéance. Sans renouvellement, votre compte passe à l’offre gratuite : vos dossiers restent suivis, mais l’assistant et les ajouts s’arrêtent.'
-      : joursRestants! >= 0
-      ? `تنتهي فترة اشتراككم بعد ${joursRestants} أيام. تواصلوا معنا للتجديد. وإلا ينتقل حسابكم إلى العرض المجاني: تبقى ملفاتكم متابَعة وتستمر التنبيهات.`
-      : 'انتهت فترة اشتراككم. دون تجديد، ينتقل حسابكم إلى العرض المجاني: تبقى ملفاتكم متابَعة، ويتوقف المساعد وإضافة الملفات.'
+    const fr = a.user?.langue === 'fr'
+    // Déjà payé : le compte sera bloqué. Période offerte : retour à l'offre gratuite.
+    const texte = etat === 'GRACE'
+      ? fr ? 'Votre période offerte est terminée. Sans abonnement, votre compte passe à l’offre gratuite : vos dossiers restent suivis, mais l’assistant et les ajouts s’arrêtent.'
+        : 'انتهت الفترة المهداة. دون اشتراك، ينتقل حسابكم إلى العرض المجاني: تبقى ملفاتكم متابَعة، ويتوقف المساعد وإضافة الملفات.'
+      : a.payeJusquAu
+        ? fr ? `Votre abonnement se termine le ${jour(fin)}. Contactez-nous pour le renouveler : après cette date, votre compte est bloqué jusqu’au renouvellement. Vos données sont conservées.`
+          : `ينتهي اشتراككم يوم ${jour(fin)}. تواصلوا معنا للتجديد: بعد هذا التاريخ يُوقف حسابكم حتى التجديد. بياناتكم محفوظة.`
+        : fr ? `Votre période offerte se termine le ${jour(fin)}. Sans abonnement, votre compte passera à l’offre gratuite : vos dossiers restent suivis et les alertes continuent.`
+          : `تنتهي الفترة المهداة يوم ${jour(fin)}. دون اشتراك ينتقل حسابكم إلى العرض المجاني: تبقى ملفاتكم متابَعة وتستمر التنبيهات.`
     await prisma.alerte.create({
       data: { userId: a.userId!, canal: CanalAlerte.IN_APP, typeAlerte: TypeAlerte.ABONNEMENT, message: cle, messageAr: texte, statut: StatutAlerte.ENVOYEE, envoyeAt: new Date() },
     })
@@ -36,8 +42,13 @@ export async function alerterFinsAbonnement(): Promise<number> {
 /** Abonnement de l'utilisateur, ou celui de son cabinet pour un membre invité. */
 export async function abonnementDe(userId: string) {
   const u = await prisma.user.findUnique({ where: { id: userId }, select: { cabinetId: true } })
-  return prisma.abonnement.findFirst({
-    where: { statut: 'ACTIF', OR: [{ userId }, ...(u?.cabinetId ? [{ cabinetId: u.cabinetId }, { user: { cabinetId: u.cabinetId } }] : [])] },
-    orderBy: { dateDebut: 'desc' },
-  })
+  return abonnementActif(userId, u?.cabinetId)
 }
+
+export const abonnementActif = (userId: string, cabinetId?: string | null) => prisma.abonnement.findFirst({
+  where: { statut: 'ACTIF', OR: [{ userId }, ...(cabinetId ? [{ cabinetId }, { user: { cabinetId } }] : [])] },
+  orderBy: { dateDebut: 'desc' },
+})
+
+/** Abonnement payé terminé : le compte (et tout son cabinet) n'a plus accès à rien. */
+export const compteBloque = async (userId: string) => estBloque(await abonnementDe(userId))

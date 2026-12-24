@@ -1,6 +1,8 @@
 import { Request, Response, NextFunction } from 'express'
 import jwt from 'jsonwebtoken'
 import { prisma } from '../utils/prisma'
+import { abonnementActif } from '../services/abonnements/rappelsAbonnement'
+import { estBloque } from '../services/abonnements/offres'
 
 
 export interface AuthRequest extends Request {
@@ -49,6 +51,9 @@ export function jetonDe(req: Request): { token: string; viaCookie: boolean } | n
   return c ? { token: c, viaCookie: true } : null
 }
 
+/** Ce qui reste ouvert à un compte bloqué : savoir qu'il l'est, voir qui contacter, se déconnecter. */
+const OUVERT_SI_BLOQUE = [/^GET \/api\/v1\/auth\/me(\?|$)/, /^POST \/api\/v1\/auth\/(logout|mot-de-passe)(\?|$)/, /^GET \/api\/v1\/abonnements\/current(\?|$)/]
+
 export async function requireAuth(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
   if (req.userId) { next(); return } // déjà authentifié par le routeur parent (contrôle des droits) : pas de 2e lecture
   const jeton = jetonDe(req)
@@ -85,6 +90,14 @@ export async function requireAuth(req: AuthRequest, res: Response, next: NextFun
     // Mot de passe provisoire : seules la lecture du compte, le changement de mot de passe et la déconnexion passent
     if (session.user.doitChangerMdp && !/^\/api\/v1\/auth\/(me|mot-de-passe|logout)(\?|$)/.test(req.originalUrl)) {
       res.status(403).json({ error: 'Mot de passe provisoire à changer' })
+      return
+    }
+
+    // Abonnement payé terminé : plus aucune action, pour tout le cabinet, jusqu'au déblocage par l'admin
+    const { role, cabinetId } = session.user
+    if (role !== 'ADMIN' && !OUVERT_SI_BLOQUE.some((r) => r.test(`${req.method} ${req.originalUrl}`))
+      && estBloque(await abonnementActif(payload.userId, cabinetId))) {
+      res.status(403).json({ error: 'Compte bloqué : abonnement terminé', code: 'COMPTE_BLOQUE' })
       return
     }
 

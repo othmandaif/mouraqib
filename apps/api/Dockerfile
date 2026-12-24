@@ -4,7 +4,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends openssl && rm -
 WORKDIR /app
 COPY package*.json ./
 # Lockfile facultatif (monorepo : le package-lock.json est à la racine)
-RUN if [ -f package-lock.json ]; then npm ci; else npm install; fi
+RUN if [ -f package-lock.json ]; then npm ci --legacy-peer-deps; else npm install --legacy-peer-deps; fi
 
 FROM base AS builder
 COPY . .
@@ -16,7 +16,7 @@ ENV NODE_ENV=production
 # Lecture des pièces : texte des PDF (poppler) et des scans en arabe et en français (tesseract)
 RUN apt-get update && apt-get install -y --no-install-recommends poppler-utils tesseract-ocr tesseract-ocr-ara tesseract-ocr-fra && rm -rf /var/lib/apt/lists/*
 COPY package*.json ./
-RUN if [ -f package-lock.json ]; then npm ci --omit=dev; else npm install --omit=dev; fi \
+RUN if [ -f package-lock.json ]; then npm ci --omit=dev --legacy-peer-deps; else npm install --omit=dev --legacy-peer-deps; fi \
  && npx playwright install --with-deps chromium \
  && rm -rf /root/.npm
 COPY --from=builder /app/dist ./dist

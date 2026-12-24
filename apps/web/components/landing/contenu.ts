@@ -27,7 +27,7 @@ export type Contenu = {
   tarifs: {
     pastille: string; titre: string; sousTitre: string; mensuel: string; annuel: string; economie: string
     parMois: string; parAn: string; dh: string; offres: Offre[]
-    surMesure: { pastille: string; titre: string; texte: string; points: string[]; cta: string }
+    surMesure: { schema: string; prix: string; prixNote: string; pastille: string; titre: string; texte: string; points: string[]; cta: string }
   }
   flux: { pastille: string; titre: string; texte: string; mahakim: string; app: string; avocat: string; etapes: [string, string][]; vous: string; frequence: string }
   ia: { pastille: string; titre: string; texte: string; cartes: { icone: string; titre: string; texte: string }[]; garde: string }
@@ -52,7 +52,7 @@ export const AR: Contenu = {
     sousTitre: `ملفاتي يتابع ملفاتكم على محاكم، يحسب آجال الطعن، ينبّهكم على واتساب، ويجمع موكليكم ووثائقكم في مكان واحد. على الهاتف وعلى الحاسوب${BIENTOT.horsLigne ? '' : '، وحتى بدون إنترنت'}.`,
     ctaEssai: 'ابدؤوا مجاناً',
     ctaDemo: 'عرض مجاني على واتساب',
-    confiance: ['بدون بطاقة بنكية', 'لا نطلب حسابكم على محاكم', 'بياناتكم ملككم، تصدّرونها متى شئتم'],
+    confiance: ['بدون بطاقة بنكية', 'لا نطلب حسابكم على محاكم', 'بياناتكم ملككم، ويمكنكم تصديرها'],
   },
   mock: {
     titre: 'إجراء جديد على محاكم', acte: '«صدر الحكم وتم تبليغه للطرف المدعى عليه»', ia: 'الذكاء الاصطناعي: تبليغ حكم', delai: 'أجل الاستئناف',
@@ -118,9 +118,10 @@ export const AR: Contenu = {
         inclus: ['مساعد بلا حد، بأذكى نموذج لدينا', 'يفكّر قبل الجواب في المسائل المعقدة', `${PRIX.premium.utilisateurs} مستعملاً`, 'دعم ذو أولوية'] },
     ],
     surMesure: {
-      pastille: 'عرض مخصص', titre: 'مكتبكم يحتاج شيئاً آخر؟',
-      texte: 'مكتب كبير، أو بيانات يجب أن تبقى عندكم: نهيّئ ملفاتي حسب طريقة عملكم، ونقترح عليكم ثمناً بعد مكالمة.',
-      points: ['تثبيت على خوادم مكتبكم', 'مستعملون وتخزين حسب الحاجة', 'وظائف مكيّفة مع مكتبكم', 'نقل بياناتكم القديمة وتكوين الفريق'], cta: 'اطلبوا عرض سعر',
+      pastille: 'تثبيت عندكم', titre: 'ملفاتي على خوادم مكتبكم',
+      texte: 'تفضّلون أن تبقى ملفات موكليكم داخل المكتب؟ نثبّت ملفاتي على خادمكم ونكيّفه مع طريقة عملكم.',
+      points: ['ملفاتكم ووثائقكم تُحفظ على خادمكم', 'التثبيت والإعداد من طرف فريقنا', 'عدد المستعملين والوظائف حسب حاجتكم', 'نقل بياناتكم القديمة وتكوين الفريق'],
+      prix: 'ثمن حسب الطلب', prixNote: 'نتصل بكم، نفهم حاجتكم، ثم نرسل عرض السعر.', cta: 'اطلبوا عرض سعر', schema: 'خادم مكتبكم',
     },
   },
   flux: {
@@ -174,7 +175,7 @@ export const AR: Contenu = {
       { q: 'هل يعمل بدون إنترنت؟', r: 'تطبيق الحاسوب (قريباً) يحفظ ملفاتكم ووثائقكم على جهازكم ويعمل بدون إنترنت. تحتاجون الاتصال فقط لمتابعة محاكم وإرسال التنبيهات، والتزامن يتم وحده.' },
       { q: 'أين تُحفظ وثائقي؟', r: 'كما تختارون: في السحابة، أو في مجلد «ملفاتي» على سطح مكتب حاسوبكم (قريباً)، أو في الاثنين. ملف لكل قضية، مرتب تلقائياً.' },
       { q: 'هل بياناتي محمية؟', r: 'الاتصال مشفّر، كلمات المرور محفوظة بشكل آمن، والتحقق بخطوتين متاح. تُعالَج أسئلة المساعد الذكي لدى مزوّد خارجي للذكاء الاصطناعي، ولا ترسل تنبيهات واتساب أسماء الأطراف.' },
-      { q: 'ماذا يحدث إذا توقفت عن الاشتراك؟', r: 'تصدّرون كل بياناتكم متى شئتم. بعد انتهاء الاشتراك يعود حسابكم إلى العرض المجاني: تبقى ملفاتكم الحالية متابَعة وتستمر تنبيهات الآجال.' },
+      { q: 'ماذا يحدث إذا توقفت عن الاشتراك؟', r: 'عند انتهاء الاشتراك المدفوع يُوقف الحساب حتى التجديد. بياناتكم محفوظة، وتنبيهات آجال ملفاتكم المسجّلة تستمر. يمكنكم تصدير بياناتكم قبل النهاية، أو طلب نسخة منها بعدها.' },
       { q: 'كيف أبدأ؟', r: `سجّلوا في دقيقة: نتصل بكم خلال يوم عمل، نفعّل الحساب، ويضيف معكم مستشارنا ملفاتكم الأولى. حتى ${PRIX.gratuit.dossiers} ملفات، الحساب مجاني.` },
     ],
   },
@@ -195,7 +196,7 @@ export const FR: Contenu = {
     sousTitre: `MalafiPro suit vos dossiers sur mahakim, calcule vos délais de recours, vous prévient sur WhatsApp et réunit vos clients et vos documents. Sur mobile et sur ordinateur${BIENTOT.horsLigne ? '' : ', et même sans internet'}.`,
     ctaEssai: 'Commencer gratuitement',
     ctaDemo: 'Démo gratuite sur WhatsApp',
-    confiance: ['Sans carte bancaire', 'Pas besoin de votre compte mahakim', 'Vos données vous appartiennent, exportables à tout moment'],
+    confiance: ['Sans carte bancaire', 'Pas besoin de votre compte mahakim', 'Vos données vous appartiennent, et vous pouvez les exporter'],
   },
   mock: {
     titre: 'Nouvel acte sur mahakim', acte: '« صدر الحكم وتم تبليغه للطرف المدعى عليه »', ia: 'IA : notification de jugement', delai: 'Délai d’appel',
@@ -261,9 +262,10 @@ export const FR: Contenu = {
         inclus: ['Assistant illimité, avec notre modèle le plus intelligent', 'Il raisonne avant de répondre aux questions complexes', `${PRIX.premium.utilisateurs} utilisateurs`, 'Support prioritaire'] },
     ],
     surMesure: {
-      pastille: 'Sur mesure', titre: 'Il vous faut autre chose ?',
-      texte: 'Grand cabinet, ou données à garder chez vous : nous adaptons MalafiPro à votre façon de travailler et vous proposons un prix après un appel.',
-      points: ['Installation sur les serveurs du cabinet', 'Nombre d’utilisateurs selon vos besoins', 'Fonctions adaptées à votre cabinet', 'Reprise de vos données et formation de l’équipe'], cta: 'Demander un devis',
+      pastille: 'Hébergé chez vous', titre: 'MalafiPro sur les serveurs de votre cabinet',
+      texte: 'Vous préférez garder les dossiers de vos clients au cabinet ? Nous installons MalafiPro sur votre serveur et l’adaptons à votre façon de travailler.',
+      points: ['Dossiers et documents enregistrés sur votre serveur', 'Installation et réglages par notre équipe', 'Utilisateurs et fonctions selon vos besoins', 'Reprise de vos données et formation de l’équipe'],
+      prix: 'Prix sur mesure', prixNote: 'Un appel pour comprendre vos besoins, puis un devis.', cta: 'Demander un devis', schema: 'Le serveur de votre cabinet',
     },
   },
   flux: {
@@ -317,7 +319,7 @@ export const FR: Contenu = {
       { q: 'Ça marche sans internet ?', r: 'L’application PC (bientôt) garde vos dossiers et documents sur votre ordinateur et fonctionne hors ligne. La connexion sert seulement au suivi mahakim et à l’envoi des alertes ; la synchronisation est automatique.' },
       { q: 'Où sont stockés mes documents ?', r: 'Comme vous voulez : dans le cloud, dans un dossier « MalafiPro » sur le bureau de votre PC (bientôt), ou les deux. Un dossier par affaire, rangé automatiquement.' },
       { q: 'Mes données sont-elles protégées ?', r: 'Connexion chiffrée, mots de passe protégés, double authentification disponible. Les questions posées à l’assistant IA sont traitées par un fournisseur d’IA externe. Les alertes WhatsApp ne contiennent jamais le nom des parties.' },
-      { q: 'Et si j’arrête mon abonnement ?', r: 'Vous exportez toutes vos données quand vous voulez. À la fin de l’abonnement, votre compte revient à l’offre gratuite : vos dossiers actuels restent suivis et les alertes de délais continuent.' },
+      { q: 'Et si j’arrête mon abonnement ?', r: 'À la fin d’un abonnement payé, le compte est bloqué jusqu’au renouvellement. Vos données sont conservées et les alertes de vos dossiers déjà enregistrés continuent. Exportez vos données avant la fin, ou demandez-nous une copie ensuite.' },
       { q: 'Comment commencer ?', r: `Inscrivez-vous en une minute : nous vous appelons sous un jour ouvré, nous activons le compte et notre conseiller ajoute vos premiers dossiers avec vous. Le compte est gratuit jusqu’à ${PRIX.gratuit.dossiers} dossiers.` },
     ],
   },

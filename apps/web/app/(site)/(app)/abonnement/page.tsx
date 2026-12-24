@@ -18,6 +18,7 @@ const ETAT: Record<EtatAbonnement, { texte: string; bg: string; fg: string }> = 
   ATTENTE_PAIEMENT: { texte: tr('في انتظار الدفعة الأولى'), bg: '#FDF1DC', fg: '#7A4E06' },
   A_RENOUVELER: { texte: tr('ينتهي قريباً'), bg: '#FDF1DC', fg: '#7A4E06' },
   GRACE: { texte: tr('منتهٍ · التنبيهات مستمرة'), bg: '#FBEAE7', fg: '#9B2C20' },
+  BLOQUE: { texte: tr('موقوف'), bg: '#FBEAE7', fg: '#9B2C20' },
   EXPIRE: { texte: tr('منتهٍ'), bg: '#FBEAE7', fg: '#9B2C20' },
 }
 /** Ce que chaque offre ajoute à la précédente (les textes complets sont sur la page publique des tarifs). */
@@ -74,6 +75,7 @@ export default function AbonnementPage() {
             </div>
           )}
           {a.etat === 'ATTENTE_PAIEMENT' && <p style={{ margin: 0, fontSize: 15, lineHeight: 1.7, color: '#3B4A47' }}>{tr('حسابكم مفتوح بكل مزايا العرض. تواصلوا معنا لأداء الدفعة الأولى بالتحويل البنكي أو الشيك.')}</p>}
+          {a.etat === 'A_RENOUVELER' && a.paye && <p style={{ margin: 0, fontSize: 15, lineHeight: 1.7, color: '#3B4A47' }}>{tr('جدّدوا قبل هذا التاريخ: بعده يُوقف الحساب حتى التجديد. تبقى بياناتكم محفوظة وتستمر تنبيهات آجالكم.')}</p>}
           {(a.etat === 'GRACE' || a.etat === 'EXPIRE') && (
             <p role="alert" style={{ margin: 0, fontSize: 14, lineHeight: 1.7, color: '#6E1D14', background: '#FBF1EF', border: '1px solid #F0C9C2', borderRadius: 12, padding: '12px 14px' }}>
               {tr('الملفات الحالية ما زالت تحت المتابعة والتنبيهات مستمرة، حتى لا يفوتكم أي أجل.')}{a.etat === 'EXPIRE' ? tr(' تُطبّق حدود العرض المجاني على الإضافات الجديدة والمساعد حتى التجديد.') : ''}

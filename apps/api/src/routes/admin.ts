@@ -7,7 +7,8 @@ import { scraperQueue, nlpQueue, alertQueue, deadlineQueue, redisConnection } fr
 import { z } from 'zod'
 import bcrypt from 'bcryptjs'
 import { randomBytes } from 'crypto'
-import { OFFRES, PLANS_VENDUS as PLANS, estOffreCabinet, etatAbonnement, ouverture, prixDe, prolonger, finCouverture } from '../services/abonnements/offres'
+import { OFFRES, PLANS_VENDUS as PLANS, estOffreCabinet, etatAbonnement, ouverture, prixDe, prolonger, finCouverture, estBloque, finOfferte } from '../services/abonnements/offres'
+import { finDeDelai } from '../utils/dateMaroc'
 import { supprimerCompteDefinitivement } from '../services/auth/suppression'
 import { Prisma } from '@prisma/client'
 import { logger } from '../utils/logger'
@@ -145,6 +146,11 @@ function formaterCompte({ abonnements, sessions, _count, cabinetId, ...u }: Lign
     } : null,
   }
 }
+/** Même règle que estBloque(), pour une recherche en base : payé un jour, et toute couverture finie avant aujourd'hui (Maroc). */
+const BLOQUES = () => {
+  const jour = new Date(finDeDelai(new Date(), -1).getTime() + 1000) // aujourd'hui à minuit
+  return { statut: 'ACTIF', plan: { not: 'GRATUIT' }, payeJusquAu: { lt: jour }, OR: [{ essaiJusquAu: null }, { essaiJusquAu: { lt: jour } }] } satisfies Prisma.AbonnementWhereInput
+}
 async function dossiersParCabinet(cabinetIds: (string | null)[]) {
   const ids = [...new Set(cabinetIds.filter((x): x is string => !!x))]
   const l = ids.length ? await prisma.dossier.groupBy({ by: ['userId'], where: { estActif: true, user: { cabinetId: { in: ids } } }, _count: true }) : []
@@ -158,7 +164,7 @@ async function dossiersParCabinet(cabinetIds: (string | null)[]) {
 /**
  * Comptes des avocats.
  * - ?vue=demandes : demandes d'inscription (EN_ATTENTE), sans pagination (peu nombreuses).
- * - sinon : comptes ouverts, paginés côté serveur ; ?page= (1…), ?taille= (≤ 100), ?q= (nom, e-mail, téléphone, barreau), ?filtre=actifs|desactives.
+ * - sinon : comptes ouverts, paginés côté serveur ; ?page= (1…), ?taille= (≤ 100), ?q= (nom, e-mail, téléphone, barreau), ?filtre=actifs|desactives|bloques.
  */
 router.get('/comptes', async (req: AuthRequest, res: Response): Promise<void> => {
   if (req.query.vue === 'demandes') {
@@ -173,6 +179,7 @@ router.get('/comptes', async (req: AuthRequest, res: Response): Promise<void> =>
   const where: Prisma.UserWhereInput = {
     role: { not: 'ADMIN' },
     statut: filtre === 'actifs' ? 'ACTIF' : filtre === 'desactives' ? 'DESACTIVE' : { not: 'EN_ATTENTE' },
+    ...(filtre === 'bloques' ? { statut: 'ACTIF' as const, abonnements: { some: BLOQUES() } } : {}),
     ...(q ? { OR: ['prenom', 'nom', 'email', 'telephone', 'barreau'].map((k) => ({ [k]: { contains: q, mode: 'insensitive' } })) } : {}),
   }
   const [total, users] = await Promise.all([
@@ -197,7 +204,8 @@ router.get('/comptes/stats', async (_req: AuthRequest, res: Response): Promise<v
     gratuits: ab.filter((a) => a.etat === 'GRATUIT').length,
     essai: ab.filter((a) => a.etat === 'ESSAI').length,
     payes: ab.filter((a) => a.etat === 'PAYE').length,
-    aRelancer: ab.filter((a) => ['ATTENTE_PAIEMENT', 'A_RENOUVELER', 'GRACE', 'EXPIRE'].includes(a.etat)).length,
+    bloques: ab.filter((a) => a.etat === 'BLOQUE').length,
+    aRelancer: ab.filter((a) => ['ATTENTE_PAIEMENT', 'A_RENOUVELER', 'GRACE', 'EXPIRE', 'BLOQUE'].includes(a.etat)).length,
     mensuel: ab.filter((a) => a.etat === 'PAYE' || a.etat === 'A_RENOUVELER')
       .reduce((s, a) => s + (prixDe(a) ?? 0), 0),
   })
@@ -359,6 +367,20 @@ router.post('/comptes/:id/paiements', async (req: AuthRequest, res: Response): P
   ])
   await recompenserParrain(req.params.id) // essai ouvert sans validation : le parrain est récompensé au premier paiement
   res.json({ ok: true, payeJusquAu })
+})
+
+const DeblocageSchema = z.object({ jours: z.number().int().min(1).max(365) })
+
+// Compte bloqué (abonnement terminé) : l'admin le rouvre pour quelques jours, le temps que le paiement arrive.
+// Un paiement enregistré ou le passage à l'offre gratuite débloquent aussi.
+router.post('/comptes/:id/debloquer', async (req: AuthRequest, res: Response): Promise<void> => {
+  const parse = DeblocageSchema.safeParse(req.body)
+  if (!parse.success) { res.status(400).json({ error: parse.error.flatten() }); return }
+  const a = await prisma.abonnement.findFirst({ where: { userId: req.params.id, statut: 'ACTIF' }, orderBy: { dateDebut: 'desc' } })
+  if (!a || !estBloque(a)) { res.status(409).json({ error: 'Ce compte n’est pas bloqué' }); return }
+  const fin = finOfferte(parse.data.jours)
+  await prisma.abonnement.update({ where: { id: a.id }, data: { essaiJusquAu: fin, dateFin: fin } })
+  res.json({ ok: true, jusquAu: fin })
 })
 
 router.get('/comptes/:id/paiements', async (req: AuthRequest, res: Response): Promise<void> => {

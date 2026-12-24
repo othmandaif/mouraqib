@@ -1,3 +1,4 @@
+import { joursCalendaires } from '../../utils/dateMaroc'
 import type { Abonnement, PlanAbonnement } from '@prisma/client'
 
 export interface Offre {
@@ -41,14 +42,15 @@ const IA_FONDATEUR = 1000 // l'assistant n'avait pas de quota quand ils se sont 
 export const prixDe = (a: Pick<Abonnement, 'plan' | 'prixMensuel' | 'estFondateur'>): number | null =>
   a.prixMensuel ?? (a.estFondateur ? PRIX_FONDATEUR[a.plan] : undefined) ?? OFFRES[a.plan].prix
 
-export const GRACE_JOURS = 15 // après la fin : tout continue 15 jours, puis le compte suit les limites de l'offre gratuite
+export const GRACE_JOURS = 15 // période offerte ou offre jamais payée : tout continue 15 jours, puis limites de l'offre gratuite
 
 /**
  * GRATUIT : offre gratuite, sans fin. ESSAI : période offerte par le commercial ou par le parrainage.
  * ATTENTE_PAIEMENT : offre payante ouverte, premier paiement pas encore reçu.
- * EXPIRE : fin dépassée de plus de 15 jours ; le compte fonctionne avec les limites de l'offre gratuite.
+ * GRACE puis EXPIRE : période offerte terminée, ou offre jamais payée ; après 15 jours, limites de l'offre gratuite.
+ * BLOQUE : abonnement payé terminé. Le compte n'ouvre plus rien (requireAuth) jusqu'à ce qu'un admin le débloque.
  */
-export type EtatAbonnement = 'GRATUIT' | 'ESSAI' | 'PAYE' | 'ATTENTE_PAIEMENT' | 'A_RENOUVELER' | 'GRACE' | 'EXPIRE'
+export type EtatAbonnement = 'GRATUIT' | 'ESSAI' | 'PAYE' | 'ATTENTE_PAIEMENT' | 'A_RENOUVELER' | 'GRACE' | 'EXPIRE' | 'BLOQUE'
 type Couverture = Pick<Abonnement, 'plan' | 'essaiJusquAu' | 'payeJusquAu' | 'dateFin'>
 
 /** Fin d'une période offerte qui commence maintenant. */
@@ -61,6 +63,15 @@ export function finCouverture(a: Omit<Couverture, 'plan'>): Date | null {
   return new Date(Math.max(...dates.map((d) => d.getTime())))
 }
 
+/**
+ * Abonnement payé terminé : bloqué dès le lendemain du dernier jour (heure du Maroc). Un compte gratuit, ou qui n'a
+ * jamais payé, n'est jamais bloqué. Des jours accordés par l'admin (essaiJusquAu) repoussent la fin, donc débloquent.
+ */
+export function estBloque(a: Couverture | null, maintenant = new Date()): boolean {
+  if (!a || a.plan === 'GRATUIT' || !a.payeJusquAu) return false
+  return joursCalendaires(finCouverture(a)!, maintenant) < 0
+}
+
 export function etatAbonnement(a: Couverture, maintenant = new Date()): { etat: EtatAbonnement; fin: Date | null; joursRestants: number | null } {
   if (a.plan === 'GRATUIT') return { etat: 'GRATUIT', fin: null, joursRestants: null }
   const fin = finCouverture(a)
@@ -68,7 +79,8 @@ export function etatAbonnement(a: Couverture, maintenant = new Date()): { etat: 
   const joursRestants = Math.ceil((fin.getTime() - maintenant.getTime()) / 86_400_000)
   const paye = !!a.payeJusquAu && a.payeJusquAu >= maintenant
   let etat: EtatAbonnement
-  if (joursRestants < -GRACE_JOURS) etat = 'EXPIRE'
+  if (estBloque(a, maintenant)) etat = 'BLOQUE'
+  else if (joursRestants < -GRACE_JOURS) etat = 'EXPIRE'
   else if (!a.essaiJusquAu && !a.payeJusquAu && joursRestants <= 0) etat = 'ATTENTE_PAIEMENT'
   else if (joursRestants < 0) etat = 'GRACE'
   else if (joursRestants <= 7) etat = 'A_RENOUVELER'
@@ -79,12 +91,13 @@ export function etatAbonnement(a: Couverture, maintenant = new Date()): { etat: 
 export interface Droits extends Omit<Offre, 'prix'> { plan: PlanAbonnement }
 
 /**
- * Ce que le compte peut faire aujourd'hui. Sans abonnement, ou 15 jours après la fin : limites de l'offre gratuite.
- * Rien n'est supprimé ni arrêté : les dossiers déjà suivis restent surveillés et alertés, seuls les ajouts sont limités.
+ * Ce que le compte peut faire aujourd'hui. Sans abonnement, expiré ou bloqué : limites de l'offre gratuite (un compte bloqué
+ * est en plus refusé par requireAuth ; ici, cela arrête l'assistant et les rapports automatiques).
+ * Rien n'est supprimé : les dossiers déjà suivis restent surveillés et alertés dans tous les cas.
  */
 export function droitsDe(a: (Couverture & Pick<Abonnement, 'maxDossiers' | 'estFondateur'>) | null, maintenant = new Date()): Droits {
   const gratuit = { plan: 'GRATUIT' as const, ...OFFRES.GRATUIT }
-  if (!a || etatAbonnement(a, maintenant).etat === 'EXPIRE') return gratuit
+  if (!a || ['EXPIRE', 'BLOQUE'].includes(etatAbonnement(a, maintenant).etat)) return gratuit
   const o = OFFRES[a.plan]
   return { plan: a.plan, ...o, maxDossiers: a.maxDossiers, ia: a.estFondateur && o.ia >= 0 && a.plan !== 'GRATUIT' ? Math.max(o.ia, IA_FONDATEUR) : o.ia }
 }
