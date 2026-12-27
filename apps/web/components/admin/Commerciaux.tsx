@@ -1,0 +1,231 @@
+'use client'
+// Administration › المندوبون التجاريون : comptes des commerciaux, récompenses à verser, liste à contacter, vidéos de formation.
+import { useRef, useState } from 'react'
+import { FileUp, GraduationCap, Handshake, KeyRound, ListPlus, Plus, Power, Trash2, Upload, UserRound, Wallet } from 'lucide-react'
+import { useApi } from '@/hooks/useApi'
+import { apiFetch } from '@/lib/api'
+import { erreurAr } from '@/lib/erreurs'
+import { useToast } from '@/components/Toast'
+import { confirmer } from '@/components/ui/confirmer'
+import { EtatVide, IconeRonde, TitreCarte } from '@/components/ui/Visuels'
+import { fmtDate } from '@/components/legal/DeadlineCard'
+import { langueCourante, t as tr, tx } from '@/lib/langue'
+import { FORMATION } from '@/components/commercial/modules'
+import { srcVideo, type EtatModule } from '@/components/commercial/Formation'
+import { MoisCommissions, type Mois } from '@/components/commercial/Recompense'
+import { CODES_ETAT, Dh, ETATS, type Etat } from '@/components/commercial/commun'
+import { Panneau, PanneauAcces, useEnvoi, type Acces } from './commun'
+
+type Commercial = {
+  id: string; prenom: string; nom: string; email: string; telephone: string | null; statut: string; derniereConnexion: string | null; formation: { faits: number; total: number }
+  prospects: number; clients: number; payants: number; recompenseMois: number; aVerser: number
+}
+
+/** Commercial à qui revient la commission de ce client. Rien à l'écran tant qu'aucun commercial n'existe. */
+export function ChoixCommercial({ valeur, onChange }: { valeur: string; onChange: (id: string) => void }) {
+  const { data } = useApi<Commercial[]>('/admin/commerciaux')
+  if (!data?.length) return null
+  return (
+    <label className="ad-l">{tr('المندوب التجاري (المكافأة)')}
+      <select className="ad-in" value={valeur} onChange={(e) => onChange(e.target.value)}>
+        <option value="">{tr('بلا مندوب')}</option>
+        {data.filter((c) => c.statut === 'ACTIF' || c.id === valeur).map((c) => <option key={c.id} value={c.id}>{c.prenom} {c.nom}</option>)}
+      </select>
+    </label>
+  )
+}
+
+export function OngletCommerciaux() {
+  const { toast } = useToast()
+  const { data, refetch } = useApi<Commercial[]>('/admin/commerciaux')
+  const { enCours, envoyer } = useEnvoi()
+  const [ajout, setAjout] = useState(false)
+  const [detail, setDetail] = useState<Commercial | null>(null)
+  const [acces, setAcces] = useState<Acces | null>(null)
+  const reinitialiser = async (c: Commercial) => {
+    if (!(await confirmer({ message: tr('إعادة تعيين كلمة مرور {prenom} {nom}؟', { prenom: c.prenom, nom: c.nom }), action: tr('إعادة التعيين') }))) return
+    try { const r = await apiFetch<{ motDePasseProvisoire: string }>(`/admin/comptes/${c.id}/reinitialiser-mdp`, { method: 'POST' }); setAcces({ titre: tr('كلمة مرور مؤقتة'), prenom: c.prenom, telephone: c.telephone, email: c.email, mdp: r.motDePasseProvisoire }) }
+    catch (e: any) { toast(erreurAr(e?.message), 'error') }
+  }
+  const basculer = async (c: Commercial) => {
+    const actif = c.statut === 'ACTIF'
+    if (actif && !(await confirmer({ message: tr('تعطيل حساب {prenom} {nom}؟ يُغلق دخوله فوراً، ويعود المحامون الذين يتابعهم إلى لائحة الاتصال. تبقى مكافآته محفوظة.', { prenom: c.prenom, nom: c.nom }), action: tr('تعطيل'), danger: true }))) return
+    envoyer(async () => { await apiFetch(`/admin/comptes/${c.id}/${actif ? 'desactiver' : 'reactiver'}`, { method: 'POST', body: '{}' }); await refetch() }, actif ? tr('عُطّل الحساب.') : tr('أُعيد تفعيل الحساب.'))
+  }
+  return (
+    <section style={{ display: 'flex', flexDirection: 'column', gap: 16 }} aria-label={tr('المندوبون التجاريون')}>
+      <button type="button" className="ad-btn p mp-action" style={{ minHeight: 44, alignSelf: 'flex-start' }} onClick={() => setAjout(true)}><Plus size={16} aria-hidden />{tr('مندوب جديد')}</button>
+      {!data ? <div className="ad-card mp-skeleton" style={{ minHeight: 120 }} /> : data.length === 0 ? <div className="ad-card"><EtatVide Icon={Handshake} texte={tr('لا مندوبين بعد. أنشئوا حساباً وأرسلوا إليه معلومات الدخول.')} /></div>
+        : <div className="ad-demandes">{data.map((c) => (
+          <article key={c.id} className="ad-card" style={c.statut === 'ACTIF' ? undefined : { background: '#FAF8F4' }}>
+            <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+              <IconeRonde Icon={UserRound} taille={44} />
+              <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}><strong style={{ fontSize: 17, fontWeight: 600 }}>{c.prenom} {c.nom}</strong><span dir="ltr" style={{ fontSize: 13, color: '#5E6B67', textAlign: 'start' }}>{c.email}</span></div>
+              {c.statut !== 'ACTIF' && <span style={{ fontSize: 12, fontWeight: 600, borderRadius: 999, padding: '3px 10px', background: '#F1EFEA', color: '#4D5B57' }}>{tr('معطّل')}</span>}
+            </div>
+            <dl className="ad-dl">
+              <dt>{tr('محامون يتابعهم')}</dt><dd><span className="num">{c.prospects}</span></dd>
+              <dt>{tr('الزبناء')}</dt><dd>{tx('{n}، منهم {p} يؤدون', { n: <span className="num">{c.clients}</span>, p: <span className="num">{c.payants}</span> })}</dd>
+              <dt>{tr('مكافأة هذا الشهر')}</dt><dd><Dh c={c.recompenseMois} /></dd>
+              <dt>{tr('للأداء')}</dt><dd><Dh c={c.aVerser} /></dd>
+              <dt>{tr('التكوين')}</dt><dd><span className="num">{c.formation.faits} / {c.formation.total}</span></dd>
+              <dt>{tr('آخر دخول')}</dt><dd>{c.derniereConnexion ? <span className="num">{fmtDate(c.derniereConnexion)}</span> : tr('لم يدخل')}</dd>
+            </dl>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 'auto' }}>
+              <button type="button" className="ad-btn" onClick={() => setDetail(c)}><Wallet size={15} aria-hidden />{tr('المكافآت')}</button>
+              {c.statut === 'ACTIF' && <button type="button" className="ad-btn" onClick={() => reinitialiser(c)}><KeyRound size={15} aria-hidden />{tr('كلمة مرور مؤقتة')}</button>}
+              <button type="button" className="ad-btn" disabled={enCours} style={c.statut === 'ACTIF' ? { color: '#9B2C20' } : undefined} onClick={() => basculer(c)}><Power size={15} aria-hidden />{c.statut === 'ACTIF' ? tr('تعطيل') : tr('إعادة التفعيل')}</button>
+            </div>
+          </article>
+        ))}</div>}
+      <ListeAContacter />
+      <VideosFormation />
+      {ajout && <FormCommercial onFermer={() => setAjout(false)} onCree={(a) => { setAjout(false); setAcces(a); refetch() }} />}
+      {detail && <Recompenses c={detail} onFermer={() => setDetail(null)} onVerse={refetch} />}
+      {acces && <PanneauAcces acces={acces} onFermer={() => setAcces(null)} admin />}
+    </section>
+  )
+}
+
+function FormCommercial({ onFermer, onCree }: { onFermer: () => void; onCree: (a: Acces) => void }) {
+  const [f, setF] = useState({ prenom: '', nom: '', email: '', telephone: '' })
+  const { enCours, envoyer } = useEnvoi()
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value })
+  const soumettre = (e: React.FormEvent) => {
+    e.preventDefault()
+    envoyer(async () => {
+      const r = await apiFetch<{ motDePasseProvisoire: string }>('/admin/commerciaux', { method: 'POST', body: JSON.stringify(f) })
+      onCree({ titre: tr('حساب المندوب جاهز'), prenom: f.prenom, telephone: f.telephone, email: f.email.trim().toLowerCase(), mdp: r.motDePasseProvisoire })
+    }, tr('أُنشئ الحساب.'))
+  }
+  return (
+    <Panneau titre={tr('مندوب جديد')} onFermer={onFermer}>
+      <form onSubmit={soumettre} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div className="ad-g">
+          <label className="ad-l">{tr('الاسم الشخصي')}<input className="ad-in" required minLength={2} value={f.prenom} onChange={set('prenom')} /></label>
+          <label className="ad-l">{tr('الاسم العائلي')}<input className="ad-in" required minLength={2} value={f.nom} onChange={set('nom')} /></label>
+          <label className="ad-l">{tr('البريد الإلكتروني')}<input className="ad-in" type="email" required dir="ltr" value={f.email} onChange={set('email')} /></label>
+          <label className="ad-l">{tr('الهاتف')}<input className="ad-in num" type="tel" required dir="ltr" placeholder="06…" value={f.telephone} onChange={set('telephone')} /></label>
+        </div>
+        <p style={{ margin: 0, fontSize: 13, color: '#5E6B67', lineHeight: 1.7 }}>{tr('يرى المندوب لائحة المحامين للاتصال وزبناءه ومكافآته والتكوين فقط. لا يرى ملفات المحامين ولا موكليهم ولا هذه الإدارة.')}</p>
+        <button type="submit" className="ad-btn p mp-action" style={{ minHeight: 48, justifyContent: 'center' }} disabled={enCours} aria-busy={enCours}>{tr('إنشاء الحساب')}</button>
+      </form>
+    </Panneau>
+  )
+}
+
+function Recompenses({ c, onFermer, onVerse }: { c: Commercial; onFermer: () => void; onVerse: () => void }) {
+  const { data, refetch } = useApi<{ parMois: Mois[] }>(`/admin/commerciaux/${c.id}/commissions`)
+  const { enCours, envoyer } = useEnvoi()
+  const verser = async (m: Mois) => {
+    if (!(await confirmer({ message: tr('هل أديتم المكافأة إلى {prenom} {nom}؟ سيراها مؤداة في فضائه.', { prenom: c.prenom, nom: c.nom }), action: tr('نعم، أديتها') }))) return
+    envoyer(async () => { await apiFetch(`/admin/commerciaux/${c.id}/verser`, { method: 'POST', body: JSON.stringify({ mois: m.mois }) }); await refetch(); onVerse() }, tr('سُجّل الأداء.'))
+  }
+  return (
+    <Panneau titre={tr('مكافآت {prenom} {nom}', { prenom: c.prenom, nom: c.nom })} onFermer={onFermer}>
+      {!data ? <span style={{ color: '#5E6B67' }}>{tr('جارٍ التحميل…')}</span> : data.parMois.length === 0 ? <EtatVide Icon={Wallet} texte={tr('لا مكافآت بعد.')} />
+        : data.parMois.map((m, i) => <MoisCommissions key={m.mois} m={m} ouvert={i === 0} action={m.reste > 0 && <button type="button" className="ad-btn p mp-action" style={{ minHeight: 44, marginTop: 10 }} disabled={enCours} onClick={() => verser(m)}>{tr('تسجيل أداء المكافأة')}</button>} />)}
+    </Panneau>
+  )
+}
+
+/** Fichier CSV (séparateur « , » ou « ; », guillemets acceptés) → lignes. */
+function lireCsv(texte: string): string[][] {
+  const t = texte.replace(/^\uFEFF/, '')
+  const sep = (t.split('\n')[0].match(/;/g)?.length ?? 0) > (t.split('\n')[0].match(/,/g)?.length ?? 0) ? ';' : ','
+  const lignes: string[][] = [['']]
+  let cite = false
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i], ligne = lignes[lignes.length - 1]
+    if (c === '"') { if (cite && t[i + 1] === '"') { ligne[ligne.length - 1] += '"'; i++ } else cite = !cite }
+    else if (c === sep && !cite) ligne.push('')
+    else if (c === '\n' && !cite) lignes.push([''])
+    else if (c !== '\r' || cite) ligne[ligne.length - 1] += c
+  }
+  return lignes.filter((l) => l.some((c) => c.trim()))
+}
+
+function ListeAContacter() {
+  const { data, refetch } = useApi<{ total: number; parEtat: Partial<Record<Etat, number>> }>('/admin/prospects/stats')
+  const { toast } = useToast()
+  const champ = useRef<HTMLInputElement>(null)
+  const [enCours, setEnCours] = useState<string | null>(null)
+  const importer = async (fichiers: File[]) => {
+    const bilan = { ajoutes: 0, dejaPresents: 0, invalides: 0 }
+    setEnCours('0%')
+    try {
+      const prospects = (await Promise.all(fichiers.map(async (f) => {
+        const [entete, ...lignes] = lireCsv(await f.text())
+        const col = (nom: string) => entete.findIndex((e) => e.trim().toLowerCase() === nom)
+        const [nom, tel, tel2, ville, priorite, source] = ['nom', 'téléphone', 'téléphone 2', 'ville', 'priorité', 'source'].map(col)
+        if (nom < 0 || tel < 0 || ville < 0) throw new Error('Fichier illisible : colonnes Nom, Téléphone et Ville attendues')
+        return lignes.map((l) => ({ nom: l[nom], telephone: l[tel] ?? '', telephone2: l[tel2] || undefined, ville: l[ville], priorite: l[priorite] || 'B', source: l[source] || undefined }))
+      }))).flat()
+      for (let i = 0; i < prospects.length; i += 500) {
+        const r = await apiFetch<typeof bilan>('/admin/prospects/import', { method: 'POST', body: JSON.stringify({ prospects: prospects.slice(i, i + 500) }) })
+        for (const k of Object.keys(bilan) as (keyof typeof bilan)[]) bilan[k] += r[k]
+        setEnCours(`${Math.round((Math.min(i + 500, prospects.length) / prospects.length) * 100)}%`)
+      }
+      toast(tr('أُضيف: {a} · موجود من قبل: {d} · رقم غير صالح: {i}', { a: bilan.ajoutes, d: bilan.dejaPresents, i: bilan.invalides }), 'success')
+    } catch (e: any) { toast(erreurAr(e?.message), 'error') } finally { setEnCours(null); refetch() }
+  }
+  return (
+    <section className="ad-card">
+      <TitreCarte Icon={ListPlus}>{tr('لائحة المحامين للاتصال')}</TitreCarte>
+      <p style={{ margin: 0, fontSize: 15, color: '#3B4A47', lineHeight: 1.8 }}>{tr('اختاروا ملفات CSV (الأعمدة: Nom، Téléphone، Ville). رقم موجود من قبل يحتفظ بمتابعته.')}</p>
+      {data && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, fontSize: 14 }}><strong>{tx('المجموع: {n}', { n: <span className="num">{data.total}</span> })}</strong>{CODES_ETAT.filter((e) => data.parEtat[e]).map((e) => <span key={e}>{tr(ETATS[e].t)}: <span className="num">{data.parEtat[e]}</span></span>)}</div>}
+      <input ref={champ} type="file" accept=".csv,text/csv" multiple hidden onChange={(e) => { const l = [...(e.target.files ?? [])]; e.target.value = ''; if (l.length) importer(l) }} />
+      <button type="button" className="ad-btn" style={{ minHeight: 44, alignSelf: 'flex-start' }} disabled={!!enCours} aria-busy={!!enCours} onClick={() => champ.current?.click()}><FileUp size={16} aria-hidden />{enCours ? tx('جارٍ الاستيراد… {p}', { p: <span className="num">{enCours}</span> }) : tr('استيراد لائحة')}</button>
+    </section>
+  )
+}
+
+const PARTIE = 6 * 1024 * 1024 // sous la limite de l'API (PARTIE_MAX) et du relais web
+
+function VideosFormation() {
+  const l = langueCourante()
+  const { toast } = useToast()
+  const { data, refetch } = useApi<EtatModule[]>('/commercial/formation')
+  const champ = useRef<HTMLInputElement>(null)
+  const [cible, setCible] = useState('')
+  const [enCours, setEnCours] = useState<{ code: string; p: number } | null>(null)
+  const envoyer = async (code: string, f: File) => {
+    const envoi = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join('')
+    for (let debut = 0; debut < f.size; debut += PARTIE) {
+      const fin = debut + PARTIE >= f.size
+      await apiFetch(`/admin/formation/${code}/video?envoi=${envoi}&debut=${debut}&fin=${fin ? 1 : 0}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: f.slice(debut, debut + PARTIE) })
+      setEnCours({ code, p: Math.round((Math.min(debut + PARTIE, f.size) / f.size) * 100) })
+    }
+  }
+  /** Un fichier pour le module choisi, ou plusieurs d'un coup nommés « <code>.mp4 ». */
+  const recevoir = async (fichiers: File[]) => {
+    const lots = cible ? [[cible, fichiers[0]] as const] : fichiers.map((f) => [f.name.replace(/\.mp4$/i, '').toLowerCase(), f] as const).filter(([c]) => FORMATION.some((m) => m.code === c))
+    if (!lots.length) { toast(tr('أسماء الملفات لا توافق المواضيع (مثال: mahakim.mp4).'), 'error'); return }
+    try { for (const [code, f] of lots) { setEnCours({ code, p: 0 }); await envoyer(code, f) } toast(tr('أصبحت الفيديوهات متاحة: {n}', { n: lots.length }), 'success') }
+    catch (e: any) { toast(erreurAr(e?.message), 'error') } finally { setEnCours(null); refetch() }
+  }
+  const choisir = (code: string) => { setCible(code); if (champ.current) { champ.current.multiple = !code; champ.current.click() } }
+  const supprimer = async (code: string, titre: string) => {
+    if (!(await confirmer({ message: tr('حذف فيديو «{titre}»؟', { titre }), action: tr('حذف'), danger: true }))) return
+    try { await apiFetch(`/admin/formation/${code}/video`, { method: 'DELETE' }); await refetch() } catch (e: any) { toast(erreurAr(e?.message), 'error') }
+  }
+  return (
+    <section className="ad-card">
+      <TitreCarte Icon={GraduationCap}>{tr('فيديوهات التكوين')}</TitreCarte>
+      <p style={{ margin: 0, fontSize: 15, color: '#3B4A47', lineHeight: 1.8 }}>{tr('فيديو MP4 لكل موضوع (200 ميغابايت على الأكثر). لا يراها إلا المندوبون.')}</p>
+      <input ref={champ} type="file" accept="video/mp4,.mp4" hidden onChange={(e) => { const f = [...(e.target.files ?? [])]; e.target.value = ''; if (f.length) recevoir(f) }} />
+      <button type="button" className="ad-btn" style={{ minHeight: 44, alignSelf: 'flex-start' }} disabled={!!enCours} onClick={() => choisir('')}><Upload size={16} aria-hidden />{tr('إضافة عدة فيديوهات دفعة واحدة')}</button>
+      <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+        {FORMATION.map((m, i) => { const e = data?.find((x) => x.code === m.code); return (
+          <li key={m.code} style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', padding: '10px 0', borderTop: '1px solid #EEEAE1' }}>
+            <span style={{ flex: '1 1 240px', display: 'flex', flexDirection: 'column' }}><span><span className="num">{i + 1}</span>. {m.titre[l]}</span><span dir="ltr" style={{ fontSize: 13, color: '#5E6B67', textAlign: 'start' }}>{m.code}.mp4</span></span>
+            {enCours?.code === m.code ? <span role="status" style={{ fontSize: 14 }}>{tx('جارٍ الإرسال… {p}', { p: <span className="num">{enCours.p}%</span> })}</span> : <>
+              {e?.video && <a className="ad-btn" href={srcVideo(e)} target="_blank" rel="noopener">{tr('مشاهدة')}</a>}
+              <button type="button" className="ad-btn" disabled={!!enCours} onClick={() => choisir(m.code)}><Upload size={15} aria-hidden />{e?.video ? tr('استبدال') : tr('إضافة الفيديو')}</button>
+              {e?.video && <button type="button" className="ad-btn" style={{ color: '#9B2C20' }} disabled={!!enCours} aria-label={tr('حذف فيديو «{titre}»', { titre: m.titre[l] })} onClick={() => supprimer(m.code, m.titre[l])}><Trash2 size={15} aria-hidden /></button>}
+            </>}
+          </li>) })}
+      </ul>
+    </section>
+  )
+}

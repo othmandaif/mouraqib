@@ -54,6 +54,9 @@ export function jetonDe(req: Request): { token: string; viaCookie: boolean } | n
 /** Ce qui reste ouvert à un compte bloqué : savoir qu'il l'est, voir qui contacter, se déconnecter. */
 const OUVERT_SI_BLOQUE = [/^GET \/api\/v1\/auth\/me(\?|$)/, /^POST \/api\/v1\/auth\/(logout|mot-de-passe)(\?|$)/, /^GET \/api\/v1\/abonnements\/current(\?|$)/]
 
+/** Tout ce qu'un commercial (vendeur extérieur) peut appeler. Liste fermée : une nouvelle route lui est refusée d'office. */
+const OUVERT_COMMERCIAL = [/^\w+ \/api\/v1\/commercial(\/|\?|$)/, /^(GET|PATCH) \/api\/v1\/auth\/me(\?|$)/, /^POST \/api\/v1\/auth\/(logout|mot-de-passe)(\?|$)/]
+
 export async function requireAuth(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
   if (req.userId) { next(); return } // déjà authentifié par le routeur parent (contrôle des droits) : pas de 2e lecture
   const jeton = jetonDe(req)
@@ -95,6 +98,10 @@ export async function requireAuth(req: AuthRequest, res: Response, next: NextFun
 
     // Abonnement payé terminé : plus aucune action, pour tout le cabinet, jusqu'au déblocage par l'admin
     const { role, cabinetId } = session.user
+    if (role === 'COMMERCIAL' && !OUVERT_COMMERCIAL.some((r) => r.test(`${req.method} ${req.originalUrl}`))) {
+      res.status(403).json({ error: 'Accès refusé' })
+      return
+    }
     if (role !== 'ADMIN' && !OUVERT_SI_BLOQUE.some((r) => r.test(`${req.method} ${req.originalUrl}`))
       && estBloque(await abonnementActif(payload.userId, cabinetId))) {
       res.status(403).json({ error: 'Compte bloqué : abonnement terminé', code: 'COMPTE_BLOQUE' })

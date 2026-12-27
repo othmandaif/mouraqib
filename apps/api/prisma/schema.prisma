@@ -53,6 +53,17 @@ model User {
   filleuls           User[]    @relation("Parrainage")
   parrainRecompenseA DateTime? // sur le FILLEUL : date où son parrain a reçu son mois (jamais deux fois)
 
+  // ─── Vente : commercial qui a amené ce client (sa commission est calculée à chaque paiement reçu) ───
+  commercialId      String?
+  commercial        User?           @relation("ClientsCommercial", fields: [commercialId], references: [id], onDelete: SetNull)
+  clientsCommercial User[]          @relation("ClientsCommercial")
+  prospects         Prospect[]      @relation("ProspectsCommercial")
+  prospectOrigine   Prospect?       @relation("ProspectCompte")
+  suivisProspect    SuiviProspect[]
+  commissions       Commission[]
+  /// Commercial : modules de formation terminés (codes de services/commercial/formation.ts)
+  formationFaite    String[]        @default([])
+
   cabinet   Cabinet? @relation(fields: [cabinetId], references: [id])
   cabinetId String?
 
@@ -76,6 +87,7 @@ model User {
   @@index([email])
   @@index([cabinetId])
   @@index([parrainId])
+  @@index([commercialId])
   @@index([statut])
 }
 
@@ -119,6 +131,7 @@ enum UserRole {
   SECRETAIRE
   ASSOCIE_GERANT
   ADMIN
+  COMMERCIAL // vendeur indépendant : seulement /commercial (requireAuth refuse tout le reste)
 }
 
 model Cabinet {
@@ -499,6 +512,9 @@ model Paiement {
   referenceExterne String? // ID de la transaction chez le prestataire
 
   statut String // "REUSSI", "ECHEC", "EN_ATTENTE"
+  mois   Int? // mois d'abonnement couverts (null : paiement enregistré avant déc. 2026)
+
+  commission Commission?
 
   createdAt DateTime @default(now())
 }
@@ -1066,4 +1082,78 @@ model ActionAssistant {
 
   @@index([userId, createdAt])
   @@index([conversationId])
+}
+
+// ─── Espace commercial : prospection et commissions ───────────────────────────
+
+enum EtatProspect {
+  A_APPELER
+  CONTACTE
+  SANS_REPONSE
+  A_RAPPELER
+  INTERESSE
+  RENDEZ_VOUS
+  CLIENT
+  REFUSE
+  NUMERO_FAUX
+}
+
+/// Avocat à démarcher (liste importée par l'admin). Libre tant qu'aucun commercial ne l'a pris en charge ; ensuite visible de lui seul.
+model Prospect {
+  id           String       @id @default(cuid())
+  nom          String
+  telephone    String       @unique // +212XXXXXXXXX
+  telephone2   String?
+  mobile       Boolean      @default(true) // WhatsApp possible
+  ville        String
+  priorite     String       @default("B") // A, B, C
+  source       String?
+  etat         EtatProspect @default(A_APPELER)
+  commercialId String?
+  commercial   User?        @relation("ProspectsCommercial", fields: [commercialId], references: [id], onDelete: SetNull)
+  compteId     String?      @unique // compte ouvert par cet avocat
+  compte       User?        @relation("ProspectCompte", fields: [compteId], references: [id], onDelete: SetNull)
+  contacteAt   DateTime? // dernier échange
+  rappelAt     DateTime? // à rappeler ce jour
+  createdAt    DateTime     @default(now())
+
+  suivis SuiviProspect[]
+
+  @@index([commercialId, etat])
+  @@index([priorite, nom])
+  @@index([ville])
+}
+
+/// Journal : chaque changement d'état ou note.
+model SuiviProspect {
+  id           String       @id @default(cuid())
+  prospectId   String
+  prospect     Prospect     @relation(fields: [prospectId], references: [id], onDelete: Cascade)
+  commercialId String?
+  commercial   User?        @relation(fields: [commercialId], references: [id], onDelete: SetNull)
+  etat         EtatProspect
+  note         String?
+  createdAt    DateTime     @default(now())
+
+  @@index([prospectId, createdAt])
+  @@index([commercialId, createdAt])
+}
+
+/// Commission figée au moment du paiement du client (montants en centimes). Reste après la suppression du compte client.
+model Commission {
+  id              String    @id @default(cuid())
+  commercialId    String
+  commercial      User      @relation(fields: [commercialId], references: [id], onDelete: Restrict)
+  paiementId      String?   @unique
+  paiement        Paiement? @relation(fields: [paiementId], references: [id], onDelete: SetNull)
+  clientId        String // compte client (sans relation : la commission reste due s'il est supprimé)
+  plan            String
+  moisAnnee       String // mois de l'encaissement, « 2026-12 » (heure du Maroc)
+  baseCentimes    Int // montant payé par le client
+  montantCentimes Int
+  verseeAt        DateTime? // payée au commercial
+  createdAt       DateTime  @default(now())
+
+  @@index([commercialId, moisAnnee])
+  @@index([clientId])
 }

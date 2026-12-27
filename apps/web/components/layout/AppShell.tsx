@@ -3,7 +3,7 @@
 import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { useAuth, aDroit } from '@/hooks/useAuth'
+import { useAuth, aDroit, accueilDe, estEquipe } from '@/hooks/useAuth'
 import { useLangue, pageConnexion } from '@/lib/langue'
 import { RechercheGlobale } from '@/components/layout/RechercheGlobale'
 import { CompteBloque } from '@/components/layout/CompteBloque'
@@ -23,7 +23,7 @@ import { Visite } from '@/components/aide/Visite'
 import { useReglage } from '@/components/aide/confort'
 import {
   Home, FolderOpen, Clock, Bell, Calendar, Menu, X, Sparkles, FileText, SlidersHorizontal, LogOut, Search, Users, Inbox, Wallet, Activity, ShieldCheck,
-  Contact, BookUser, Receipt, Lock, Plus, ChevronRight, ChevronLeft, Newspaper, HelpCircle } from 'lucide-react'
+  Contact, BookUser, GraduationCap, Handshake, Receipt, Lock, Plus, ChevronRight, ChevronLeft, Newspaper, HelpCircle } from 'lucide-react'
 
 interface AppShellProps { children: React.ReactNode }
 
@@ -55,6 +55,7 @@ const NAV_ADMIN: { section?: string; items: NavItem[] }[] = [
   { items: [
     { href: '/admin', label: 'طلبات التسجيل', Icon: Inbox, badge: 'demandes' },
     { href: '/admin/comptes', label: 'الحسابات والاشتراكات', Icon: Users },
+    { href: '/admin/commerciaux', label: 'المندوبون التجاريون', Icon: Handshake },
     { href: '/admin/annuaire', label: 'دليل المحامين', Icon: Contact },
     { href: '/admin/compta', label: 'المحاسبة', Icon: Wallet },
     { href: '/admin/sante', label: 'سلامة النظام', Icon: Activity },
@@ -67,6 +68,18 @@ const BOTTOM_ADMIN = [
   { href: '/admin/compta', label: 'المحاسبة', Icon: Wallet },
   { href: '/admin/sante', label: 'النظام', Icon: Activity },
 ]
+// Commercial indépendant : seulement son espace (l'API lui refuse tout le reste)
+const NAV_COMMERCIAL: { section?: string; items: NavItem[] }[] = [
+  { items: [
+    { href: '/commercial', label: 'الرئيسية', Icon: Home },
+    { href: '/commercial/avocats', label: 'محامون للاتصال', Icon: Contact },
+    { href: '/commercial/clients', label: 'زبنائي', Icon: Users },
+    { href: '/commercial/recompense', label: 'مكافآتي', Icon: Wallet },
+    { href: '/commercial/formation', label: 'التكوين', Icon: GraduationCap },
+  ] },
+  { items: [{ href: '/commercial/compte', label: 'حسابي', Icon: SlidersHorizontal }] },
+]
+const BOTTOM_COMMERCIAL = NAV_COMMERCIAL[0].items.filter((i) => i.href !== '/commercial/recompense')
 // Pages ouvertes au compte admin ; le reste (dossiers, délais, agenda, assistant…) le renvoie vers /admin
 const PAGES_ADMIN = ['/admin'] // ni notifications, ni paramètres d'avocat, ni abonnement
 // Droit exigé par une page (même table que le menu) : une rubrique masquée ne s'ouvre pas non plus par son lien
@@ -190,8 +203,8 @@ export function AppShell({ children }: AppShellProps) {
   const finVisite = useCallback(() => setVisite(false), [])
   const [enteteCache, setEnteteCache] = useState(false)
   const [defile, setDefile] = useState(false)
-  const { aide, fermerAide } = useRaccourcis(!!user && user.role !== 'ADMIN')
-  const { data: abo, error: erreurAbo } = useApi<AbonnementCourant>(user && user.role !== 'ADMIN' ? '/abonnements/current' : null)
+  const { aide, fermerAide } = useRaccourcis(!!user && !estEquipe(user.role))
+  const { data: abo, error: erreurAbo } = useApi<AbonnementCourant>(user && !estEquipe(user.role) ? '/abonnements/current' : null)
   // Même menu pour toutes les offres : une rubrique non comprise porte un cadenas et sa page montre un aperçu et l'offre qui l'ouvre.
   // Un abonnement expiré garde ses anciennes conversations ; un document déjà écrit reste ouvert.
   const rubriquesIA = !!abo && abo.droits.ia === 0 && abo.abonnement?.etat !== 'EXPIRE'
@@ -210,7 +223,7 @@ export function AppShell({ children }: AppShellProps) {
   const navRef = useRef<HTMLElement>(null)
   const [indic, setIndic] = useState<{ y: number; h: number } | null>(null)
   // Pastilles : délais critiques à agir, nombre de dossiers, alertes non lues.
-  const { data: compteurs, refetch: recompter } = useApi<Compteurs>(user && !user.bloque ? '/dashboard/compteurs' : null, [pathname])
+  const { data: compteurs, refetch: recompter } = useApi<Compteurs>(user && !user.bloque && user.role !== 'COMMERCIAL' ? '/dashboard/compteurs' : null, [pathname])
   // Alerte lue sur la page des alertes : la pastille du menu suit sans attendre un changement de page
   useEffect(() => {
     const maj = () => { recompter() }
@@ -258,6 +271,8 @@ export function AppShell({ children }: AppShellProps) {
   useEffect(() => { if (user?.doitChangerMdp) router.replace('/mot-de-passe-provisoire') }, [user, router])
   useEffect(() => {
     if (user?.role === 'ADMIN' && !PAGES_ADMIN.some((p) => pathname === p || pathname.startsWith(p + '/'))) router.replace('/admin')
+    const pageCommercial = pathname === '/commercial' || pathname.startsWith('/commercial/')
+    if (user?.role === 'COMMERCIAL' ? !pageCommercial : !!user && pageCommercial) router.replace(accueilDe(user!.role))
   }, [user, pathname, router])
 
 
@@ -285,15 +300,17 @@ export function AppShell({ children }: AppShellProps) {
 
   const initials = `${(user.prenom?.[0] ?? '')}${(user.nom?.[0] ?? '')}`.toUpperCase() || 'م'
   const isActive = (href: string) =>
-    pathname === href || (href !== '/admin' && pathname.startsWith(href + '/'))
-  const estAdmin = user.role === 'ADMIN'
+    pathname === href || (href !== '/admin' && href !== '/commercial' && pathname.startsWith(href + '/'))
+  const interne = estEquipe(user.role) // administrateur ou commercial : ni recherche, ni aide, ni notifications d'avocat
+  const commercial = user.role === 'COMMERCIAL'
+  const monCompte = commercial ? '/commercial/compte' : interne ? '/admin' : '/parametres'
   const nbCritiques = compteurs?.critiques ?? 0
   const nbNonLues = compteurs?.nonLues ?? 0
 
   // Rubriques dont le responsable du cabinet a retiré le droit : masquées (l'API refuse de toute façon)
   const navLinks = (onClick?: () => void, compact = false) => {
     let n = 0 // rang de la rubrique : délai d'apparition en cascade
-    return (estAdmin ? NAV_ADMIN : NAV).map((g) => ({ ...g, items: g.items.filter((i) => (!i.droit || aDroit(user, i.droit)) && !(i.avocat && user?.role === 'SECRETAIRE')) })).filter((g) => g.items.length).map((grp, gi) => (
+    return (commercial ? NAV_COMMERCIAL : interne ? NAV_ADMIN : NAV).map((g) => ({ ...g, items: g.items.filter((i) => (!i.droit || aDroit(user, i.droit)) && !(i.avocat && user?.role === 'SECRETAIRE')) })).filter((g) => g.items.length).map((grp, gi) => (
       <div key={gi} role="group" aria-label={grp.section && t(grp.section)} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         {grp.section ? <span className="mp-sec mp-entree" style={{ '--i': n } as React.CSSProperties} aria-hidden>{t(grp.section)}</span> : gi > 0 && <span className="mp-sep" aria-hidden />}
         {gi > 0 && grp.section && <span className="mp-sep repli" aria-hidden />}
@@ -330,14 +347,14 @@ export function AppShell({ children }: AppShellProps) {
 
   const userBlock = (
     <div className="mp-moi">
-      <Link href={estAdmin ? '/admin' : '/parametres'} className="mp-avatar" aria-label={t('الإعدادات')} title={`${user.prenom} ${user.nom}`}>
+      <Link href={monCompte} className="mp-avatar" aria-label={t('الإعدادات')} title={`${user.prenom} ${user.nom}`}>
       {user.avatar
         // eslint-disable-next-line @next/next/no-img-element
         ? <img src={user.avatar} alt="" width={36} height={36} style={{ width: 36, height: 36, borderRadius: '50%', objectFit: 'cover', flex: 'none' }} />
         : <span aria-hidden style={{ width: 36, height: 36, borderRadius: '50%', background: '#E3F0EC', color: '#083B34', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 14, flex: 'none' }}>{initials}</span>}
       </Link>
       <div className="mp-qui" style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.3, minWidth: 0, flex: 1 }}>
-        <span title={`${user.prenom} ${user.nom}`} style={{ color: '#15201E', fontSize: 14, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{estAdmin ? '' : t('ذ. ')}{user.prenom} {user.nom}</span>
+        <span title={`${user.prenom} ${user.nom}`} style={{ color: '#15201E', fontSize: 14, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{interne ? '' : t('ذ. ')}{user.prenom} {user.nom}</span>
         <span title={user.barreau || user.cabinet?.nom || user.email} style={{ fontSize: 12, color: '#5E6B67', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user.barreau || user.cabinet?.nom || user.email}</span>
       </div>
       <button onClick={logout} className="mp-sortie" aria-label={t('خروج')} title={t('خروج')} style={{ width: 38, height: 38, borderRadius: '50%', border: '1px solid #E4E0D6', background: '#FFFFFF', color: '#5E6B67', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flex: 'none' }}>
@@ -347,7 +364,7 @@ export function AppShell({ children }: AppShellProps) {
   )
 
   const brand = (dark: boolean) => (
-    <Link href={user.role === 'ADMIN' ? '/admin' : '/dashboard'} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '4px 10px', textDecoration: 'none' }}>
+    <Link href={accueilDe(user.role)} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '4px 10px', textDecoration: 'none' }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={dark ? '/brand/logo-symbol-white.svg' : '/brand/malafipro-symbol.svg'} alt="" width={34} height={34} />
       <span className="mp-marque-txt" style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.15 }}>
@@ -369,7 +386,7 @@ export function AppShell({ children }: AppShellProps) {
               {replie ? <ChevronLeft size={16} aria-hidden /> : <ChevronRight size={16} aria-hidden />}
             </button>
           </div>
-          {!estAdmin && ajouterDossier()}
+          {!interne && ajouterDossier()}
           <nav ref={navRef} className={`mp-nav${indic ? ' glisse' : ''}`} aria-label={t('القائمة الرئيسية')} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {indic && <span className="mp-indic" aria-hidden style={{ transform: `translateY(${indic.y}px)`, height: indic.h }} />}
             {navLinks(undefined, replie)}
@@ -379,10 +396,10 @@ export function AppShell({ children }: AppShellProps) {
         <header className={`mp-top${enteteCache ? ' cache' : ''}${defile ? ' ombre' : ''}`}>
           {brand(false)}
           <div style={{ display: 'flex', gap: 8 }}>
-            {!estAdmin && <button type="button" data-visite="aide" onClick={() => setAideOuverte(true)} className="mp-icon-btn" aria-label={t('مساعدة')} style={{ background: '#E3F0EC', borderColor: '#CDE5DD', color: '#0B4A40' }}><HelpCircle size={20} strokeWidth={1.8} aria-hidden /></button>}
-            {!estAdmin && <button type="button" data-visite="recherche" onClick={() => setRecherche(true)} className="mp-icon-btn" aria-label={t('بحث')}><Search size={20} strokeWidth={1.8} aria-hidden /></button>}
-            {!estAdmin && <span data-visite="cloche" style={{ display: 'inline-flex' }}><MenuNotifications id="mobile" nonLues={nbNonLues} onLu={recompter} /></span>}
-            <Link href={estAdmin ? '/admin' : '/parametres'} className="mp-icon-btn" aria-label={t('الإعدادات')} title={`${user.prenom} ${user.nom}`} style={{ padding: 0, overflow: 'hidden' }}>
+            {!interne && <button type="button" data-visite="aide" onClick={() => setAideOuverte(true)} className="mp-icon-btn" aria-label={t('مساعدة')} style={{ background: '#E3F0EC', borderColor: '#CDE5DD', color: '#0B4A40' }}><HelpCircle size={20} strokeWidth={1.8} aria-hidden /></button>}
+            {!interne && <button type="button" data-visite="recherche" onClick={() => setRecherche(true)} className="mp-icon-btn" aria-label={t('بحث')}><Search size={20} strokeWidth={1.8} aria-hidden /></button>}
+            {!interne && <span data-visite="cloche" style={{ display: 'inline-flex' }}><MenuNotifications id="mobile" nonLues={nbNonLues} onLu={recompter} /></span>}
+            <Link href={monCompte} className="mp-icon-btn" aria-label={t('الإعدادات')} title={`${user.prenom} ${user.nom}`} style={{ padding: 0, overflow: 'hidden' }}>
               {user.avatar
                 // eslint-disable-next-line @next/next/no-img-element
                 ? <img src={user.avatar} alt="" width={44} height={44} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
@@ -393,15 +410,15 @@ export function AppShell({ children }: AppShellProps) {
 
         <main className="mp-main">
           <div className="mp-dtop">
-            {estAdmin ? <span style={{ fontSize: 14, fontWeight: 600, color: '#0E5A4E', background: '#E3F0EC', borderRadius: 999, padding: '6px 14px' }}>{t('فضاء الإدارة')}</span> : (
+            {interne ? <span style={{ fontSize: 14, fontWeight: 600, color: '#0E5A4E', background: '#E3F0EC', borderRadius: 999, padding: '6px 14px' }}>{t(commercial ? 'فضاء المندوب التجاري' : 'فضاء الإدارة')}</span> : (
               <button type="button" className="mp-dsearch" data-visite="recherche" onClick={() => setRecherche(true)} aria-label={t('بحث سريع (Ctrl K)')}>
                 <Search size={18} strokeWidth={1.8} aria-hidden />{t('ابحث عن ملف، موكل، فاتورة…')}<kbd aria-hidden>Ctrl K</kbd>
               </button>
             )}
             {/* Barre du haut : notifications, puis le compte (photo, nom, cabinet) et la déconnexion */}
             <span style={{ marginInlineStart: 'auto', display: 'inline-flex', alignItems: 'center', gap: 12 }}>
-              {!estAdmin && <button type="button" className="mp-aide-btn" data-visite="aide" onClick={() => setAideOuverte(true)}><HelpCircle size={19} aria-hidden />{t('مساعدة')}</button>}
-              {!estAdmin && <span data-visite="cloche" style={{ display: 'inline-flex' }}><MenuNotifications id="bureau" nonLues={nbNonLues} onLu={recompter} /></span>}
+              {!interne && <button type="button" className="mp-aide-btn" data-visite="aide" onClick={() => setAideOuverte(true)}><HelpCircle size={19} aria-hidden />{t('مساعدة')}</button>}
+              {!interne && <span data-visite="cloche" style={{ display: 'inline-flex' }}><MenuNotifications id="bureau" nonLues={nbNonLues} onLu={recompter} /></span>}
               {userBlock}
             </span>
           </div>
@@ -428,18 +445,18 @@ export function AppShell({ children }: AppShellProps) {
             : pageIA && !abo && !erreurAbo ? <SqueletteListe n={4} /> // offre pas encore connue : pas de page ouverte puis verrouillée
             : children}
         </main>
-        <RechercheGlobale ouvert={recherche} onFermer={() => setRecherche(false)} />
+        {!interne && <RechercheGlobale ouvert={recherche} onFermer={() => setRecherche(false)} />}
         {aide && <AideRaccourcis onFermer={fermerAide} />}
-        {!estAdmin && aideOuverte && (
+        {!interne && aideOuverte && (
           <Aide telephone={abo?.contact.telephone} interdites={aDroit(user, 'FACTURATION') ? [] : ['facturation']} onFermer={() => setAideOuverte(false)}
             onVisite={() => { setAideOuverte(false); setVisite(true) }} />
         )}
-        {!estAdmin && visite && <Visite onFin={finVisite} />}
-        {!estAdmin && <InviteInstallation />}
+        {!interne && visite && <Visite onFin={finVisite} />}
+        {!interne && <InviteInstallation />}
         <Suspense fallback={null}><BarreProgression /></Suspense>
 
         <nav className="mp-bnav" aria-label={t('التنقل السفلي')}>
-          {(estAdmin ? BOTTOM_ADMIN : BOTTOM.filter((i) => !i.droit || aDroit(user, i.droit))).map(({ href, label, Icon }) => (
+          {(commercial ? BOTTOM_COMMERCIAL : interne ? BOTTOM_ADMIN : BOTTOM.filter((i) => !i.droit || aDroit(user, i.droit))).map(({ href, label, Icon }) => (
             <Link key={href} href={href} data-visite={href.slice(1)} aria-current={isActive(href) ? 'page' : undefined}
               onClick={href === '/alertes' ? (e) => { e.preventDefault(); window.dispatchEvent(new Event('mp:notifications')) } : undefined}>
               <span style={{ position: 'relative', display: 'inline-flex' }}>
@@ -468,7 +485,7 @@ export function AppShell({ children }: AppShellProps) {
                 <X size={18} aria-hidden />
               </button>
             </div>
-            {!estAdmin && ajouterDossier(() => setMenuOpen(false))}
+            {!interne && ajouterDossier(() => setMenuOpen(false))}
             <nav className="mp-nav" aria-label={t('القائمة الرئيسية')} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               {navLinks(() => setMenuOpen(false))}
             </nav>

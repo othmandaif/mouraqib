@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { accueilDe, estEquipe } from '@/hooks/useAuth'
 import { apiFetch, marquerConnecte } from '@/lib/api'
 import { erreurAr } from '@/lib/erreurs'
 import { AuthSplit, PasswordInput, FormAlert, submitStyle } from '@/components/auth/AuthSplit'
@@ -31,7 +32,7 @@ export default function ActiverPage() {
     try {
       const r = await apiFetch<{ user?: { role: string } }>('/auth/activer', { method: 'POST', body: JSON.stringify({ jeton, motDePasse: mdp }) })
       marquerConnecte()
-      router.push(r.user?.role === 'ADMIN' ? '/admin' : '/onboarding') // nouvel administrateur : directement son espace
+      router.push(estEquipe(r.user?.role) ? accueilDe(r.user?.role) : '/onboarding') // nouvel administrateur : directement son espace
     } catch (err: any) { setErreur(erreurAr(err?.message)) } finally { setLoading(false) }
   }
 

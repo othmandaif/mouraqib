@@ -48,8 +48,9 @@ export default function LoginPage() {
   const ouvrir = (url: string) => { if (langueCourante() === langue) router.push(url); else window.location.assign(url) }
   const aller = (e: Etape) => { setEtape(e); setError(''); setCode('') }
   // Premier passage sans dossier → parcours de bienvenue
-  const entrer = async (u?: { doitChangerMdp?: boolean }) => {
+  const entrer = async (u?: { doitChangerMdp?: boolean; role?: string }) => {
     if (u?.doitChangerMdp) { ouvrir('/mot-de-passe-provisoire'); return } // 1re connexion avec un mot de passe provisoire
+    if (u?.role === 'COMMERCIAL') { ouvrir('/commercial'); return }
     const c = await apiFetch<{ dossiers: number; demandes?: number }>('/dashboard/compteurs').catch(() => null)
     // « demandes » n'est renvoyé qu'au compte admin : il va directement dans son espace
     // Retour à la page demandée avant la connexion (adresse interne seulement)

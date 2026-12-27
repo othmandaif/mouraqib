@@ -14,6 +14,7 @@ import { PLANS_VENDUS, droitsDe, estBloque, ouverture, secretaireSeulement } fro
 import { emailConfigure, envoyerEmail, messageCodeReinitialisation, messageSimple } from '../services/email/emailService'
 import { lienActivation } from '../services/auth/activation'
 import { SPECIALITES, champVille } from '../services/annuaire/fiches'
+import { lierProspect } from '../services/commercial/prospects'
 import { logger } from '../utils/logger'
 
 const router = Router()
@@ -115,7 +116,11 @@ router.post('/register', limiter('inscription-ip', 20, 3600), limiter('inscripti
   if (inv && !inv.invitant.cabinetId) { res.status(400).json({ error: 'Invitation expirée' }); return }
 
   // Code inconnu : l'inscription continue sans parrain, une faute de frappe ne doit pas bloquer un avocat
-  const parrainId = !inv && parrain ? (await prisma.user.findFirst({ where: { codeParrainage: parrain, statut: 'ACTIF' }, select: { id: true } }))?.id : undefined
+  const parrainCompte = !inv && parrain ? await prisma.user.findFirst({ where: { codeParrainage: parrain, statut: 'ACTIF' }, select: { id: true, role: true } }) : null
+  // Même lien pour un confrère (un mois offert) et pour un commercial (commission) : le rôle décide
+  const parCommercial = parrainCompte?.role === 'COMMERCIAL'
+  const parrainId = parCommercial ? undefined : parrainCompte?.id
+  const commercialId = parCommercial ? parrainCompte.id : undefined
   const passwordHash = await bcrypt.hash(password, 12)
   // Membre invité par un cabinet client : actif tout de suite, droits du rôle.
   // Inscription depuis le site : offre gratuite, ouverte après validation (ou tout de suite, voir validationManuelle).
@@ -124,7 +129,7 @@ router.post('/register', limiter('inscription-ip', 20, 3600), limiter('inscripti
   const user = await prisma.$transaction(async (tx) => {
     const u = await tx.user.create({
       data: {
-        email, passwordHash, nom, prenom, telephone, barreau, langue: langue ?? 'ar', parrainId,
+        email, passwordHash, nom, prenom, telephone, barreau, langue: langue ?? 'ar', parrainId, commercialId,
         ...(inv
           ? { cabinetId: inv.invitant.cabinetId, role: inv.role, activeAt: new Date(), ...(inv.role === 'SECRETAIRE' ? { droitsRetires: [...DROITS_RETIRES_SECRETAIRE] } : {}) }
           : manuel
@@ -138,6 +143,7 @@ router.post('/register', limiter('inscription-ip', 20, 3600), limiter('inscripti
     return u
   })
   if (inv) await prisma.invitation.update({ where: { id: inv.id }, data: { accepteeAt: new Date() } })
+  if (!inv && !manuel) await lierProspect(user.id)
   if (manuel) { res.status(201).json({ message: 'Compte créé', enAttente: true, suivi: jetonSuivi(user.id) }); return }
 
   // Session ouverte tout de suite : l'avocat arrive sur le parcours de bienvenue

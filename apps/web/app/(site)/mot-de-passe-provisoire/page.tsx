@@ -4,7 +4,7 @@
 // L'API refuse toute autre action tant que ce n'est pas fait (middleware requireAuth).
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { useAuth } from '@/hooks/useAuth'
+import { accueilDe, estEquipe, useAuth } from '@/hooks/useAuth'
 import { apiFetch } from '@/lib/api'
 import { erreurAr } from '@/lib/erreurs'
 import { AuthSplit, PasswordInput, FormAlert, submitStyle } from '@/components/auth/AuthSplit'
@@ -25,7 +25,7 @@ export default function MotDePasseProvisoirePage() {
   // au lieu de rester bloqué sur ce formulaire
   useEffect(() => {
     if (loading || !user || user.doitChangerMdp || enCours) return
-    if (user.role === 'ADMIN') { router.replace('/admin'); return }
+    if (estEquipe(user.role)) { router.replace(accueilDe(user.role)); return }
     apiFetch<{ dossiers: number }>('/dashboard/compteurs').catch(() => null).then((c) => router.replace(c?.dossiers === 0 ? '/onboarding' : '/dashboard'))
   }, [loading, user, enCours, router])
 
@@ -37,7 +37,7 @@ export default function MotDePasseProvisoirePage() {
     try {
       await apiFetch('/auth/mot-de-passe', { method: 'POST', body: JSON.stringify({ actuel: f.actuel, nouveau: f.nouveau }) })
       await refresh().catch(() => null)
-      if (user?.role === 'ADMIN') { router.replace('/admin'); return }
+      if (estEquipe(user?.role)) { router.replace(accueilDe(user?.role)); return }
       const c = await apiFetch<{ dossiers: number }>('/dashboard/compteurs').catch(() => null)
       router.replace(c?.dossiers === 0 ? '/onboarding' : '/dashboard')
     } catch (err: any) {
@@ -51,7 +51,7 @@ export default function MotDePasseProvisoirePage() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600 }}>{t('كلمة مرور جديدة')}</h1>
           <p style={{ margin: 0, fontSize: 16, color: '#3B4A47', lineHeight: 1.7 }}>
-            {user ? <>{t('مرحباً')} {user.role === 'ADMIN' ? '' : t('ذ. ')}{user.prenom}. </> : null}{t('دخلتم بكلمة مرور مؤقتة. لحماية حسابكم، اختاروا كلمة مرور خاصة بكم لا يعرفها أحد غيركم.')}
+            {user ? <>{t('مرحباً')} {estEquipe(user.role) ? '' : t('ذ. ')}{user.prenom}. </> : null}{t('دخلتم بكلمة مرور مؤقتة. لحماية حسابكم، اختاروا كلمة مرور خاصة بكم لا يعرفها أحد غيركم.')}
           </p>
         </div>
         <label className="mp-field">{t('كلمة المرور المؤقتة')}

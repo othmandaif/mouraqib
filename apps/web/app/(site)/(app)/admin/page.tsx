@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import {
   Plus, Copy, MessageCircle, X, Search, AlertTriangle, CheckCircle2, Inbox, Users, Wallet, Activity, ShieldCheck, KeyRound, UserRound, Phone, Power,
-  ChevronLeft, ChevronRight, BarChart3, Receipt, Banknote, Trash2, Eye, Unlock, FolderOpen, Contact, ExternalLink, EyeOff,
+  ChevronLeft, ChevronRight, BarChart3, Receipt, Banknote, Trash2, Eye, Unlock, FolderOpen, Contact, ExternalLink, EyeOff, Handshake,
 } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useApi } from '@/hooks/useApi'
@@ -22,11 +22,15 @@ import { partiesLisibles } from '@/lib/mahakimFr'
 import { SPECIALITES, JOURS, MOMENTS } from '@/lib/inscription'
 import { PLANS, nomOffre, type Plan } from '@/lib/prix'
 import { cheminFiche, villeParCode } from '@/lib/annuaire'
+import { BadgeEtat, Chiffre, CSS, dh, MOIS_AR, Panneau, PanneauAcces, useEnvoi, type Acces } from '@/components/admin/commun'
+import { ChoixCommercial, OngletCommerciaux } from '@/components/admin/Commerciaux'
 
 type Compte = {
   id: string; email: string; nom: string; prenom: string; telephone: string | null; barreau: string | null; role: string
   whatsappVerifie: boolean; whatsappActif: boolean; createdAt: string; dossiers: number; dossiersCabinet: number | null; derniereConnexion: string | null; cabinet: { nom: string } | null
   parrain?: { prenom: string; nom: string } | null
+  commercial?: { id: string; prenom: string; nom: string } | null
+  commercialSuggere?: { id: string; prenom: string; nom: string } | null // suit déjà ce numéro
   statut: 'EN_ATTENTE' | 'ACTIF' | 'DESACTIVE'; motifDesactivation: string | null; doitChangerMdp?: boolean
   demande: { ville?: string; structure?: string; nbDossiers?: string; message?: string; cabinet?: string; specialites?: string[]; jours?: string[]; moment?: string; offre?: Plan; annuaire?: { ville?: string } } | null
   abonnement: null | { id: string; plan: Plan; estFondateur: boolean; prixMensuel: number | null; note: string | null; maxDossiers: number | null; essaiJusquAu: string | null; payeJusquAu: string | null; etat: EtatAbonnement; fin: string | null; joursRestants: number | null }
@@ -44,54 +48,9 @@ type Sante = {
 const PRIX_FONDATEUR: Partial<Record<Plan, number>> = { SOLO: 149, CABINET: 349 }
 const prixPlan = (plan: Plan, fondateur = false) => (fondateur ? PRIX_FONDATEUR[plan] : undefined) ?? PLANS.find((p) => p.code === plan)?.prix ?? null
 const prixCompte = (a: { plan: Plan; prixMensuel: number | null; estFondateur: boolean }) => a.prixMensuel ?? prixPlan(a.plan, a.estFondateur)
-const ETAT: Record<EtatAbonnement, { t: string; bg: string; fg: string }> = {
-  GRATUIT: { t: tr('مجاني'), bg: '#F1EFEA', fg: '#4D5B57' },
-  ATTENTE_PAIEMENT: { t: tr('في انتظار الدفعة الأولى'), bg: '#FDF1DC', fg: '#7A4E06' },
-  ESSAI: { t: tr('فترة مهداة'), bg: '#E3F0EC', fg: '#0B4A40' },
-  PAYE: { t: tr('مدفوع'), bg: '#E3F0EC', fg: '#0B4A40' },
-  A_RENOUVELER: { t: tr('ينتهي قريباً'), bg: '#FDF1DC', fg: '#7A4E06' },
-  GRACE: { t: tr('منتهٍ (مهلة)'), bg: '#FBEAE7', fg: '#9B2C20' },
-  BLOQUE: { t: tr('موقوف'), bg: '#FBEAE7', fg: '#9B2C20' },
-  EXPIRE: { t: tr('منتهٍ'), bg: '#FBEAE7', fg: '#9B2C20' },
-}
 const WORKER_AR: Record<string, string> = { scraper: tr('مزامنة محاكم'), nlp: tr('تصنيف الإجراءات'), alerts: tr('إرسال التنبيهات'), deadlines: tr('حساب الآجال') }
 
-const CSS = `
-/* Textes saisis par les avocats (nom, ville, message…) : un mot très long ne doit jamais élargir la page */
-.ad-racine{min-width:0;overflow-wrap:anywhere}
-.ad-card{background:#FFFFFF;border:1px solid #E4E0D6;border-radius:16px;padding:20px 22px;display:flex;flex-direction:column;gap:14px}
-.ad-in{font-family:inherit;font-size:15px;color:#15201E;background:#FFFFFF;border:1px solid #8C877C;border-radius:10px;min-height:46px;padding:0 12px;box-sizing:border-box;width:100%;min-width:0}
-.ad-l{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600}
-.ad-btn{display:inline-flex;align-items:center;gap:6px;font-family:inherit;font-size:14px;font-weight:600;background:#FFFFFF;color:#15201E;border:1px solid #8C877C;border-radius:999px;padding:0 14px;min-height:40px;cursor:pointer;text-decoration:none;white-space:nowrap}
-.ad-btn.p{background:var(--mp-action);color:var(--mp-action-texte);border-color:var(--mp-action)}
-.ad-tbl{width:100%;border-collapse:collapse;font-size:14px}
-.ad-tbl th{font-size:13px;font-weight:600;color:#5E6B67;text-align:start;padding:10px 12px;border-bottom:1px solid #E4E0D6;white-space:nowrap}
-.ad-tbl td{padding:8px 10px;border-bottom:1px solid #EEEAE1;vertical-align:middle}
-.ad-tbl td.num{white-space:nowrap}
-.ad-plus{position:relative}
-.ad-plus>summary{list-style:none;min-width:40px;justify-content:center;font-size:18px;line-height:1}
-.ad-plus>summary::-webkit-details-marker{display:none}
-.ad-plus>div{position:absolute;inset-inline-end:0;top:calc(100% + 4px);z-index:20;display:flex;flex-direction:column;gap:6px;background:#FFFFFF;border:1px solid #E4E0D6;border-radius:12px;padding:8px;box-shadow:0 14px 30px -18px rgba(8,59,52,.35);min-width:190px}
-.ad-plus>div .ad-btn{justify-content:flex-start;width:100%}
-.ad-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
-.ad-seg{display:inline-flex;background:#EEEAE1;border-radius:999px;padding:4px;gap:4px}
-.ad-seg button{font-family:inherit;font-size:14px;font-weight:600;background:transparent;color:#3B4A47;border:0;border-radius:999px;padding:0 14px;min-height:36px;cursor:pointer}
-.ad-seg button[aria-pressed="true"]{background:var(--mp-choix-fond);color:var(--mp-choix-texte);border-color:var(--mp-choix-bord);box-shadow:inset 0 0 0 1px var(--mp-choix-bord)}
-.ad-demandes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px}
-.ad-dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:14px}
-.ad-dl dt{color:#5E6B67}
-.ad-dl dd{margin:0;font-weight:600}
-.ad-leg{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#3B4A47}
-.ad-leg i{width:10px;height:10px;border-radius:3px}
-.ad-btn:disabled{opacity:.5;cursor:not-allowed}
-.ad-cartes{display:none;list-style:none;margin:0;padding:0;flex-direction:column;gap:12px}
-.ad-carte-c{border:1px solid #E4E0D6;border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:12px}
-.ad-tblw{overflow-x:auto}
-/* Tableau compact sur ordinateur et tablette ; cartes seulement sur téléphone */
-@media (max-width: 760px){.ad-tblw.ad-comptes{display:none}.ad-cartes{display:flex}}
-`
-
-type Onglet = 'demandes' | 'comptes' | 'annuaire' | 'compta' | 'sante' | 'admins'
+type Onglet = 'demandes' | 'comptes' | 'commerciaux' | 'annuaire' | 'compta' | 'sante' | 'admins'
 type Compta = {
   annee: number; mois: { mois: number; recettes: number; depenses: number; resultat: number }[]; parCategorie: Record<string, number>
   totaux: { recettes: number; depenses: number; resultat: number }
@@ -99,7 +58,6 @@ type Compta = {
 }
 type Depense = { id: string; date: string; categorie: string; libelle: string; montant: number; recurrente: boolean; note: string | null }
 
-const MOIS_AR = [tr('يناير'), tr('فبراير'), tr('مارس'), tr('أبريل'), tr('ماي'), tr('يونيو'), tr('يوليوز'), tr('غشت'), tr('شتنبر'), tr('أكتوبر'), tr('نونبر'), tr('دجنبر')]
 const CATEGORIES: Record<string, string> = { HEBERGEMENT: tr('الاستضافة (VPS)'), WHATSAPP: tr('واتساب (Meta)'), IA: tr('الذكاء الاصطناعي'), DOMAINE: tr('النطاق والبريد'), MARKETING: tr('التسويق'), LOGICIEL: tr('برامج واشتراكات'), AUTRE: tr('أخرى') }
 const STRUCTURE: Record<string, string> = { SEUL: tr('محامٍ بمفرده'), CABINET: tr('مكتب (عدة محامين)') }
 const NB_DOSSIERS: Record<string, string> = { MOINS_50: tr('أقل من 50 ملفاً'), '50_200': tr('من 50 إلى 200'), '200_500': tr('من 200 إلى 500'), PLUS_500: tr('أكثر من 500') }
@@ -107,8 +65,6 @@ const NB_DOSSIERS: Record<string, string> = { MOINS_50: tr('أقل من 50 مل�
 const libelles = (liste: [string, string][], codes?: string[]) => (codes ?? []).map((c) => tr(liste.find(([k]) => k === c)?.[1] ?? c)).join(langueCourante() === 'fr' ? ', ' : '، ')
 const creneau = (d: { jours?: string[]; moment?: string }) => [libelles(JOURS, d.jours), d.moment ? libelles(MOMENTS, [d.moment]) : ''].filter(Boolean).join(' · ')
 const METHODE: Record<string, string> = { VIREMENT: tr('تحويل'), CHEQUE: tr('شيك'), ESPECES: tr('نقداً') }
-// Espace comme séparateur de milliers (« 1.939 » se lisait comme un nombre décimal)
-const dh = (n: number) => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '\u202F')
 const depuis = (d: string) => { const j = Math.floor((Date.now() - new Date(d).getTime()) / 86_400_000); return j <= 0 ? tr('اليوم') : j === 1 ? tr('أمس') : tr('منذ {j} أيام', { j }) }
 const URL_CONNEXION = typeof window !== 'undefined' ? `${window.location.origin}/login` : '/login'
 
@@ -144,7 +100,7 @@ export default function AdminPage() {
   const stats = statsServeur ?? { total: 0, bloques: 0, desactives: 0, gratuits: 0, essai: 0, payes: 0, aRelancer: 0, mensuel: 0 }
   // Une section par adresse (/admin, /admin/comptes, /admin/compta, /admin/sante) : le menu latéral sert d'onglets
   const seg = pathname.split('/')[2]
-  const ongletActif: Onglet = seg === 'comptes' || seg === 'annuaire' || seg === 'compta' || seg === 'sante' || seg === 'admins' ? seg : 'demandes'
+  const ongletActif: Onglet = seg === 'comptes' || seg === 'commerciaux' || seg === 'annuaire' || seg === 'compta' || seg === 'sante' || seg === 'admins' ? seg : 'demandes'
 
   useEffect(() => { if (user && !estAdmin) router.replace('/dashboard') }, [user, estAdmin, router])
   if (user && !estAdmin) return null
@@ -194,6 +150,7 @@ export default function AdminPage() {
   const TITRES: Record<Onglet, { t: string; sous: string; Icon: typeof Inbox }> = {
     demandes: { t: tr('طلبات التسجيل'), sous: tr('المحامون الذين ملؤوا استمارة التسجيل: اتصلوا بهم ثم فعّلوا الحساب بالعرض المتفق عليه.'), Icon: Inbox },
     comptes: { t: tr('الحسابات والاشتراكات'), sous: tr('العروض، الدفعات، التجديد، وتعطيل الحسابات أو إعادة تفعيلها.'), Icon: Users },
+    commerciaux: { t: tr('المندوبون التجاريون'), sous: tr('حسابات البائعين، زبناؤهم ومكافآتهم، لائحة المحامين للاتصال وفيديوهات التكوين.'), Icon: Handshake },
     annuaire: { t: tr('دليل المحامين'), sous: tr('بطاقات المحامين المنشورة على الموقع. تحققوا من التسجيل في جدول الهيئة قبل إظهار أي بطاقة.'), Icon: Contact },
     compta: { t: tr('المحاسبة'), sous: tr('مداخيل الاشتراكات ومصاريف الخدمة، شهراً بشهر.'), Icon: Wallet },
     sante: { t: tr('سلامة النظام'), sous: tr('المزامنة مع محاكم، حساب الآجال وإرسال التنبيهات.'), Icon: Activity },
@@ -233,6 +190,8 @@ export default function AdminPage() {
                     {c.barreau && <><dt>{tr('الهيئة')}</dt><dd>{c.barreau}</dd></>}
                     {d.cabinet && <><dt>{tr('المكتب')}</dt><dd>{d.cabinet}</dd></>}
                     {c.parrain && <><dt>{tr('بدعوة من')}</dt><dd>{c.parrain.prenom} {c.parrain.nom}</dd></>}
+                    {c.commercial && <><dt>{tr('المندوب التجاري')}</dt><dd>{c.commercial.prenom} {c.commercial.nom}</dd></>}
+                    {c.commercialSuggere && <><dt>{tr('يتابعه المندوب')}</dt><dd>{c.commercialSuggere.prenom} {c.commercialSuggere.nom}</dd></>}
                     {d.ville && <><dt>{tr('المدينة')}</dt><dd>{d.ville}</dd></>}
                     {!!d.specialites?.length && <><dt>{tr('التخصصات')}</dt><dd>{libelles(SPECIALITES, d.specialites)}</dd></>}
                     {d.offre && <><dt>{tr('العرض المطلوب')}</dt><dd>{tr(nomOffre(d.offre))}</dd></>}
@@ -339,6 +298,7 @@ export default function AdminPage() {
         </>
       )}
 
+      {ongletActif === 'commerciaux' && <OngletCommerciaux />}
       {ongletActif === 'annuaire' && <OngletAnnuaire />}
       {ongletActif === 'compta' && <OngletCompta mensuel={stats.mensuel} />}
       {ongletActif === 'sante' && <OngletSante />}
@@ -423,6 +383,9 @@ function FicheCompte({ compte, onFermer, onSupprime }: { compte: Compte; onFerme
           <L t="سبب التعطيل" v={f.motifDesactivation} />
           <L t="طلب حذف الحساب" v={f.suppressionDemandeeAt && <span className="num">{fmtDate(f.suppressionDemandeeAt)}</span>} />
         </dl>
+        <ChoixCommercial valeur={f.commercial?.id ?? ''} onChange={async (v) => {
+          try { await apiFetch(`/admin/comptes/${compte.id}/commercial`, { method: 'PATCH', body: JSON.stringify({ commercialId: v || null }) }); toast(tr('حُفظ. تُحتسب المكافأة على الدفعات المقبلة.'), 'success'); await refetch() } catch (e: any) { toast(erreurAr(e?.message), 'error') }
+        }} />
         {dem.message && <p style={{ margin: 0, fontSize: 14, background: '#F7F5F0', borderRadius: 10, padding: '10px 12px', lineHeight: 1.7 }}>{dem.message}</p>}
         {f.cabinet && f.cabinet.membres.length > 1 && <div style={{ fontSize: 14 }}><strong>{tr('أعضاء المكتب')}</strong>
           <ul style={{ margin: '6px 0 0', paddingInlineStart: 18, lineHeight: 1.8 }}>{f.cabinet.membres.map((m) => <li key={m.id}>{m.prenom} {m.nom} · <span dir="ltr">{m.email}</span> · {m.role}</li>)}</ul></div>}
@@ -651,42 +614,8 @@ function OngletCompta({ mensuel }: { mensuel: number }) {
   )
 }
 
-function Chiffre({ t, v, alerte }: { t: string; v: React.ReactNode; alerte?: boolean }) {
-  return (
-    <div style={{ background: '#FFFFFF', border: `1px solid ${alerte ? '#F0C9C2' : '#E4E0D6'}`, borderRadius: 14, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 4 }}>
-      <span style={{ fontSize: 13, color: '#5E6B67' }}>{t}</span>
-      <strong className="num" style={{ fontSize: 24, fontWeight: 600, color: alerte ? '#9B2C20' : '#15201E', textAlign: 'start' }}>{v}</strong>
-    </div>
-  )
-}
-
-function Panneau({ titre, onFermer, children }: { titre: string; onFermer: () => void; children: React.ReactNode }) {
-  return (
-    <div role="dialog" aria-modal="true" aria-label={titre} onKeyDown={(e) => { if (e.key === 'Escape') onFermer() }} style={{ position: 'fixed', inset: 0, zIndex: 70, display: 'flex', justifyContent: 'center', alignItems: 'flex-start', padding: '8vh 16px 16px', overflowY: 'auto' }}>
-      <div onClick={onFermer} style={{ position: 'fixed', inset: 0, background: 'rgba(21,32,30,.45)' }} />
-      <div style={{ position: 'relative', width: 'min(560px, 100%)', background: '#FFFFFF', borderRadius: 18, padding: 22, display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <h2 style={{ margin: 0, fontSize: 19, fontWeight: 600 }}>{titre}</h2>
-          <button type="button" onClick={onFermer} aria-label={tr('إغلاق')} className="ad-btn" style={{ width: 40, padding: 0, justifyContent: 'center' }}><X size={16} aria-hidden /></button>
-        </div>
-        {children}
-      </div>
-    </div>
-  )
-}
-
-function useEnvoi() {
-  const { toast } = useToast()
-  const [enCours, setEnCours] = useState(false)
-  const envoyer = async (fn: () => Promise<void>, ok: string) => {
-    setEnCours(true)
-    try { await fn(); toast(ok, 'success') } catch (e: any) { toast(erreurAr(e?.message), 'error') } finally { setEnCours(false) }
-  }
-  return { enCours, envoyer }
-}
-
 function FormNouveau({ onFermer, onCree }: { onFermer: () => void; onCree: (a: Acces) => void }) {
-  const [f, setF] = useState({ prenom: '', nom: '', email: '', telephone: '', barreau: '', plan: 'GRATUIT' as Plan, prix: '', essaiJours: '0', note: '', limite: '' })
+  const [f, setF] = useState({ prenom: '', nom: '', email: '', telephone: '', barreau: '', plan: 'GRATUIT' as Plan, prix: '', essaiJours: '0', note: '', limite: '', commercialId: '' })
   const { enCours, envoyer } = useEnvoi()
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value })
   const soumettre = (e: React.FormEvent) => {
@@ -695,7 +624,7 @@ function FormNouveau({ onFermer, onCree }: { onFermer: () => void; onCree: (a: A
       const r = await apiFetch<{ motDePasseProvisoire: string }>('/admin/comptes', { method: 'POST', body: JSON.stringify({
         prenom: f.prenom, nom: f.nom, email: f.email, telephone: f.telephone, barreau: f.barreau || undefined,
         plan: f.plan, prixMensuel: f.plan !== 'GRATUIT' && f.prix ? Number(f.prix) : null, essaiJours: f.plan === 'GRATUIT' ? 0 : Number(f.essaiJours), note: f.note || undefined,
-        maxDossiers: versLimite(f.limite, f.plan),
+        maxDossiers: versLimite(f.limite, f.plan), commercialId: f.commercialId || null,
       }) })
       onCree({ titre: tr('الحساب جاهز'), prenom: f.prenom, telephone: f.telephone, email: f.email.trim().toLowerCase(), mdp: r.motDePasseProvisoire })
     }, tr('أُنشئ الحساب.'))
@@ -717,6 +646,7 @@ function FormNouveau({ onFermer, onCree }: { onFermer: () => void; onCree: (a: A
             <label className="ad-l">{tr('أيام مهداة (اختياري)')}<input className="ad-in num" type="number" min={0} max={365} value={f.essaiJours} onChange={set('essaiJours')} /></label>
           </>}
           <ChampLimite plan={f.plan} valeur={f.limite} onChange={(v) => setF({ ...f, limite: v })} />
+          <ChoixCommercial valeur={f.commercialId} onChange={(v) => setF({ ...f, commercialId: v })} />
         </div>
         <label className="ad-l">{tr('ملاحظة داخلية')}<textarea className="ad-in" rows={2} style={{ padding: 10, minHeight: 60 }} value={f.note} onChange={set('note')} /></label>
         <button type="submit" className="ad-btn p mp-action" style={{ minHeight: 48, justifyContent: 'center' }} disabled={enCours} aria-busy={enCours}>{enCours && <Indicateur taille={16} courant />}{enCours ? tr('جارٍ الإنشاء…') : tr('إنشاء الحساب')}</button>
@@ -838,14 +768,14 @@ function FormDeblocage({ compte, onFermer, onPaiement, onOk }: { compte: Compte;
 }
 
 function FormActivation({ compte, onFermer, onOk }: { compte: Compte; onFermer: () => void; onOk: () => void }) {
-  const [f, setF] = useState({ plan: compte.demande?.offre ?? ('GRATUIT' as Plan), prix: '', essaiJours: '0', note: '', limite: '' })
+  const [f, setF] = useState({ plan: compte.demande?.offre ?? ('GRATUIT' as Plan), prix: '', essaiJours: '0', note: '', limite: '', commercialId: compte.commercial?.id ?? compte.commercialSuggere?.id ?? '' })
   const { enCours, envoyer } = useEnvoi()
   const soumettre = (e: React.FormEvent) => {
     e.preventDefault()
     envoyer(async () => {
       await apiFetch(`/admin/comptes/${compte.id}/activer`, { method: 'POST', body: JSON.stringify({
         plan: f.plan, prixMensuel: f.plan !== 'GRATUIT' && f.prix ? Number(f.prix) : null, essaiJours: f.plan === 'GRATUIT' ? 0 : Number(f.essaiJours), note: f.note || undefined,
-        maxDossiers: versLimite(f.limite, f.plan),
+        maxDossiers: versLimite(f.limite, f.plan), commercialId: f.commercialId || null,
       }) })
       onOk()
     }, tr('فُعّل الحساب.'))
@@ -860,6 +790,7 @@ function FormActivation({ compte, onFermer, onOk }: { compte: Compte; onFermer: 
             <label className="ad-l">{tr('أيام مهداة (اختياري)')}<input className="ad-in num" type="number" min={0} max={365} value={f.essaiJours} onChange={(e) => setF({ ...f, essaiJours: e.target.value })} /></label>
           </>}
           <ChampLimite plan={f.plan} valeur={f.limite} onChange={(v) => setF({ ...f, limite: v })} />
+          <ChoixCommercial valeur={f.commercialId} onChange={(v) => setF({ ...f, commercialId: v })} />
         </div>
         <label className="ad-l">{tr('ملاحظة داخلية')}<textarea className="ad-in" rows={2} style={{ padding: 10, minHeight: 60 }} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder={tr('مثال: اتصال يوم 24/10، مهتم بعرض المكتب')} /></label>
         <button type="submit" className="ad-btn p mp-action" style={{ minHeight: 48, justifyContent: 'center' }} disabled={enCours} aria-busy={enCours}>{enCours && <Indicateur taille={16} courant />}{enCours ? tr('جارٍ التفعيل…') : tr('تفعيل الحساب')}</button>
@@ -1030,15 +961,7 @@ function Offre({ a }: { a: Compte['abonnement'] }) {
   )
 }
 
-function BadgeEtat({ a }: { a: Compte['abonnement'] }) {
-  if (!a) return null
-  const e = ETAT[a.etat]
-  return <span style={{ fontSize: 12, fontWeight: 600, borderRadius: 999, padding: '3px 10px', background: e.bg, color: e.fg, whiteSpace: 'nowrap' }}>{e.t}</span>
-}
-
 type Admin = { id: string; prenom: string; nom: string; email: string; telephone: string | null; moi: boolean; derniereConnexion: string | null; doitChangerMdp?: boolean }
-type Acces = { titre: string; prenom: string; telephone: string | null; email: string; mdp: string }
-
 function OngletAdmins() {
   const { toast } = useToast()
   const { data: admins, refetch } = useApi<Admin[]>('/admin/admins')
@@ -1124,28 +1047,6 @@ function FormMotDePasse({ onFermer }: { onFermer: () => void }) {
           <span style={{ fontSize: 13, fontWeight: 400, color: '#5E6B67' }}><span className="num">12</span>{' '}{tr('حرفاً على الأقل لحساب الإدارة')}</span></label>
         <button type="submit" className="ad-btn p mp-action" style={{ minHeight: 48, justifyContent: 'center' }} disabled={enCours} aria-busy={enCours}>{enCours && <Indicateur taille={16} courant />}{tr('حفظ')}</button>
       </form>
-    </Panneau>
-  )
-}
-
-// Identifiants provisoires à transmettre : e-mail + mot de passe, à changer à la première connexion
-function PanneauAcces({ acces, onFermer, admin }: { acces: Acces; onFermer: () => void; admin?: boolean }) {
-  const { toast } = useToast()
-  const url = typeof window !== 'undefined' ? `${window.location.origin}/login` : '/login'
-  const message = tr('مرحباً {v0}{prenom}، هذه معلومات الدخول إلى ملفاتي:\nالرابط: {url}\nالبريد: {email}\nكلمة المرور المؤقتة: {mdp}\nسيُطلب منكم اختيار كلمة مرور جديدة عند أول دخول.', { v0: admin ? '' : tr('ذ. '), prenom: acces.prenom, url, email: acces.email, mdp: acces.mdp })
-  const copier = async (t: string) => { await navigator.clipboard?.writeText(t).catch(() => {}); toast(tr('نُسخ.'), 'success') }
-  return (
-    <Panneau titre={acces.titre} onFermer={onFermer}>
-      <p style={{ margin: 0, fontSize: 14, color: '#3B4A47', lineHeight: 1.7 }}>{tr('أرسلوا هذه المعلومات للمعني بالأمر. كلمة المرور مؤقتة:')}{' '}<strong>{tr('يجب تغييرها عند أول دخول')}</strong>{tr('، ولن تظهر هنا مرة أخرى.')}</p>
-      <dl className="ad-dl" style={{ background: '#F7F5F0', borderRadius: 12, padding: '12px 14px' }}>
-        <dt>{tr('البريد')}</dt><dd dir="ltr" style={{ textAlign: 'start' }}>{acces.email}</dd>
-        <dt>{tr('كلمة المرور')}</dt><dd><span className="num" style={{ fontSize: 18, letterSpacing: 1 }}>{acces.mdp}</span></dd>
-      </dl>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-        {acces.telephone && <a className="ad-btn p mp-action" target="_blank" rel="noopener noreferrer" href={lienWhatsapp(acces.telephone, message)}><MessageCircle size={16} aria-hidden />{' '}{tr('إرسال عبر واتساب')}</a>}
-        <button type="button" className={acces.telephone ? 'ad-btn' : 'ad-btn p'} onClick={() => copier(message)}><Copy size={16} aria-hidden />{' '}{tr('نسخ الرسالة')}</button>
-        <button type="button" className="ad-btn" onClick={() => copier(acces.mdp)}>{tr('نسخ كلمة المرور فقط')}</button>
-      </div>
     </Panneau>
   )
 }

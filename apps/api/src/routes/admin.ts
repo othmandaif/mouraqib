@@ -18,10 +18,16 @@ import { lienActivation } from '../services/auth/activation'
 
 import { creerFicheDepuisDemande } from '../services/annuaire/fiches'
 import { recompenserParrain } from '../services/abonnements/parrainage'
+import commerciauxRouter, { commercialValide } from './adminCommerciaux'
+import { ETATS_FINIS, lierProspect, suiviParTelephone, telephoneNormalise } from '../services/commercial/prospects'
+import { enregistrerCommission } from '../services/commercial/commissions'
 const router = Router()
+/** Comptes de l'équipe (administrateurs, commerciaux) : absents des listes de comptes d'avocats. */
+const HORS_EQUIPE = { notIn: ['ADMIN', 'COMMERCIAL'] } satisfies Prisma.EnumUserRoleFilter
 const nlpService = new NLPService()
 
 router.use(requireAuth, requireRole('ADMIN'))
+router.use(commerciauxRouter)
 
 // Statistiques globales
 router.get('/stats', async (_req: AuthRequest, res: Response): Promise<void> => {
@@ -124,6 +130,7 @@ const SELECT_COMPTE = {
   statut: true, demande: true, activeAt: true, desactiveAt: true, motifDesactivation: true, doitChangerMdp: true,
   cabinet: { select: { nom: true } },
   parrain: { select: { prenom: true, nom: true } },
+  commercial: { select: { id: true, prenom: true, nom: true } },
   abonnements: { where: { statut: 'ACTIF' }, orderBy: { dateDebut: 'desc' }, take: 1 },
   sessions: { orderBy: { createdAt: 'desc' }, take: 1, select: { createdAt: true } },
   _count: { select: { dossiers: { where: { estActif: true } } } },
@@ -168,8 +175,10 @@ async function dossiersParCabinet(cabinetIds: (string | null)[]) {
  */
 router.get('/comptes', async (req: AuthRequest, res: Response): Promise<void> => {
   if (req.query.vue === 'demandes') {
-    const users = await prisma.user.findMany({ where: { role: { not: 'ADMIN' }, statut: 'EN_ATTENTE' }, select: SELECT_COMPTE, orderBy: { createdAt: 'desc' }, take: 500 })
-    res.json(users.map((u) => formaterCompte(u, new Map())))
+    const users = await prisma.user.findMany({ where: { role: HORS_EQUIPE, statut: 'EN_ATTENTE' }, select: SELECT_COMPTE, orderBy: { createdAt: 'desc' }, take: 500 })
+    // Sans lien personnel, un commercial suit peut-être déjà ce numéro : proposé à l'activation, l'admin décide
+    const suivis = await suiviParTelephone(users.filter((u) => !u.commercial).map((u) => u.telephone))
+    res.json(users.map((u) => ({ ...formaterCompte(u, new Map()), commercialSuggere: suivis.get(telephoneNormalise(u.telephone) ?? '') ?? null })))
     return
   }
   const page = Math.max(1, Number(req.query.page) || 1)
@@ -177,7 +186,7 @@ router.get('/comptes', async (req: AuthRequest, res: Response): Promise<void> =>
   const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 100) : ''
   const filtre = req.query.filtre
   const where: Prisma.UserWhereInput = {
-    role: { not: 'ADMIN' },
+    role: HORS_EQUIPE,
     statut: filtre === 'actifs' ? 'ACTIF' : filtre === 'desactives' ? 'DESACTIVE' : { not: 'EN_ATTENTE' },
     ...(filtre === 'bloques' ? { statut: 'ACTIF' as const, abonnements: { some: BLOQUES() } } : {}),
     ...(q ? { OR: ['prenom', 'nom', 'email', 'telephone', 'barreau'].map((k) => ({ [k]: { contains: q, mode: 'insensitive' } })) } : {}),
@@ -193,7 +202,7 @@ router.get('/comptes', async (req: AuthRequest, res: Response): Promise<void> =>
 /** Chiffres de l'onglet الحسابات (calculés sur tous les comptes, la liste étant paginée). */
 router.get('/comptes/stats', async (_req: AuthRequest, res: Response): Promise<void> => {
   const users = await prisma.user.findMany({
-    where: { role: { not: 'ADMIN' }, statut: { not: 'EN_ATTENTE' } },
+    where: { role: HORS_EQUIPE, statut: { not: 'EN_ATTENTE' } },
     select: { statut: true, abonnements: { where: { statut: 'ACTIF' }, orderBy: { dateDebut: 'desc' }, take: 1 } },
   })
   const ab = users.filter((u) => u.statut === 'ACTIF').map((u) => u.abonnements[0]).filter(Boolean).map((a) => ({ ...a, ...etatAbonnement(a) }))
@@ -214,7 +223,7 @@ router.get('/comptes/stats', async (_req: AuthRequest, res: Response): Promise<v
 /** Fiche complète d'un avocat : identité, demande d'inscription, cabinet, abonnement, paiements, activité. */
 router.get('/comptes/:id', async (req: AuthRequest, res: Response): Promise<void> => {
   const u = await prisma.user.findFirst({
-    where: { id: req.params.id, role: { not: 'ADMIN' } },
+    where: { id: req.params.id, role: HORS_EQUIPE },
     select: {
       ...SELECT_COMPTE,
       deuxFacteurs: true, langue: true, suppressionDemandeeAt: true, motDePasseChangeAt: true, droitsRetires: true,
@@ -259,7 +268,7 @@ router.get('/comptes/:id/dossiers', async (req: AuthRequest, res: Response): Pro
 router.delete('/comptes/:id', async (req: AuthRequest, res: Response): Promise<void> => {
   const confirmation = String(req.body?.confirmation ?? '').trim().toLowerCase()
   if (confirmation !== 'supprimer' && confirmation !== 'حذف') { res.status(400).json({ error: 'Confirmation manquante : écrivez « supprimer »' }); return }
-  const u = await prisma.user.findFirst({ where: { id: req.params.id, role: { not: 'ADMIN' } }, select: { id: true, cabinetId: true, role: true } })
+  const u = await prisma.user.findFirst({ where: { id: req.params.id, role: HORS_EQUIPE }, select: { id: true, cabinetId: true, role: true } })
   if (!u) { res.status(404).json({ error: 'Compte introuvable' }); return }
   await supprimerCompteDefinitivement(u)
   logger.info(`Compte ${u.id} supprimé par l'administrateur ${req.userId}`)
@@ -278,6 +287,7 @@ const CompteSchema = z.object({
   essaiJours: z.number().int().min(0).max(365).default(0), // geste commercial : jours offerts d'une offre payante
   note: z.string().max(1000).optional(),
   maxDossiers: champLimite,
+  commercialId: z.string().max(40).nullable().optional(),
 })
 
 // Création d'un compte par le commercial → lien d'activation à envoyer à l'avocat (WhatsApp, e-mail…)
@@ -287,10 +297,12 @@ router.post('/comptes', async (req: AuthRequest, res: Response): Promise<void> =
   const d = parse.data
   if (!emailAutorise(d.email)) { res.status(400).json({ error: 'Adresse e-mail non acceptée' }); return }
   if (await prisma.user.findUnique({ where: { email: d.email } })) { res.status(409).json({ error: 'Email déjà utilisé' }); return }
+  if (!(await commercialValide(d.commercialId))) { res.status(400).json({ error: 'Commercial invalide' }); return }
   const provisoire = motDePasseProvisoire()
   const user = await prisma.user.create({
     data: {
       prenom: d.prenom, nom: d.nom, email: d.email, telephone: d.telephone, barreau: d.barreau,
+      ...(d.commercialId ? { commercial: { connect: { id: d.commercialId } } } : {}),
       role: estOffreCabinet(d.plan) ? 'ASSOCIE_GERANT' : 'AVOCAT', statut: 'ACTIF', activeAt: new Date(),
       // Mot de passe provisoire (à changer à la 1re connexion) ; le lien d'activation reste une alternative
       passwordHash: await bcrypt.hash(provisoire, 12), doitChangerMdp: true,
@@ -303,6 +315,7 @@ router.post('/comptes', async (req: AuthRequest, res: Response): Promise<void> =
       estFondateur: d.estFondateur, prixMensuel: d.prixMensuel ?? null, note: d.note,
     },
   })
+  await lierProspect(user.id)
   res.status(201).json({ id: user.id, lienActivation: await lienActivation(user.id), motDePasseProvisoire: provisoire })
 })
 
@@ -361,10 +374,12 @@ router.post('/comptes/:id/paiements', async (req: AuthRequest, res: Response): P
   if (!a) { res.status(404).json({ error: 'Aucun abonnement actif' }); return }
   if (a.plan === 'GRATUIT') { res.status(409).json({ error: 'Choisissez d’abord une offre payante' }); return }
   const payeJusquAu = prolonger(a.payeJusquAu, parse.data.mois)
-  await prisma.$transaction([
-    prisma.paiement.create({ data: { abonnementId: a.id, montant: parse.data.montant, methode: parse.data.methode, referenceExterne: parse.data.reference, statut: 'REUSSI' } }),
-    prisma.abonnement.update({ where: { id: a.id }, data: { payeJusquAu, dateFin: finCouverture({ ...a, payeJusquAu }) } }),
-  ])
+  const { montant, mois, methode, reference } = parse.data
+  await prisma.$transaction(async (tx) => {
+    const p = await tx.paiement.create({ data: { abonnementId: a.id, montant, mois, methode, referenceExterne: reference, statut: 'REUSSI' } })
+    await tx.abonnement.update({ where: { id: a.id }, data: { payeJusquAu, dateFin: finCouverture({ ...a, payeJusquAu }) } })
+    await enregistrerCommission(tx, { id: p.id, montant, mois, clientId: req.params.id, plan: a.plan })
+  })
   await recompenserParrain(req.params.id) // essai ouvert sans validation : le parrain est récompensé au premier paiement
   res.json({ ok: true, payeJusquAu })
 })
@@ -396,6 +411,7 @@ const ActivationSchema = z.object({
   essaiJours: z.number().int().min(0).max(365).default(0), // geste commercial : jours offerts d'une offre payante
   note: z.string().max(1000).optional(),
   maxDossiers: champLimite,
+  commercialId: z.string().max(40).nullable().optional(), // absent : inchangé (lien personnel du commercial)
 })
 
 // Demande traitée (après l'appel) : le compte s'ouvre avec l'offre choisie ; l'avocat se connecte avec son mot de passe
@@ -406,11 +422,13 @@ router.post('/comptes/:id/activer', async (req: AuthRequest, res: Response): Pro
   const u = await prisma.user.findUnique({ where: { id: req.params.id }, select: { id: true, statut: true, prenom: true, nom: true, cabinetId: true, role: true } })
   if (!u || u.role === 'ADMIN') { res.status(404).json({ error: 'Compte introuvable' }); return }
   if (u.statut !== 'EN_ATTENTE') { res.status(409).json({ error: 'Compte déjà traité' }); return }
+  if (!(await commercialValide(d.commercialId))) { res.status(400).json({ error: 'Commercial invalide' }); return }
   await prisma.$transaction(async (tx) => {
     await tx.user.update({
       where: { id: u.id },
       data: {
         statut: 'ACTIF', activeAt: new Date(),
+        ...(d.commercialId === undefined ? {} : { commercial: d.commercialId ? { connect: { id: d.commercialId } } : { disconnect: true } }),
         ...(estOffreCabinet(d.plan) && !u.cabinetId ? { role: 'ASSOCIE_GERANT', cabinet: { create: { nom: `مكتب ذ. ${u.prenom} ${u.nom}` } } } : {}),
       },
     })
@@ -423,6 +441,7 @@ router.post('/comptes/:id/activer', async (req: AuthRequest, res: Response): Pro
     })
   })
   await creerFicheDepuisDemande(u.id).catch((e) => logger.error(`Fiche d'annuaire non créée (${u.id}): ${(e as Error).message}`))
+  await lierProspect(u.id)
   const parrainRecompense = await recompenserParrain(u.id)
   res.json({ ok: true, parrainRecompense })
 })
@@ -446,6 +465,8 @@ router.post('/comptes/:id/desactiver', async (req: AuthRequest, res: Response): 
   })
   if (!r.count) { res.status(404).json({ error: 'Compte introuvable' }); return }
   await prisma.session.deleteMany({ where: { userId: req.params.id } })
+  // Commercial qui s'arrête : les avocats pas encore clients redeviennent libres pour les autres
+  await prisma.prospect.updateMany({ where: { commercialId: req.params.id, etat: { notIn: ETATS_FINIS } }, data: { commercialId: null, rappelAt: null } })
   res.json({ ok: true })
 })
 

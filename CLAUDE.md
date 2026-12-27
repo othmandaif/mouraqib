@@ -87,6 +87,8 @@ Copier `.env.example` → `.env` et remplir :
 | GET `/api/v1/facture-client/:jeton` (et `/pdf`) | **Public** : facture vue par le client |
 | GET `/api/v1/dashboard/carte` | Dossiers en cours par tribunal (carte animée) |
 | `/api/v1/rapports` | Rapports de fin de journée ou de semaine |
+| `/api/v1/commercial/…` (rôle COMMERCIAL) | Espace du commercial : `accueil`, `prospects` (états, `/suivi`), `clients`, `recompense`, `formation` (`/:code/video`) |
+| `/api/v1/admin/commerciaux` · `/admin/prospects/import` · `/admin/formation/:code/video` | Admin : comptes commerciaux, récompenses à verser, liste des avocats à contacter (CSV), vidéos de formation |
 | POST `/api/v1/assistant/actions/:id/approuver` · `/refuser` | Actions préparées par l'assistant (`services/ai/agent/outils.ts`) : jamais exécutées sans approbation |
 | POST `/api/v1/dossiers/import` · GET `/api/v1/parrainage` · `/facturation/relances` | Import Excel (lots de 50), parrainage, impayés à relancer |
 
@@ -98,6 +100,7 @@ Copier `.env.example` → `.env` et remplir :
 4. **Credentials mahakim** : actuellement stockées en mémoire → ajouter colonnes chiffrées en base pour prod
 5. **Annuaire des avocats** : la profession interdit la publicité (loi 66-23). Fiche factuelle, choisie par l'avocat, avec déclaration d'autorisation du bâtonnier ; ni note, ni classement, ni témoignage. Toute lecture publique passe par `VISIBLE` (`services/annuaire/fiches.ts`)
 6. **WhatsApp** : vérifier les numéros OTP avant tout envoi
+7. **Espace commercial** (`/commercial`, déc. 2026) : le commercial est un indépendant externe. Liste fermée des routes permises (`OUVERT_COMMERCIAL`, `middleware/auth.ts`) : jamais de dossier, de pièce ni de client d'un avocat. Le premier commercial qui change l'état d'un avocat le garde ; « à appeler » le libère. Récompense figée à l'enregistrement du paiement (`services/commercial/commissions.ts`) : 30 % des 12 premiers mois payés, puis 10 %. Client rattaché par le lien personnel (`?parrain=`) ou par l'admin. Vidéos dans `PIECES_DIR/_formation/<code>.mp4`, textes dans `components/commercial/modules.ts`. **Ne jamais mettre les listes d'avocats ni les vidéos dans Git**
 
 ## Conventions
 

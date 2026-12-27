@@ -24,6 +24,7 @@ import factureClientRouter from './factureClient'
 import outilsRouter from './outils'
 import parrainageRouter from './parrainage'
 import annuaireRouter from './annuaire'
+import commercialRouter from './commercial'
 import { requireAuth, exigerDroit } from '../middleware/auth'
 
 const router = Router()
@@ -49,6 +50,7 @@ router.use('/pieces', piecesRouter)
 router.use('/partages', partagesRouter)
 router.use('/notes', notesRouter)
 router.use('/parrainage', parrainageRouter)
+router.use('/commercial', commercialRouter)
 // Sans compte : page de suivi du client et agenda (adresses secrètes), outils gratuits du site
 router.use('/suivi', suiviRouter)
 router.use('/agenda', agendaRouter)

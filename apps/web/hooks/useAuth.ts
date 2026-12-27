@@ -45,6 +45,11 @@ function suivreLangue(u: User | null | undefined, recharger: boolean) {
 /** Le compte a-t-il ce droit ? (absent = ancienne réponse de l'API : tout est permis, l'API contrôle de toute façon) */
 export const aDroit = (user: User | null | undefined, droit: string) => !user?.droits || user.droits.includes(droit)
 
+/** Comptes sans dossiers : administrateur et commercial. */
+export const estEquipe = (role?: string) => role === 'ADMIN' || role === 'COMMERCIAL'
+/** Première page selon le rôle. */
+export const accueilDe = (role?: string) => (role === 'ADMIN' ? '/admin' : role === 'COMMERCIAL' ? '/commercial' : '/dashboard')
+
 type LoginResult = { user: User } | { deuxFacteurs: true; ticket: string }
 
 export function useAuth() {
