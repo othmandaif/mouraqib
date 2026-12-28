@@ -10,6 +10,7 @@ services:
     ports: ["80:80", "443:443", "443:443/udp"]
     environment:
       DOMAINE: ${DOMAINE}
+      DOMAINE_SECONDAIRE: ${DOMAINE_SECONDAIRE:-localhost}   # vide = une seule adresse
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data        # certificats HTTPS (Let's Encrypt)

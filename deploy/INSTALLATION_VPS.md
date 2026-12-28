@@ -69,6 +69,8 @@ Chez le bureau d'enregistrement où tu as acheté **malafipro.ma**, section **DN
 
 Supprime les anciens enregistrements A ou « parking » s'il y en a. La propagation prend de 5 min à quelques heures. Vérification depuis le VPS : `getent hosts malafipro.ma` doit afficher l'IP.
 
+**Deuxième adresse (facultatif)** : mêmes enregistrements DNS pour l'autre domaine, puis `DOMAINE_SECONDAIRE=malafipro.com` dans `deploy/.env.prod`. Les deux ouvrent le même site ; les liens envoyés aux clients utilisent `DOMAINE`.
+
 ---
 
 ## 5. Remplir la configuration

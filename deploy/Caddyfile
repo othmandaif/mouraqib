@@ -6,7 +6,8 @@
 }
 
 # HTTPS automatique (Let's Encrypt) dès que le DNS du domaine pointe vers le VPS.
-{$DOMAINE} {
+# Deux adresses, même site, sans redirection de l'une vers l'autre : chacune a son certificat et marche si l'autre est en panne.
+{$DOMAINE}, {$DOMAINE_SECONDAIRE:localhost} {
 	# Compression, sauf le flux du chat (text/event-stream) : compressé, il arrivait d'un bloc au lieu de mot par mot
 	encode zstd gzip {
 		match {
@@ -62,4 +63,8 @@
 
 www.{$DOMAINE} {
 	redir https://{$DOMAINE}{uri} permanent
+}
+
+www.{$DOMAINE_SECONDAIRE:localhost} {
+	redir https://{$DOMAINE_SECONDAIRE:localhost}{uri} permanent
 }
