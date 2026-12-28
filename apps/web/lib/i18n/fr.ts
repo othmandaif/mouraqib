@@ -2835,7 +2835,6 @@ export const FR: Record<string, string> = {
   'هل أديتم {m} درهم إلى {prenom} {nom}؟ ستظهر الفاتورة مدفوعة في فضائه.': 'Avez-vous payé {m} DH à {prenom} {nom} ? La facture s’affichera « Payée » dans son espace.',
   'فواتير {prenom} {nom}': 'Factures de {prenom} {nom}',
   'يرى المندوب لائحة المحامين المشتركة وزبناءه وفواتيره والتكوين فقط. لا يرى ملفات المحامين ولا موكليهم ولا هذه الإدارة.': 'Le commercial voit seulement la liste commune des avocats, ses clients, ses factures et la formation. Ni les dossiers des avocats, ni leurs clients, ni cette administration.',
-  'أسماء الملفات لا توافق المواضيع (مثال: mahakim-fr.mp4).': 'Les noms de fichiers ne correspondent pas aux leçons (ex. : mahakim-fr.mp4).',
   'فيديو MP4 بالعربية وآخر بالفرنسية لكل موضوع (200 ميغابايت على الأكثر). لا يراها إلا المندوبون.': 'Une vidéo MP4 en arabe et une en français par leçon (200 Mo maximum). Seuls les commerciaux les voient.',
   'المندوب حسب المحامي': 'Commercial indiqué par l’avocat',
   'من رافقكم في التسجيل؟': 'Qui vous a accompagné ?',
@@ -2843,4 +2842,7 @@ export const FR: Record<string, string> = {
   'تسجيل الأداء': 'Marquer comme payée',
   'تغيّر المبلغ: أدّى زبون في هذه الأثناء. راجعوا الفاتورة ثم أكّدوا.': 'Le montant a changé : un client a payé entre-temps. Relisez la facture, puis confirmez.',
   'مؤدّاة': 'Payée',
+  'لم نتعرف على الدرس. استعملوا زر «إضافة الفيديو» أمام الدرس.': 'leçon non reconnue. Utilisez le bouton « Ajouter la vidéo » en face de la leçon.',
+  'ملف آخر لنفس الدرس ونفس اللغة': 'un autre fichier est déjà choisi pour cette leçon et cette langue.',
+  'فيديوهات لم تُضف: {n}': 'Vidéos non ajoutées : {n}',
 }

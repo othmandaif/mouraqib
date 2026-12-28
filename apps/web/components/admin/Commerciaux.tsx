@@ -10,7 +10,7 @@ import { confirmer } from '@/components/ui/confirmer'
 import { EtatVide, IconeRonde, TitreCarte } from '@/components/ui/Visuels'
 import { fmtDate } from '@/components/legal/DeadlineCard'
 import { langueCourante, t as tr, tx } from '@/lib/langue'
-import { FORMATION, srcVideo, type EtatFormation } from '@/components/commercial/programme'
+import { FORMATION, srcVideo, videoDuFichier, type EtatFormation } from '@/components/commercial/programme'
 import { CODES_ETAT, CarteFacture, Dh, ETATS, montant, type Etat, type Facture } from '@/components/commercial/commun'
 import { Panneau, PanneauAcces, useEnvoi, type Acces } from './commun'
 
@@ -187,6 +187,8 @@ const PARTIE = 6 * 1024 * 1024 // sous la limite de l'API (PARTIE_MAX) et du rel
 /** Deux vidéos par module : « <code>-ar » et « <code>-fr ». */
 const VIDEOS = FORMATION.flatMap((m, i) => (['ar', 'fr'] as const).map((langue) => ({ nom: `${m.code}-${langue}`, langue, numero: i + 1, titre: { ar: m.ar.titre, fr: m.fr.titre } })))
 
+type Refus = { fichier: string; raison: string }
+
 function VideosFormation() {
   const l = langueCourante()
   const { toast } = useToast()
@@ -194,6 +196,7 @@ function VideosFormation() {
   const champ = useRef<HTMLInputElement>(null)
   const [cible, setCible] = useState('')
   const [enCours, setEnCours] = useState<{ code: string; p: number } | null>(null)
+  const [refuses, setRefuses] = useState<Refus[]>([])
   const envoyer = async (code: string, f: File) => {
     const envoi = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join('')
     for (let debut = 0; debut < f.size; debut += PARTIE) {
@@ -202,12 +205,24 @@ function VideosFormation() {
       setEnCours({ code, p: Math.round((Math.min(debut + PARTIE, f.size) / f.size) * 100) })
     }
   }
-  /** Un fichier pour le module choisi, ou plusieurs d'un coup nommés « <code>-<langue>.mp4 ». */
+  /** Un fichier pour la leçon choisie, ou plusieurs d'un coup (leçon et langue lues dans le nom). Un fichier non ajouté est toujours signalé, et n'arrête pas les autres. */
   const recevoir = async (fichiers: File[]) => {
-    const lots = cible ? [[cible, fichiers[0]] as const] : fichiers.map((f) => [f.name.replace(/\.mp4$/i, '').toLowerCase(), f] as const).filter(([c]) => VIDEOS.some((v) => v.nom === c))
-    if (!lots.length) { toast(tr('أسماء الملفات لا توافق المواضيع (مثال: mahakim-fr.mp4).'), 'error'); return }
-    try { for (const [code, f] of lots) { setEnCours({ code, p: 0 }); await envoyer(code, f) } toast(tr('أصبحت الفيديوهات متاحة: {n}', { n: lots.length }), 'success') }
-    catch (e: any) { toast(erreurAr(e?.message), 'error') } finally { setEnCours(null); refetch() }
+    const lots = new Map<string, File>(), refus: Refus[] = []
+    for (const f of cible ? fichiers.slice(0, 1) : fichiers) {
+      const code = cible || videoDuFichier(f.name)
+      if (!code) refus.push({ fichier: f.name, raison: tr('لم نتعرف على الدرس. استعملوا زر «إضافة الفيديو» أمام الدرس.') })
+      else if (lots.has(code)) refus.push({ fichier: f.name, raison: tr('ملف آخر لنفس الدرس ونفس اللغة') })
+      else lots.set(code, f)
+    }
+    setRefuses(refus)
+    let ajoutees = 0
+    for (const [code, f] of lots) {
+      setEnCours({ code, p: 0 })
+      try { await envoyer(code, f); ajoutees++ } catch (e: any) { refus.push({ fichier: f.name, raison: erreurAr(e?.message) }); setRefuses([...refus]) }
+    }
+    setEnCours(null); refetch()
+    if (ajoutees) toast(tr('أصبحت الفيديوهات متاحة: {n}', { n: ajoutees }), 'success')
+    if (refus.length) toast(tr('فيديوهات لم تُضف: {n}', { n: refus.length }), 'error')
   }
   const choisir = (code: string) => { setCible(code); if (champ.current) { champ.current.multiple = !code; champ.current.click() } }
   const supprimer = async (code: string, titre: string) => {
@@ -220,10 +235,14 @@ function VideosFormation() {
       <p style={{ margin: 0, fontSize: 15, color: '#3B4A47', lineHeight: 1.8 }}>{tr('فيديو MP4 بالعربية وآخر بالفرنسية لكل موضوع (200 ميغابايت على الأكثر). لا يراها إلا المندوبون.')}</p>
       <input ref={champ} type="file" accept="video/mp4,.mp4" hidden onChange={(e) => { const f = [...(e.target.files ?? [])]; e.target.value = ''; if (f.length) recevoir(f) }} />
       <button type="button" className="ad-btn" style={{ minHeight: 44, alignSelf: 'flex-start' }} disabled={!!enCours} onClick={() => choisir('')}><Upload size={16} aria-hidden />{tr('إضافة عدة فيديوهات دفعة واحدة')}</button>
+      {refuses.length > 0 && <div role="alert" style={{ background: '#FBF1EF', border: '1px solid #C0392B', borderRadius: 12, padding: '12px 14px', fontSize: 14, lineHeight: 1.7 }}>
+        <strong style={{ fontWeight: 600, color: '#9B2C20' }}>{tr('فيديوهات لم تُضف: {n}', { n: refuses.length })}</strong>
+        <ul style={{ margin: '6px 0 0', paddingInlineStart: 20 }}>{refuses.map((r, i) => <li key={i}><bdi>{r.fichier}</bdi> : {r.raison}</li>)}</ul>
+      </div>}
       <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
         {VIDEOS.map(({ nom, titre, numero, langue }) => { const enLigne = !!data?.videos[nom]; return (
           <li key={nom} style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', padding: '10px 0', borderTop: '1px solid #EEEAE1' }}>
-            <span style={{ flex: '1 1 240px', display: 'flex', flexDirection: 'column' }}><span><span className="num">{numero}</span>. {titre[l]} · {langue === 'ar' ? 'العربية' : 'Français'}</span><span dir="ltr" style={{ fontSize: 13, color: '#5E6B67', textAlign: 'start' }}>{nom}.mp4</span></span>
+            <span style={{ flex: '1 1 240px' }}><span className="num">{numero}</span>. {titre[l]} · {langue === 'ar' ? 'العربية' : 'Français'}</span>
             {enCours?.code === nom ? <span role="status" style={{ fontSize: 14 }}>{tx('جارٍ الإرسال… {p}', { p: <span className="num">{enCours.p}%</span> })}</span> : <>
               {enLigne && <a className="ad-btn" href={srcVideo(data!, nom)} target="_blank" rel="noopener">{tr('مشاهدة')}</a>}
               <button type="button" className="ad-btn" disabled={!!enCours} onClick={() => choisir(nom)}><Upload size={15} aria-hidden />{enLigne ? tr('استبدال') : tr('إضافة الفيديو')}</button>

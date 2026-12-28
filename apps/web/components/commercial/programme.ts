@@ -17,3 +17,12 @@ export const FORMATION = NIVEAUX.flatMap((n) => (programme.modules as ModuleForm
 /** Réponse de l'API : modules terminés et vidéos en ligne ({ "mahakim-ar": version }). */
 export type EtatFormation = { faits: string[]; videos: Record<string, number> }
 export const srcVideo = (e: EtatFormation, nom: string) => `/api/commercial/formation/${nom}/video?v=${e.videos[nom]}`
+
+/**
+ * Leçon et langue d'après le nom d'un fichier vidéo : « justice-fr.mp4 », « 01-justice-fr.mp4 », « 01_Justice_FR (1).mp4 ».
+ * null si la leçon ou la langue manque : on ne devine pas.
+ */
+export function videoDuFichier(nom: string): string | null {
+  const n = nom.toLowerCase().replace(/\.[a-z0-9]+$/, '').replace(/[\s_.]+/g, '-').replace(/^\d+-*/, '').replace(/-*\(?\d+\)?$/, '')
+  return FORMATION.some((m) => n === `${m.code}-ar` || n === `${m.code}-fr`) ? n : null
+}
