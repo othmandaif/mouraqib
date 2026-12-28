@@ -22,7 +22,7 @@ export const VILLES_FR: Record<string, string> = {
   'ميدلت': 'Midelt', 'واد زم': 'Oued Zem', 'وجدة': 'Oujda', 'ورزازات': 'Ouarzazate', 'وزان': 'Ouezzane', 'بولمان بميسور': 'Boulemane (Missour)',
   'فجيج ببوعرفة': 'Figuig (Bouarfa)',
   // Centres judiciaires
-  'أزمور': 'Azemmour', 'أفورار': 'Afourar', 'أكدز': 'Agdz', 'أمزميز': 'Amizmiz', 'أوطاط الحاج': 'Outat El Haj', 'أولاد برحيل': 'Oulad Berhil',
+  'أحفير': 'Ahfir', 'أزمور': 'Azemmour', 'أفورار': 'Afourar', 'أكدز': 'Agdz', 'أمزميز': 'Amizmiz', 'أوطاط الحاج': 'Outat El Haj', 'أولاد برحيل': 'Oulad Berhil',
   'أولاد فرج': 'Ouled Frej', 'أيت اورير': 'Aït Ourir', 'ابزو': 'Bzou', 'ارفود': 'Erfoud', 'اغبالة': 'Aghbala', 'البروج': 'El Borouj',
   'الحنشان': 'El Hanchane', 'الريش': 'Rich', 'الريصاني': 'Rissani', 'الشماعية': 'Chemaïa', 'القباب': 'El Kbab', 'القصيبة': 'El Ksiba',
   'ايت اعتاب': 'Aït Attab', 'بئر كندوز': 'Bir Gandouz', 'بولمان': 'Boulemane', 'تافنكولت': 'Tafingoult', 'تاكزيرت': 'Tagzirt', 'تاكلفت': 'Tagleft',
@@ -51,7 +51,7 @@ export function ville(lieu: string): { ar: string; fr: string; avecPrep: string 
 /** Analyse d'un libellé mahakim (fautes de frappe du portail comprises : « الإبتدائية », « المحكمةالابتدائية », « الابتدائي »). */
 export function analyser(libelle: string): { type: TypeJur; qualif?: Qualif; lieu: string } {
   const famille = /قسم\s*قضاء\s*الأسرة/.test(libelle)
-  const l = libelle.replace(/\s*-\s*قسم\s*قضاء\s*الأسرة\s*$/, '').trim()
+  const l = libelle.replace(/\s*-\s*(?:قسم\s*قضاء\s*الأسرة|القسم\s*المتخصص\s*في\s*القضاء\s*(?:التجاري|الإداري))\s*$/, '').trim() // section d'une juridiction ordinaire
   let m: RegExpMatchArray | null
   if ((m = l.match(/^محكمة\s+ال[إا]ستئناف\s+التجارية\s+(.+)$/))) return { type: 'cac', lieu: m[1] }
   if ((m = l.match(/^محكمة\s+ال[إا]ستئناف\s+الإدارية\s+(.+)$/))) return { type: 'caa', lieu: m[1] }
@@ -97,6 +97,8 @@ export function nomFrancais(libelle: string): string | null {
   try {
     const a = analyser(libelle)
     const n = noms(a.type, ville(a.lieu), a.qualif).nomFr
+    const section = libelle.match(/القسم\s*المتخصص\s*في\s*القضاء\s*(التجاري|الإداري)/)?.[1]
+    if (section) return `${n} (section ${section === 'التجاري' ? 'commerciale' : 'administrative'})`
     return /قسم\s*قضاء\s*الأسرة/.test(libelle) && a.type !== 'famille' ? `${n} (famille)` : n
   } catch { return null }
 }

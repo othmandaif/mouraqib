@@ -13,9 +13,9 @@ export class EchecTechniqueMahakim extends Error {}
 
 
 const CONFIG = {
-  // Application Angular en hash-routing : l'URL complète recharge directement la bonne vue
+  // Adresse directe du formulaire. L'ancienne (« /#/suivi/… ») ouvre maintenant l'accueil du portail (déc. 2026)
   // MAHAKIM_URL : autre adresse (portail de test, miroir) ; par défaut le vrai portail
-  SEARCH_URL: process.env.MAHAKIM_URL || 'https://www.mahakim.ma/#/suivi/dossier-suivi',
+  SEARCH_URL: process.env.MAHAKIM_URL || 'https://www.mahakim.ma/suivi/dossier-suivi',
   DELAY_MS: 150,
   TIMEOUT_MS: 30000,
   USER_AGENT: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
@@ -276,6 +276,8 @@ export class MahakimScraper {
       })
       await this.takeDebugScreenshot(page, numeroDossier, '06-before-submit')
 
+      // Procédures reçues : tant que le portail ne les a pas envoyées, il affiche « لا توجد », comme pour un dossier sans procédure
+      const proceduresRecues = page.waitForResponse((r) => /ListeDicisions/i.test(r.url()), { timeout: CONFIG.TIMEOUT_MS }).then((r) => r.finished()).then(() => true, () => false)
       if (await submitBtn.count() > 0) {
         await submitBtn.first().click({ timeout: 5000 }).catch(() => {})
       }
@@ -356,6 +358,9 @@ export class MahakimScraper {
       if (await tabProc.count() > 0) {
         await tabProc.first().click({ timeout: 4000 }).catch(() => {})
       }
+
+      if (!(await Promise.race([proceduresRecues, sleep(15000).then(() => false)]))) logger.warn(`Procédures non reçues à temps pour ${refDossier(numeroDossier)}`)
+      await sleep(300) // affichage par le portail
 
       // 4) Attendre que le PANNEAU de لائحة الإجراءات ait des lignes, OU "لا توجد".
       //    Signal fiable de fin de chargement AJAX (et pas n'importe quel tbody).

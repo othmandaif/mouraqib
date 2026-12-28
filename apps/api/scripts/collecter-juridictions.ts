@@ -14,10 +14,10 @@
  * Lecture seule : aucune donnée n'est envoyée à mahakim à part ces recherches de listes.
  */
 import { chromium, Page, Locator } from 'playwright'
-import { copyFileSync, mkdirSync, writeFileSync } from 'fs'
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'fs'
 import { join } from 'path'
 
-const URL_MAHAKIM = process.env.MAHAKIM_URL || 'https://www.mahakim.ma/#/suivi/dossier-suivi'
+const URL_MAHAKIM = process.env.MAHAKIM_URL || 'https://www.mahakim.ma/suivi/dossier-suivi'
 const SORTIE = join(__dirname, '..', 'collecte-mahakim')
 // Un code représentatif par type de juridiction (le code détermine les listes proposées)
 const CODES: Record<string, string> = { ordinaire: '1201', famille: '1626', penal: '2101', commerce: '8201', administratif: '7101' }
@@ -136,20 +136,28 @@ async function capture(page: Page, nom: string) {
       await page.keyboard.press('Escape')
       console.log(`   ${cours.length} cours d'appel`)
 
-      for (const nom of cours) {
-        const entree = { nom, tribunaux: null as string[] | null }
-        r.cours.push(entree)
+      // La liste des tribunaux n'est demandée qu'au CHANGEMENT de cour, case cochée : la première cour est donc relue à la fin
+      const lues = new Map<string, { nom: string; tribunaux: string[] | null }>()
+      for (const nom of cours.length > 1 ? [...cours, cours[0]] : cours) {
+        if (lues.get(nom)?.tribunaux?.length) continue
+        const entree = lues.get(nom) ?? { nom, tribunaux: null as string[] | null }
+        if (!lues.has(nom)) { lues.set(nom, entree); r.cours.push(entree) }
         if (!(await ouvrir(page, ddCa)) || !(await choisir(page, nom))) { console.log(`   ! sélection impossible : ${nom}`); continue }
         await pause(500)
         let coche = false
         for (let essai = 0; essai < 3 && !coche; essai++) { coche = await cocherTribunaux(page); if (!coche) await pause(1000) }
         if (!coche) { console.log(`   (pas de case « tribunaux de 1re instance » pour ${nom})`); continue }
         await pause(500)
-        const ddTp = await menu(page, 'tribunaux_primaires', 1)
-        if (!ddTp || !(await ouvrir(page, ddTp))) { entree.tribunaux = []; continue }
-        entree.tribunaux = await lireOptions(page)
-        await page.keyboard.press('Escape')
-        console.log(`   ${nom} → ${entree.tribunaux.length} tribunaux`)
+        // Le menu s'ouvre parfois avant l'arrivée de la liste (surtout pour la première cour) : on le rouvre
+        for (let essai = 0; essai < 4 && !entree.tribunaux?.length; essai++) {
+          if (essai) await pause(3000)
+          const ddTp = await menu(page, 'tribunaux_primaires', 1)
+          if (!ddTp || !(await ouvrir(page, ddTp))) continue
+          entree.tribunaux = await lireOptions(page)
+          await page.keyboard.press('Escape')
+        }
+        console.log(`   ${nom} → ${entree.tribunaux?.length ?? 0} tribunaux`)
+        await pause(3000) // mahakim refuse les demandes trop rapprochées (429)
       }
     } catch (e) {
       r.erreur = (e as Error).message
@@ -161,7 +169,10 @@ async function capture(page: Page, nom: string) {
 
   writeFileSync(join(SORTIE, 'reseau.json'), JSON.stringify(reseau, null, 2))
   if (process.argv.includes('--ecrire')) {
-    const erreurs = Object.entries(resultat).filter(([, v]) => v.erreur || !v.cours.length)
+    // Liste non reçue (mahakim lent ou 429) : l'écrire ferait disparaître des tribunaux de l'app (cas de Casablanca et Rabat, commerce)
+    const actuel = JSON.parse(readFileSync(join(__dirname, '..', 'src', 'services', 'juridictions', 'mahakim.json'), 'utf8')) as typeof resultat
+    const connus = (type: string, nom: string) => actuel[type]?.cours.find((c) => c.nom === nom)?.tribunaux?.length ?? 0
+    const erreurs = Object.entries(resultat).filter(([type, v]) => v.erreur || !v.cours.length || v.cours.some((c) => !c.tribunaux || (!c.tribunaux.length && connus(type, c.nom))))
     if (erreurs.length) console.log(`\n⚠ Référentiel NON mis à jour : collecte incomplète (${erreurs.map(([t]) => t).join(', ')}).`)
     else { copyFileSync(join(SORTIE, 'juridictions.json'), join(__dirname, '..', 'src', 'services', 'juridictions', 'mahakim.json')); console.log('\nRéférentiel de l\'app mis à jour : src/services/juridictions/mahakim.json') }
   }

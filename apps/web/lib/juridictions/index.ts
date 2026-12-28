@@ -15,7 +15,7 @@ import { analyser, ville, noms, type TypeJur, type Qualif } from './noms'
 export type { TypeJur }
 
 /** Date réelle de la dernière modification du contenu de ces pages (lastmod du sitemap). */
-export const MAJ_JURIDICTIONS = '2026-12-20'
+export const MAJ_JURIDICTIONS = '2026-12-28'
 
 export const HUB_JURIDICTIONS = { ar: '/محاكم-المغرب', arRoute: '/mahakim-almaghrib', fr: '/fr/tribunaux-maroc' }
 

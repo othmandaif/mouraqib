@@ -16,8 +16,14 @@ describe('référentiel des juridictions mahakim', () => {
 
   it('code commercial : seulement les cours de commerce', () => {
     const { cours } = juridictionsPour('8210')
-    expect(cours.length).toBe(5)
-    expect(cours.every((c) => c.nom.includes('التجارية'))).toBe(true)
+    expect(cours.length).toBe(6)
+    expect(cours.every((c) => /التجاري/.test(c.nom))).toBe(true)
+  })
+
+  it('aucune cour sans liste de tribunaux (Casablanca et Rabat, commerce, avaient disparu)', () => {
+    for (const code of ['1201', '1626', '2101', '8201', '7101']) expect(juridictionsPour(code).cours.filter((c) => c.tribunaux === null)).toEqual([])
+    expect(libellesMahakim('8201', '', 'المحكمة التجارية بالدار البيضاء')).toEqual({ courAppel: 'محكمة الاستئناف التجارية بالدار البيضاء', tribunalPrimaire: 'المحكمة التجارية بالدار البيضاء' })
+    expect(libellesMahakim('8201', '', 'المحكمة التجارية بالرباط')?.courAppel).toBe('محكمة الاستئناف التجارية بالدار البيضاء')
   })
 
   it('dossier 2026/8210/283 : Marrakech commerce + Béni Mellal (cas réel signalé)', () => {
