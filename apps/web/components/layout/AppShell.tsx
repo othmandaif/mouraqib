@@ -23,7 +23,7 @@ import { Visite } from '@/components/aide/Visite'
 import { useReglage } from '@/components/aide/confort'
 import {
   Home, FolderOpen, Clock, Bell, Calendar, Menu, X, Sparkles, FileText, SlidersHorizontal, LogOut, Search, Users, Inbox, Wallet, Activity, ShieldCheck,
-  Contact, BookUser, GraduationCap, Handshake, Receipt, Lock, Plus, ChevronRight, ChevronLeft, Newspaper, HelpCircle } from 'lucide-react'
+  Contact, LayoutDashboard, KanbanSquare, BookUser, GraduationCap, Handshake, Receipt, Lock, Plus, ChevronRight, ChevronLeft, Newspaper, HelpCircle } from 'lucide-react'
 
 interface AppShellProps { children: React.ReactNode }
 
@@ -68,18 +68,24 @@ const BOTTOM_ADMIN = [
   { href: '/admin/compta', label: 'المحاسبة', Icon: Wallet },
   { href: '/admin/sante', label: 'النظام', Icon: Activity },
 ]
-// Commercial indépendant : seulement son espace (l'API lui refuse tout le reste)
+// Commercial indépendant : seulement son espace (l'API lui refuse tout le reste), en français uniquement
 const NAV_COMMERCIAL: { section?: string; items: NavItem[] }[] = [
   { items: [
-    { href: '/commercial', label: 'الرئيسية', Icon: Home },
-    { href: '/commercial/avocats', label: 'محامون للاتصال', Icon: Contact },
-    { href: '/commercial/clients', label: 'زبنائي', Icon: Users },
-    { href: '/commercial/recompense', label: 'مكافآتي', Icon: Wallet },
-    { href: '/commercial/formation', label: 'التكوين', Icon: GraduationCap },
+    { href: '/commercial', label: 'Tableau de bord', Icon: LayoutDashboard },
+    { href: '/commercial/avocats', label: 'Avocats', Icon: Contact },
+    { href: '/commercial/pipeline', label: 'Pipeline', Icon: KanbanSquare },
+    { href: '/commercial/clients', label: 'Mes clients', Icon: Users },
+    { href: '/commercial/factures', label: 'Mes factures', Icon: Receipt },
+    { href: '/commercial/formation', label: 'Formation', Icon: GraduationCap },
   ] },
-  { items: [{ href: '/commercial/compte', label: 'حسابي', Icon: SlidersHorizontal }] },
+  { items: [{ href: '/commercial/compte', label: 'Mon compte', Icon: SlidersHorizontal }] },
 ]
-const BOTTOM_COMMERCIAL = NAV_COMMERCIAL[0].items.filter((i) => i.href !== '/commercial/recompense')
+const BOTTOM_COMMERCIAL: NavItem[] = [
+  { href: '/commercial', label: 'Accueil', Icon: LayoutDashboard },
+  { href: '/commercial/avocats', label: 'Avocats', Icon: Contact },
+  { href: '/commercial/clients', label: 'Clients', Icon: Users },
+  { href: '/commercial/factures', label: 'Factures', Icon: Receipt },
+]
 // Pages ouvertes au compte admin ; le reste (dossiers, délais, agenda, assistant…) le renvoie vers /admin
 const PAGES_ADMIN = ['/admin'] // ni notifications, ni paramètres d'avocat, ni abonnement
 // Droit exigé par une page (même table que le menu) : une rubrique masquée ne s'ouvre pas non plus par son lien
@@ -410,7 +416,7 @@ export function AppShell({ children }: AppShellProps) {
 
         <main className="mp-main">
           <div className="mp-dtop">
-            {interne ? <span style={{ fontSize: 14, fontWeight: 600, color: '#0E5A4E', background: '#E3F0EC', borderRadius: 999, padding: '6px 14px' }}>{t(commercial ? 'فضاء المندوب التجاري' : 'فضاء الإدارة')}</span> : (
+            {interne ? <span style={{ fontSize: 14, fontWeight: 600, color: '#0E5A4E', background: '#E3F0EC', borderRadius: 999, padding: '6px 14px' }}>{commercial ? 'Espace commercial' : t('فضاء الإدارة')}</span> : (
               <button type="button" className="mp-dsearch" data-visite="recherche" onClick={() => setRecherche(true)} aria-label={t('بحث سريع (Ctrl K)')}>
                 <Search size={18} strokeWidth={1.8} aria-hidden />{t('ابحث عن ملف، موكل، فاتورة…')}<kbd aria-hidden>Ctrl K</kbd>
               </button>

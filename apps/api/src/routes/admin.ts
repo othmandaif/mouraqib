@@ -19,7 +19,7 @@ import { lienActivation } from '../services/auth/activation'
 import { creerFicheDepuisDemande } from '../services/annuaire/fiches'
 import { recompenserParrain } from '../services/abonnements/parrainage'
 import commerciauxRouter, { commercialValide } from './adminCommerciaux'
-import { ETATS_FINIS, lierProspect, suiviParTelephone, telephoneNormalise } from '../services/commercial/prospects'
+import { ETATS_FINIS, delierProspect, majProspect, suiviParTelephone, telephoneNormalise } from '../services/commercial/prospects'
 import { enregistrerCommission } from '../services/commercial/commissions'
 const router = Router()
 /** Comptes de l'équipe (administrateurs, commerciaux) : absents des listes de comptes d'avocats. */
@@ -176,9 +176,11 @@ async function dossiersParCabinet(cabinetIds: (string | null)[]) {
 router.get('/comptes', async (req: AuthRequest, res: Response): Promise<void> => {
   if (req.query.vue === 'demandes') {
     const users = await prisma.user.findMany({ where: { role: HORS_EQUIPE, statut: 'EN_ATTENTE' }, select: SELECT_COMPTE, orderBy: { createdAt: 'desc' }, take: 500 })
-    // Sans lien personnel, un commercial suit peut-être déjà ce numéro : proposé à l'activation, l'admin décide
-    const suivis = await suiviParTelephone(users.filter((u) => !u.commercial).map((u) => u.telephone))
-    res.json(users.map((u) => ({ ...formaterCompte(u, new Map()), commercialSuggere: suivis.get(telephoneNormalise(u.telephone) ?? '') ?? null })))
+    // Commercial nommé par l'avocat, et commercial qui suit déjà ce numéro : proposés à l'activation, l'admin décide
+    const suivis = await suiviParTelephone(users.map((u) => u.telephone))
+    const nomme = (u: LigneCompte) => (u.demande as { commercialId?: string } | null)?.commercialId ?? ''
+    const nommes = new Map((await prisma.user.findMany({ where: { role: 'COMMERCIAL', id: { in: users.map(nomme).filter(Boolean) } }, select: { id: true, prenom: true, nom: true } })).map((c) => [c.id, c]))
+    res.json(users.map((u) => ({ ...formaterCompte(u, new Map()), commercialDeclare: nommes.get(nomme(u)) ?? null, commercialSuggere: suivis.get(telephoneNormalise(u.telephone) ?? '') ?? null })))
     return
   }
   const page = Math.max(1, Number(req.query.page) || 1)
@@ -315,7 +317,7 @@ router.post('/comptes', async (req: AuthRequest, res: Response): Promise<void> =
       estFondateur: d.estFondateur, prixMensuel: d.prixMensuel ?? null, note: d.note,
     },
   })
-  await lierProspect(user.id)
+  await majProspect(user.id)
   res.status(201).json({ id: user.id, lienActivation: await lienActivation(user.id), motDePasseProvisoire: provisoire })
 })
 
@@ -380,6 +382,7 @@ router.post('/comptes/:id/paiements', async (req: AuthRequest, res: Response): P
     await tx.abonnement.update({ where: { id: a.id }, data: { payeJusquAu, dateFin: finCouverture({ ...a, payeJusquAu }) } })
     await enregistrerCommission(tx, { id: p.id, montant, mois, clientId: req.params.id, plan: a.plan })
   })
+  await majProspect(req.params.id)
   await recompenserParrain(req.params.id) // essai ouvert sans validation : le parrain est récompensé au premier paiement
   res.json({ ok: true, payeJusquAu })
 })
@@ -411,7 +414,7 @@ const ActivationSchema = z.object({
   essaiJours: z.number().int().min(0).max(365).default(0), // geste commercial : jours offerts d'une offre payante
   note: z.string().max(1000).optional(),
   maxDossiers: champLimite,
-  commercialId: z.string().max(40).nullable().optional(), // absent : inchangé (lien personnel du commercial)
+  commercialId: z.string().max(40).nullable().optional(), // absent : inchangé
 })
 
 // Demande traitée (après l'appel) : le compte s'ouvre avec l'offre choisie ; l'avocat se connecte avec son mot de passe
@@ -441,14 +444,16 @@ router.post('/comptes/:id/activer', async (req: AuthRequest, res: Response): Pro
     })
   })
   await creerFicheDepuisDemande(u.id).catch((e) => logger.error(`Fiche d'annuaire non créée (${u.id}): ${(e as Error).message}`))
-  await lierProspect(u.id)
+  await majProspect(u.id)
   const parrainRecompense = await recompenserParrain(u.id)
   res.json({ ok: true, parrainRecompense })
 })
 
 // Demande refusée (doublon, pas avocat…) : supprimée, on ne garde pas de données inutiles
 router.delete('/demandes/:id', async (req: AuthRequest, res: Response): Promise<void> => {
-  const r = await prisma.user.deleteMany({ where: { id: req.params.id, statut: 'EN_ATTENTE', dossiers: { none: {} } } })
+  const where = { id: req.params.id, statut: 'EN_ATTENTE' as const, dossiers: { none: {} } }
+  if (await prisma.user.count({ where })) await delierProspect(req.params.id)
+  const r = await prisma.user.deleteMany({ where })
   if (!r.count) { res.status(404).json({ error: 'Demande introuvable' }); return }
   res.json({ ok: true })
 })

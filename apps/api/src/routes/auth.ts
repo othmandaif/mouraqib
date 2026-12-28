@@ -14,7 +14,7 @@ import { PLANS_VENDUS, droitsDe, estBloque, ouverture, secretaireSeulement } fro
 import { emailConfigure, envoyerEmail, messageCodeReinitialisation, messageSimple } from '../services/email/emailService'
 import { lienActivation } from '../services/auth/activation'
 import { SPECIALITES, champVille } from '../services/annuaire/fiches'
-import { lierProspect } from '../services/commercial/prospects'
+import { majProspect } from '../services/commercial/prospects'
 import { logger } from '../utils/logger'
 
 const router = Router()
@@ -47,6 +47,7 @@ const RegisterSchema = z.object({
   // Fiche dans l'annuaire public : créée à l'activation, seulement si l'avocat l'a demandée et déclare l'accord du bâtonnier
   annuaire: z.object({ ville: champVille }).optional(),
   parrain: z.string().trim().toUpperCase().max(20).optional(), // code de parrainage (lien d'un confrère)
+  commercialId: z.string().max(40).optional(), // « Qui vous a accompagné ? » : réponse de l'avocat, validée ensuite par l'administrateur
 })
 
 const LoginSchema = z.object({
@@ -93,8 +94,7 @@ router.post('/register', limiter('inscription-ip', 20, 3600), limiter('inscripti
     return
   }
 
-  const { email, password, nom, prenom, telephone, invitation, barreau, ville, structure, nbDossiers, message, langue, cabinet, specialites, jours, moment, parrain, offre, annuaire } = parse.data
-  const demande = { ville, structure, nbDossiers, message, cabinet, specialites, jours, moment, offre, annuaire }
+  const { email, password, nom, prenom, telephone, invitation, barreau, ville, structure, nbDossiers, message, langue, cabinet, specialites, jours, moment, parrain, offre, annuaire, commercialId } = parse.data
   // Seulement les fournisseurs d'e-mail courants (gmail, outlook…) : pas d'adresses jetables
   if (!emailAutorise(email)) { res.status(400).json({ error: 'Adresse e-mail non acceptée' }); return }
 
@@ -117,10 +117,10 @@ router.post('/register', limiter('inscription-ip', 20, 3600), limiter('inscripti
 
   // Code inconnu : l'inscription continue sans parrain, une faute de frappe ne doit pas bloquer un avocat
   const parrainCompte = !inv && parrain ? await prisma.user.findFirst({ where: { codeParrainage: parrain, statut: 'ACTIF' }, select: { id: true, role: true } }) : null
-  // Même lien pour un confrère (un mois offert) et pour un commercial (commission) : le rôle décide
-  const parCommercial = parrainCompte?.role === 'COMMERCIAL'
-  const parrainId = parCommercial ? undefined : parrainCompte?.id
-  const commercialId = parCommercial ? parrainCompte.id : undefined
+  // Un commercial n'est jamais « parrain » : son client le nomme à l'inscription, l'administrateur valide (admin.ts, /activer)
+  const parrainId = parrainCompte && parrainCompte.role !== 'COMMERCIAL' ? parrainCompte.id : undefined
+  const declare = !inv && commercialId ? await prisma.user.findFirst({ where: { id: commercialId, role: 'COMMERCIAL', statut: 'ACTIF' }, select: { id: true } }) : null
+  const demande = { ville, structure, nbDossiers, message, cabinet, specialites, jours, moment, offre, annuaire, commercialId: declare?.id }
   const passwordHash = await bcrypt.hash(password, 12)
   // Membre invité par un cabinet client : actif tout de suite, droits du rôle.
   // Inscription depuis le site : offre gratuite, ouverte après validation (ou tout de suite, voir validationManuelle).
@@ -129,7 +129,7 @@ router.post('/register', limiter('inscription-ip', 20, 3600), limiter('inscripti
   const user = await prisma.$transaction(async (tx) => {
     const u = await tx.user.create({
       data: {
-        email, passwordHash, nom, prenom, telephone, barreau, langue: langue ?? 'ar', parrainId, commercialId,
+        email, passwordHash, nom, prenom, telephone, barreau, langue: langue ?? 'ar', parrainId,
         ...(inv
           ? { cabinetId: inv.invitant.cabinetId, role: inv.role, activeAt: new Date(), ...(inv.role === 'SECRETAIRE' ? { droitsRetires: [...DROITS_RETIRES_SECRETAIRE] } : {}) }
           : manuel
@@ -143,11 +143,17 @@ router.post('/register', limiter('inscription-ip', 20, 3600), limiter('inscripti
     return u
   })
   if (inv) await prisma.invitation.update({ where: { id: inv.id }, data: { accepteeAt: new Date() } })
-  if (!inv && !manuel) await lierProspect(user.id)
+  if (!inv) await majProspect(user.id)
   if (manuel) { res.status(201).json({ message: 'Compte créé', enAttente: true, suivi: jetonSuivi(user.id) }); return }
 
   // Session ouverte tout de suite : l'avocat arrive sur le parcours de bienvenue
   res.status(201).json({ message: 'Compte créé', enAttente: false, ...(await ouvrirSession(user, req, res, true)) })
+})
+
+/** Commerciaux proposés à l'inscription (« Qui vous a accompagné ? ») : prénom et initiale seulement, la liste est publique. */
+router.get('/commerciaux', limiter('commerciaux-publics', 60, 3600), async (_req: Request, res: Response): Promise<void> => {
+  const l = await prisma.user.findMany({ where: { role: 'COMMERCIAL', statut: 'ACTIF' }, select: { id: true, prenom: true, nom: true }, orderBy: { prenom: 'asc' } })
+  res.json(l.map((c) => ({ id: c.id, nom: `${c.prenom} ${c.nom.charAt(0).toUpperCase()}.` })))
 })
 
 /** État d'une demande d'inscription (page « demande en cours », sans session) : jeton de suivi reçu à l'inscription. */

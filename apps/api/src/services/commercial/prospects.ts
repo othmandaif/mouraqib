@@ -11,14 +11,15 @@ export function telephoneNormalise(v: string | null | undefined): string | null 
   return m ? `+212${m[1]}` : null
 }
 
-export const VUES = ['a_contacter', 'miens', 'rappels'] as const
+export const VUES = ['tous', 'a_contacter', 'miens', 'rappels'] as const
 export type Vue = (typeof VUES)[number]
 
-/** Un prospect pris en charge par un autre commercial n'est jamais montré : deux personnes n'appellent pas le même avocat. */
+/** La liste est commune : chaque commercial voit tous les avocats et leur état. Seul celui qui suit un avocat change son état (routes/commercial.ts). */
 export function filtreVue(vue: Vue, commercialId: string, finDuJour: Date): Prisma.ProspectWhereInput {
+  if (vue === 'tous') return {}
   if (vue === 'miens') return { commercialId }
   if (vue === 'rappels') return { commercialId, etat: { notIn: ETATS_FINIS }, rappelAt: { lte: finDuJour } }
-  return { commercialId: null, etat: { notIn: ETATS_FINIS } }
+  return { commercialId: null, compteId: null, etat: { notIn: ETATS_FINIS } }
 }
 
 export const ImportSchema = z.object({
@@ -47,10 +48,27 @@ export async function suiviParTelephone(telephones: (string | null)[]): Promise<
   return new Map(l.map((p) => [p.telephone, p.commercial!]))
 }
 
-/** Compte ouvert : la fiche du même numéro passe à « client » et sort de la liste à contacter. */
-export async function lierProspect(compteId: string): Promise<void> {
-  const u = await prisma.user.findUnique({ where: { id: compteId }, select: { telephone: true, commercialId: true, prospectOrigine: { select: { id: true } } } })
-  const telephone = telephoneNormalise(u?.telephone)
-  if (!u || !telephone || u.prospectOrigine) return
-  await prisma.prospect.updateMany({ where: { telephone, compteId: null }, data: { compteId, etat: 'CLIENT', rappelAt: null, ...(u.commercialId ? { commercialId: u.commercialId } : {}) } })
+/**
+ * Met à jour la fiche de l'avocat qui a ce compte (même numéro) : « inscrit » dès l'inscription, « client » au premier paiement.
+ * La liste étant commune, tous les commerciaux voient le nouvel état. À appeler après chaque inscription, activation, rattachement ou paiement.
+ */
+export async function majProspect(compteId: string): Promise<void> {
+  const u = await prisma.user.findUnique({ where: { id: compteId }, select: { telephone: true, commercialId: true } })
+  if (!u) return
+  const telephone = telephoneNormalise(u.telephone)
+  const p = await prisma.prospect.findUnique({ where: { compteId } })
+    ?? (telephone ? await prisma.prospect.findFirst({ where: { telephone, compteId: null } }) : null)
+  if (!p) return
+  const paye = await prisma.paiement.count({ where: { statut: 'REUSSI', abonnement: { userId: compteId } } })
+  const etat: EtatProspect = paye ? 'CLIENT' : 'INSCRIT'
+  await prisma.$transaction([
+    prisma.prospect.update({ where: { id: p.id }, data: { compteId, etat, ...(u.commercialId ? { commercialId: u.commercialId } : {}), ...(paye ? { rappelAt: null } : {}) } }),
+    ...(etat !== p.etat ? [prisma.suiviProspect.create({ data: { prospectId: p.id, etat } })] : []), // sans auteur : changement automatique
+  ])
+}
+
+/** Demande refusée : l'avocat redevient un contact à suivre. */
+export async function delierProspect(compteId: string): Promise<void> {
+  await prisma.prospect.updateMany({ where: { compteId, commercialId: null }, data: { compteId: null, etat: 'A_APPELER' } })
+  await prisma.prospect.updateMany({ where: { compteId }, data: { compteId: null, etat: 'INTERESSE' } })
 }

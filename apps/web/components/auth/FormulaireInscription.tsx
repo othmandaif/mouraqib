@@ -74,6 +74,10 @@ export function FormulaireInscription({ invitation = '', titre = 'h1' }: { invit
   const [annuaire, setAnnuaire] = useState(false)
   // Offre choisie sur la page des tarifs (?offre=), lue après l'affichage : la page est générée d'avance
   const [offre, setOffre] = useState<(typeof PLANS)[number]>()
+  // « Qui vous a accompagné ? » : question posée seulement s'il y a des commerciaux ; l'équipe valide ensuite la réponse
+  const [commerciaux, setCommerciaux] = useState<{ id: string; nom: string }[]>([])
+  const [commercial, setCommercial] = useState('')
+  useEffect(() => { if (!invitation) apiFetch<{ id: string; nom: string }[]>('/auth/commerciaux').then(setCommerciaux).catch(() => {}) }, [invitation])
   useEffect(() => { const code = new URLSearchParams(window.location.search).get('offre'); setOffre(PLANS.find((p) => p.code === code)) }, [])
   const router = useRouter()
   const { t, tx, langue } = useLangue()
@@ -105,6 +109,7 @@ export function FormulaireInscription({ invitation = '', titre = 'h1' }: { invit
         ...(invitation ? { invitation } : {
           cabinet: form.cabinet.trim(), ville: form.ville.trim() || undefined, specialites, jours, moment: moment[0],
           nbDossiers: volume[0], offre: offre?.code, annuaire: annuaire ? { ville: villeSaisie(form.ville)!.code } : undefined,
+          commercialId: commercial || undefined,
           parrain: new URLSearchParams(window.location.search).get('parrain')?.slice(0, 20) || undefined, // lien d'invitation d'un confrère
         }),
       }
@@ -209,6 +214,12 @@ export function FormulaireInscription({ invitation = '', titre = 'h1' }: { invit
           </div>
           <fieldset className="ins-groupe"><legend>{t('تخصصاتكم')}</legend><Puces options={SPECIALITES} valeur={specialites} multiple onChange={setSpecialites} t={t} /></fieldset>
           <fieldset className="ins-groupe"><legend>{t('عدد الملفات الجارية')} <span className="ins-aide">({t('اختياري')})</span></legend><Puces options={VOLUMES} valeur={volume} onChange={setVolume} t={t} /></fieldset>
+          {commerciaux.length > 0 && <label className="mp-field"><span>{t('من رافقكم في التسجيل؟')} <span className="ins-aide">({t('اختياري')})</span></span>
+            <select className="mp-input" value={commercial} onChange={(e) => setCommercial(e.target.value)}>
+              <option value="">{t('لا أحد، سجّلت بنفسي')}</option>
+              {commerciaux.map((c) => <option key={c.id} value={c.id}>{c.nom}</option>)}
+            </select>
+          </label>}
           <div className="ins-info"><CalendarClock size={18} aria-hidden /><span><strong>{t('متى نتصل بكم؟')}</strong><br />{t('يراجع فريقنا كل حساب قبل تفعيله، ويتصل بكم في الوقت الذي تختارونه لتقديم البرنامج وإضافة ملفاتكم الأولى معكم.')}</span></div>
           <fieldset className="ins-groupe"><legend>{t('الأيام المناسبة')}</legend><Puces options={JOURS} valeur={jours} multiple onChange={setJours} t={t} /></fieldset>
           <fieldset className="ins-groupe"><legend>{t('الوقت المفضل')}</legend><Puces options={MOMENTS} valeur={moment} onChange={setMoment} t={t} /></fieldset>

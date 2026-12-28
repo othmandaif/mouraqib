@@ -54,15 +54,16 @@ model User {
   parrainRecompenseA DateTime? // sur le FILLEUL : date où son parrain a reçu son mois (jamais deux fois)
 
   // ─── Vente : commercial qui a amené ce client (sa commission est calculée à chaque paiement reçu) ───
-  commercialId      String?
-  commercial        User?           @relation("ClientsCommercial", fields: [commercialId], references: [id], onDelete: SetNull)
-  clientsCommercial User[]          @relation("ClientsCommercial")
-  prospects         Prospect[]      @relation("ProspectsCommercial")
-  prospectOrigine   Prospect?       @relation("ProspectCompte")
-  suivisProspect    SuiviProspect[]
-  commissions       Commission[]
-  /// Commercial : modules de formation terminés (codes de services/commercial/formation.ts)
-  formationFaite    String[]        @default([])
+  commercialId       String?
+  commercial         User?           @relation("ClientsCommercial", fields: [commercialId], references: [id], onDelete: SetNull)
+  clientsCommercial  User[]          @relation("ClientsCommercial")
+  prospects          Prospect[]      @relation("ProspectsCommercial")
+  prospectOrigine    Prospect?       @relation("ProspectCompte")
+  suivisProspect     SuiviProspect[]
+  commissions        Commission[]
+  coordonneesFacture Json? // commercial : adresse, ICE, IF, RIB imprimés sur ses factures
+  /// Commercial : modules de formation terminés (codes de apps/web/components/commercial/programme.json)
+  formationFaite     String[]        @default([])
 
   cabinet   Cabinet? @relation(fields: [cabinetId], references: [id])
   cabinetId String?
@@ -1093,6 +1094,7 @@ enum EtatProspect {
   A_RAPPELER
   INTERESSE
   RENDEZ_VOUS
+  INSCRIT // compte créé sur la plateforme
   CLIENT
   REFUSE
   NUMERO_FAUX

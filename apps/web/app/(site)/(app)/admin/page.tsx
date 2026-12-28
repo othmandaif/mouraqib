@@ -30,6 +30,7 @@ type Compte = {
   whatsappVerifie: boolean; whatsappActif: boolean; createdAt: string; dossiers: number; dossiersCabinet: number | null; derniereConnexion: string | null; cabinet: { nom: string } | null
   parrain?: { prenom: string; nom: string } | null
   commercial?: { id: string; prenom: string; nom: string } | null
+  commercialDeclare?: { id: string; prenom: string; nom: string } | null // nommé par l'avocat à l'inscription
   commercialSuggere?: { id: string; prenom: string; nom: string } | null // suit déjà ce numéro
   statut: 'EN_ATTENTE' | 'ACTIF' | 'DESACTIVE'; motifDesactivation: string | null; doitChangerMdp?: boolean
   demande: { ville?: string; structure?: string; nbDossiers?: string; message?: string; cabinet?: string; specialites?: string[]; jours?: string[]; moment?: string; offre?: Plan; annuaire?: { ville?: string } } | null
@@ -190,6 +191,7 @@ export default function AdminPage() {
                     {c.barreau && <><dt>{tr('الهيئة')}</dt><dd>{c.barreau}</dd></>}
                     {d.cabinet && <><dt>{tr('المكتب')}</dt><dd>{d.cabinet}</dd></>}
                     {c.parrain && <><dt>{tr('بدعوة من')}</dt><dd>{c.parrain.prenom} {c.parrain.nom}</dd></>}
+                    {c.commercialDeclare && <><dt>{tr('المندوب حسب المحامي')}</dt><dd>{c.commercialDeclare.prenom} {c.commercialDeclare.nom}</dd></>}
                     {c.commercial && <><dt>{tr('المندوب التجاري')}</dt><dd>{c.commercial.prenom} {c.commercial.nom}</dd></>}
                     {c.commercialSuggere && <><dt>{tr('يتابعه المندوب')}</dt><dd>{c.commercialSuggere.prenom} {c.commercialSuggere.nom}</dd></>}
                     {d.ville && <><dt>{tr('المدينة')}</dt><dd>{d.ville}</dd></>}
@@ -238,7 +240,7 @@ export default function AdminPage() {
             </div>
             <div className="ad-tblw ad-comptes">
               <table className="ad-tbl">
-                <thead><tr><th>{tr('المحامي')}</th><th>{tr('الاشتراك')}</th><th>{tr('الملفات')}</th><th>{tr('آخر دخول')}</th><th /></tr></thead>
+                <thead><tr><th>{tr('المحامي')}</th><th>{tr('الاشتراك')}</th><th>{tr('المندوب التجاري')}</th><th>{tr('الملفات')}</th><th>{tr('آخر دخول')}</th><th /></tr></thead>
                 <tbody>
                   {liste.map((c) => {
                     const a = c.abonnement
@@ -251,13 +253,14 @@ export default function AdminPage() {
                           <BadgeCompte c={c} />
                         </span></td>
                         <td><span style={{ display: 'inline-flex', flexDirection: 'column', gap: 2, alignItems: 'flex-start' }}><span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}><Offre a={a} /><BadgeEtat a={a} /></span>{a?.fin && <span style={{ fontSize: 12, color: '#5E6B67', whiteSpace: 'nowrap' }}>{tr('حتى')}{' '}<span className="num">{fmtDate(a.fin)}</span></span>}</span></td>
+                        <td>{c.commercial ? <bdi>{c.commercial.prenom} {c.commercial.nom}</bdi> : <span style={{ color: '#5E6B67' }}>—</span>}</td>
                         <td><Dossiers c={c} /></td>
                         <td style={{ color: '#5E6B67' }}>{c.derniereConnexion ? <span className="num">{fmtDate(c.derniereConnexion)}</span> : tr('لم يدخل')}</td>
                         <td><div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>{actions(c)}</div></td>
                       </tr>
                     )
                   })}
-                  {pageComptes && liste.length === 0 && <tr><td colSpan={5} style={{ color: '#5E6B67', padding: 20 }}>{tr('لا حسابات.')}</td></tr>}
+                  {pageComptes && liste.length === 0 && <tr><td colSpan={6} style={{ color: '#5E6B67', padding: 20 }}>{tr('لا حسابات.')}</td></tr>}
                 </tbody>
               </table>
             </div>
@@ -768,7 +771,7 @@ function FormDeblocage({ compte, onFermer, onPaiement, onOk }: { compte: Compte;
 }
 
 function FormActivation({ compte, onFermer, onOk }: { compte: Compte; onFermer: () => void; onOk: () => void }) {
-  const [f, setF] = useState({ plan: compte.demande?.offre ?? ('GRATUIT' as Plan), prix: '', essaiJours: '0', note: '', limite: '', commercialId: compte.commercial?.id ?? compte.commercialSuggere?.id ?? '' })
+  const [f, setF] = useState({ plan: compte.demande?.offre ?? ('GRATUIT' as Plan), prix: '', essaiJours: '0', note: '', limite: '', commercialId: compte.commercial?.id ?? compte.commercialDeclare?.id ?? compte.commercialSuggere?.id ?? '' })
   const { enCours, envoyer } = useEnvoi()
   const soumettre = (e: React.FormEvent) => {
     e.preventDefault()

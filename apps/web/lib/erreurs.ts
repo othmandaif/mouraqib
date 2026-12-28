@@ -73,6 +73,7 @@ const AR: [RegExp, string | ((m: RegExpMatchArray) => string)][] = [
   [/déjà suivi/i, 'مندوب آخر يتابع هذا المحامي، أو أصبح زبوناً.'],
   [/Commercial invalide/i, 'هذا المندوب غير موجود.'],
   [/Rien à verser/i, 'لا شيء للأداء عن هذا الشهر.'],
+  [/montant a changé/i, 'تغيّر المبلغ: أدّى زبون في هذه الأثناء. راجعوا الفاتورة ثم أكّدوا.'],
   [/colonnes Nom, Téléphone/i, 'تعذّرت قراءة الملف: يجب أن يتضمن أعمدة Nom وTéléphone وVille.'],
   [/Vidéo trop lourde/i, 'الفيديو كبير جداً (الحد الأقصى 200 ميغابايت).'],
   [/format MP4 attendue/i, 'المقبول: فيديو بصيغة MP4.'],

@@ -1,7 +1,7 @@
 'use client'
 // Administration › المندوبون التجاريون : comptes des commerciaux, récompenses à verser, liste à contacter, vidéos de formation.
 import { useRef, useState } from 'react'
-import { FileUp, GraduationCap, Handshake, KeyRound, ListPlus, Plus, Power, Trash2, Upload, UserRound, Wallet } from 'lucide-react'
+import { FileUp, GraduationCap, Handshake, KeyRound, ListPlus, Plus, Power, Receipt, Trash2, Upload, UserRound } from 'lucide-react'
 import { useApi } from '@/hooks/useApi'
 import { apiFetch } from '@/lib/api'
 import { erreurAr } from '@/lib/erreurs'
@@ -10,14 +10,12 @@ import { confirmer } from '@/components/ui/confirmer'
 import { EtatVide, IconeRonde, TitreCarte } from '@/components/ui/Visuels'
 import { fmtDate } from '@/components/legal/DeadlineCard'
 import { langueCourante, t as tr, tx } from '@/lib/langue'
-import { FORMATION } from '@/components/commercial/modules'
-import { srcVideo, type EtatModule } from '@/components/commercial/Formation'
-import { MoisCommissions, type Mois } from '@/components/commercial/Recompense'
-import { CODES_ETAT, Dh, ETATS, type Etat } from '@/components/commercial/commun'
+import { FORMATION, srcVideo, type EtatFormation } from '@/components/commercial/programme'
+import { CODES_ETAT, CarteFacture, Dh, ETATS, montant, type Etat, type Facture } from '@/components/commercial/commun'
 import { Panneau, PanneauAcces, useEnvoi, type Acces } from './commun'
 
 type Commercial = {
-  id: string; prenom: string; nom: string; email: string; telephone: string | null; statut: string; derniereConnexion: string | null; formation: { faits: number; total: number }
+  id: string; prenom: string; nom: string; email: string; telephone: string | null; statut: string; derniereConnexion: string | null; formationFaite: string[]
   prospects: number; clients: number; payants: number; recompenseMois: number; aVerser: number
 }
 
@@ -68,11 +66,11 @@ export function OngletCommerciaux() {
               <dt>{tr('الزبناء')}</dt><dd>{tx('{n}، منهم {p} يؤدون', { n: <span className="num">{c.clients}</span>, p: <span className="num">{c.payants}</span> })}</dd>
               <dt>{tr('مكافأة هذا الشهر')}</dt><dd><Dh c={c.recompenseMois} /></dd>
               <dt>{tr('للأداء')}</dt><dd><Dh c={c.aVerser} /></dd>
-              <dt>{tr('التكوين')}</dt><dd><span className="num">{c.formation.faits} / {c.formation.total}</span></dd>
+              <dt>{tr('التكوين')}</dt><dd><span className="num">{FORMATION.filter((m) => c.formationFaite.includes(m.code)).length} / {FORMATION.length}</span></dd>
               <dt>{tr('آخر دخول')}</dt><dd>{c.derniereConnexion ? <span className="num">{fmtDate(c.derniereConnexion)}</span> : tr('لم يدخل')}</dd>
             </dl>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 'auto' }}>
-              <button type="button" className="ad-btn" onClick={() => setDetail(c)}><Wallet size={15} aria-hidden />{tr('المكافآت')}</button>
+              <button type="button" className="ad-btn" onClick={() => setDetail(c)}><Receipt size={15} aria-hidden />{tr('الفواتير')}</button>
               {c.statut === 'ACTIF' && <button type="button" className="ad-btn" onClick={() => reinitialiser(c)}><KeyRound size={15} aria-hidden />{tr('كلمة مرور مؤقتة')}</button>}
               <button type="button" className="ad-btn" disabled={enCours} style={c.statut === 'ACTIF' ? { color: '#9B2C20' } : undefined} onClick={() => basculer(c)}><Power size={15} aria-hidden />{c.statut === 'ACTIF' ? tr('تعطيل') : tr('إعادة التفعيل')}</button>
             </div>
@@ -81,7 +79,7 @@ export function OngletCommerciaux() {
       <ListeAContacter />
       <VideosFormation />
       {ajout && <FormCommercial onFermer={() => setAjout(false)} onCree={(a) => { setAjout(false); setAcces(a); refetch() }} />}
-      {detail && <Recompenses c={detail} onFermer={() => setDetail(null)} onVerse={refetch} />}
+      {detail && <Factures c={detail} onFermer={() => setDetail(null)} onVerse={refetch} />}
       {acces && <PanneauAcces acces={acces} onFermer={() => setAcces(null)} admin />}
     </section>
   )
@@ -107,24 +105,28 @@ function FormCommercial({ onFermer, onCree }: { onFermer: () => void; onCree: (a
           <label className="ad-l">{tr('البريد الإلكتروني')}<input className="ad-in" type="email" required dir="ltr" value={f.email} onChange={set('email')} /></label>
           <label className="ad-l">{tr('الهاتف')}<input className="ad-in num" type="tel" required dir="ltr" placeholder="06…" value={f.telephone} onChange={set('telephone')} /></label>
         </div>
-        <p style={{ margin: 0, fontSize: 13, color: '#5E6B67', lineHeight: 1.7 }}>{tr('يرى المندوب لائحة المحامين للاتصال وزبناءه ومكافآته والتكوين فقط. لا يرى ملفات المحامين ولا موكليهم ولا هذه الإدارة.')}</p>
+        <p style={{ margin: 0, fontSize: 13, color: '#5E6B67', lineHeight: 1.7 }}>{tr('يرى المندوب لائحة المحامين المشتركة وزبناءه وفواتيره والتكوين فقط. لا يرى ملفات المحامين ولا موكليهم ولا هذه الإدارة.')}</p>
         <button type="submit" className="ad-btn p mp-action" style={{ minHeight: 48, justifyContent: 'center' }} disabled={enCours} aria-busy={enCours}>{tr('إنشاء الحساب')}</button>
       </form>
     </Panneau>
   )
 }
 
-function Recompenses({ c, onFermer, onVerse }: { c: Commercial; onFermer: () => void; onVerse: () => void }) {
-  const { data, refetch } = useApi<{ parMois: Mois[] }>(`/admin/commerciaux/${c.id}/commissions`)
+function Factures({ c, onFermer, onVerse }: { c: Commercial; onFermer: () => void; onVerse: () => void }) {
+  const { data, refetch } = useApi<{ factures: Facture[]; coordonnees: { rib?: string } | null }>(`/admin/commerciaux/${c.id}/factures`)
   const { enCours, envoyer } = useEnvoi()
-  const verser = async (m: Mois) => {
-    if (!(await confirmer({ message: tr('هل أديتم المكافأة إلى {prenom} {nom}؟ سيراها مؤداة في فضائه.', { prenom: c.prenom, nom: c.nom }), action: tr('نعم، أديتها') }))) return
-    envoyer(async () => { await apiFetch(`/admin/commerciaux/${c.id}/verser`, { method: 'POST', body: JSON.stringify({ mois: m.mois }) }); await refetch(); onVerse() }, tr('سُجّل الأداء.'))
+  const payer = async (f: Facture) => {
+    if (!(await confirmer({ message: tr('هل أديتم {m} درهم إلى {prenom} {nom}؟ ستظهر الفاتورة مدفوعة في فضائه.', { m: montant(f.total), prenom: c.prenom, nom: c.nom }), action: tr('نعم، أديتها') }))) return
+    envoyer(async () => { try { await apiFetch(`/admin/commerciaux/${c.id}/verser`, { method: 'POST', body: JSON.stringify({ mois: f.mois, total: f.total }) }) } finally { await refetch(); onVerse() } }, tr('سُجّل الأداء.'))
   }
   return (
-    <Panneau titre={tr('مكافآت {prenom} {nom}', { prenom: c.prenom, nom: c.nom })} onFermer={onFermer}>
-      {!data ? <span style={{ color: '#5E6B67' }}>{tr('جارٍ التحميل…')}</span> : data.parMois.length === 0 ? <EtatVide Icon={Wallet} texte={tr('لا مكافآت بعد.')} />
-        : data.parMois.map((m, i) => <MoisCommissions key={m.mois} m={m} ouvert={i === 0} action={m.reste > 0 && <button type="button" className="ad-btn p mp-action" style={{ minHeight: 44, marginTop: 10 }} disabled={enCours} onClick={() => verser(m)}>{tr('تسجيل أداء المكافأة')}</button>} />)}
+    <Panneau titre={tr('فواتير {prenom} {nom}', { prenom: c.prenom, nom: c.nom })} onFermer={onFermer}>
+      {!data ? <span style={{ color: '#5E6B67' }}>{tr('جارٍ التحميل…')}</span> : <>
+        {data.coordonnees?.rib && <span style={{ fontSize: 14 }}>RIB : <strong className="num">{data.coordonnees.rib}</strong></span>}
+        {data.factures.length === 0 ? <EtatVide Icon={Receipt} texte={tr('لا فواتير بعد.')} />
+          : data.factures.map((f, i) => <CarteFacture key={f.ref} f={f} ouvert={i === 0} pdf={`/api/admin/commerciaux/${c.id}/factures/${f.ref}/pdf`}
+            action={f.statut === 'NON_PAYEE' && <button type="button" className="ad-btn p mp-action" disabled={enCours} onClick={() => payer(f)}>{tr('تسجيل الأداء')}</button>} />)}
+      </>}
     </Panneau>
   )
 }
@@ -182,10 +184,13 @@ function ListeAContacter() {
 
 const PARTIE = 6 * 1024 * 1024 // sous la limite de l'API (PARTIE_MAX) et du relais web
 
+/** Deux vidéos par module : « <code>-ar » et « <code>-fr ». */
+const VIDEOS = FORMATION.flatMap((m, i) => (['ar', 'fr'] as const).map((langue) => ({ nom: `${m.code}-${langue}`, langue, numero: i + 1, titre: { ar: m.ar.titre, fr: m.fr.titre } })))
+
 function VideosFormation() {
   const l = langueCourante()
   const { toast } = useToast()
-  const { data, refetch } = useApi<EtatModule[]>('/commercial/formation')
+  const { data, refetch } = useApi<EtatFormation>('/commercial/formation')
   const champ = useRef<HTMLInputElement>(null)
   const [cible, setCible] = useState('')
   const [enCours, setEnCours] = useState<{ code: string; p: number } | null>(null)
@@ -197,10 +202,10 @@ function VideosFormation() {
       setEnCours({ code, p: Math.round((Math.min(debut + PARTIE, f.size) / f.size) * 100) })
     }
   }
-  /** Un fichier pour le module choisi, ou plusieurs d'un coup nommés « <code>.mp4 ». */
+  /** Un fichier pour le module choisi, ou plusieurs d'un coup nommés « <code>-<langue>.mp4 ». */
   const recevoir = async (fichiers: File[]) => {
-    const lots = cible ? [[cible, fichiers[0]] as const] : fichiers.map((f) => [f.name.replace(/\.mp4$/i, '').toLowerCase(), f] as const).filter(([c]) => FORMATION.some((m) => m.code === c))
-    if (!lots.length) { toast(tr('أسماء الملفات لا توافق المواضيع (مثال: mahakim.mp4).'), 'error'); return }
+    const lots = cible ? [[cible, fichiers[0]] as const] : fichiers.map((f) => [f.name.replace(/\.mp4$/i, '').toLowerCase(), f] as const).filter(([c]) => VIDEOS.some((v) => v.nom === c))
+    if (!lots.length) { toast(tr('أسماء الملفات لا توافق المواضيع (مثال: mahakim-fr.mp4).'), 'error'); return }
     try { for (const [code, f] of lots) { setEnCours({ code, p: 0 }); await envoyer(code, f) } toast(tr('أصبحت الفيديوهات متاحة: {n}', { n: lots.length }), 'success') }
     catch (e: any) { toast(erreurAr(e?.message), 'error') } finally { setEnCours(null); refetch() }
   }
@@ -212,17 +217,17 @@ function VideosFormation() {
   return (
     <section className="ad-card">
       <TitreCarte Icon={GraduationCap}>{tr('فيديوهات التكوين')}</TitreCarte>
-      <p style={{ margin: 0, fontSize: 15, color: '#3B4A47', lineHeight: 1.8 }}>{tr('فيديو MP4 لكل موضوع (200 ميغابايت على الأكثر). لا يراها إلا المندوبون.')}</p>
+      <p style={{ margin: 0, fontSize: 15, color: '#3B4A47', lineHeight: 1.8 }}>{tr('فيديو MP4 بالعربية وآخر بالفرنسية لكل موضوع (200 ميغابايت على الأكثر). لا يراها إلا المندوبون.')}</p>
       <input ref={champ} type="file" accept="video/mp4,.mp4" hidden onChange={(e) => { const f = [...(e.target.files ?? [])]; e.target.value = ''; if (f.length) recevoir(f) }} />
       <button type="button" className="ad-btn" style={{ minHeight: 44, alignSelf: 'flex-start' }} disabled={!!enCours} onClick={() => choisir('')}><Upload size={16} aria-hidden />{tr('إضافة عدة فيديوهات دفعة واحدة')}</button>
       <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-        {FORMATION.map((m, i) => { const e = data?.find((x) => x.code === m.code); return (
-          <li key={m.code} style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', padding: '10px 0', borderTop: '1px solid #EEEAE1' }}>
-            <span style={{ flex: '1 1 240px', display: 'flex', flexDirection: 'column' }}><span><span className="num">{i + 1}</span>. {m.titre[l]}</span><span dir="ltr" style={{ fontSize: 13, color: '#5E6B67', textAlign: 'start' }}>{m.code}.mp4</span></span>
-            {enCours?.code === m.code ? <span role="status" style={{ fontSize: 14 }}>{tx('جارٍ الإرسال… {p}', { p: <span className="num">{enCours.p}%</span> })}</span> : <>
-              {e?.video && <a className="ad-btn" href={srcVideo(e)} target="_blank" rel="noopener">{tr('مشاهدة')}</a>}
-              <button type="button" className="ad-btn" disabled={!!enCours} onClick={() => choisir(m.code)}><Upload size={15} aria-hidden />{e?.video ? tr('استبدال') : tr('إضافة الفيديو')}</button>
-              {e?.video && <button type="button" className="ad-btn" style={{ color: '#9B2C20' }} disabled={!!enCours} aria-label={tr('حذف فيديو «{titre}»', { titre: m.titre[l] })} onClick={() => supprimer(m.code, m.titre[l])}><Trash2 size={15} aria-hidden /></button>}
+        {VIDEOS.map(({ nom, titre, numero, langue }) => { const enLigne = !!data?.videos[nom]; return (
+          <li key={nom} style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', padding: '10px 0', borderTop: '1px solid #EEEAE1' }}>
+            <span style={{ flex: '1 1 240px', display: 'flex', flexDirection: 'column' }}><span><span className="num">{numero}</span>. {titre[l]} · {langue === 'ar' ? 'العربية' : 'Français'}</span><span dir="ltr" style={{ fontSize: 13, color: '#5E6B67', textAlign: 'start' }}>{nom}.mp4</span></span>
+            {enCours?.code === nom ? <span role="status" style={{ fontSize: 14 }}>{tx('جارٍ الإرسال… {p}', { p: <span className="num">{enCours.p}%</span> })}</span> : <>
+              {enLigne && <a className="ad-btn" href={srcVideo(data!, nom)} target="_blank" rel="noopener">{tr('مشاهدة')}</a>}
+              <button type="button" className="ad-btn" disabled={!!enCours} onClick={() => choisir(nom)}><Upload size={15} aria-hidden />{enLigne ? tr('استبدال') : tr('إضافة الفيديو')}</button>
+              {enLigne && <button type="button" className="ad-btn" style={{ color: '#9B2C20' }} disabled={!!enCours} aria-label={tr('حذف فيديو «{titre}»', { titre: `${titre[l]} (${langue})` })} onClick={() => supprimer(nom, `${titre[l]} (${langue})`)}><Trash2 size={15} aria-hidden /></button>}
             </>}
           </li>) })}
       </ul>
