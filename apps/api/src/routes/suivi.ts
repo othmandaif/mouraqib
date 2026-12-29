@@ -1,5 +1,6 @@
 import { Router, Request, Response } from 'express'
 import { StatutDossier, TypeEvenement } from '@prisma/client'
+import { compteBloque } from '../services/abonnements/rappelsAbonnement'
 import { prisma } from '../utils/prisma'
 import { limiter } from '../middleware/securite'
 import { idDuJeton } from '../services/partage/lienSuivi'
@@ -23,8 +24,9 @@ const ETAPE: Partial<Record<TypeEvenement, string>> = {
 async function partageValide(req: Request) {
   const id = idDuJeton(String(req.params.jeton ?? '').slice(0, 120))
   if (!id) return null
-  const p = await prisma.partageDossier.findUnique({ where: { id }, include: { dossier: { select: { id: true, user: { select: { statut: true, suppressionDemandeeAt: true } } } } } })
-  return p && p.expireAt > new Date() && p.dossier.user.statut === 'ACTIF' && !p.dossier.user.suppressionDemandeeAt ? p : null
+  const p = await prisma.partageDossier.findUnique({ where: { id }, include: { dossier: { select: { id: true, user: { select: { id: true, statut: true, suppressionDemandeeAt: true } } } } } })
+  return p && p.expireAt > new Date() && p.dossier.user.statut === 'ACTIF' && !p.dossier.user.suppressionDemandeeAt
+    && !(await compteBloque(p.dossier.user.id)) ? p : null // compte bloqué : dossier plus suivi, la page montrerait un état périmé
 }
 
 router.use((_req, res, next) => { res.setHeader('Cache-Control', 'private, no-store'); res.setHeader('X-Robots-Tag', 'noindex, nofollow'); next() })

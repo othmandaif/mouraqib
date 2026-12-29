@@ -1,6 +1,6 @@
 'use client'
 
-import { BellRing, Database, Lock, LogOut, Mail, MessageCircle, Phone, RefreshCw, type LucideIcon } from 'lucide-react'
+import { BellOff, Database, Lock, LogOut, Mail, MessageCircle, Phone, RefreshCw, type LucideIcon } from 'lucide-react'
 import { IconeRonde } from '@/components/ui/Visuels'
 import { fmtDate } from '@/components/legal/DeadlineCard'
 import { useToast } from '@/components/Toast'
@@ -34,7 +34,7 @@ export function CompteBloque({ abo, membre, onVerifier, onSortir }: { abo?: Abon
           {membre && <p style={{ margin: 0, fontSize: 15, lineHeight: 1.7, color: '#3B4A47' }}>{tr('اشتراك المكتب بيد مسؤوله: أخبروه بهذا التوقف.')}</p>}
         </div>
         <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <Point Icon={BellRing} titre={tr('تنبيهات آجالكم مستمرة')} texte={tr('نواصل مراقبة ملفاتكم المسجّلة ونرسل تنبيهاتها كالمعتاد، حتى لا يفوتكم أجل.')} />
+          <Point Icon={BellOff} titre={tr('توقفت المتابعة والتنبيهات')} texte={tr('لا نراقب ملفاتكم على محاكم ولا نرسل أي تنبيه خلال التوقف: تابعوا آجالكم بأنفسكم. بعد التجديد نجلب لكم كل ما استجدّ.')} />
           <Point Icon={Database} titre={tr('بياناتكم محفوظة')} texte={tr('لم يُحذف شيء. تحتاجون نسخة منها أو حذفها؟ راسلونا.')} />
         </ul>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>

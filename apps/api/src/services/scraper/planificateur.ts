@@ -1,4 +1,5 @@
 import { prisma } from '../../utils/prisma'
+import { compteSuivi } from '../abonnements/suivi'
 import { cleSync, enAttenteApresEchec } from './santeMahakim'
 import { scraperQueue } from '../../jobs/queues'
 import { logger } from '../../utils/logger'
@@ -31,8 +32,8 @@ type Niveau = keyof typeof INTERVALLE
 export async function planifierScraping({ force = false, userId }: { force?: boolean; userId?: string } = {}): Promise<number> {
   const maintenant = Date.now()
   const dossiers = await prisma.dossier.findMany({
-    // Comptes désactivés ou en attente : plus de synchronisation (coût mahakim et WhatsApp)
-    where: { estActif: true, user: { statut: 'ACTIF' }, ...(userId ? { userId } : {}) },
+    // Comptes désactivés, en attente ou bloqués (abonnement terminé) : plus de synchronisation (coût mahakim et WhatsApp)
+    where: { estActif: true, user: await compteSuivi(), ...(userId ? { userId } : {}) },
     select: { id: true, numeroDossier: true, tribunal: true, derniereVerif: true, createdAt: true },
   })
   if (!dossiers.length) return 0

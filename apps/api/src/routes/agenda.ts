@@ -1,5 +1,6 @@
 import { Router, Request, Response } from 'express'
 import { randomBytes } from 'crypto'
+import { compteBloque } from '../services/abonnements/rappelsAbonnement'
 import { prisma } from '../utils/prisma'
 import { requireAuth, AuthRequest } from '../middleware/auth'
 import { limiter } from '../middleware/securite'
@@ -39,7 +40,7 @@ const jjmm = (d: Date) => jourMaroc(d).split('-').reverse().join('/')
 router.get('/:fichier', limiter('agenda-ics', 60, 3600, (r) => r.params?.fichier), async (req: Request, res: Response): Promise<void> => {
   const jeton = /^([\w-]{20,64})\.ics$/.exec(String(req.params.fichier))?.[1]
   const u = jeton ? await prisma.user.findUnique({ where: { calendarToken: jeton }, select: { id: true, cabinetId: true, statut: true, langue: true } }) : null
-  if (!u || u.statut !== 'ACTIF') { res.status(404).send('Not found'); return }
+  if (!u || u.statut !== 'ACTIF' || await compteBloque(u.id)) { res.status(404).send('Not found'); return }
   // Même périmètre que l'agenda de l'application : tout le cabinet
   const equipe = u.cabinetId ? (await prisma.user.findMany({ where: { cabinetId: u.cabinetId }, select: { id: true } })).map((x) => x.id) : [u.id]
   const depuis = new Date(Date.now() - 60 * 86_400_000)

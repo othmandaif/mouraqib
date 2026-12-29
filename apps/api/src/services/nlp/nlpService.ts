@@ -1,4 +1,5 @@
 import { prisma } from '../../utils/prisma'
+import { compteSuivi } from '../abonnements/suivi'
 import { classifyWithRules, peutOuvrirDelai } from './arabicRulesClassifier'
 import { TypeEvenement } from '@prisma/client'
 import { classifyWithLLM } from './llmClassifier'
@@ -27,7 +28,7 @@ export class NLPService {
 
   private async traiterLot(): Promise<{ lus: number; classes: number }> {
     const evenements = await prisma.evenement.findMany({
-      where: { estTraite: false, typeEvenement: null },
+      where: { estTraite: false, typeEvenement: null, dossier: { user: await compteSuivi() } },
       take: BATCH_SIZE,
       orderBy: { createdAt: 'asc' },
     })

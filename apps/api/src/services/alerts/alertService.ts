@@ -1,5 +1,6 @@
 import { CanalAlerte, TypeAlerte, StatutAlerte, TypeEvenement, Prisma } from '@prisma/client'
 import { prisma } from '../../utils/prisma'
+import { compteSuivi } from '../abonnements/suivi'
 import { WhatsAppService } from '../whatsapp/whatsappService'
 import { numeroAlertes, ROLES_CLIENTS } from '../whatsapp/numero'
 import { composerBulletin, type Nouvelle } from './bulletin'
@@ -27,7 +28,7 @@ const estUrgente = (e: { camp: string; dateLimite: Date } | null) => !!e && e.ca
 const ESPACEMENT_MS = 3 * 3_600_000
 /** File WhatsApp. ECHEC = abandon définitif ; les urgentes restent EN_ATTENTE jusqu'à MAX_TENTATIVES_URGENT. */
 const EN_FILE = {
-  canal: CanalAlerte.WHATSAPP, statut: StatutAlerte.EN_ATTENTE, tentatives: { lt: MAX_TENTATIVES_URGENT }, user: { statut: 'ACTIF' },
+  canal: CanalAlerte.WHATSAPP, statut: StatutAlerte.EN_ATTENTE, tentatives: { lt: MAX_TENTATIVES_URGENT },
 } satisfies Prisma.AlerteWhereInput
 
 /**
@@ -65,7 +66,8 @@ function texteJugementEnAttente(j: { datePublicationGreffe: Date; resultat: stri
  * Alertes MalafiPro (design V2) :
  * - chaque alerte existe en IN_APP (page « التنبيهات ») ; WhatsApp en plus selon les préférences ;
  * - les délais de l'adversaire (SURVEILLER) suivent la ligne « آجال الخصم » ;
- * - pas de WhatsApp pendant les heures calmes, sauf délai à agir sous 48 h.
+ * - pas de WhatsApp pendant les heures calmes, sauf délai à agir sous 48 h ;
+ * - compte désactivé ou bloqué (abonnement terminé) : ni création ni envoi, sur aucun canal (compteSuivi).
  */
 export class AlertService {
   private cachePrefs = new Map<string, Preferences>()
@@ -115,7 +117,7 @@ export class AlertService {
     const jugements = await prisma.evenement.findMany({
       where: {
         typeEvenement: { in: ['JUGEMENT_RENDU', 'ORDONNANCE_RENDUE'] }, estTraite: true, dateNotification: null,
-        datePublicationGreffe: { gte: depuis }, dossier: { estActif: true },
+        datePublicationGreffe: { gte: depuis }, dossier: { estActif: true, user: await compteSuivi() },
         alertes: { none: { message: 'jugement:attente-notification' } },
       },
       include: { dossier: { select: { id: true, numeroDossier: true, user: { select: { id: true, whatsappNumero: true, role: true, whatsappVerifie: true, telephone: true } } } } },
@@ -149,7 +151,7 @@ export class AlertService {
     // Téléphone délié (WAHA) : les alertes attendent la reconnexion au lieu d'épuiser leurs tentatives
     if (!(await whatsapp.pret())) { logger.error('WhatsApp déconnecté : alertes gardées en attente'); return }
     const fin = Date.now() + 4 * 60_000
-    const enFile = await prisma.alerte.findMany({ where: EN_FILE, distinct: ['userId'], select: { userId: true }, orderBy: { userId: 'asc' } })
+    const enFile = await prisma.alerte.findMany({ where: { ...EN_FILE, user: await compteSuivi() }, distinct: ['userId'], select: { userId: true }, orderBy: { userId: 'asc' } })
     for (const urgent of [true, false]) {
       for (const { userId } of enFile) {
         if (Date.now() > fin) return // la suite part au passage suivant
@@ -177,7 +179,7 @@ export class AlertService {
   private async envoyerEmailsEnAttente(): Promise<void> {
     if (!emailConfigure()) return
     const alertes = await prisma.alerte.findMany({
-      where: { canal: CanalAlerte.EMAIL, statut: StatutAlerte.EN_ATTENTE, tentatives: { lt: MAX_TENTATIVES }, user: { statut: 'ACTIF' } },
+      where: { canal: CanalAlerte.EMAIL, statut: StatutAlerte.EN_ATTENTE, tentatives: { lt: MAX_TENTATIVES }, user: await compteSuivi() },
       include: {
         user: { select: { email: true, prenom: true, langue: true } },
         dossier: { select: { id: true, numeroDossier: true } },
@@ -276,7 +278,7 @@ export class AlertService {
   async traiterNouveauxEvenements(): Promise<void> {
     this.cachePrefs.clear()
     const evenements = await prisma.evenement.findMany({
-      where: { estNouvel: true, estTraite: true },
+      where: { estNouvel: true, estTraite: true, dossier: { user: await compteSuivi() } },
       include: { dossier: { include: { user: { select: { id: true, whatsappNumero: true, role: true, whatsappVerifie: true, telephone: true } } } } },
     })
 
@@ -317,7 +319,7 @@ export class AlertService {
     if (!echeanceIds.length) return
     this.cachePrefs.clear()
     const echeances = await prisma.echeance.findMany({
-      where: { id: { in: echeanceIds }, estExpire: false },
+      where: { id: { in: echeanceIds }, estExpire: false, dossier: { user: await compteSuivi() } },
       include: { dossier: { include: { user: { select: { id: true, whatsappNumero: true, role: true, whatsappVerifie: true, telephone: true } } } } },
     })
     for (const e of echeances) {
@@ -336,8 +338,9 @@ export class AlertService {
    */
   async genererAlertesDelaisCritiques(): Promise<void> {
     this.cachePrefs.clear()
+    const dossier = { user: await compteSuivi() }
     const echeances = await prisma.echeance.findMany({
-      where: { estComplete: false, estExpire: false, dateLimite: { lte: new Date(Date.now() + 31 * JOUR_MS) } },
+      where: { dossier, estComplete: false, estExpire: false, dateLimite: { lte: new Date(Date.now() + 31 * JOUR_MS) } },
       select: {
         id: true, dossierId: true, dateLimite: true, camp: true,
         dossier: { select: { user: { select: { id: true, whatsappNumero: true, role: true, whatsappVerifie: true, telephone: true } } } },
@@ -382,7 +385,7 @@ export class AlertService {
     // « ذكّروني يوم … » : requête à part. Dans la boucle ci-dessus, un rappel posé sur un délai à plus de
     // 31 jours ou déjà expiré (délai de l'adversaire à surveiller, par ex.) ne partait jamais.
     const persos = await prisma.echeance.findMany({
-      where: { estComplete: false, rappelAt: { lte: new Date() } },
+      where: { dossier, estComplete: false, rappelAt: { lte: new Date() } },
       select: { id: true, dossierId: true, camp: true, dossier: { select: { user: { select: { id: true, whatsappNumero: true, role: true, whatsappVerifie: true, telephone: true } } } } },
     })
     for (const e of persos) {
@@ -400,7 +403,7 @@ export class AlertService {
 
   /** Signale un dossier que mahakim n'a pas pu synchroniser (après toutes les tentatives). */
   async alerterEchecSync(dossierId: string): Promise<void> {
-    const d = await prisma.dossier.findUnique({ where: { id: dossierId }, select: { userId: true } })
+    const d = await prisma.dossier.findFirst({ where: { id: dossierId, user: await compteSuivi() }, select: { userId: true } })
     if (!d) return
     const recent = await prisma.alerte.findFirst({
       where: { dossierId, typeAlerte: TypeAlerte.RAPPORT_SYNC, createdAt: { gte: new Date(Date.now() - JOUR_MS) } },

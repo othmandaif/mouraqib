@@ -93,7 +93,7 @@ export interface Droits extends Omit<Offre, 'prix'> { plan: PlanAbonnement }
 /**
  * Ce que le compte peut faire aujourd'hui. Sans abonnement, expiré ou bloqué : limites de l'offre gratuite (un compte bloqué
  * est en plus refusé par requireAuth ; ici, cela arrête l'assistant et les rapports automatiques).
- * Rien n'est supprimé : les dossiers déjà suivis restent surveillés et alertés dans tous les cas.
+ * Rien n'est supprimé. Offre gratuite ou expirée : les dossiers déjà suivis restent surveillés et alertés. Compte bloqué : tout s'arrête (suivi.ts).
  */
 export function droitsDe(a: (Couverture & Pick<Abonnement, 'maxDossiers' | 'estFondateur'>) | null, maintenant = new Date()): Droits {
   const gratuit = { plan: 'GRATUIT' as const, ...OFFRES.GRATUIT }

@@ -27,8 +27,8 @@ export async function alerterFinsAbonnement(): Promise<number> {
       ? fr ? 'Votre période offerte est terminée. Sans abonnement, votre compte passe à l’offre gratuite : vos dossiers restent suivis, mais l’assistant et les ajouts s’arrêtent.'
         : 'انتهت الفترة المهداة. دون اشتراك، ينتقل حسابكم إلى العرض المجاني: تبقى ملفاتكم متابَعة، ويتوقف المساعد وإضافة الملفات.'
       : a.payeJusquAu
-        ? fr ? `Votre abonnement se termine le ${jour(fin)}. Contactez-nous pour le renouveler : après cette date, votre compte est bloqué jusqu’au renouvellement. Vos données sont conservées.`
-          : `ينتهي اشتراككم يوم ${jour(fin)}. تواصلوا معنا للتجديد: بعد هذا التاريخ يُوقف حسابكم حتى التجديد. بياناتكم محفوظة.`
+        ? fr ? `Votre abonnement se termine le ${jour(fin)}. Contactez-nous pour le renouveler : après cette date, votre compte est bloqué, et le suivi de vos dossiers et vos alertes s’arrêtent jusqu’au renouvellement. Vos données sont conservées.`
+          : `ينتهي اشتراككم يوم ${jour(fin)}. تواصلوا معنا للتجديد: بعد هذا التاريخ يُوقف حسابكم، وتتوقف متابعة ملفاتكم وتنبيهاتها حتى التجديد. بياناتكم محفوظة.`
         : fr ? `Votre période offerte se termine le ${jour(fin)}. Sans abonnement, votre compte passera à l’offre gratuite : vos dossiers restent suivis et les alertes continuent.`
           : `تنتهي الفترة المهداة يوم ${jour(fin)}. دون اشتراك ينتقل حسابكم إلى العرض المجاني: تبقى ملفاتكم متابَعة وتستمر التنبيهات.`
     await prisma.alerte.create({
@@ -50,5 +50,5 @@ export const abonnementActif = (userId: string, cabinetId?: string | null) => pr
   orderBy: { dateDebut: 'desc' },
 })
 
-/** Abonnement payé terminé : le compte (et tout son cabinet) n'a plus accès à rien. */
+/** Abonnement payé terminé : le compte (et tout son cabinet) n'a plus accès à rien et n'est plus suivi (voir suivi.ts). */
 export const compteBloque = async (userId: string) => estBloque(await abonnementDe(userId))

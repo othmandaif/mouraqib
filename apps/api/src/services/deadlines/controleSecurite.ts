@@ -1,5 +1,6 @@
 import { CanalAlerte, StatutAlerte, TypeAlerte } from '@prisma/client'
 import { prisma } from '../../utils/prisma'
+import { compteSuivi } from '../abonnements/suivi'
 import { redisConnection } from '../../jobs/queues'
 import { logger } from '../../utils/logger'
 import { joursCalendaires } from '../../utils/dateMaroc'
@@ -53,17 +54,21 @@ export interface RapportSante {
 /** @param agir false = simple lecture (écran admin), true = crée aussi les alertes (job horaire). */
 export async function controleSecurite(agir = true): Promise<RapportSante> {
   const maintenant = Date.now()
+  const user = await compteSuivi() // comptes désactivés ou bloqués : plus suivis, donc rien à signaler
 
   // 1. Dossiers non synchronisés
   const whereNonSync = {
-    estActif: true,
+    estActif: true, user,
     OR: [
       { derniereVerif: { lt: new Date(maintenant - ALERTE_SYNC_MS) } },
       { derniereVerif: null, createdAt: { lt: new Date(maintenant - 6 * H) } },
     ],
   }
+  // Compte rouvert depuis moins d'un jour : ses dossiers n'ont pas été lus pendant le blocage, ce n'est pas une panne
+  const recent = { abonnements: { some: { updatedAt: { gte: new Date(maintenant - 24 * H) } } } }
+  const rouvert = { derniereVerif: { not: null }, user: { OR: [recent, { cabinet: { membres: { some: recent } } }] } }
   const [nonSync, nbNonSync, mahakim, file] = await Promise.all([
-    prisma.dossier.findMany({ where: whereNonSync, select: { id: true }, take: 500 }),
+    prisma.dossier.findMany({ where: { AND: [whereNonSync, { NOT: rouvert }] }, select: { id: true }, take: 500 }),
     prisma.dossier.count({ where: whereNonSync }),
     etatMahakim(),
     scraperQueue.getJobCounts('waiting', 'prioritized', 'active', 'delayed').catch(() => ({} as Record<string, number>)),
@@ -75,7 +80,7 @@ export async function controleSecurite(agir = true): Promise<RapportSante> {
 
   // 2. Événements à vérifier (classement impossible) : une alerte par événement, une seule fois
   const aVerifier = !agir ? [] : await prisma.evenement.findMany({
-    where: { sousType: 'A_VERIFIER', alertes: { none: { message: 'verif:classification' } } },
+    where: { sousType: 'A_VERIFIER', dossier: { user }, alertes: { none: { message: 'verif:classification' } } },
     select: { id: true, dossierId: true, dossier: { select: { userId: true } } },
     take: 200,
   })
@@ -95,11 +100,11 @@ export async function controleSecurite(agir = true): Promise<RapportSante> {
     return { nom, dernierPassage: t ? new Date(t).toISOString() : null, enRetard: !t || maintenant - t > SEUILS[nom] }
   }))
   const [evenementsEnAttente, evenementsAVerifier, alertesWhatsappEchouees24h, urgents] = await Promise.all([
-    prisma.evenement.count({ where: { estTraite: false, createdAt: { lt: new Date(maintenant - 2 * H) } } }),
+    prisma.evenement.count({ where: { estTraite: false, dossier: { user }, createdAt: { lt: new Date(maintenant - 2 * H) } } }),
     prisma.evenement.count({ where: { sousType: 'A_VERIFIER' } }),
     prisma.alerte.count({ where: { canal: CanalAlerte.WHATSAPP, statut: StatutAlerte.ECHEC, createdAt: { gte: new Date(maintenant - 24 * H) } } }),
     prisma.echeance.findMany({
-      where: { camp: 'AGIR', estComplete: false, estExpire: false, dateLimite: { lte: new Date(maintenant + 3 * 24 * H) }, dossier: { user: { role: { in: ROLES_CLIENTS } } } },
+      where: { camp: 'AGIR', estComplete: false, estExpire: false, dateLimite: { lte: new Date(maintenant + 3 * 24 * H) }, dossier: { user: { ...user, role: { in: ROLES_CLIENTS } } } },
       select: { dateLimite: true, dossier: { select: { user: { select: { id: true, nom: true, prenom: true, telephone: true, role: true, whatsappNumero: true, whatsappVerifie: true } } } } },
     }),
   ])

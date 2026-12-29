@@ -1,5 +1,6 @@
 import { chromium, Browser, BrowserContext, Page, Locator } from 'playwright'
 import * as cheerio from 'cheerio'
+import { compteSuivi } from '../abonnements/suivi'
 import { prisma } from '../../utils/prisma'
 import { logger, refDossier } from '../../utils/logger'
 import { instantMaroc } from '../../utils/dateMaroc'
@@ -542,8 +543,8 @@ export class MahakimScraper {
    *   (« مزامنة الآن » de l'avocat, ou jumeau d'un autre avocat lu juste avant).
    */
   async scraperUnDossier(dossierId: string, ignorerSiVerifieDepuisMs = 0): Promise<number> {
-    const dossier = await prisma.dossier.findUnique({ where: { id: dossierId }, select: { id: true, numeroDossier: true, tribunal: true, derniereVerif: true } })
-    if (!dossier) return 0
+    const dossier = await prisma.dossier.findFirst({ where: { id: dossierId, user: await compteSuivi() }, select: { id: true, numeroDossier: true, tribunal: true, derniereVerif: true } })
+    if (!dossier) return 0 // supprimé, ou compte désactivé ou bloqué depuis la mise en file
     if (ignorerSiVerifieDepuisMs && dossier.derniereVerif && Date.now() - dossier.derniereVerif.getTime() < ignorerSiVerifieDepuisMs) return 0
     return this.synchroniser(dossier)
   }
@@ -580,7 +581,7 @@ export class MahakimScraper {
     }
     await effacerEchecDossier(cle)
     const jumeaux = await prisma.dossier.findMany({
-      where: { numeroDossier: dossier.numeroDossier, tribunal: dossier.tribunal, estActif: true },
+      where: { numeroDossier: dossier.numeroDossier, tribunal: dossier.tribunal, estActif: true, user: await compteSuivi() },
       select: { id: true },
     })
     const ids = jumeaux.length ? jumeaux.map((j) => j.id) : [dossier.id]

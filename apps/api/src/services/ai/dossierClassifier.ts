@@ -1,4 +1,5 @@
 import { TypeProcedure, StatutDossier } from '@prisma/client'
+import { compteSuivi } from '../abonnements/suivi'
 import { prisma } from '../../utils/prisma'
 import { DeadlineService } from '../deadlines/deadlineService'
 import { askDeepseek, limiterTexte } from './deepseek'
@@ -81,7 +82,7 @@ export async function analyserDossiersAvecNouveautes(): Promise<void> {
   // d'enregistrement de l'acte (createdAt) : la date du greffe est souvent antérieure à l'analyse,
   // et les nouveaux actes ne déclenchaient jamais de nouvelle analyse.
   const dossiers = await prisma.dossier.findMany({
-    where: { estActif: true, evenements: { some: {} } },
+    where: { estActif: true, evenements: { some: {} }, user: await compteSuivi() },
     select: {
       id: true,
       analyseAt: true,

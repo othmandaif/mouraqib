@@ -8,7 +8,7 @@ import { z } from 'zod'
 import bcrypt from 'bcryptjs'
 import { randomBytes } from 'crypto'
 import { OFFRES, PLANS_VENDUS as PLANS, estOffreCabinet, etatAbonnement, ouverture, prixDe, prolonger, finCouverture, estBloque, finOfferte } from '../services/abonnements/offres'
-import { finDeDelai } from '../utils/dateMaroc'
+import { ABONNEMENT_BLOQUE, reprendreSuivi } from '../services/abonnements/suivi'
 import { supprimerCompteDefinitivement } from '../services/auth/suppression'
 import { Prisma } from '@prisma/client'
 import { logger } from '../utils/logger'
@@ -153,11 +153,6 @@ function formaterCompte({ abonnements, sessions, _count, cabinetId, ...u }: Lign
     } : null,
   }
 }
-/** Même règle que estBloque(), pour une recherche en base : payé un jour, et toute couverture finie avant aujourd'hui (Maroc). */
-const BLOQUES = () => {
-  const jour = new Date(finDeDelai(new Date(), -1).getTime() + 1000) // aujourd'hui à minuit
-  return { statut: 'ACTIF', plan: { not: 'GRATUIT' }, payeJusquAu: { lt: jour }, OR: [{ essaiJusquAu: null }, { essaiJusquAu: { lt: jour } }] } satisfies Prisma.AbonnementWhereInput
-}
 async function dossiersParCabinet(cabinetIds: (string | null)[]) {
   const ids = [...new Set(cabinetIds.filter((x): x is string => !!x))]
   const l = ids.length ? await prisma.dossier.groupBy({ by: ['userId'], where: { estActif: true, user: { cabinetId: { in: ids } } }, _count: true }) : []
@@ -190,7 +185,7 @@ router.get('/comptes', async (req: AuthRequest, res: Response): Promise<void> =>
   const where: Prisma.UserWhereInput = {
     role: HORS_EQUIPE,
     statut: filtre === 'actifs' ? 'ACTIF' : filtre === 'desactives' ? 'DESACTIVE' : { not: 'EN_ATTENTE' },
-    ...(filtre === 'bloques' ? { statut: 'ACTIF' as const, abonnements: { some: BLOQUES() } } : {}),
+    ...(filtre === 'bloques' ? { statut: 'ACTIF' as const, abonnements: { some: ABONNEMENT_BLOQUE() } } : {}),
     ...(q ? { OR: ['prenom', 'nom', 'email', 'telephone', 'barreau'].map((k) => ({ [k]: { contains: q, mode: 'insensitive' } })) } : {}),
   }
   const [total, users] = await Promise.all([
@@ -360,6 +355,7 @@ router.patch('/comptes/:id/abonnement', async (req: AuthRequest, res: Response):
     data: r.plan === 'GRATUIT' ? { essaiJusquAu: null, payeJusquAu: null, dateFin: null }
       : { dateFin: finCouverture({ ...r, dateFin: null }) ?? (change || !r.dateFin ? new Date() : r.dateFin) },
   })
+  if (a && estBloque(a) && !estBloque(await prisma.abonnement.findUnique({ where: { id: a.id } }))) await reprendreSuivi()
   res.json({ ok: true })
 })
 
@@ -382,6 +378,7 @@ router.post('/comptes/:id/paiements', async (req: AuthRequest, res: Response): P
     await tx.abonnement.update({ where: { id: a.id }, data: { payeJusquAu, dateFin: finCouverture({ ...a, payeJusquAu }) } })
     await enregistrerCommission(tx, { id: p.id, montant, mois, clientId: req.params.id, plan: a.plan })
   })
+  if (estBloque(a)) await reprendreSuivi()
   await majProspect(req.params.id)
   await recompenserParrain(req.params.id) // essai ouvert sans validation : le parrain est récompensé au premier paiement
   res.json({ ok: true, payeJusquAu })
@@ -398,6 +395,7 @@ router.post('/comptes/:id/debloquer', async (req: AuthRequest, res: Response): P
   if (!a || !estBloque(a)) { res.status(409).json({ error: 'Ce compte n’est pas bloqué' }); return }
   const fin = finOfferte(parse.data.jours)
   await prisma.abonnement.update({ where: { id: a.id }, data: { essaiJusquAu: fin, dateFin: fin } })
+  await reprendreSuivi()
   res.json({ ok: true, jusquAu: fin })
 })
 

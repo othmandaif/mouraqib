@@ -1,5 +1,6 @@
 import { Evenement, Dossier, Prisma, TypeDelai, NatureJugement, RoleClient, CampDelai, TypeProcedure, ResultatJugement } from '@prisma/client'
 import { prisma } from '../../utils/prisma'
+import { compteSuivi } from '../abonnements/suivi'
 import { calculerDelais, campPour, delaiApplicable, deduireResultat, exigeNotification, TYPES_AVEC_DELAIS, TYPES_EXIGEANT_NOTIFICATION } from './delaiRules'
 import { logger } from '../../utils/logger'
 import { finDeJourMaroc } from '../../utils/dateMaroc'
@@ -48,6 +49,7 @@ export class DeadlineService {
         typeEvenement: { in: TYPES_AVEC_DELAIS },
         estTraite: true,
         echeancesGenerees: { none: {} },
+        dossier: { user: await compteSuivi() },
         // Jugement / ordonnance : une fois la date de notification connue (T-02). Exceptions récentes dont le délai court
         // du prononcé : décision pénale, refus d'une ordonnance sur requête (sans date de notification à attendre).
         OR: [
