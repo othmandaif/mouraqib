@@ -1,6 +1,6 @@
 # Délais de recours : fiche de relecture pour un avocat
 
-État au 23 décembre 2026. **Ces règles ont été préparées par une IA à partir des textes et de sources juridiques en ligne. Aucun avocat inscrit au barreau ne les a encore validées.** Cette fiche sert à les faire relire en une demi-heure : cocher, corriger, signer.
+État au 29 décembre 2026. **Ces règles ont été préparées par une IA à partir des textes et de sources juridiques en ligne. Aucun avocat inscrit au barreau ne les a encore validées.** Cette fiche sert à les faire relire en une demi-heure : cocher, corriger, signer.
 
 ## Principe retenu
 
@@ -21,6 +21,10 @@ La loi 58.25 (dahir 1.26.07, Bulletin officiel n° 7485 du 23 février 2026) est
 | Appel du refus d'une ordonnance sur requête | 15 j (art. 148, sources) | 7 j (art. 225, lu) | **prononcé** | ☐ |
 | Opposition à une injonction de payer | 15 j (art. 161, à confirmer : 8 j dans une version ancienne) | 15 j (art. 239, lu) | notification | ☐ |
 | Opposition à un jugement par défaut **non susceptible d'appel** | 10 j (art. 130, sources) | 15 j (art. 200, lu) | notification | ☐ |
+| Appel du jugement rendu sur opposition à une injonction de payer | 15 j (art. 155 et s., **à confirmer**) | **15 j** (art. 242, lu) | notification | ☐ |
+| Appel d'un jugement sur la compétence matérielle seule | 10 j (art. 16, **à confirmer**) | **10 j** (art. 27, lu) | notification | ☐ |
+| Appel, état civil | 30 j, délai court non trouvé, **à vérifier** | **15 j** (art. 279, sources) | notification | ☐ |
+| Difficultés des entreprises : appel et cassation | 10 j (art. 764 et 766 code de commerce, lus) | idem | notification (prononcé pour le syndic et le parquet) | ☐ |
 | Cassation | 30 j (art. 358 ; administratif : art. 16 loi 80-03, sources) | 30 j (art. 380, sources) | notification | ☐ |
 | Pénal : appel, opposition, cassation | 10 j (art. 400, 393, 527 CPP) **à confirmer** | idem | prononcé, ou notification si le jugement est par défaut | ☐ |
 
@@ -44,7 +48,7 @@ Les jours fériés sont dans `feries.json` (2024 à 2028). Les fêtes religieuse
 6. Cassation exclue sous 30 000 DH et pour certains loyers (art. 375) : le logiciel ne la filtre pas. ☐
 7. Exceptions en matière familiale pour la cassation ; opposition contre un arrêt d'appel rendu par défaut. ☐
 8. Point de départ en cas de notification électronique ou d'affichage. ☐
-9. Difficultés des entreprises : appel en 10 jours, une seule source, non codé. ☐
+9. Délais courts ajoutés le 29 décembre 2026 : le logiciel les reconnaît aux mots du jugement ou à l'objet du dossier (« الأمر بالأداء », « الاختصاص النوعي », « الحالة المدنية », « مسطرة التصفية »…). Ces mots suffisent-ils ? Lire l'article 279 au Bulletin officiel. ☐
 10. Jugement prononcé en présence des parties : la remise de la copie à l'audience vaut-elle toujours notification (art. 111) ? ☐
 
 ## Ce que le logiciel ne calcule pas
@@ -59,6 +63,10 @@ Tierce opposition, rétractation, appel incident, saisies et exécution, prescri
 - Loi 58.25 commentée : https://www.bibliotdroit.com/2026/08/5825_01127137499.html
 - Calcul « كامل » et jurisprudence sur l'art. 512 : https://www.bibliotdroit.com/2020/05/blog-post_861.html
 - Appel commercial sous la loi 58.25 : https://khayateihoussaini.com/delai-appel-matiere-commerciale-loi-58-25/
+
+- Code de procédure civile 58.25, copie du ministère de la Justice (articles 27, 204, 230, 239, 242) : https://adala.justice.gov.ma (fichier du 10/03/2026)
+- Délais de recours de la loi 58.25 (articles 242, 279, 602) : https://www.qanony.net/2026/12/ajal-alisti2naf-58-25.html et https://www.bibliotdroit.com/2026/09/5825_01006590312.html
+- Difficultés des entreprises, articles 763 à 766 du code de commerce : texte de la loi 73-17 voté par la Chambre des conseillers, https://www.chambredesconseillers.ma
 
 ## Relecture
 

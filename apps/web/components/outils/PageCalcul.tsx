@@ -22,8 +22,8 @@ export function entreesSitemapOutils() {
 }
 
 const LIGNES = {
-  ar: [['الاستئناف، مدني', '30 يوماً', '30 يوماً'], ['الاستئناف، أسرة', '15 يوماً', '30 يوماً'], ['الاستئناف، تجاري', '15 يوماً', '30 يوماً (احتياطاً: 15)'], ['الاستئناف، إداري', '30 يوماً', '30 يوماً'], ['الاستئناف، اجتماعي', '30 يوماً', '30 يوماً'], ['الاستئناف، استعجالي', '15 يوماً', '15 يوماً'], ['التعرض على الأمر بالأداء', '15 يوماً', '15 يوماً'], ['التعرض على حكم غيابي غير قابل للاستئناف', '10 أيام', '15 يوماً'], ['النقض', '30 يوماً', '30 يوماً']],
-  fr: [['Appel, civil', '30 jours', '30 jours'], ['Appel, famille', '15 jours', '30 jours'], ['Appel, commercial', '15 jours', '30 jours (par prudence : 15)'], ['Appel, administratif', '30 jours', '30 jours'], ['Appel, social', '30 jours', '30 jours'], ['Appel, référé', '15 jours', '15 jours'], ['Opposition à une injonction de payer', '15 jours', '15 jours'], ['Opposition à un jugement par défaut non susceptible d’appel', '10 jours', '15 jours'], ['Cassation', '30 jours', '30 jours']],
+  ar: [['الاستئناف، مدني', '30 يوماً', '30 يوماً'], ['الاستئناف، أسرة', '15 يوماً', '30 يوماً'], ['الاستئناف، تجاري', '15 يوماً', '30 يوماً (احتياطاً: 15)'], ['الاستئناف، إداري', '30 يوماً', '30 يوماً'], ['الاستئناف، اجتماعي', '30 يوماً', '30 يوماً'], ['الاستئناف، استعجالي', '15 يوماً', '15 يوماً'], ['التعرض على الأمر بالأداء', '15 يوماً', '15 يوماً'], ['استئناف الحكم الصادر في هذا التعرض', '15 يوماً', '15 يوماً'], ['الاستئناف، الاختصاص النوعي', '10 أيام', '10 أيام'], ['الاستئناف، الحالة المدنية', 'يجب التأكد منه', '15 يوماً'], ['الاستئناف أو النقض، صعوبات المقاولة', '10 أيام', '10 أيام'], ['التعرض على حكم غيابي غير قابل للاستئناف', '10 أيام', '15 يوماً'], ['النقض', '30 يوماً', '30 يوماً']],
+  fr: [['Appel, civil', '30 jours', '30 jours'], ['Appel, famille', '15 jours', '30 jours'], ['Appel, commercial', '15 jours', '30 jours (par prudence : 15)'], ['Appel, administratif', '30 jours', '30 jours'], ['Appel, social', '30 jours', '30 jours'], ['Appel, référé', '15 jours', '15 jours'], ['Opposition à une injonction de payer', '15 jours', '15 jours'], ['Appel du jugement sur cette opposition', '15 jours', '15 jours'], ['Appel, compétence matérielle', '10 jours', '10 jours'], ['Appel, état civil', 'à vérifier', '15 jours'], ['Appel ou cassation, difficultés des entreprises', '10 jours', '10 jours'], ['Opposition à un jugement par défaut non susceptible d’appel', '10 jours', '15 jours'], ['Cassation', '30 jours', '30 jours']],
 }
 const FAQ = {
   ar: [
@@ -31,14 +31,14 @@ const FAQ = {
     { q: 'أي قانون يطبق: القانون القديم أم القانون 58.25؟', r: 'العبرة بتاريخ صدور القرار. القرارات الصادرة قبل 24 غشت 2026 تبقى خاضعة لآجال القانون القديم ولو بُلّغت بعد هذا التاريخ. والقرارات الصادرة ابتداءً منه تخضع للقانون 58.25.' },
     { q: 'ماذا لو صادف آخر أجل يوم عطلة؟', r: 'يمتد الأجل القانوني عادة إلى أول يوم عمل موالٍ. لكن الأداة تقترح آخر يوم عمل سابق، لأن الإيداع المبكر لا يضر، بينما التأخير قد يُسقط الحق.' },
     { q: 'هل يتغير الأجل إذا كان أحد الأطراف خارج المغرب؟', r: 'ينص القانون على تمديد أجل الاستئناف لمن لا موطن له بالمغرب. الأداة لا تطبق هذا التمديد تلقائياً: تأكدوا منه مع محامٍ.' },
-    { q: 'هل يمكن الاعتماد على هذه الأداة وحدها؟', r: 'لا. هي أداة إرشادية لا تعوّض استشارة محامٍ، ولم يصادق محامٍ بعد على قواعدها. راجعوا شهادة التسليم والنص القانوني قبل أي إجراء.' },
+    { q: 'هل يمكن الاعتماد على هذه الأداة وحدها؟', r: 'لا. هي أداة إرشادية لا تعوّض استشارة محامٍ. راجعوا شهادة التسليم والنص القانوني قبل أي إجراء.' },
   ],
   fr: [
     { q: 'Quand commence le délai d’appel au Maroc ?', r: 'En matière civile, il part de la notification du jugement, pas du jour où il est rendu. En matière pénale, il part en général du prononcé, ou de la notification si le jugement est par défaut.' },
     { q: 'Quelle loi s’applique : l’ancien code ou la loi 58.25 ?', r: 'La date de la décision tranche. Les décisions rendues avant le 24 août 2026 gardent les délais de l’ancien code, même notifiées après. Celles rendues à partir de cette date suivent la loi 58.25.' },
     { q: 'Que se passe-t-il si le dernier jour est férié ?', r: 'La fin légale est en principe reportée au premier jour ouvrable suivant. L’outil propose pourtant le dernier jour ouvrable précédent : déposer tôt ne coûte rien, déposer tard peut faire perdre le recours.' },
     { q: 'Le délai change-t-il si une partie vit hors du Maroc ?', r: 'La loi allonge le délai d’appel de la partie qui n’a pas de domicile au Maroc. L’outil n’applique pas cet allongement : faites-le vérifier par un avocat.' },
-    { q: 'Peut-on se fier uniquement à cet outil ?', r: 'Non. Il est indicatif, ne remplace pas un avocat, et ses règles n’ont pas encore été validées par un avocat. Vérifiez le certificat de remise et le texte de loi avant tout acte.' },
+    { q: 'Peut-on se fier uniquement à cet outil ?', r: 'Non. Il est indicatif et ne remplace pas un avocat. Vérifiez le certificat de remise et le texte de loi avant tout acte.' },
   ],
 }
 
@@ -61,7 +61,7 @@ export function PageCalcul({ lang }: { lang: Langue }) {
     <Coquille centre lang={lang} json={jsonLd(lang)} pastille={ar ? 'أداة مجانية' : 'Outil gratuit'}
       h1={ar ? 'حساب أجل الاستئناف والتعرض والنقض بالمغرب' : 'Calcul du délai d’appel, d’opposition et de cassation au Maroc'}
       lead={ar ? 'أدخلوا نوع القرار وتاريخ التبليغ: تظهر آخر مهلة للتحرك، مع مراعاة نهاية الأسبوع وأيام العطل المغربية.' : 'Indiquez le type de décision et la date de notification : la date limite pour agir s’affiche, en tenant compte des week-ends et des jours fériés marocains.'}
-      meta={ar ? 'آخر تحديث: 23 ديسمبر 2026 · أداة إرشادية لا تعوّض المحامي' : 'Mis à jour le 23 décembre 2026 · outil indicatif, ne remplace pas un avocat'}
+      meta={ar ? 'آخر تحديث: 29 ديسمبر 2026 · أداة إرشادية لا تعوّض المحامي' : 'Mis à jour le 29 décembre 2026 · outil indicatif, ne remplace pas un avocat'}
       autre={cheminCalcul(ar ? 'fr' : 'ar')} fil={[{ nom: ar ? 'الرئيسية' : 'Accueil', href: ar ? '/' : '/fr' }, { nom: ar ? 'حساب أجل الاستئناف' : 'Calcul du délai d’appel' }]}>
       <section aria-labelledby="calcul" className="pg-bloc">
         <h2 id="calcul" className="pg-h2">{ar ? 'احسبوا أجلكم' : 'Calculez votre délai'}</h2>

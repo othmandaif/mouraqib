@@ -127,3 +127,29 @@ describe('camp et résultat (M-11)', () => {
     expect(deduireResultat('رفض الطلب', 'DEMANDEUR')).toBe('DEFAVORABLE')
   })
 })
+
+describe('délais plus courts que le droit commun', () => {
+  const rendu = new Date('2026-10-01'), avis = new Date('2026-10-20')
+  const regles = (procedure: TypeProcedure, texte: string, o: { objet?: string; courAppel?: boolean; rendu?: Date } = {}) =>
+    calculerDelais(TypeEvenement.JUGEMENT_RENDU, procedure, o.rendu ?? rendu, null, { notification: avis, texte, ...o }).map((d) => [d.typeDelai, d.regle.dureeJours, d.regle.article])
+
+  it('jugement sur opposition à une injonction de payer : 15 jours (art. 242)', () => {
+    expect(regles(TypeProcedure.CIVILE, 'برفض التعرض وتأييد الأمر بالأداء المتعرض عليه')).toEqual([['APPEL', 15, 'art. 242, loi 58.25']])
+    expect(regles(TypeProcedure.COMMERCIALE, 'بقبول التعرض شكلا', { objet: 'التعرض على الأمر بالأداء' })[0][1]).toBe(15)
+    expect(regles(TypeProcedure.CIVILE, 'وأمر بأداء المدعى عليه مبلغ 5000 درهم')[0][1]).toBe(30) // pas une injonction de payer
+  })
+  it('compétence matérielle seule : 10 jours (art. 27) ; avec le fond : 30 jours', () => {
+    expect(regles(TypeProcedure.CIVILE, 'بعدم الاختصاص النوعي لهذه المحكمة')).toEqual([['APPEL', 10, 'art. 27, loi 58.25']])
+    expect(regles(TypeProcedure.CIVILE, 'برد الدفع بعدم الاختصاص النوعي وفي الموضوع بأداء المدعى عليه')[0][1]).toBe(30)
+    expect(regles(TypeProcedure.CIVILE, 'بعدم الاختصاص المكاني')[0][1]).toBe(30)
+  })
+  it("état civil : 15 jours (art. 279), pas une simple mention de l'officier d'état civil", () => {
+    expect(regles(TypeProcedure.FAMILLE, 'بقبول الطلب', { objet: 'إصلاح خطأ في الحالة المدنية' })).toEqual([['APPEL', 15, 'art. 279, loi 58.25']])
+    expect(regles(TypeProcedure.FAMILLE, 'بالتطليق وإرسال ملخص الحكم إلى ضابط الحالة المدنية')[0][1]).toBe(30)
+  })
+  it('difficultés des entreprises : appel et cassation en 10 jours, en matière commerciale seulement', () => {
+    expect(regles(TypeProcedure.COMMERCIALE, 'بفتح مسطرة التصفية القضائية في مواجهة الشركة')).toEqual([['APPEL', 10, 'art. 764, code de commerce']])
+    expect(regles(TypeProcedure.COMMERCIALE, 'بتأييد الحكم', { objet: 'صعوبات المقاولة', courAppel: true })).toEqual([['CASSATION', 10, 'art. 766, code de commerce']])
+    expect(regles(TypeProcedure.COMMERCIALE, 'بأداء الشركة في شخص سنديك التصفية القضائية')[0][1]).toBe(30)
+  })
+})

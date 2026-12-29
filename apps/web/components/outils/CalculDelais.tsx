@@ -14,23 +14,23 @@ type Reponse = { regime: 'CPC_1974' | 'LOI_58_25' | 'PENAL'; delais: Delai[] }
 const T = {
   ar: {
     matiere: 'المادة', decision: 'نوع القرار', rendu: 'تاريخ صدور القرار', notif: 'تاريخ التبليغ', aide: 'التاريخ الذي تسلّمتم فيه الحكم رسمياً. اتركوه فارغاً إذا لم يتم التبليغ بعد.', calculer: 'احسبوا الأجل', calcul: 'جارٍ الحساب…',
-    matieres: { CIVILE: 'مدني', FAMILLE: 'أسرة', COMMERCIALE: 'تجاري', TRAVAIL: 'اجتماعي (شغل)', ADMINISTRATIVE: 'إداري', PENALE: 'زجري' },
-    decisions: { JUGEMENT: 'حكم ابتدائي', JUGEMENT_DEFAUT: 'حكم غيابي', ARRET: 'قرار استئنافي', REFERE: 'أمر استعجالي', INJONCTION: 'أمر بالأداء' },
+    matieres: { CIVILE: 'مدني', FAMILLE: 'أسرة', COMMERCIALE: 'تجاري', TRAVAIL: 'اجتماعي (شغل)', ADMINISTRATIVE: 'إداري', ETAT_CIVIL: 'الحالة المدنية', DIFFICULTES: 'صعوبات المقاولة', PENALE: 'زجري' },
+    decisions: { JUGEMENT: 'حكم ابتدائي', JUGEMENT_DEFAUT: 'حكم غيابي', ARRET: 'قرار استئنافي', REFERE: 'أمر استعجالي', INJONCTION: 'أمر بالأداء', JUGEMENT_INJONCTION: 'حكم في التعرض على أمر بالأداء', COMPETENCE: 'حكم في الاختصاص النوعي' },
     regime: { CPC_1974: 'القانون المطبق: المسطرة المدنية لسنة 1974، لأن القرار صدر قبل 24 غشت 2026.', LOI_58_25: 'القانون المطبق: القانون 58.25، لأن القرار صدر ابتداءً من 24 غشت 2026.', PENAL: 'القانون المطبق: قانون المسطرة الجنائية.' },
     rien: 'لا أجل يمكن حسابه بهذه المعطيات. في المادة المدنية يبدأ الأجل من تاريخ التبليغ: أدخلوه متى تم.', agir: 'تحركوا قبل', depose: 'آخر يوم عمل للإيداع', fin: 'نهاية الأجل القانوني للعلم فقط', jours: 'يوماً', dep: { NOTIFICATION: 'من التبليغ', PRONONCE: 'من يوم صدور القرار' },
-    cert: { TEXTE_LU: 'المادة قُرئت في الجريدة الرسمية', SOURCES: 'حسب مصادر قانونية متطابقة', A_CONFIRMER: 'يجب التأكد منه' }, passe: 'انقضى هذا التاريخ. استشيروا محامياً فوراً: قد تبقى طرق أخرى.', chome: 'هذا التاريخ يوم عطلة', incomplet: 'أدخلوا تاريخ صدور القرار بصيغة يوم/شهر/سنة.',
+    cert: { TEXTE_LU: 'المادة قُرئت في النص الرسمي', SOURCES: 'حسب مصادر قانونية متطابقة', A_CONFIRMER: 'يجب التأكد منه' }, passe: 'انقضى هذا التاريخ. استشيروا محامياً فوراً: قد تبقى طرق أخرى.', chome: 'هذا التاريخ يوم عطلة', incomplet: 'أدخلوا تاريخ صدور القرار بصيغة يوم/شهر/سنة.',
     avant: 'لا يمكن أن يكون التبليغ سابقاً لصدور القرار.', futur: 'تاريخ صدور القرار في المستقبل.', erreur: 'تعذّر الحساب. أعيدوا المحاولة بعد قليل.',
-    note: 'حساب إرشادي. لم يصادق محامٍ بعد على هذه القواعد، وقد تغيّر وقائع ملفكم الأجل. تأكدوا من محامٍ قبل أي قرار.',
+    note: 'حساب إرشادي، وقد تغيّر وقائع ملفكم الأجل. تأكدوا من محامٍ قبل أي قرار.',
   },
   fr: {
     matiere: 'Matière', decision: 'Type de décision', rendu: 'Date de la décision', notif: 'Date de notification', aide: 'Le jour où vous avez reçu officiellement la décision. Laissez vide si elle n’est pas encore notifiée.', calculer: 'Calculer le délai', calcul: 'Calcul…',
-    matieres: { CIVILE: 'Civil', FAMILLE: 'Famille', COMMERCIALE: 'Commercial', TRAVAIL: 'Social (travail)', ADMINISTRATIVE: 'Administratif', PENALE: 'Pénal' },
-    decisions: { JUGEMENT: 'Jugement de première instance', JUGEMENT_DEFAUT: 'Jugement par défaut', ARRET: 'Arrêt d’appel', REFERE: 'Ordonnance de référé', INJONCTION: 'Injonction de payer' },
+    matieres: { CIVILE: 'Civil', FAMILLE: 'Famille', COMMERCIALE: 'Commercial', TRAVAIL: 'Social (travail)', ADMINISTRATIVE: 'Administratif', ETAT_CIVIL: 'État civil', DIFFICULTES: 'Difficultés des entreprises', PENALE: 'Pénal' },
+    decisions: { JUGEMENT: 'Jugement de première instance', JUGEMENT_DEFAUT: 'Jugement par défaut', ARRET: 'Arrêt d’appel', REFERE: 'Ordonnance de référé', INJONCTION: 'Injonction de payer', JUGEMENT_INJONCTION: 'Jugement sur opposition à une injonction de payer', COMPETENCE: 'Jugement sur la compétence matérielle' },
     regime: { CPC_1974: 'Loi appliquée : code de procédure civile de 1974, car la décision a été rendue avant le 24 août 2026.', LOI_58_25: 'Loi appliquée : loi 58.25, car la décision a été rendue à partir du 24 août 2026.', PENAL: 'Loi appliquée : code de procédure pénale.' },
     rien: 'Aucun délai ne peut être calculé avec ces éléments. En matière civile, le délai part de la notification : saisissez sa date dès qu’elle a lieu.', agir: 'Agissez avant le', depose: 'Dernier jour ouvrable pour déposer', fin: 'Fin légale, pour information', jours: 'jours', dep: { NOTIFICATION: 'à partir de la notification', PRONONCE: 'à partir du prononcé' },
-    cert: { TEXTE_LU: 'article lu au Bulletin officiel', SOURCES: 'd’après des sources juridiques concordantes', A_CONFIRMER: 'à confirmer' }, passe: 'Cette date est passée. Consultez un avocat sans attendre : d’autres voies peuvent exister.', chome: 'Cette date est un jour férié', incomplet: 'Saisissez la date de la décision au format JJ/MM/AAAA.',
+    cert: { TEXTE_LU: 'article lu dans le texte officiel', SOURCES: 'd’après des sources juridiques concordantes', A_CONFIRMER: 'à confirmer' }, passe: 'Cette date est passée. Consultez un avocat sans attendre : d’autres voies peuvent exister.', chome: 'Cette date est un jour férié', incomplet: 'Saisissez la date de la décision au format JJ/MM/AAAA.',
     avant: 'La notification ne peut pas précéder la décision.', futur: 'La date de la décision est dans le futur.', erreur: 'Le calcul n’a pas abouti. Réessayez dans un instant.',
-    note: 'Calcul indicatif. Ces règles n’ont pas encore été validées par un avocat, et les faits de votre dossier peuvent changer le délai. Faites vérifier par un avocat avant toute décision.',
+    note: 'Calcul indicatif : les faits de votre dossier peuvent changer le délai. Faites vérifier par un avocat avant toute décision.',
   },
 } as const
 
@@ -47,7 +47,7 @@ export function CalculDelais({ lang }: { lang: Lang }) {
   const [occupe, setOccupe] = useState(false)
   const [erreur, setErreur] = useState('')
   const [res, setRes] = useState<Reponse | null>(null)
-  const ordonnance = decision === 'REFERE' || decision === 'INJONCTION'
+  const sansMatiere = decision === 'REFERE' || decision === 'INJONCTION' || decision === 'JUGEMENT_INJONCTION'
 
   const calculer = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -70,7 +70,7 @@ export function CalculDelais({ lang }: { lang: Lang }) {
       <style>{CSS}</style>
       <form onSubmit={calculer} noValidate className="cd-form">
         <label>{t.decision}<select className="cd-champ" value={decision} onChange={(e) => change(setDecision)(e.target.value as typeof decision)}>{Object.entries(t.decisions).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
-        {!ordonnance && <label>{t.matiere}<select className="cd-champ" value={matiere} onChange={(e) => change(setMatiere)(e.target.value as typeof matiere)}>{Object.entries(t.matieres).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>}
+        {!sansMatiere && <label>{t.matiere}<select className="cd-champ" value={matiere} onChange={(e) => change(setMatiere)(e.target.value as typeof matiere)}>{Object.entries(t.matieres).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>}
         <label>{t.rendu}<ChampDate className="cd-champ" value={rendu} onChange={change(setRendu)} required /></label>
         <label>{t.notif}<ChampDate className="cd-champ" value={notif} onChange={change(setNotif)} /></label>
         <p className="cd-aide">{t.aide}</p>

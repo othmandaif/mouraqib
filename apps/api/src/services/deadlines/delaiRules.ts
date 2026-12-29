@@ -5,6 +5,7 @@ import { finDeDelai, finLegale, joursCalendaires } from '../../utils/dateMaroc'
  * Règles de délais, revues en décembre 2026 sur la loi 58.25 (nouveau Code de procédure civile) et l'ancien CPC de 1974.
  * Fiche de relecture avec sources et doutes : docs/DELAIS_VALIDATION.md.
  * ⚠️ Revue faite par une IA sur les textes, PAS par un avocat inscrit : à faire relire avant de s'y fier.
+ * Cette absence de relecture n'est pas affichée sur le site ; en revanche, ne jamais y écrire « validé par un avocat ».
  *
  * Droit transitoire (art. 643) : les recours contre une décision RENDUE avant le 24/08/2026 suivent l'ancien code,
  * même si elle est notifiée après. Le critère est donc la date de la décision, jamais celle de la notification.
@@ -154,6 +155,38 @@ function ordonnance(regime: 'CPC_1974' | 'LOI_58_25', texte: string): RegleDelai
   return appel(TypeProcedure.REFERE, regime)
 }
 
+/**
+ * Jugements dont le délai est PLUS COURT que les 30 jours de droit commun, reconnus à leur texte ou à l'objet du dossier.
+ * Manquer l'un d'eux annonce à l'avocat une date trop tardive ; en reconnaître un à tort annonce une date trop tôt.
+ */
+function delaisCourts(procedure: TypeProcedure, regime: 'CPC_1974' | 'LOI_58_25', courAppel: boolean, texte: string, objet: string): RegleDelai[] | null {
+  const nouveau = regime === 'LOI_58_25'
+  const t = normaliser(texte), tout = `${t} ${normaliser(objet)}`
+  // Le code de commerce est spécial : ses délais ne dépendent pas de la réforme de la procédure civile
+  if (procedure === TypeProcedure.COMMERCIALE && DIFFICULTES.test(tout)) {
+    return [courAppel
+      ? regle({ type: CASSATION, regime, jours: 10, fr: 'Délai de pourvoi en cassation (difficultés des entreprises)', ar: 'أجل الطعن بالنقض (صعوبات المقاولة)', article: 'art. 766, code de commerce', articleAr: 'المادة 766، مدونة التجارة', certitude: 'TEXTE_LU' })
+      : regle({ type: APPEL, regime, jours: 10, fr: "Délai d'appel (difficultés des entreprises)", ar: 'أجل الاستئناف (صعوبات المقاولة)', article: 'art. 764, code de commerce', articleAr: 'المادة 764، مدونة التجارة', certitude: 'TEXTE_LU' })]
+  }
+  if (courAppel) return null
+  // Incident de compétence tranché seul ; un jugement qui statue aussi au fond garde le délai de droit commun
+  if (COMPETENCE.test(t) && !/في الموضوع/.test(t)) {
+    return [regle({ type: APPEL, regime, jours: 10, fr: "Délai d'appel (compétence matérielle)", ar: 'أجل الاستئناف (الاختصاص النوعي)', article: nouveau ? `art. 27, ${N}` : `art. 16, ${A}`, articleAr: nouveau ? `المادة 27، ${NA}` : `الفصل 16، ${AA}`, certitude: nouveau ? 'TEXTE_LU' : 'A_CONFIRMER' })]
+  }
+  if (/امر بالاداء/.test(tout)) {
+    return [regle({ type: APPEL, regime, jours: 15, fr: "Délai d'appel (opposition à une injonction de payer)", ar: 'أجل الاستئناف (التعرض على الأمر بالأداء)', article: nouveau ? `art. 242, ${N}` : `art. 155 et s., ${A}`, articleAr: nouveau ? `المادة 242، ${NA}` : `الفصل 155 وما يليه، ${AA}`, certitude: nouveau ? 'TEXTE_LU' : 'A_CONFIRMER' })]
+  }
+  // « إشعار ضابط الحالة المدنية » figure dans des jugements de famille : ce n'est pas l'objet du jugement
+  if (nouveau && /الحاله المدنيه/.test(tout.replace(/(ضابط|ضباط|مكتب) الحاله المدنيه/g, ''))) {
+    return [regle({ type: APPEL, regime, jours: 15, fr: "Délai d'appel (état civil)", ar: 'أجل الاستئناف (الحالة المدنية)', article: `art. 279, ${N}`, articleAr: `المادة 279، ${NA}`, certitude: 'SOURCES' })]
+  }
+  return null
+}
+
+const normaliser = (t: string) => t.replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/\s+/g, ' ')
+const COMPETENCE = /اختصاص[^.،]{0,40}نوعيا?/
+const DIFFICULTES = /صعوبات المقاول|(فتح|تحويل|تمديد|قفل|حصر|فسخ)[^.،]{0,30}(مسطره|مخطط)[^.،]{0,30}(الانقاذ|التسويه|التصفيه|الاستمراريه|التفويت)/
+
 const DELIBERE: RegleDelai = {
   typeDelai: TypeDelai.AUTRE,
   description: 'Surveiller la date de prononcé du jugement',
@@ -170,13 +203,15 @@ export function reglesPour(
   typeEvenement: TypeEvenement,
   typeProcedure: TypeProcedure,
   dateDecision: Date,
-  options: { courAppel?: boolean; texte?: string; defaut?: boolean } = {},
+  options: { courAppel?: boolean; texte?: string; objet?: string | null; defaut?: boolean } = {},
 ): RegleDelai[] {
   const regime = regimeDe(dateDecision)
   if (typeEvenement === TypeEvenement.MISE_EN_DELIBERE) return [DELIBERE]
   if (typeEvenement === TypeEvenement.ORDONNANCE_RENDUE && typeProcedure !== TypeProcedure.PENALE) return ordonnance(regime, options.texte ?? '')
   if (typeEvenement !== TypeEvenement.JUGEMENT_RENDU && typeEvenement !== TypeEvenement.ORDONNANCE_RENDUE) return []
   if (typeProcedure === TypeProcedure.PENALE) return penal(!!options.courAppel, !!options.defaut)
+  const courts = typeProcedure === TypeProcedure.REFERE ? null : delaisCourts(typeProcedure, regime, !!options.courAppel, options.texte ?? '', options.objet ?? '')
+  if (courts) return courts // tous susceptibles d'appel ou de pourvoi : pas d'opposition
   if (options.courAppel) return [cassation(typeProcedure, regime)]
   // Référé : pas d'opposition (art. 153 ancien, art. 230 nouveau)
   return typeProcedure === TypeProcedure.REFERE ? appel(typeProcedure, regime) : [...appel(typeProcedure, regime), opposition(regime)]
@@ -203,7 +238,7 @@ export function calculerDelais(
   typeProcedure: TypeProcedure,
   dateAction: Date,
   dateAudience?: Date | null,
-  options: { notification?: Date | null; courAppel?: boolean; texte?: string; defaut?: boolean } = {},
+  options: { notification?: Date | null; courAppel?: boolean; texte?: string; objet?: string | null; defaut?: boolean } = {},
 ): (DelaiCalcule & { dateDepart: Date; finLegale: Date; regle: RegleDelai })[] {
   return reglesPour(typeEvenement, typeProcedure, dateAction, options).flatMap((r) => {
     if (r.pointDeDepart === 'DATE_NOTIFICATION' && !options.notification) return []

@@ -20,7 +20,7 @@ export function procedurePour(texteActe: string, dossier: { typeProcedure: TypeP
 export function delaisDe(ev: Evenement & { dossier: Pick<Dossier, 'typeProcedure' | 'titreAffaire' | 'estCourAppel'> }) {
   if (!ev.typeEvenement) return []
   return calculerDelais(ev.typeEvenement, procedurePour(ev.texteArabe, ev.dossier), ev.datePublicationGreffe, ev.dateAudience, {
-    notification: ev.dateNotification, courAppel: ev.dossier.estCourAppel, texte: ev.texteArabe, defaut: ev.natureJugement === NatureJugement.DEFAUT,
+    notification: ev.dateNotification, courAppel: ev.dossier.estCourAppel, texte: ev.texteArabe, objet: ev.dossier.titreAffaire, defaut: ev.natureJugement === NatureJugement.DEFAUT,
   })
 }
 
@@ -160,7 +160,7 @@ export class DeadlineService {
    * Un délai que les nouvelles règles ne prévoient plus reste affiché : on n'efface rien de ce que suit l'avocat.
    */
   async recalculerSelonLoi5825(): Promise<void> {
-    const drapeau = 'migration:regles-58-25-v1'
+    const drapeau = 'migration:regles-58-25-v2' // v2 : délais courts (injonction de payer, compétence, état civil, difficultés des entreprises)
     if (await redisConnection.get(drapeau)) return
     const ouvertes = await prisma.echeance.findMany({
       where: { estComplete: false, evenement: { typeEvenement: { in: TYPES_EXIGEANT_NOTIFICATION } } },
