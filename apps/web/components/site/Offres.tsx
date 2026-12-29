@@ -46,6 +46,8 @@ export function Offres({ lang }: { lang: Langue }) {
       <p className="st-note">
         {ar ? `الأداء السنوي: ${PRIX.moisPayesParAn} أشهر بدل 12 · بالتحويل أو الشيك · بدون التزام` : `Paiement annuel : ${PRIX.moisPayesParAn} mois payés sur 12 · par virement ou chèque · sans engagement`}
         <br />
+        <strong>{ar ? `أول اشتراك سنوي: نرجع لكم المبلغ كاملاً إن طلبتم ذلك خلال ${PRIX.joursRemboursement} يوماً من الأداء` : `Premier abonnement annuel : remboursé en totalité sur demande dans les ${PRIX.joursRemboursement} jours suivant le paiement`}</strong>
+        <br />
         {ar ? 'لا نطلب أي بطاقة بنكية. نتصل بكم بعد التسجيل، نتحقق من صفتكم كمحامٍ ونفتح الحساب.' : 'Aucune carte bancaire demandée. Après l’inscription, nous vous appelons, vérifions votre qualité d’avocat et ouvrons le compte.'}
       </p>
     </>

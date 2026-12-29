@@ -2562,6 +2562,7 @@ export const FR: Record<string, string> = {
   'حتى {n} مستخدماً': 'Jusqu’à {n} utilisateurs',
   'الفترة المهداة حتى': 'Période offerte jusqu’au',
   'حسابكم مفتوح بكل مزايا العرض. تواصلوا معنا لأداء الدفعة الأولى بالتحويل البنكي أو الشيك.': 'Votre compte est ouvert avec toute l’offre. Contactez-nous pour régler le premier paiement, par virement ou par chèque.',
+  'أول اشتراك سنوي يُسترد كاملاً إن طلبتم ذلك خلال {n} يوماً من الأداء.': 'Un premier abonnement annuel est remboursé en totalité si vous le demandez dans les {n} jours suivant le paiement.',
   ' تُطبّق حدود العرض المجاني على الإضافات الجديدة والمساعد حتى التجديد.': ' Les limites de l’offre gratuite s’appliquent aux nouveaux ajouts et à l’assistant jusqu’au renouvellement.',
   'معلومات عن العروض.': 'des informations sur les offres.',
   'استعمالكم': 'Votre utilisation',

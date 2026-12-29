@@ -3,6 +3,8 @@
 // Les identifiants de la société viennent des variables NEXT_PUBLIC_EDITEUR_* (voir .env.example) : rien n'est inventé ;
 // une ligne dont la variable est vide n'est pas affichée.
 
+import { PRIX } from '@/lib/prix'
+
 export type PageLegaleId = 'a-propos' | 'mentions-legales' | 'confidentialite' | 'cgu'
 export type Section = { titre: string; paras: string[] }
 export type PageLegaleTexte = { titre: string; description: string; intro: string; sections: Section[] }
@@ -19,7 +21,7 @@ export const EDITEUR = {
 }
 
 /** Date de dernière mise à jour du texte (alimente le sitemap et la mention en bas de page). */
-export const MAJ_LEGAL = '2026-12-21'
+export const MAJ_LEGAL = '2026-12-29'
 
 
 export const PAGES_LEGALES: Record<PageLegaleId, { ar: PageLegaleTexte; fr: PageLegaleTexte }> = {
@@ -102,6 +104,7 @@ export const PAGES_LEGALES: Record<PageLegaleId, { ar: PageLegaleTexte; fr: Page
         { titre: 'الخدمة', paras: ['ملفاتي أداة لمتابعة الملفات وحساب الآجال وتنظيم المكتب. المعلومات مصدرها بوابة محاكم كما تنشرها وزارة العدل.'] },
         { titre: 'الحساب', paras: ['الحساب شخصي. أنتم مسؤولون عن سرية كلمة المرور وعن أعضاء الفريق الذين تدعونهم وعن الصلاحيات التي تمنحونها لهم.'] },
         { titre: 'الاشتراك', paras: ['عرض مجاني بلا مدة محددة، ضمن الحدود المبيّنة في صفحة الأسعار، أو اشتراك حسب العرض المختار يُؤدّى بالتحويل أو الشيك. عند انتهاء اشتراك مؤدّى عنه، أو فترة مجانية لعرض مدفوع لم يتبعها أداء، يُوقف الحساب ابتداءً من اليوم الموالي: لا يمكن القيام بأي إجراء إلى أن نعيد فتحه بعد الأداء. لا تُحذف بياناتكم، لكن متابعة ملفاتكم على محاكم وكل التنبيهات (واتساب والبريد والتطبيق) تتوقف، وتبقى مراقبة الآجال على عاتقكم وحدكم إلى حين التجديد. خلال فترة التوقف يمكنكم تحميل نسخة كاملة من بياناتكم، ونحذفها بطلب منكم على البريد أسفل الصفحة. الشهر المهدى لحساب مجاني مقابل دعوة زميل ينتهي بالعودة إلى العرض المجاني.', 'العروض «بلا حد» مخصصة للاستعمال المهني العادي للمكتب. حدود الحماية من سوء الاستعمال مبيّنة في صفحة الأسعار.'] },
+        { titre: 'استرداد الاشتراك السنوي', paras: [`عند أول اشتراك سنوي لمكتب في أحد العروض الواردة في صفحة الأسعار، يمكن طلب استرداد المبلغ خلال ${PRIX.joursRemboursement} يوماً من تاريخ توصلنا بالأداء، دون الحاجة إلى تبرير، برسالة إلى البريد أسفل الصفحة أو على واتساب. نرجع المبلغ المؤدّى كاملاً بالتحويل البنكي.`, 'ينتهي العرض المدفوع مع الاسترداد، ويمكنكم بعده تحميل نسخة كاملة من بياناتكم. لا يشمل الاسترداد الاشتراك الشهري ولا التجديد ولا العرض المخصص، ويُستفاد منه مرة واحدة لكل مكتب.'] },
         { titre: 'دليل المحامين', paras: ['نشر بطاقتكم اختياري. تصرّحون بأنكم محامون مقيّدون في جدول هيئة، وبأن لديكم إذن النقيب لهذا الحضور على الإنترنت، وبأن المعلومات صحيحة. البطاقة وصفية: لا إشهار ولا مقارنة ولا وعود بالنتائج.', 'يمكنكم تعديلها أو سحبها في أي وقت. يمكن للناشر إخفاء بطاقة غير صحيحة أو مخالفة لقواعد المهنة.'] },
         { titre: 'الآجال والتنبيهات', paras: ['الآجال تُحسب من تاريخ التبليغ الذي تؤكدونه وفق النصوص المذكورة مع كل أجل. تبقى مسؤولية التحقق من الأجل الفعلي وتاريخ التبليغ على المحامي؛ التنبيه وسيلة مساعدة ولا يعفي من المراقبة.', 'قد تتأخر بوابة محاكم أو تتوقف؛ لا يتحمل الناشر تبعات عدم توفرها.'] },
         { titre: 'المساعد القانوني والوثائق', paras: ['أجوبة المساعد والمقالات المقترحة مسودات يجب على المحامي مراجعتها قبل أي استعمال. الخانات بين [[ ]] معلومات ناقصة يجب إكمالها.'] },
@@ -117,6 +120,7 @@ export const PAGES_LEGALES: Record<PageLegaleId, { ar: PageLegaleTexte; fr: Page
         { titre: 'Le service', paras: ['MalafiPro est un outil de suivi de dossiers, de calcul de délais et d’organisation du cabinet. Les informations proviennent de mahakim.ma telles que publiées par le ministère de la Justice.'] },
         { titre: 'Le compte', paras: ['Le compte est personnel. Vous êtes responsable de la confidentialité de votre mot de passe, des membres que vous invitez et des droits que vous leur accordez.'] },
         { titre: 'L’abonnement', paras: ['Offre gratuite sans limite de durée, dans les limites indiquées sur la page Tarifs, ou abonnement selon l’offre choisie, réglé par virement ou chèque. À la fin d’un abonnement payé, ou de l’essai d’une offre payante non suivi d’un paiement, le compte est bloqué dès le lendemain : aucune action n’est possible jusqu’à sa réouverture par notre équipe après le paiement. Vos données ne sont pas supprimées, mais le suivi de vos dossiers sur mahakim et toutes les alertes (WhatsApp, e-mail, application) s’arrêtent : la surveillance de vos délais vous revient entièrement jusqu’au renouvellement. Pendant le blocage, vous pouvez toujours télécharger une copie complète de vos données ; nous les supprimons sur demande à l’adresse en bas de page. Le mois offert par parrainage à un compte gratuit se termine par un retour à l’offre gratuite.', 'Les offres « illimitées » correspondent à l’usage professionnel normal d’un cabinet. Les plafonds qui protègent des abus figurent sur la page Tarifs.'] },
+        { titre: 'Remboursement de l’abonnement annuel', paras: [`Pour le premier abonnement annuel d’un cabinet à l’une des offres de la page Tarifs, le remboursement peut être demandé dans les ${PRIX.joursRemboursement} jours suivant la réception du paiement, sans justification, par un message à l’adresse en bas de page ou sur WhatsApp. Le montant payé est remboursé en totalité par virement.`, 'L’offre payante prend fin avec le remboursement ; vous pouvez ensuite toujours télécharger une copie complète de vos données. Les abonnements au mois, les renouvellements et l’offre sur mesure ne sont pas concernés, et chaque cabinet en bénéficie une seule fois.'] },
         { titre: 'L’annuaire des avocats', paras: ['La publication de votre fiche est facultative. Vous déclarez être avocat inscrit au tableau d’un barreau, disposer de l’autorisation du bâtonnier pour cette présence en ligne, et que les informations sont exactes. La fiche est factuelle : ni publicité, ni comparaison, ni promesse de résultat.', 'Vous pouvez la modifier ou la retirer à tout moment. L’éditeur peut masquer une fiche inexacte ou contraire aux règles de la profession.'] },
         { titre: 'Délais et alertes', paras: ['Les délais sont calculés à partir de la date de notification que vous confirmez, selon les textes indiqués avec chaque délai. La vérification du délai réel et de la date de notification reste de la responsabilité de l’avocat ; l’alerte est une aide et ne dispense pas de la vigilance.', 'mahakim.ma peut être en retard ou indisponible ; l’éditeur ne répond pas de ces interruptions.'] },
         { titre: 'Assistant juridique et documents', paras: ['Les réponses de l’assistant et les actes proposés sont des brouillons que l’avocat doit relire avant tout usage. Les zones entre [[ ]] sont des informations manquantes à compléter.'] },

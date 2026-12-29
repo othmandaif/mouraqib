@@ -58,7 +58,7 @@ export function PageLegale({ id, lang }: { id: PageLegaleId; lang: Langue }) {
         </div>
       </header>
 
-      <main>
+      <main className="lp-sec">
         <article className="lp-wrap pg-article" style={{ display: 'flex', flexDirection: 'column', gap: 28, padding: '40px 0 56px' }}>
           {p.sections.map((s) => {
             const paras = s.paras.flatMap(remplacer)

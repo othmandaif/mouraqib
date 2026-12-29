@@ -6,6 +6,7 @@ export const PRIX = {
   cabinet: { mois: 349, utilisateurs: 10 },
   premium: { mois: 849, utilisateurs: 20 },
   moisPayesParAn: 10, // paiement annuel : 10 mois payés pour 12
+  joursRemboursement: 30, // premier abonnement annuel d'un cabinet : remboursé sur demande dans ce délai (conditions : components/pages/legal.ts)
 }
 
 /** Codes des offres ; PRO est une ancienne offre, encore portée par quelques comptes. */

@@ -74,7 +74,7 @@ export default function AbonnementPage() {
               {a.etat !== 'ATTENTE_PAIEMENT' && <Info titre={a.etat === 'ESSAI' ? tr('الفترة المهداة حتى') : tr('الاشتراك صالح حتى')} valeur={a.fin ? <span className="num">{fmtDate(a.fin)}</span> : '—'} />}
             </div>
           )}
-          {a.etat === 'ATTENTE_PAIEMENT' && <p style={{ margin: 0, fontSize: 15, lineHeight: 1.7, color: '#3B4A47' }}>{tr('حسابكم مفتوح بكل مزايا العرض. تواصلوا معنا لأداء الدفعة الأولى بالتحويل البنكي أو الشيك.')}</p>}
+          {a.etat === 'ATTENTE_PAIEMENT' && <p style={{ margin: 0, fontSize: 15, lineHeight: 1.7, color: '#3B4A47' }}>{tr('حسابكم مفتوح بكل مزايا العرض. تواصلوا معنا لأداء الدفعة الأولى بالتحويل البنكي أو الشيك.')}{' '}{tr('أول اشتراك سنوي يُسترد كاملاً إن طلبتم ذلك خلال {n} يوماً من الأداء.', { n: PRIX.joursRemboursement })}</p>}
           {a.etat === 'A_RENOUVELER' && a.bloqueALaFin && <p style={{ margin: 0, fontSize: 15, lineHeight: 1.7, color: '#3B4A47' }}>{a.paye ? tr('جدّدوا قبل هذا التاريخ: بعده يُوقف الحساب، وتتوقف متابعة ملفاتكم وتنبيهات آجالكم حتى التجديد. تبقى بياناتكم محفوظة.') : tr('اشتركوا قبل هذا التاريخ: بعده يُوقف الحساب، وتتوقف متابعة ملفاتكم وتنبيهات آجالكم. تبقى بياناتكم محفوظة.')}</p>}
           {(a.etat === 'GRACE' || a.etat === 'EXPIRE') && (
             <p role="alert" style={{ margin: 0, fontSize: 14, lineHeight: 1.7, color: '#6E1D14', background: '#FBF1EF', border: '1px solid #F0C9C2', borderRadius: 12, padding: '12px 14px' }}>
