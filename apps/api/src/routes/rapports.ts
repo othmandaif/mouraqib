@@ -4,7 +4,7 @@ import { prisma } from '../utils/prisma'
 import { requireAuth, AuthRequest } from '../middleware/auth'
 import { verifierAbonnementIA } from '../middleware/subscription'
 import { limiter } from '../middleware/securite'
-import { creerRapport, type ContenuRapport } from '../services/rapport/rapport'
+import { creerRapport, finBilan, type ContenuRapport } from '../services/rapport/rapport'
 
 /** Rapports de l'assistant : chacun ne voit que les siens. */
 const router = Router()
@@ -29,9 +29,9 @@ router.get('/:id', requireAuth, async (req: AuthRequest, res: Response): Promise
 })
 
 router.post('/', requireAuth, verifierAbonnementIA, limiter('rapport-ia', 12, 3600), async (req: AuthRequest, res: Response): Promise<void> => {
-  const parse = z.object({ periode: z.enum(['JOUR', 'SEMAINE']) }).safeParse(req.body)
+  const parse = z.object({ periode: z.enum(['JOUR', 'SEMAINE', 'MOIS']) }).safeParse(req.body)
   if (!parse.success) { res.status(400).json({ error: parse.error.flatten() }); return }
-  res.status(201).json(await creerRapport(req.userId!, parse.data.periode))
+  res.status(201).json(await creerRapport(req.userId!, parse.data.periode, undefined, parse.data.periode === 'MOIS' ? finBilan(new Date()) : undefined))
 })
 
 router.delete('/:id', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {

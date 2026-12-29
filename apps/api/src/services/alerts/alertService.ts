@@ -3,7 +3,7 @@ import { prisma } from '../../utils/prisma'
 import { compteSuivi } from '../abonnements/suivi'
 import { WhatsAppService } from '../whatsapp/whatsappService'
 import { numeroAlertes, ROLES_CLIENTS } from '../whatsapp/numero'
-import { composerBulletin, type Nouvelle } from './bulletin'
+import { composerBulletin, texteNonVerifies, type Nouvelle } from './bulletin'
 import { enLangue, type Langue } from '../facturation/langue'
 import { WAHA_REPORTE } from '../whatsapp/waha'
 import { redigerMessageEvenement } from '../ai/audienceMessage'
@@ -51,6 +51,9 @@ async function nomTribunal(code: string, langue: Langue = 'ar'): Promise<string>
   const t = await prisma.tribunal.findUnique({ where: { code }, select: { nom: true, nomAr: true } })
   return (langue === 'fr' ? t?.nom : t?.nomAr) ?? code
 }
+
+const NON_VERIFIES = 'sync:non-verifies:'
+const nombreNonVerifies = (message: string) => (message.startsWith(NON_VERIFIES) ? Number(message.slice(NON_VERIFIES.length).split(':')[0]) : 0)
 
 /** Texte d'alerte d'un jugement dont la notification n'est pas encore connue : ce qui s'est passé + l'action. */
 function texteJugementEnAttente(j: { datePublicationGreffe: Date; resultat: string | null }, numero: string): string {
@@ -193,10 +196,13 @@ export class AlertService {
     for (const a of alertes) {
       const fr = a.user.langue === 'fr'
       const num = a.dossier?.numeroDossier ?? ''
-      const lien = a.dossier ? `${web}/dossiers/${a.dossier.id}` : `${web}/alertes`
+      const nbNonVerifies = nombreNonVerifies(a.message)
+      const lien = a.dossier ? `${web}/dossiers/${a.dossier.id}` : nbNonVerifies ? `${web}/dossiers?onglet=nonverifies` : `${web}/alertes`
       const fmt = (d: Date) => new Intl.DateTimeFormat(fr ? 'fr-MA' : 'ar-MA', { timeZone: fuseauMaroc(d), weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' }).format(d)
       let titre: string, lignes: string[]
-      if (a.echeance) {
+      if (nbNonVerifies) {
+        [titre, ...lignes] = texteNonVerifies(nbNonVerifies, fr)
+      } else if (a.echeance) {
         const desc = fr ? a.echeance.description : (a.echeance.descriptionAr ?? a.echeance.description)
         const j = joursRestants(a.echeance.dateLimite)
         titre = fr ? `${desc} — dossier ${num}` : `${desc} — الملف ${num}`
@@ -207,7 +213,7 @@ export class AlertService {
         titre = fr ? `Nouveau sur mahakim — dossier ${num}` : `مستجد على محاكم — الملف ${num}`
         lignes = [a.messageAr ?? a.evenement?.texteArabe ?? a.message]
       }
-      const ok = await envoyerEmail({ to: a.user.email, ...messageSimple({ langue: a.user.langue, sujet: `${titre} · MalafiPro`, titre, lignes, bouton: { texte: fr ? 'Ouvrir le dossier' : 'فتح الملف', url: lien } }) })
+      const ok = await envoyerEmail({ to: a.user.email, ...messageSimple({ langue: a.user.langue, sujet: `${titre} · MalafiPro`, titre, lignes, bouton: { texte: nbNonVerifies ? (fr ? 'Voir ces dossiers' : 'عرض هذه الملفات') : fr ? 'Ouvrir le dossier' : 'فتح الملف', url: lien } }) })
       if (ok) await prisma.alerte.update({ where: { id: a.id }, data: { statut: StatutAlerte.ENVOYEE, envoyeAt: new Date(), tentatives: { increment: 1 } } })
       else await this.marquerEchec([a.id], 'E-mail refusé')
     }
@@ -243,8 +249,10 @@ export class AlertService {
 
     const langue = enLangue(user.langue)
     const nouvelles: Nouvelle[] = []
+    let nonVerifies = 0
     const vus = new Set<string>() // un délai qui vient de s'ouvrir et son rappel : une seule ligne
     for (const a of alertes) {
+      nonVerifies = nombreNonVerifies(a.message) || nonVerifies // le plus récent
       const fait = a.echeance?.id ?? a.evenement?.id
       if (!a.dossier || !fait || vus.has(fait)) continue
       vus.add(fait)
@@ -254,7 +262,7 @@ export class AlertService {
         evenement: a.evenement,
       })
     }
-    if (!nouvelles.length) { await prisma.alerte.updateMany({ where: { id: { in: ids } }, data: { statut: StatutAlerte.IGNOREE } }); return } // dossier supprimé entre-temps
+    if (!nouvelles.length && !nonVerifies) { await prisma.alerte.updateMany({ where: { id: { in: ids } }, data: { statut: StatutAlerte.IGNOREE } }); return } // dossier supprimé entre-temps
 
     const maintenant = new Date()
     const audiencesDuJour = (await prisma.evenement.findMany({
@@ -264,7 +272,7 @@ export class AlertService {
 
     const maxTentatives = urgent ? MAX_TENTATIVES_URGENT : MAX_TENTATIVES
     try {
-      if (await whatsapp.envoyerBulletin(telephone, composerBulletin({ langue, nouvelles, audiencesDuJour }))) {
+      if (await whatsapp.envoyerBulletin(telephone, composerBulletin({ langue, nouvelles, audiencesDuJour, nonVerifies }))) {
         await prisma.alerte.updateMany({ where: { id: { in: ids } }, data: { statut: StatutAlerte.ENVOYEE, envoyeAt: new Date(), tentatives: { increment: 1 } } })
       } else if (whatsapp.derniereErreur !== WAHA_REPORTE) { // reportée : reste en attente, sans tentative comptée
         await this.marquerEchec(ids, 'Envoi retourné false', maxTentatives)
@@ -399,6 +407,23 @@ export class AlertService {
         whatsappOk: !!numeroAlertes(u),
       })
     }
+  }
+
+  /**
+   * Dossiers non vérifiés sur mahakim depuis plus de 48 h : une alerte par avocat pour tous ses dossiers, répétée
+   * tous les 3 jours tant que cela dure (application, WhatsApp et e-mail selon la ligne « nouveau délai »).
+   */
+  async alerterNonVerifies(userId: string, nombre: number, panne: boolean): Promise<void> {
+    const recente = await prisma.alerte.findFirst({ where: { userId, message: { startsWith: NON_VERIFIES }, createdAt: { gte: new Date(Date.now() - 3 * JOUR_MS) } }, select: { id: true } })
+    if (recente) return
+    this.cachePrefs.delete(userId)
+    const u = await prisma.user.findFirst({ where: { AND: [{ id: userId }, await compteSuivi()] }, select: { role: true, whatsappNumero: true, whatsappVerifie: true, telephone: true } })
+    if (!u) return
+    await this.creer({
+      userId, typeAlerte: TypeAlerte.RAPPORT_SYNC, message: `${NON_VERIFIES}${nombre}:${panne ? 1 : 0}`,
+      messageAr: texteNonVerifies(nombre, false).join('. '), cle: 'nouveauDelai', whatsappOk: !!numeroAlertes(u),
+      cleDedup: `non-verifies:${Math.floor(Date.now() / JOUR_MS)}`,
+    })
   }
 
   /** Signale un dossier que mahakim n'a pas pu synchroniser (après toutes les tentatives). */

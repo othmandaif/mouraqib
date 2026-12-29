@@ -3,7 +3,7 @@ import { prisma } from '../../utils/prisma'
 import { compteSuivi } from '../abonnements/suivi'
 import { calculerDelais, campPour, delaiApplicable, deduireResultat, exigeNotification, TYPES_AVEC_DELAIS, TYPES_EXIGEANT_NOTIFICATION } from './delaiRules'
 import { logger } from '../../utils/logger'
-import { finDeJourMaroc } from '../../utils/dateMaroc'
+import { dernierJourOuvrable, finDeJourMaroc } from '../../utils/dateMaroc'
 import { redisConnection } from '../../jobs/queues'
 
 
@@ -122,6 +122,16 @@ export class DeadlineService {
     await prisma.alerte.deleteMany({ where: { echeance: { evenementId: ev.id, estComplete: false } } })
     await prisma.echeance.deleteMany({ where: { evenementId: ev.id, estComplete: false } })
     return date ? this.creerPourEvenement(maj) : []
+  }
+
+  /** Délais que donnerait cette date de notification, sans rien enregistrer : montrés à l'avocat avant qu'il confirme. */
+  async apercuNotification(evenementId: string, userId: Proprietaires, date: Date) {
+    const ev = await prisma.evenement.findFirst({ where: { id: evenementId, dossier: { userId: proprietaires(userId) } }, include: { dossier: true } })
+    if (!ev) throw Object.assign(new Error('Événement non trouvé'), { status: 404 })
+    return delaisDe({ ...ev, dateNotification: date }).filter((d) => delaiApplicable(d.typeDelai, ev.natureJugement)).map((d) => ({
+      typeDelai: d.typeDelai, description: d.description, descriptionAr: d.descriptionAr, dateLimite: d.dateLimite, depot: dernierJourOuvrable(d.dateLimite),
+      camp: campPour(d.typeDelai, ev.dossier.roleClient, ev.resultat),
+    }))
   }
 
   /** Sens du jugement choisi par l'avocat : recalcule à qui appartiennent l'appel et le pourvoi. */

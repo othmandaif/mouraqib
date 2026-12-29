@@ -28,17 +28,18 @@ export interface Bulletin {
   params: string[]
 }
 
-type Genre = 'delai' | 'jugement' | 'audience' | 'acte' | 'surveiller'
-const ORDRE: Genre[] = ['delai', 'jugement', 'audience', 'acte', 'surveiller']
-const EMOJI: Record<Genre, string> = { delai: '⏳', jugement: '⚖️', audience: '📅', acte: '📄', surveiller: '👁️' }
+type Genre = 'delai' | 'verif' | 'jugement' | 'audience' | 'acte' | 'surveiller'
+const ORDRE: Genre[] = ['delai', 'verif', 'jugement', 'audience', 'acte', 'surveiller']
+const EMOJI: Record<Genre, string> = { delai: '⏳', verif: '⚠️', jugement: '⚖️', audience: '📅', acte: '📄', surveiller: '👁️' }
 const COULEUR: Record<Genre, { fond: string; texte: string }> = {
-  delai: { fond: '#FDF1DC', texte: '#7A4E06' }, jugement: { fond: '#E3F0EC', texte: '#0E5A4E' }, audience: { fond: '#EAF0F5', texte: '#22476A' },
+  delai: { fond: '#FDF1DC', texte: '#7A4E06' }, verif: { fond: '#FDF1DC', texte: '#7A4E06' }, jugement: { fond: '#E3F0EC', texte: '#0E5A4E' }, audience: { fond: '#EAF0F5', texte: '#22476A' },
   acte: { fond: '#E3F0EC', texte: '#0E5A4E' }, surveiller: { fond: '#F1EFEA', texte: '#4D5B57' },
 }
 const ROUGE = { fond: '#FBEAE7', texte: '#9B2C20' }
-// Tracés lucide (Clock, Gavel, CalendarDays, FileText, Eye)
+// Tracés lucide (Clock, TriangleAlert, Gavel, CalendarDays, FileText, Eye)
 const TRACE: Record<Genre, string> = {
   delai: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  verif: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/>',
   jugement: '<path d="m14 13-8.4 8.4a1 1 0 0 1-3-3L11 10"/><path d="m16 16 6-6"/><path d="m8 8 6-6"/><path d="m9 7 8 8"/><path d="m21 11-8-8"/>',
   audience: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M8 2v4M16 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/>',
   acte: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v5h6M8 13h8M8 17h6"/>',
@@ -100,7 +101,13 @@ function ligne(n: Nouvelle, fr: boolean): Ligne {
 }
 
 const s = (n: number, un: string, pl: string) => `${n} ${n > 1 ? pl : un}`
+/** Dossiers que mahakim n'a pas laissé lire : [titre, ce que cela veut dire]. Même texte sur WhatsApp et par e-mail. */
+export const texteNonVerifies = (n: number, fr: boolean): [string, string] => fr
+  ? [`${s(n, 'dossier non vérifié', 'dossiers non vérifiés')} sur mahakim depuis plus de deux jours`, `Un acte a pu être publié sans que nous le sachions. Consultez ${n > 1 ? 'ces dossiers' : 'ce dossier'} sur mahakim.ma ; nous réessayons sans arrêt.`]
+  : [`${nbAr(n, 'ملف واحد', 'ملفان', 'ملفات', 'ملفاً')} دون مراجعة على محاكم منذ أكثر من يومين`, `قد يكون نُشر إجراء لا علم لنا به. راجعوا ${n === 1 ? 'هذا الملف' : n === 2 ? 'هذين الملفين' : 'هذه الملفات'} على mahakim.ma، ونحن نعيد المحاولة باستمرار.`]
+
 const COMPTE: Record<Genre, [(n: number) => string, (n: number) => string]> = {
+  verif: [() => 'ملفات دون مراجعة', () => 'dossiers non vérifiés'],
   delai: [(n) => nbAr(n, 'أجل', 'أجلان', 'آجال', 'أجلاً'), (n) => s(n, 'délai', 'délais')],
   jugement: [(n) => nbAr(n, 'حكم', 'حكمان', 'أحكام', 'حكماً'), (n) => s(n, 'décision', 'décisions')],
   audience: [(n) => (n === 1 ? 'جلسة واحدة' : nbAr(n, 'جلسة', 'جلستان', 'جلسات', 'جلسةً')), (n) => s(n, 'audience', 'audiences')],
@@ -111,17 +118,20 @@ const COMPTE: Record<Genre, [(n: number) => string, (n: number) => string]> = {
 const MAX_CARTE = 4
 const MAX_TEXTE = 8
 
-export function composerBulletin(p: { langue: Langue; nouvelles: Nouvelle[]; audiencesDuJour?: number; maintenant?: Date }): Bulletin {
+export function composerBulletin(p: { langue: Langue; nouvelles: Nouvelle[]; audiencesDuJour?: number; nonVerifies?: number; maintenant?: Date }): Bulletin {
   const fr = p.langue === 'fr', maintenant = p.maintenant ?? new Date()
   const limite = (n: Nouvelle) => n.echeance?.dateLimite.getTime() ?? n.evenement?.dateAudience?.getTime() ?? 0
   const triees = [...p.nouvelles].sort((a, b) => Number(!!b.urgent) - Number(!!a.urgent) || limite(a) - limite(b))
   const premier = triees[0]
-  const lignes = triees.map((n) => ({ ...ligne(n, fr), urgent: n.urgent }))
-    .sort((a, b) => ORDRE.indexOf(a.genre) - ORDRE.indexOf(b.genre)) // tri stable : la date la plus proche d'abord dans chaque genre
+  const nonVerifies = p.nonVerifies ?? 0
+  const [verifTitre, verifDetail] = texteNonVerifies(nonVerifies, fr)
+  const lignes: Ligne[] = [...triees.map((n) => ({ ...ligne(n, fr), urgent: n.urgent })), ...(nonVerifies ? [{ genre: 'verif' as const, titre: verifTitre, detail: verifDetail, dossier: '' }] : [])]
+  lignes.sort((a, b) => ORDRE.indexOf(a.genre) - ORDRE.indexOf(b.genre)) // tri stable : la date la plus proche d'abord dans chaque genre
   const nb = lignes.length, nbUrgents = lignes.filter((l) => l.urgent).length, urgent = nbUrgents > 0
   const date = jour(maintenant, fr)
   const titre = urgent
     ? nbUrgents === 1 ? `${fr ? 'Dernier jour :' : 'آخر أجل'} ${lignes[0].delai}` : fr ? `${nbUrgents} délais urgents` : `آجال مستعجلة: ${nbUrgents}`
+    : !triees.length ? verifTitre
     : fr ? `${s(nb, 'nouveauté', 'nouveautés')} dans vos dossiers` : `${nbAr(nb, 'مستجد', 'مستجدان', 'مستجدات', 'مستجداً')} في ملفاتكم`
   const compte = ORDRE.map((g) => [g, lignes.filter((l) => l.genre === g).length] as const).filter(([, n]) => n).map(([g, n]) => COMPTE[g][fr ? 1 : 0](n)).join(' · ')
   const audiences = p.audiencesDuJour ? (fr ? `Aujourd'hui : ${s(p.audiencesDuJour, 'audience', 'audiences')}` : `اليوم: ${COMPTE.audience[0](p.audiencesDuJour)}`) : ''
@@ -129,14 +139,14 @@ export function composerBulletin(p: { langue: Langue; nouvelles: Nouvelle[]; aud
 
   const dossiers = new Set(p.nouvelles.map((n) => n.dossierId))
   const web = process.env.WEB_URL || 'https://malafipro.com'
-  const url = `${web}${dossiers.size === 1 ? `/dossiers/${p.nouvelles[0].dossierId}` : nb === nbUrgents ? '/echeances' : '/alertes'}`
-  const lien = `👉 ${dossiers.size === 1 ? (fr ? 'Ouvrir le dossier' : 'فتح الملف') : fr ? 'Voir le détail' : 'عرض التفاصيل'}\n${url}`
+  const url = `${web}${!triees.length ? '/dossiers?onglet=nonverifies' : dossiers.size === 1 && !nonVerifies ? `/dossiers/${p.nouvelles[0].dossierId}` : nb === nbUrgents ? '/echeances' : '/alertes'}`
+  const lien = `👉 ${dossiers.size === 1 && !nonVerifies ? (fr ? 'Ouvrir le dossier' : 'فتح الملف') : fr ? 'Voir le détail' : 'عرض التفاصيل'}\n${url}`
 
   const entete = `${urgent ? '🔴' : '🔔'} *${titre}*`
-  const corps = lignes.slice(0, MAX_TEXTE).map((l) => [`${EMOJI[l.genre]} *${l.titre}*`, l.dossier, l.detail].filter(Boolean).join('\n'))
+  const corps = !triees.length ? [verifDetail] : lignes.slice(0, MAX_TEXTE).map((l) => [`${EMOJI[l.genre]} *${l.titre}*`, l.dossier, l.detail].filter(Boolean).join('\n'))
   if (nb > MAX_TEXTE) corps.push(autres(nb - MAX_TEXTE))
   if (audiences) corps.push(`📍 ${audiences}`)
-  const resume = urgent ? `${lignes[0].titre}\n${lignes[0].dossier}${nb > nbUrgents ? `\n${fr ? `+ ${s(nb - nbUrgents, 'autre nouveauté', 'autres nouveautés')}` : `+ ${nbAr(nb - nbUrgents, 'مستجد', 'مستجدان', 'مستجدات', 'مستجداً')}`}` : ''}` : [compte, audiences && `📍 ${audiences}`].filter(Boolean).join('\n')
+  const resume = urgent ? `${lignes[0].titre}\n${lignes[0].dossier}${nb > nbUrgents ? `\n${fr ? `+ ${s(nb - nbUrgents, 'autre nouveauté', 'autres nouveautés')}` : `+ ${nbAr(nb - nbUrgents, 'مستجد', 'مستجدان', 'مستجدات', 'مستجداً')}`}` : ''}` : !triees.length ? verifDetail : [compte, audiences && `📍 ${audiences}`].filter(Boolean).join('\n')
 
   return {
     urgent,
@@ -164,7 +174,7 @@ article{background:#fff;border:1px solid #E4E0D6;border-radius:16px;padding:14px
 function carte(c: { fr: boolean; urgent: boolean; titre: string; date: string; lignes: Ligne[]; audiences: string; autres: (n: number) => string }): string {
   const articles = c.lignes.slice(0, MAX_CARTE).map((l) => {
     const t = l.urgent ? ROUGE : COULEUR[l.genre]
-    return `<article><span class="i" style="background:${t.fond}"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="${t.texte}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${TRACE[l.genre]}</svg></span><div class="c"><div class="t"><span>${esc(l.titre)}</span>${l.delai ? `<span class="j" style="background:${t.fond};color:${t.texte}">${esc(l.delai)}</span>` : ''}</div><div class="s">${esc(l.dossier)}</div>${l.detail ? `<div class="d">${esc(l.detail)}</div>` : ''}</div></article>`
+    return `<article><span class="i" style="background:${t.fond}"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="${t.texte}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${TRACE[l.genre]}</svg></span><div class="c"><div class="t"><span>${esc(l.titre)}</span>${l.delai ? `<span class="j" style="background:${t.fond};color:${t.texte}">${esc(l.delai)}</span>` : ''}</div>${l.dossier ? `<div class="s">${esc(l.dossier)}</div>` : ''}${l.detail ? `<div class="d">${esc(l.detail)}</div>` : ''}</div></article>`
   }).join('')
   const reste = c.lignes.length - MAX_CARTE
   const pied = [c.audiences, reste > 0 ? c.autres(reste) : ''].filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join('')

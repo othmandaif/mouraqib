@@ -669,7 +669,7 @@ export const PAGES: Record<PageId, Record<Langue, Page>> = {
             'Paiement par virement ou par chèque',
             `En annuel, ${PRIX.moisPayesParAn} mois payés pour 12`,
             'Sans engagement : à la fin de l’abonnement, le compte est bloqué jusqu’au renouvellement et vos données sont conservées',
-            'Vos données vous appartiennent : export complet depuis les paramètres',
+            'Vos données vous appartiennent : export complet à tout moment, même compte bloqué',
           ],
         },
       ],

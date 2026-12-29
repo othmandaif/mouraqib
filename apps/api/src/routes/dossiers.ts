@@ -1,3 +1,4 @@
+import { HEURES_PREMIERE_LECTURE, HEURES_SANS_LECTURE, nonVerifies, whereNonVerifies } from '../services/scraper/nonVerifies'
 import { Router, Response } from 'express'
 import { z } from 'zod'
 import { Prisma, TypeProcedure } from '@prisma/client'
@@ -135,7 +136,7 @@ router.get('/archives', requireAuth, async (req: AuthRequest, res: Response): Pr
  *   &page=1&taille=50&ids=a,b&avecActe=1
  */
 const ListeSchema = z.object({
-  onglet: z.enum(['tous', 'agir', 'surveiller', 'semaine', 'notification', 'dormants', 'archives']).default('tous'),
+  onglet: z.enum(['tous', 'agir', 'surveiller', 'semaine', 'notification', 'dormants', 'nonverifies', 'archives']).default('tous'),
   q: z.string().trim().max(100).optional(),
   tribunal: z.string().max(120).optional(),
   procedure: z.nativeEnum(TypeProcedure).optional(),
@@ -155,6 +156,8 @@ const ONGLET_SQL = {
   semaine: Prisma.sql`pa_date < now() + interval '7 days'`,
   // Jugement des 12 derniers mois sans date de notification : aucun délai de recours ne peut être calculé
   notification: Prisma.sql`jn_id IS NOT NULL`,
+  // Mêmes conditions que whereNonVerifies() (services/scraper/nonVerifies.ts)
+  nonverifies: Prisma.sql`NOT "saisieManuelle" AND ("derniereVerif" < now() - make_interval(hours => ${HEURES_SANS_LECTURE}::int) OR ("derniereVerif" IS NULL AND "createdAt" < now() - make_interval(hours => ${HEURES_PREMIERE_LECTURE}::int)))`,
   dormants: Prisma.sql`COALESCE(de_date, "updatedAt") <= now() - interval '90 days'`,
 }
 
@@ -162,7 +165,7 @@ const ONGLET_SQL = {
 function baseDossiers(conds: Prisma.Sql[]) {
   return Prisma.sql`
     SELECT d.id, d."numeroDossier", d.tribunal, d."typeProcedure", d."titreAffaire", d."roleClient", d."statutIA",
-      d."derniereVerif", d."updatedAt", t."nomAr" AS tribunal_ar,
+      d."derniereVerif", d."saisieManuelle", d."createdAt", d."updatedAt", t."nomAr" AS tribunal_ar,
       pe.id AS pe_id, pe."typeDelai"::text AS pe_type, pe."descriptionAr" AS pe_desc_ar, pe.description AS pe_desc,
       pe."dateLimite" AS pe_date, pe.camp::text AS pe_camp,
       pa."dateAudience" AS pa_date, de."texteArabe" AS de_texte, de."typeEvenement"::text AS de_type, de."datePublicationGreffe" AS de_date,
@@ -188,7 +191,7 @@ const motsRecherche = (q: string) => normaliserArabe(q).split(/\s+/).filter(Bool
 const normSql = (col: Prisma.Sql) =>
   Prisma.sql`translate(regexp_replace(lower(coalesce(${col}, '')), '[\u064B-\u0652\u0640]', '', 'g'), 'أإآةى', 'اااهي')`
 
-type Compteurs = { c_tous: bigint; c_agir: bigint; c_surveiller: bigint; c_semaine: bigint; c_notification: bigint; c_dormants: bigint }
+type Compteurs = { c_tous: bigint; c_agir: bigint; c_surveiller: bigint; c_semaine: bigint; c_notification: bigint; c_dormants: bigint; c_nonverifies: bigint }
 type LigneListe = {
   id: string; numeroDossier: string; tribunal: string; typeProcedure: string; titreAffaire: string | null; roleClient: string
   statutIA: string; derniereVerif: Date | null; updatedAt: Date; pe_id: string | null; pe_type: string | null; pe_desc_ar: string | null
@@ -231,7 +234,8 @@ router.get('/liste', requireAuth, async (req: AuthRequest, res: Response): Promi
   // Une seule passe sur les dossiers : les compteurs des onglets sont calculés (fenêtres) avant les filtres de la page
   const COMPTEURS = Prisma.sql`count(*) OVER () AS c_tous, count(*) FILTER (WHERE ${ONGLET_SQL.agir}) OVER () AS c_agir,
     count(*) FILTER (WHERE ${ONGLET_SQL.surveiller}) OVER () AS c_surveiller, count(*) FILTER (WHERE ${ONGLET_SQL.semaine}) OVER () AS c_semaine,
-    count(*) FILTER (WHERE ${ONGLET_SQL.notification}) OVER () AS c_notification, count(*) FILTER (WHERE ${ONGLET_SQL.dormants}) OVER () AS c_dormants`
+    count(*) FILTER (WHERE ${ONGLET_SQL.notification}) OVER () AS c_notification, count(*) FILTER (WHERE ${ONGLET_SQL.dormants}) OVER () AS c_dormants,
+    count(*) FILTER (WHERE ${ONGLET_SQL.nonverifies}) OVER () AS c_nonverifies`
   const compterActifs = () => prisma.$queryRaw<Compteurs[]>`SELECT ${COMPTEURS} FROM (${baseDossiers([Prisma.sql`d."userId" = ANY(${equipe})`, Prisma.sql`d."estActif" = TRUE`])}) b LIMIT 1`
   const [lignes, archives, options, compteursArchives] = await Promise.all([
     prisma.$queryRaw<(LigneListe & Compteurs)[]>`
@@ -247,7 +251,7 @@ router.get('/liste', requireAuth, async (req: AuthRequest, res: Response): Promi
   const c = compteurs?.[0]
   res.json({
     total: Number(lignes[0]?.total ?? 0), page, taille,
-    compteurs: { tous: Number(c?.c_tous ?? 0), agir: Number(c?.c_agir ?? 0), surveiller: Number(c?.c_surveiller ?? 0), semaine: Number(c?.c_semaine ?? 0), notification: Number(c?.c_notification ?? 0), dormants: Number(c?.c_dormants ?? 0), archives },
+    compteurs: { tous: Number(c?.c_tous ?? 0), agir: Number(c?.c_agir ?? 0), surveiller: Number(c?.c_surveiller ?? 0), semaine: Number(c?.c_semaine ?? 0), notification: Number(c?.c_notification ?? 0), dormants: Number(c?.c_dormants ?? 0), nonverifies: Number(c?.c_nonverifies ?? 0), archives },
     tribunaux: [...new Set(options.map((o) => o.tribunal))],
     procedures: [...new Set(options.map((o) => o.typeProcedure))],
     items: lignes.map((l) => ({
@@ -286,11 +290,10 @@ router.get('/', requireAuth, async (req: AuthRequest, res: Response): Promise<vo
 
 // Statut de synchronisation mahakim (Paramètres › الربط بمحاكم)
 router.get('/sync-statut', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
-  const agg = await prisma.dossier.aggregate({
-    where: { userId: { in: req.equipe! }, estActif: true },
-    _count: { _all: true },
-    _max: { derniereVerif: true },
-  })
+  const [agg, nonVerifiesEquipe] = await Promise.all([
+    prisma.dossier.aggregate({ where: { userId: { in: req.equipe! }, estActif: true }, _count: { _all: true }, _max: { derniereVerif: true } }),
+    nonVerifies(req.equipe!),
+  ])
   const derniere = agg._max.derniereVerif
   res.json({
     actifs: agg._count._all,
@@ -298,6 +301,8 @@ router.get('/sync-statut', requireAuth, async (req: AuthRequest, res: Response):
     // Plus de passage fixe toutes les 4 h : le planificateur choisit 2 h / 6 h / 24 h selon chaque dossier.
     // On n'affiche donc pas une heure inventée (champ gardé pour la compatibilité du front).
     prochaineVerif: null,
+    // Dossiers que nous n'avons pas pu lire depuis deux jours : jamais passés sous silence
+    nonVerifies: nonVerifiesEquipe,
   })
 })
 
@@ -305,7 +310,7 @@ router.get('/sync-statut', requireAuth, async (req: AuthRequest, res: Response):
 router.post('/scraper-lot', requireAuth, limiter('sync-lot', 6, 3600), async (req: AuthRequest, res: Response): Promise<void> => {
   const ids = Array.isArray(req.body?.ids) ? (req.body.ids as unknown[]).filter((x): x is string => typeof x === 'string') : null
   const dossiers = await prisma.dossier.findMany({
-    where: { userId: { in: req.equipe! }, estActif: true, ...(ids ? { id: { in: ids } } : {}) },
+    where: { AND: [{ userId: { in: req.equipe! }, estActif: true, ...(ids ? { id: { in: ids } } : {}) }, req.body?.nonVerifies === true ? whereNonVerifies() : {}] },
     select: { id: true },
   })
   // Un seul aller-retour Redis ; priorité 3 : sans priorité, BullMQ passait ces centaines de jobs avant les
@@ -681,6 +686,15 @@ router.patch('/:id/evenements/:evId/notification', requireAuth, async (req: Auth
     await alertService.alerterNouveauxDelais(nouvelles)
     res.json({ ok: true, delais: nouvelles.length })
   } catch (e: any) {
+    res.status(e?.status ?? 500).json({ error: e?.message ?? 'Erreur' })
+  }
+})
+
+// Délais que donnerait une date de notification, avant de l'enregistrer
+router.get('/:id/evenements/:evId/apercu-delais', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
+  const date = typeof req.query.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.query.date) && dateLisible(req.query.date) ? new Date(req.query.date) : null
+  if (!date) { res.status(400).json({ error: 'Date invalide' }); return }
+  try { res.json(await deadlineService.apercuNotification(req.params.evId, req.equipe!, date)) } catch (e: any) {
     res.status(e?.status ?? 500).json({ error: e?.message ?? 'Erreur' })
   }
 })

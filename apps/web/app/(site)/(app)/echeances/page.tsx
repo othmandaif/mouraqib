@@ -11,6 +11,7 @@ import { useApi } from '@/hooks/useApi'
 import { apiFetch } from '@/lib/api'
 import { useTribunaux } from '@/hooks/useTribunaux'
 import { useToast } from '@/components/Toast'
+import { NonVerifies, type EtatNonVerifies } from '@/components/legal/NonVerifies'
 import { SqueletteCartes, Nombre, ErreurChargement, DepuisSynchro, useEnvoi } from '@/components/ui/Chargement'
 import { t as tr } from '@/lib/langue'
 import { motMahakim, partiesLisibles } from '@/lib/mahakimFr'
@@ -30,7 +31,7 @@ export default function EcheancesPage() {
   const { data: actives, loading, error, refetch } = useApi<EcheanceItem[]>('/echeances')
   const { data: faits, refetch: refetchFaits } = useApi<EcheanceItem[]>('/echeances?statut=completees')
   const { data: expirees, refetch: refetchExpirees } = useApi<EcheanceItem[]>('/echeances?statut=expirees')
-  const { data: sync } = useApi<{ derniereVerif: string | null }>('/dossiers/sync-statut')
+  const { data: sync } = useApi<{ derniereVerif: string | null; nonVerifies?: EtatNonVerifies }>('/dossiers/sync-statut')
   const toutRafraichir = () => { refetch(); refetchFaits(); refetchExpirees() }
   const { hidden, complete, rouvrir } = useCompleteWithUndo(toutRafraichir)
   const { cle, lancer } = useEnvoi()
@@ -81,6 +82,7 @@ export default function EcheancesPage() {
         </p>
         {sync && <DepuisSynchro date={sync.derniereVerif} />}
       </div>
+      <NonVerifies etat={sync?.nonVerifies} />
 
       <div role="tablist" aria-label={tr('نوع الآجال')} style={{ display: 'inline-flex', alignSelf: 'flex-start', flexWrap: 'wrap', background: '#EEEAE1', borderRadius: 999, padding: 4, gap: 4 }}>
         <button type="button" role="tab" className="mp-choix" aria-selected={onglet === 'agir'} onClick={() => setOnglet('agir')} style={onglet === 'agir' ? SEG_ON : SEG}>{tr('عليكم')}{' '}<Nombre v={actives ? aAgir.length : null} /></button>

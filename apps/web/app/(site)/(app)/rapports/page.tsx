@@ -1,9 +1,9 @@
 'use client'
-// Rapports de l'assistant : fin de journée ou de semaine, ou à la demande. Les chiffres viennent des dossiers ; l'IA écrit le résumé.
+// Rapports de l'assistant : fin de journée, de semaine ou de mois, ou à la demande. Les chiffres viennent des dossiers ; l'IA écrit le résumé.
 import { Suspense, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { CalendarClock, CalendarDays, FileText, FolderOpen, Gavel, ListChecks, RefreshCw, Scale, Settings2, Sparkles, Trash2, Wallet, type LucideIcon } from 'lucide-react'
+import { CalendarClock, CalendarDays, FileText, FolderOpen, Gavel, ListChecks, RefreshCw, Scale, Settings2, Sparkles, Trash2, TrendingUp, Wallet, type LucideIcon } from 'lucide-react'
 import { useApi } from '@/hooks/useApi'
 import { useTribunaux } from '@/hooks/useTribunaux'
 import { apiFetch } from '@/lib/api'
@@ -19,7 +19,7 @@ import { acteLisible, langueActe, partiesLisibles } from '@/lib/mahakimFr'
 import { nomFrancais } from '@/lib/juridictions/noms'
 import { langueCourante, t as tr, type Langue } from '@/lib/langue'
 
-interface Resume { id: string; periode: 'JOUR' | 'SEMAINE'; debut: string; fin: string; luAt: string | null; createdAt: string }
+interface Resume { id: string; periode: 'JOUR' | 'SEMAINE' | 'MOIS'; debut: string; fin: string; luAt: string | null; createdAt: string }
 interface Ligne { dossierId: string; numero: string; titre: string | null; tribunal: string; date: string; detail: string | null }
 interface Rapport extends Resume {
   langue: Langue
@@ -27,10 +27,11 @@ interface Rapport extends Resume {
     resume: string; priorites: string[]; parIA: boolean
     chiffres: { actifs: number; nouveaux: number; actes: number; jugements: number; renvois: number; audiencesAVenir: number; delaisAVenir: number; dormants: number }
     jugements: Ligne[]; audiences: Ligne[]; delais: Ligne[]; renvois: Ligne[]
+    bilan?: { audiences: number; audiencesTrouvees: number; delaisFaits: number; delaisExpires: number }
     finances: { encaisse: number; facture: number; impaye: number; enRetard: number } | null
   }
 }
-const nomPeriode = (p: Resume['periode']) => (p === 'JOUR' ? tr('تقرير اليوم') : tr('تقرير الأسبوع'))
+const nomPeriode = (p: Resume['periode']) => (p === 'JOUR' ? tr('تقرير اليوم') : p === 'MOIS' ? tr('حصيلة الشهر') : tr('تقرير الأسبوع'))
 
 const CSS = `
 .rp{display:grid;grid-template-columns:260px minmax(0,1fr);gap:20px;align-items:start}
@@ -85,11 +86,12 @@ function Rapports() {
       <header style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: 14 }}>
         <div>
           <TitrePage Icon={Sparkles} ton="violet">{tr('تقارير المساعد')}</TitrePage>
-          <p style={{ margin: '6px 0 0', fontSize: 15, color: '#3B4A47' }}>{tr('خلاصة ملفاتكم في نهاية اليوم أو الأسبوع: ما تغيّر، وما يجب فعله أولاً.')}</p>
+          <p style={{ margin: '6px 0 0', fontSize: 15, color: '#3B4A47' }}>{tr('خلاصة ملفاتكم في نهاية اليوم أو الأسبوع أو الشهر: ما تغيّر، وما يجب فعله أولاً.')}</p>
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           <button type="button" className="mp-action" disabled={occupe} aria-busy={cle === 'JOUR'} onClick={() => creer('JOUR')} style={{ ...BTN, gap: 8, background: 'var(--mp-action)', color: 'var(--mp-action-texte)', border: 0 }}><Attente actif={cle === 'JOUR'} texte={tr('جارٍ التحرير…')}><RefreshCw size={16} aria-hidden />{tr('تقرير اليوم')}</Attente></button>
           <button type="button" disabled={occupe} aria-busy={cle === 'SEMAINE'} onClick={() => creer('SEMAINE')} style={{ ...BTN, gap: 8 }}><Attente actif={cle === 'SEMAINE'} texte={tr('جارٍ التحرير…')}><CalendarDays size={16} aria-hidden />{tr('تقرير الأسبوع')}</Attente></button>
+          <button type="button" disabled={occupe} aria-busy={cle === 'MOIS'} onClick={() => creer('MOIS')} style={{ ...BTN, gap: 8 }}><Attente actif={cle === 'MOIS'} texte={tr('جارٍ التحرير…')}><TrendingUp size={16} aria-hidden />{tr('حصيلة الشهر')}</Attente></button>
           <Link href="/parametres?section=notif" style={{ ...BTN, gap: 8 }}><Settings2 size={16} aria-hidden />{tr('الوتيرة')}</Link>
         </div>
       </header>
@@ -111,7 +113,7 @@ function Rapports() {
 }
 
 function Contenu({ r, neuf, onSupprimer }: { r: Rapport; neuf: boolean; onSupprimer: () => void }) {
-  const c = r.contenu, n = c.chiffres, sens = r.langue === 'fr' ? 'ltr' : 'rtl'
+  const c = r.contenu, n = c.chiffres, b = c.bilan, sens = r.langue === 'fr' ? 'ltr' : 'rtl'
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }} aria-live={neuf ? 'polite' : undefined}>
       <section style={{ ...CARTE, background: 'linear-gradient(160deg,#F6F2FB,#FFFFFF 60%)', borderColor: '#DDD2EE' }}>
@@ -129,7 +131,8 @@ function Contenu({ r, neuf, onSupprimer }: { r: Rapport; neuf: boolean; onSuppri
         <span style={{ fontSize: 13, color: '#5E6B67' }}>{c.parIA ? tr('حرّر المساعد الخلاصة من معطيات ملفاتكم. تحقّقوا من التواريخ في الملف.') : tr('خلاصة آلية من معطيات ملفاتكم.')}</span>
       </section>
       <div className="rp-nb">
-        {([[n.actifs, tr('ملفات قيد المتابعة')], [n.actes, tr('إجراءات جديدة')], [n.jugements, tr('أحكام صدرت')], [n.audiencesAVenir, tr('جلسات مقبلة')], [n.delaisAVenir, tr('آجال عليكم')]] as [number, string][]).map(([v, l]) => <div key={l}><b className="num">{v}</b><span className="l">{l}</span></div>)}
+        {((b ? [[b.audiences, tr('جلسات خلال الشهر')], [b.audiencesTrouvees, tr('جلسات رصدناها لكم')], [n.jugements, tr('أحكام صدرت')], [b.delaisFaits, tr('آجال أُنجزت')], [b.delaisExpires, tr('آجال مرّت دون تأشير')]] :
+          [[n.actifs, tr('ملفات قيد المتابعة')], [n.actes, tr('إجراءات جديدة')], [n.jugements, tr('أحكام صدرت')], [n.audiencesAVenir, tr('جلسات مقبلة')], [n.delaisAVenir, tr('آجال عليكم')]]) as [number, string][]).map(([v, l]) => <div key={l}><b className="num">{v}</b><span className="l">{l}</span></div>)}
       </div>
       {c.finances && (
         <section style={{ ...CARTE, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: '12px 28px', padding: '16px 18px' }}>

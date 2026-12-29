@@ -17,6 +17,7 @@ import {
   EcheanceItem, joursRestants, fmtDate, fmtJM, jourSemaine, heure, titreCourt,
   useCompleteWithUndo, adversaire, BTN,
 } from '@/components/legal/DeadlineCard'
+import { NonVerifies, type EtatNonVerifies } from '@/components/legal/NonVerifies'
 import { NotesDossier } from '@/components/legal/NotesDossier'
 import { StatsCabinet } from '@/components/legal/StatsCabinet'
 import { SquelettePage, ErreurChargement } from '@/components/ui/Chargement'
@@ -40,7 +41,7 @@ interface Overview {
 }
 interface Dossier { id: string; numeroDossier: string; tribunal: string; titreAffaire?: string | null; updatedAt: string; dernierEvenement?: { texteArabe: string; typeEvenement?: string | null; datePublicationGreffe: string | null } | null }
 interface Semaine { items: (Audience & { type: 'audience' | 'echeance'; titre: string })[] }
-interface Sync { derniereVerif: string | null }
+interface Sync { derniereVerif: string | null; nonVerifies?: EtatNonVerifies }
 
 // Couleur du chiffre d'une carte, la même que son icône (le rouge et l'ambre restent réservés à l'urgence)
 const TEINTE = { menthe: '#0E5A4E', bleu: '#22476A', ardoise: '#4D5B57', violet: '#5B3F8C' } as const
@@ -202,6 +203,8 @@ export default function DashboardPage() {
       <style>{CSS + CSS_SCENE + CSS_JOURNEE + CSS_PAS}</style>
       {/* Salut, phrase qui dit tout, avancement et sept prochains jours, avant les chiffres */}
       <Scene prenom={user?.prenom} minutes={minutes} aAgir={aAgir} audiences={audiences} notifs={notifs.length} restant={restant} faits={faits} pret={!!echeances && !!ov} vide={vide} />
+
+      <NonVerifies etat={sync?.nonVerifies} />
 
       {vide ? <PremiersPas dossiers={0} /> : <>
       {ov && <PremiersPas dossiers={ov.kpi.dossiersActifs} court />}

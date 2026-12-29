@@ -231,7 +231,7 @@ export const FAQ_ACCUEIL: Record<Langue, { q: string; r: string }[]> = {
     { q: 'كيف تُحسب الآجال؟', r: 'انطلاقاً من تاريخ التبليغ الذي تسجّلونه في الملف، حسب نوع الحكم والمادة، وفق قانون المسطرة المدنية. يظهر لكل أجل تاريخ بدايته وآخر يوم فيه ومرجعه القانوني.' },
     { q: 'هل بياناتي ومعطيات موكليّ محمية؟', r: 'الاتصال مشفّر، كلمات المرور محفوظة بشكل آمن، والتحقق بخطوتين متاح. لكل عضو في المكتب صلاحياته، ورسائل واتساب لا تتضمن أسماء الأطراف.' },
     { q: 'ما المحاكم التي يغطيها ملفاتي؟', r: 'المحاكم المعروضة على بوابة محاكم: الابتدائية، الاستئناف، التجارية والإدارية، في كل جهات المملكة. تختارون المحكمة من اللائحة عند إضافة الملف.' },
-    { q: 'هل يمكنني استرجاع بياناتي إن توقفت؟', r: 'نعم. تصدّرون كل بياناتكم (الملفات، الآجال، الموكلين) من الإعدادات ما دام حسابكم مفتوحاً. وبعد انتهاء الاشتراك نسلّمكم نسخة منها بطلب منكم.' },
+    { q: 'هل يمكنني استرجاع بياناتي إن توقفت؟', r: 'نعم، في أي وقت، ولو بعد انتهاء الاشتراك: الملفات والآجال والموكلون والفواتير في جداول Excel، مع مستنداتكم، في ملف واحد.' },
     { q: 'كيف أبدأ؟', r: 'أنشئوا حساب مكتبكم في دقيقتين واختاروا الوقت المناسب للاتصال. نتصل بكم، نفعّل الحساب، ونضيف معكم ملفاتكم الأولى.' },
   ],
   fr: [
@@ -241,7 +241,7 @@ export const FAQ_ACCUEIL: Record<Langue, { q: string; r: string }[]> = {
     { q: 'Comment les délais sont-ils calculés ?', r: 'À partir de la date de notification que vous saisissez dans le dossier, selon la nature du jugement et la matière, conformément au Code de procédure civile. Chaque délai affiche sa date de départ, son dernier jour et sa référence.' },
     { q: 'Mes données et celles de mes clients sont-elles protégées ?', r: 'Connexion chiffrée, mots de passe protégés, double authentification disponible. Chaque membre du cabinet a ses droits, et les messages WhatsApp ne contiennent jamais le nom des parties.' },
     { q: 'Quels tribunaux MalafiPro couvre-t-il ?', r: 'Les juridictions affichées sur le portail mahakim : première instance, appel, commerce et administratif, dans toutes les régions. Vous choisissez le tribunal dans la liste en ajoutant le dossier.' },
-    { q: 'Puis-je récupérer mes données si j’arrête ?', r: 'Oui. Tant que votre compte est ouvert, vous exportez tout (dossiers, délais, clients) depuis les paramètres. Après la fin de l’abonnement, nous vous en remettons une copie sur demande.' },
+    { q: 'Puis-je récupérer mes données si j’arrête ?', r: 'Oui, à tout moment, même après la fin de l’abonnement : dossiers, délais, clients et factures en tableaux Excel, avec vos pièces, dans un seul fichier.' },
     { q: 'Comment commencer ?', r: 'Créez le compte du cabinet en deux minutes et choisissez le moment de l’appel. Nous vous appelons, activons le compte et ajoutons vos premiers dossiers avec vous.' },
   ],
 }

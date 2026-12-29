@@ -38,6 +38,21 @@ describe('message WhatsApp groupé', () => {
   })
 })
 
+describe('dossiers non vérifiés sur mahakim', () => {
+  it('seuls : le message le dit et mène à leur liste', () => {
+    const b = composerBulletin({ langue: 'ar', nouvelles: [], nonVerifies: 3 })
+    expect(b.texte).toContain('*3 ملفات دون مراجعة على محاكم منذ أكثر من يومين*')
+    expect(b.legende).toMatch(/onglet=nonverifies$/)
+    expect(composerBulletin({ langue: 'fr', nouvelles: [], nonVerifies: 1 }).texte).toContain('1 dossier non vérifié sur mahakim')
+  })
+  it('avec des nouvelles : une ligne de plus, après les délais', () => {
+    const b = composerBulletin({ langue: 'fr', nouvelles: [jugement, delai(6)], nonVerifies: 2 })
+    expect(b.legende).toContain('3 nouveautés')
+    expect(b.texte.indexOf('2 dossiers non vérifiés')).toBeLessThan(b.texte.indexOf('Jugement rendu'))
+    expect(b.legende).toMatch(/\/alertes$/)
+  })
+})
+
 describe('nouvelles de la nuit', () => {
   const p = { ...PREFERENCES_DEFAUT, digestHeure: '09:00' } // Maroc = UTC depuis le 20/09/2026
   const a = (h: string, q = p) => nouvellesRetenues(q, new Date(`2026-12-29T${h}:00Z`))

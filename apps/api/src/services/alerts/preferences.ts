@@ -6,7 +6,7 @@ import { fuseauMaroc } from '../../utils/dateMaroc'
 const Canaux = z.object({ whatsapp: z.boolean(), app: z.boolean(), email: z.boolean() })
 const Heure = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
 
-const RAPPORT_DEFAUT = { frequence: 'SEMAINE' as const, heure: '18:00', jour: 5, email: true, whatsapp: false }
+const RAPPORT_DEFAUT = { frequence: 'SEMAINE' as const, heure: '18:00', jour: 5, email: true, whatsapp: false, mensuel: true }
 
 export const PreferencesSchema = z.object({
   matrice: z.object({
@@ -28,6 +28,7 @@ export const PreferencesSchema = z.object({
     jour: z.number().int().min(0).max(6), // 0 = dimanche (fréquence SEMAINE)
     email: z.boolean(),
     whatsapp: z.boolean(),
+    mensuel: z.boolean().optional(), // bilan du mois, le 1er ; absent : oui, sauf si l'avocat ne veut aucun rapport
   }).default(RAPPORT_DEFAUT), // absent : onglet ouvert avant l'arrivée du rapport
 })
 export type Preferences = z.infer<typeof PreferencesSchema>
@@ -57,7 +58,7 @@ export function lirePreferences(brut: unknown): Preferences {
     ...b,
     // Ligne par ligne : les préférences enregistrées avant l'arrivée de l'e-mail gardent leurs choix
     matrice: Object.fromEntries(Object.entries(PREFERENCES_DEFAUT.matrice).map(([k, v]) => [k, { ...v, ...((b.matrice as Record<string, object> | undefined)?.[k] ?? {}) }])) as Preferences['matrice'],
-    rapport: { ...PREFERENCES_DEFAUT.rapport, ...(b.rapport ?? {}) },
+    rapport: { ...PREFERENCES_DEFAUT.rapport, ...(b.rapport ? { mensuel: b.rapport.frequence !== 'JAMAIS', ...b.rapport } : {}) },
   }
   // Rappel « عليكم » à 48 h, la veille et le jour même : jamais désactivable, sur tous les canaux (M-07)
   fusion.matrice.delai48h = { whatsapp: true, app: true, email: true }

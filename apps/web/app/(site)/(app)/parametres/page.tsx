@@ -19,6 +19,7 @@ import { useApi } from '@/hooks/useApi'
 import { apiFetch } from '@/lib/api'
 import { BARREAUX } from '@/lib/barreaux'
 import { erreurAr } from '@/lib/erreurs'
+import { telechargerExport } from '@/lib/export'
 import { useToast } from '@/components/Toast'
 import { useEnvoi, Attente } from '@/components/ui/Chargement'
 import type { Preferences } from '@/components/legal/preferences'
@@ -171,11 +172,7 @@ export default function ParametresPage() {
     if (!motDePasse) return
     lancer('export', async () => {
     try {
-      const data = await apiFetch<unknown>('/auth/export', { method: 'POST', body: JSON.stringify({ motDePasse }) })
-      const a = document.createElement('a')
-      a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
-      a.download = `malafipro-export-${new Date().toISOString().slice(0, 10)}.json`
-      a.click(); URL.revokeObjectURL(a.href)
+      if (await telechargerExport(motDePasse) > 1) toast(tr('بياناتكم كثيرة: تُحمَّل في عدة أجزاء. اقبلوا التنزيلات المتعددة إن سألكم المتصفح.'), 'info')
     } catch (e: any) { toast(/Mot de passe/.test(e?.message ?? '') ? tr('كلمة المرور غير صحيحة.') : tr('تعذّر تصدير البيانات.'), 'error') }
   })
   }
@@ -325,7 +322,8 @@ export default function ParametresPage() {
                 {!offre.ia ? <LienVerrou style={{ alignSelf: 'flex-start' }}>{tr('تقرير المساعد')}</LienVerrou> : <><div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                   {([['JOUR', tr('نهاية كل يوم عمل')], ['SEMAINE', tr('نهاية كل أسبوع')], ['JAMAIS', tr('متوقف')]] as const).map(([v, l]) => <button key={v} type="button" className="pr-chip" aria-pressed={prefs.rapport.frequence === v} onClick={() => setPrefs({ ...prefs, rapport: { ...prefs.rapport, frequence: v } })}>{l}</button>)}
                 </div>
-                {prefs.rapport.frequence !== 'JAMAIS' && <>
+                <div><button type="button" className="pr-chip" aria-pressed={!!prefs.rapport.mensuel} onClick={() => setPrefs({ ...prefs, rapport: { ...prefs.rapport, mensuel: !prefs.rapport.mensuel } })}>{tr('حصيلة الشهر، في أول كل شهر')}</button></div>
+                {(prefs.rapport.frequence !== 'JAMAIS' || prefs.rapport.mensuel) && <>
                   <div className="pr-g2">
                     {prefs.rapport.frequence === 'SEMAINE' && <label className="pr-l">{tr('يوم الإرسال')}
                       <select className="pr-in" value={prefs.rapport.jour} onChange={(e) => setPrefs({ ...prefs, rapport: { ...prefs.rapport, jour: Number(e.target.value) } })}>{[1, 2, 3, 4, 5, 6, 0].map((j) => <option key={j} value={j}>{JOURS[j]}</option>)}</select>
@@ -505,7 +503,7 @@ export default function ParametresPage() {
 
           <section id="data" className="pr-card">
             <h2 style={{ display: 'flex', alignItems: 'center', gap: 10 }}><IconeRonde Icon={Database} taille={40} />{tr('البيانات والخصوصية')}</h2>
-            <div className="pr-row"><div><strong>{tr('تصدير بياناتي')}</strong><span>{tr('كل الملفات والآجال والوثائق في ملف واحد.')}</span></div><button type="button" className="pr-btn" onClick={exporter} disabled={occupe} aria-busy={cle === 'export'}>{att('export', tr('تصدير'), tr('جارٍ التحضير…'))}</button></div>
+            <div className="pr-row"><div><strong>{tr('تصدير بياناتي')}</strong><span>{tr('كل الملفات والآجال والموكلين والفواتير (Excel) والمستندات، في ملف مضغوط.')}</span></div><button type="button" className="pr-btn" onClick={exporter} disabled={occupe} aria-busy={cle === 'export'}>{att('export', tr('تصدير'), tr('جارٍ التحضير…'))}</button></div>
             <div className="pr-row"><div><strong>{tr('حماية المعطيات الشخصية')}</strong><span>{tr('معالجة المعطيات وفق القانون')}{' '}<span className="num">09.08</span>{tr('. لا نبيعها ولا نستعملها للإشهار. التفاصيل في')}{' '}<a href={langue === 'fr' ? '/fr/confidentialite' : '/confidentialite'} target="_blank" rel="noopener">{tr('سياسة الخصوصية')}</a>.</span></div></div>
             <div className="pr-row"><div><strong style={{ color: '#9B2C20' }}>{tr('حذف الحساب')}</strong><span>{tr('يُحذف كل شيء نهائياً بعد')}{' '}<span className="num">30</span>{' '}{tr('يوماً.')}</span></div><button type="button" className="pr-btn danger" onClick={supprimerCompte} disabled={occupe} aria-busy={cle === 'suppression'}>{att('suppression', tr('حذف الحساب'), tr('جارٍ الإرسال…'))}</button></div>
           </section>

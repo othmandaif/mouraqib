@@ -51,8 +51,8 @@ export function jetonDe(req: Request): { token: string; viaCookie: boolean } | n
   return c ? { token: c, viaCookie: true } : null
 }
 
-/** Ce qui reste ouvert à un compte bloqué : savoir qu'il l'est, voir qui contacter, se déconnecter. */
-const OUVERT_SI_BLOQUE = [/^GET \/api\/v1\/auth\/me(\?|$)/, /^POST \/api\/v1\/auth\/(logout|mot-de-passe)(\?|$)/, /^GET \/api\/v1\/abonnements\/current(\?|$)/]
+/** Ce qui reste ouvert à un compte bloqué : savoir qu'il l'est, voir qui contacter, emporter ses données, se déconnecter. */
+const OUVERT_SI_BLOQUE = [/^GET \/api\/v1\/auth\/me(\?|$)/, /^POST \/api\/v1\/auth\/(logout|mot-de-passe|export)(\?|$)/, /^GET \/api\/v1\/abonnements\/current(\?|$)/]
 
 /** Tout ce qu'un commercial (vendeur extérieur) peut appeler. Liste fermée : une nouvelle route lui est refusée d'office. */
 const OUVERT_COMMERCIAL = [/^\w+ \/api\/v1\/commercial(\/|\?|$)/, /^(GET|PATCH) \/api\/v1\/auth\/me(\?|$)/, /^POST \/api\/v1\/auth\/(logout|mot-de-passe)(\?|$)/]

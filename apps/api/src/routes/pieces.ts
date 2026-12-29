@@ -9,6 +9,8 @@ import { TAILLE_MAX, enregistrerFichier, placeDisponible, supprimerFichiers, typ
 import { stockageUtilise } from '../services/pieces/usage'
 import { droitsCompte } from '../middleware/subscription'
 import { envoyerPiece } from '../services/pieces/envoi'
+import { departager, lireActe } from '../services/pieces/acteNotification'
+import { jourMaroc } from '../utils/dateMaroc'
 import { extraitAutour, normaliserRecherche } from '../utils/texteArabe'
 
 /** Pièces du dossier (scans, PDF, photos). Accès : tout membre du cabinet qui voit le dossier. */
@@ -79,6 +81,16 @@ router.get('/:id/texte', requireAuth, async (req: AuthRequest, res: Response): P
   const p = await trouver(req)
   if (!p) { res.status(404).json({ error: 'Pièce non trouvée' }); return }
   res.json({ statutTexte: p.statutTexte, texte: p.texte })
+})
+
+/** Acte de notification : dates de remise possibles, à confirmer par l'avocat (rien n'est enregistré ici). */
+router.get('/:id/notification', requireAuth, limiter('acte-notification', 600, 3600), async (req: AuthRequest, res: Response): Promise<void> => {
+  const p = await trouver(req)
+  const ev = p && typeof req.query.evenement === 'string' ? await prisma.evenement.findFirst({ where: { id: req.query.evenement, dossierId: p.dossierId }, select: { datePublicationGreffe: true } }) : null
+  if (!p || !ev) { res.status(404).json({ error: 'Pièce non trouvée' }); return }
+  if (p.statutTexte !== 'PRET' || !p.texte) { res.json({ statutTexte: p.statutTexte, dates: [], refus: false }); return }
+  const acte = lireActe(p.texte, { de: jourMaroc(ev.datePublicationGreffe), a: jourMaroc(new Date()) })
+  res.json({ statutTexte: p.statutTexte, ...((await droitsCompte(req.userId!)).ia ? await departager(acte) : acte) })
 })
 
 router.patch('/:id', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {

@@ -11,6 +11,7 @@ import { useToast } from '@/components/Toast'
 import { Attente } from '@/components/ui/Chargement'
 import { t as tr } from '@/lib/langue'
 import { fmtDate, BTN } from '@/components/legal/DeadlineCard'
+import { ApercuDelais, LectureActe } from '@/components/legal/LectureActe'
 import { TexteMahakim } from '@/components/legal/TexteMahakim'
 
 export interface JugementInfo {
@@ -110,6 +111,7 @@ export function JugementCarte({ dossierId, jugement, suggestion, roleConnu, onCh
                 {tr('استعمال تاريخ التبليغ المنشور على محاكم:')}{' '}<span className="num">{fmtDate(suggestion)}</span>
               </button>
             )}
+            <LectureActe dossierId={dossierId} evenementId={jugement.id} date={date} onDate={setDate} />
             <form onSubmit={(e) => { e.preventDefault(); if (date) enregistrerDate(date) }} style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'flex-end' }}>
               <label className="mp-field" style={{ flex: '0 1 220px' }}>{tr('تاريخ التوصل بالتبليغ (ي/ش/س)')}
                 <ChampDate className="mp-input num" required value={date} max={jourIso(new Date())} min={jourIso(jugement.datePublicationGreffe)} onChange={setDate} />
@@ -120,6 +122,7 @@ export function JugementCarte({ dossierId, jugement, suggestion, roleConnu, onCh
               {notifie && <button type="button" onClick={() => enregistrerDate(null)} disabled={attente != null} style={{ ...BTN, minHeight: 48, fontSize: 14 }}>{tr('لم يُبلَّغ بعد')}</button>}
               {notifie && <button type="button" onClick={() => { setDate(jourIso(jugement.dateNotification!)); setEditDate(false) }} style={{ ...BTN, minHeight: 48, fontSize: 14, background: 'transparent', border: 0 }}>{tr('إلغاء')}</button>}
             </form>
+            <ApercuDelais dossierId={dossierId} evenementId={jugement.id} date={date} />
           </>
         )}
       </div>

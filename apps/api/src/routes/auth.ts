@@ -17,6 +17,9 @@ import { lienActivation } from '../services/auth/activation'
 import { SPECIALITES, champVille } from '../services/annuaire/fiches'
 import { majProspect } from '../services/commercial/prospects'
 import { logger } from '../utils/logger'
+import { jourMaroc } from '../utils/dateMaroc'
+import { pipeline } from 'stream/promises'
+import { archiveCompte, nombreParties } from '../services/export/archive'
 
 const router = Router()
 const whatsapp = new WhatsAppService()
@@ -485,20 +488,23 @@ router.patch('/deux-facteurs', requireAuth, async (req: AuthRequest, res: Respon
 // POST + mot de passe : une session volée ne suffit plus pour emporter toutes les données du cabinet.
 router.post('/export', requireAuth, limiter('export', 5, 3600), async (req: AuthRequest, res: Response): Promise<void> => {
   if (!(await verifierMotDePasse(req.userId!, req.body?.motDePasse))) { res.status(400).json({ error: 'Mot de passe actuel incorrect' }); return }
-  const [user, dossiers, documents, conversations, clients, factures, reglements, memoire, notes, pieces] = await Promise.all([
-    prisma.user.findUnique({ where: { id: req.userId! }, select: { email: true, nom: true, prenom: true, telephone: true, whatsappNumero: true, createdAt: true, preferences: true } }),
-    prisma.dossier.findMany({ where: { userId: req.userId! }, include: { evenements: true, echeances: true } }),
-    prisma.document.findMany({ where: { userId: req.userId! } }),
-    prisma.conversation.findMany({ where: { userId: req.userId! }, include: { messages: { select: { role: true, contenu: true, createdAt: true } } } }),
-    prisma.client.findMany({ where: { userId: req.userId! }, include: { interactions: true } }),
-    prisma.facture.findMany({ where: { userId: req.userId! } }),
-    prisma.reglement.findMany({ where: { userId: req.userId! } }),
-    prisma.memoireAvocat.findMany({ where: { userId: req.userId! }, select: { type: true, texte: true, actif: true, createdAt: true } }), // mémoire de l'assistant
-    prisma.noteDossier.findMany({ where: { userId: req.userId! } }),
-    prisma.pieceDossier.findMany({ where: { dossier: { userId: req.userId! } }, select: { id: true, dossierId: true, nom: true, mime: true, taille: true, texte: true, createdAt: true } }), // fichiers : téléchargés un par un depuis le dossier
-  ])
-  res.setHeader('Content-Disposition', `attachment; filename="malafipro-export-${new Date().toISOString().slice(0, 10)}.json"`)
-  res.json({ exporteLe: new Date(), compte: user, dossiers, documents, conversations, clients, factures, reglements, memoire, notes, pieces })
+  // Lien à durée courte : le navigateur télécharge l'archive lui-même, quelle que soit sa taille (jusqu'à plusieurs Go de pièces)
+  const jeton = randomBytes(32).toString('hex')
+  await redisConnection.set(`export:${jeton}`, req.userId!, 'EX', 3600)
+  res.json({ liens: Array.from({ length: await nombreParties(req.userId!) }, (_, i) => `/auth/export/${jeton}/${i + 1}`) })
+})
+
+// Le jeton (256 bits, 1 h) remplace la session : obtenu seulement avec le mot de passe
+router.get('/export/:jeton/:partie', limiter('export-fichier', 60, 3600), async (req: Request, res: Response): Promise<void> => {
+  const partie = Number(req.params.partie)
+  const userId = /^[0-9a-f]{64}$/.test(req.params.jeton) ? await redisConnection.get(`export:${req.params.jeton}`) : null
+  if (!userId || !Number.isInteger(partie) || partie < 1) { res.status(404).json({ error: 'Lien expiré' }); return }
+  const flux = await archiveCompte(userId, partie)
+  res.setHeader('Content-Type', 'application/zip')
+  res.setHeader('Cache-Control', 'no-store')
+  res.setHeader('Content-Disposition', `attachment; filename="malafipro-export-${jourMaroc(new Date())}${partie > 1 ? `-${partie}` : ''}.zip"`)
+  // Erreur en cours de route : connexion coupée, donc téléchargement marqué comme échoué, jamais une archive incomplète qui semble bonne
+  await pipeline(flux, res).catch((e) => { logger.warn(`Export interrompu: ${(e as Error).message}`); res.destroy() })
 })
 
 // Paramètres › حذف الحساب : suppression définitive 30 jours plus tard (purge dans le job des délais)

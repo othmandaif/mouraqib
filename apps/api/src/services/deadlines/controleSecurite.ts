@@ -9,6 +9,7 @@ import { WhatsAppService } from '../whatsapp/whatsappService'
 import { normaliserNumero, numeroAlertes, ROLES_CLIENTS } from '../whatsapp/numero'
 import { dejaContacte } from '../whatsapp/premierContact'
 import { etatMahakim } from '../scraper/santeMahakim'
+import { whereNonVerifies } from '../scraper/nonVerifies'
 import { scraperQueue } from '../../jobs/queues'
 import { lireErreurs, type ErreurNotee } from '../surveillance'
 
@@ -22,9 +23,6 @@ export async function battement(nom: 'scraper' | 'nlp' | 'alerts' | 'deadlines')
 
 // Âge maximal normal de chaque battement (fréquence du job + marge)
 const SEUILS = { scraper: 5 * H, nlp: 1.5 * H, alerts: 0.5 * H, deadlines: 2 * H } as const
-// « تعذّرت مزامنة » à l'avocat : au-delà de 2 fois l'intervalle des dossiers dormants (24 h). À 26 h, le moindre
-// retard du robot sur les dormants envoyait l'alerte à des centaines d'avocats sans raison.
-const ALERTE_SYNC_MS = Number(process.env.SYNC_ALERTE_H ?? 48) * H
 const PAR_MINUTE = Number(process.env.SCRAPER_PAR_MINUTE ?? 20)
 
 export interface RapportSante {
@@ -47,7 +45,7 @@ export interface RapportSante {
 
 /**
  * Filet de sécurité « aucun délai raté », lancé chaque heure avec le job des délais :
- * 1. dossiers que mahakim n'a pas mis à jour depuis 26 h → alerte « تعذّرت مزامنة » à l'avocat ;
+ * 1. dossiers que mahakim n'a pas pu lire depuis 48 h → UNE alerte par avocat, avec leur nombre, même si mahakim est en panne ;
  * 2. événements que ni les règles ni l'IA n'ont su classer → l'avocat est invité à trancher ;
  * 3. rapport pour l'administrateur (workers arrêtés, WhatsApp en échec, avocats à appeler).
  */
@@ -57,24 +55,18 @@ export async function controleSecurite(agir = true): Promise<RapportSante> {
   const user = await compteSuivi() // comptes désactivés ou bloqués : plus suivis, donc rien à signaler
 
   // 1. Dossiers non synchronisés
-  const whereNonSync = {
-    estActif: true, user,
-    OR: [
-      { derniereVerif: { lt: new Date(maintenant - ALERTE_SYNC_MS) } },
-      { derniereVerif: null, createdAt: { lt: new Date(maintenant - 6 * H) } },
-    ],
-  }
+  const whereNonSync = { ...whereNonVerifies(maintenant), user }
   // Compte rouvert depuis moins d'un jour : ses dossiers n'ont pas été lus pendant le blocage, ce n'est pas une panne
   const recent = { abonnements: { some: { updatedAt: { gte: new Date(maintenant - 24 * H) } } } }
   const rouvert = { derniereVerif: { not: null }, user: { OR: [recent, { cabinet: { membres: { some: recent } } }] } }
   const [nonSync, nbNonSync, mahakim, file] = await Promise.all([
-    prisma.dossier.findMany({ where: { AND: [whereNonSync, { NOT: rouvert }] }, select: { id: true }, take: 500 }),
+    !agir ? [] : prisma.dossier.groupBy({ by: ['userId'], where: { AND: [whereNonSync, { NOT: rouvert }] }, _count: { _all: true } }),
     prisma.dossier.count({ where: whereNonSync }),
     etatMahakim(),
     scraperQueue.getJobCounts('waiting', 'prioritized', 'active', 'delayed').catch(() => ({} as Record<string, number>)),
   ])
-  // mahakim en panne : ce n'est pas le dossier de l'avocat qui pose problème, l'administrateur est prévenu (rapport)
-  if (agir && !mahakim.panneDepuis) for (const d of nonSync) await alertService.alerterEchecSync(d.id) // dédoublonné sur 24 h
+  // Panne de mahakim comprise : l'avocat doit savoir que ses dossiers ne sont pas vérifiés, quelle qu'en soit la cause
+  for (const u of nonSync) await alertService.alerterNonVerifies(u.userId, u._count._all, !!mahakim.panneDepuis)
   const enAttente = Object.values(file).reduce((s, n) => s + (n ?? 0), 0)
   const fileSynchro = { enAttente, parMinute: PAR_MINUTE, heuresPourVider: Math.round((enAttente / PAR_MINUTE / 60) * 10) / 10 }
 

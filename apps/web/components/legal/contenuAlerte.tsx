@@ -8,7 +8,7 @@ import { useTribunaux } from '@/hooks/useTribunaux'
 import { useToast } from '@/components/Toast'
 import { joursRestants, fmtJM, heure, unitJours, titreDelai, titreCourt, JOUR_MS } from '@/components/legal/DeadlineCard'
 import { useEnvoi, Attente } from '@/components/ui/Chargement'
-import { t as tr } from '@/lib/langue'
+import { motDossiers, t as tr } from '@/lib/langue'
 import { acteLisible, partiesLisibles } from '@/lib/mahakimFr'
 
 export interface Alerte {
@@ -95,6 +95,14 @@ export function useContenuAlerte(marquerLu: (a: Alerte) => void) {
       titre: tr('نُشر ملفكم على محاكم'), sous: <>{num}{trib}{at}</>,
       hint: tr('أكملنا مساره وأطرافه، وتُحسب آجاله تلقائياً من الآن.'),
       action: a.dossier ? <Link href={`/dossiers/${a.dossier.id}`} className="al-btn">{tr('فتح الملف')}</Link> : null,
+    }
+    if (a.message.startsWith('sync:non-verifies:')) {
+      const n = Number(a.message.split(':')[2]) || 0
+      return {
+        titre: tr('ملفات لم نتمكن من مراجعتها على محاكم'), sous: <><span className="num">{n}</span> {motDossiers(n)}{at}</>,
+        hint: tr('قد يكون نُشر إجراء لا علم لنا به: راجعوا بأنفسكم على mahakim.ma إلى أن ننجح في القراءة.'),
+        action: <Link href="/dossiers?onglet=nonverifies" className="al-btn">{tr('عرض الملفات')}</Link>,
+      }
     }
     if (f === 'sync') return { titre: tr('تعذّرت مزامنة ملف'), sous: <>{num}{' '}{tr('· محاكم لا يستجيب')}</>, hint: tr('آخر نسخة معروفة من الملف ما زالت معروضة.'), action: btn(`${a.id}:sync`, tr('إعادة المحاولة الآن'), () => resync(a), false, tr('جارٍ الطلب…')) }
     if (f === 'digest') {

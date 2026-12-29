@@ -1,11 +1,13 @@
 'use client'
 
-import { BellOff, Database, Lock, LogOut, Mail, MessageCircle, Phone, RefreshCw, type LucideIcon } from 'lucide-react'
+import { useState } from 'react'
+import { BellOff, Database, Download, Lock, LogOut, Mail, MessageCircle, Phone, RefreshCw, type LucideIcon } from 'lucide-react'
 import { IconeRonde } from '@/components/ui/Visuels'
 import { fmtDate } from '@/components/legal/DeadlineCard'
 import { useToast } from '@/components/Toast'
 import { useEnvoi, Attente } from '@/components/ui/Chargement'
 import { lienWhatsapp, type AbonnementCourant } from '@/lib/abonnement'
+import { telechargerExport } from '@/lib/export'
 import { t as tr, tx } from '@/lib/langue'
 import { nomOffre } from '@/lib/prix'
 
@@ -36,8 +38,9 @@ export function CompteBloque({ abo, membre, onVerifier, onSortir }: { abo?: Abon
         </div>
         <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 14 }}>
           <Point Icon={BellOff} titre={tr('توقفت المتابعة والتنبيهات')} texte={tr('لا نراقب ملفاتكم على محاكم ولا نرسل أي تنبيه خلال التوقف: تابعوا آجالكم بأنفسكم. بعد إعادة الفتح نجلب لكم كل ما استجدّ.')} />
-          <Point Icon={Database} titre={tr('بياناتكم محفوظة')} texte={tr('لم يُحذف شيء. تحتاجون نسخة منها أو حذفها؟ راسلونا.')} />
+          <Point Icon={Database} titre={tr('بياناتكم محفوظة')} texte={tr('لم يُحذف شيء، ويمكنكم تحميل نسخة كاملة منها متى شئتم. لحذفها راسلونا.')} />
         </ul>
+        <Exporter />
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
           {tel && <a className="mp-action" href={lienWhatsapp(tel, message)} target="_blank" rel="noopener noreferrer" style={{ ...BTN, flex: '1 1 100%', background: 'var(--mp-action)', color: 'var(--mp-action-texte)', border: 0 }}><MessageCircle size={19} aria-hidden />{essai ? tr('اشتركوا عبر واتساب') : tr('جدّدوا عبر واتساب')}</a>}
           {tel && <a href={`tel:${tel}`} style={{ ...BTN, flex: '1 1 180px' }}><Phone size={18} aria-hidden /><span className="num">{tel}</span></a>}
@@ -49,6 +52,32 @@ export function CompteBloque({ abo, membre, onVerifier, onSortir }: { abo?: Abon
         <button type="button" onClick={onSortir} style={{ ...BTN, border: 0, background: 'transparent', color: '#3B4A47' }}><LogOut size={18} aria-hidden />{tr('خروج')}</button>
       </div>
     </main>
+  )
+}
+
+/** Emporter ses données reste possible compte bloqué : rien ne doit retenir un avocat contre son gré. */
+function Exporter() {
+  const { toast } = useToast()
+  const { cle, lancer } = useEnvoi()
+  const [ouvert, setOuvert] = useState(false)
+  const [motDePasse, setMotDePasse] = useState('')
+  if (!ouvert) return <button type="button" onClick={() => setOuvert(true)} style={{ ...BTN, alignSelf: 'flex-start' }}><Download size={18} aria-hidden />{tr('تحميل نسخة من بياناتي')}</button>
+  const envoyer = (e: React.FormEvent) => {
+    e.preventDefault()
+    lancer('export', async () => {
+      try {
+        await telechargerExport(motDePasse)
+        setOuvert(false); setMotDePasse(''); toast(tr('بدأ تحميل نسختكم.'), 'success')
+      } catch (err) { toast(/Mot de passe/.test((err as Error).message) ? tr('كلمة المرور غير صحيحة.') : tr('تعذّر تصدير البيانات.'), 'error') }
+    })
+  }
+  return (
+    <form onSubmit={envoyer} style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'flex-end' }}>
+      <label className="mp-field" style={{ flex: '1 1 220px' }}>{tr('أكّدوا كلمة المرور')}
+        <input className="mp-input" type="password" autoComplete="current-password" autoFocus required value={motDePasse} onChange={(e) => setMotDePasse(e.target.value)} />
+      </label>
+      <button type="submit" disabled={!motDePasse || !!cle} aria-busy={!!cle} style={BTN}><Attente actif={!!cle} texte={tr('جارٍ التحضير…')} sombre><Download size={18} aria-hidden />{tr('تحميل')}</Attente></button>
+    </form>
   )
 }
 

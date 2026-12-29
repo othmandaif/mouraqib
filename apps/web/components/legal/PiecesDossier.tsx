@@ -28,7 +28,7 @@ const taille = (o: number) => (o < 1024 * 1024 ? tr('{n} كيلوبايت', { n:
 export const lienPiece = (id: string) => `/api/pieces/${id}/fichier`
 
 /** Photo de téléphone : redressée et réduite à 2 200 px, texte encore lisible, dix fois moins lourde sur le réseau mobile. */
-async function alleger(f: File): Promise<Blob> {
+export async function alleger(f: File): Promise<Blob> {
   if (!f.type.startsWith('image/') || f.size < 1_200_000) return f
   try {
     const img = await createImageBitmap(f)

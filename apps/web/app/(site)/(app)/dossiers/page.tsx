@@ -1,6 +1,7 @@
 'use client'
 
 import { FolderOpen as FolderOpenTitre } from 'lucide-react'
+import { NonVerifies, type EtatNonVerifies } from '@/components/legal/NonVerifies'
 import { IllusChecklist, TitrePage } from '@/components/ui/Visuels'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
@@ -36,7 +37,7 @@ interface Dossier {
 
 type Tri = 'urgence' | 'recent' | 'tribunal' | 'numero'
 const LIB_TRI: Record<Tri, string> = { recent: tr('آخر مستجد'), urgence: tr('الاستعجال'), tribunal: tr('المحكمة'), numero: tr('رقم الملف') }
-type Onglet = 'tous' | 'agir' | 'surveiller' | 'semaine' | 'notification' | 'dormants' | 'archives'
+type Onglet = 'tous' | 'agir' | 'surveiller' | 'semaine' | 'notification' | 'dormants' | 'nonverifies' | 'archives'
 interface PageDossiers { total: number; compteurs: Record<Onglet, number>; tribunaux: string[]; procedures: string[]; items: Dossier[] }
 const TAILLE = 50
 const DELAI_COURT: Record<string, string> = { APPEL: tr('استئناف'), OPPOSITION: tr('تعرّض'), CASSATION: tr('نقض'), TIERCE_OPPOSITION: tr('تعرّض الغير'), REQUETE_CIVILE: tr('إعادة النظر'), EXECUTION_JUGEMENT: tr('تنفيذ'), EXPERTISE: tr('خبرة'), NOTIFICATION_JUGEMENT: tr('تبليغ'), AUTRE: tr('أجل') }
@@ -128,6 +129,7 @@ export default function DossiersPage() {
   const [ajout, setAjout] = useState(false)
   const [importer, setImporter] = useState(false)
   const champ = useRef<HTMLInputElement>(null)
+  const { data: sync } = useApi<{ nonVerifies?: EtatNonVerifies }>('/dossiers/sync-statut')
   const { masques, differer } = useActionAnnulable()
 
   // ?q=…  ?ajouter=1  ?focus=1 (liens du tableau de bord et de l'en-tête mobile)
@@ -138,7 +140,7 @@ export default function DossiersPage() {
     const p = new URLSearchParams(window.location.search)
     if (p.get('q')) setQ(p.get('q')!)
     const o = p.get('onglet') as Onglet | null
-    if (o && ['tous', 'agir', 'surveiller', 'semaine', 'notification', 'dormants', 'archives'].includes(o)) setOnglet(o)
+    if (o && ['tous', 'agir', 'surveiller', 'semaine', 'notification', 'dormants', 'nonverifies', 'archives'].includes(o)) setOnglet(o)
     if (p.get('tribunal')) setTribunal(p.get('tribunal')!)
     if (p.get('procedure')) setProcedure(p.get('procedure')!)
     const tp = p.get('tri') as Tri | null
@@ -256,6 +258,7 @@ export default function DossiersPage() {
     { k: 'semaine', label: tr('جلسة هذا الأسبوع') },
     { k: 'notification', label: tr('تبليغ يجب تسجيله'), dot: true },
     { k: 'dormants', label: tr('بلا حركة') },
+    ...(compteurs?.nonverifies || onglet === 'nonverifies' ? [{ k: 'nonverifies' as const, label: tr('دون مراجعة على محاكم'), dot: true }] : []),
   ]
 
   return (
@@ -274,6 +277,7 @@ export default function DossiersPage() {
         </div>
       </div>
 
+      {onglet === 'nonverifies' && <NonVerifies etat={sync?.nonVerifies} liste />}
       {!aucun && <>
       <div role="tablist" aria-label={tr('تصفية الملفات')} style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
         {ONGLETS.map((o) => (
