@@ -238,6 +238,10 @@ export default function DossiersPage() {
   if (ajout) {
     return (
       <div style={{ maxWidth: 860, background: '#FFFFFF', border: '1px solid #E4E0D6', borderRadius: 20, padding: 32 }}>
+        <button type="button" onClick={() => { setAjout(false); setImporter(true) }} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'start', fontFamily: 'inherit', fontSize: 15, color: '#15201E', background: '#F1F8F5', border: '1px solid #CDE5DD', borderRadius: 14, padding: '12px 16px', marginBottom: 22, minHeight: 56, cursor: 'pointer' }}>
+          <FileSpreadsheet size={22} color="#0E5A4E" aria-hidden style={{ flex: 'none' }} />
+          <span><strong style={{ display: 'block', fontWeight: 600 }}>{tr('عندكم ملفات كثيرة؟ استوردوها من Excel')}</strong><span style={{ fontSize: 14, color: '#3B4A47' }}>{tr('حمّلوا النموذج، املؤوه، ونحن نصحح أخطاء الكتابة وننشئ الملفات.')}</span></span>
+        </button>
         <AjoutDossier titre={tr('إضافة ملف')} onAjoute={(id) => router.push(`/dossiers/${id}`)} onAnnuler={() => setAjout(false)} />
       </div>
     )

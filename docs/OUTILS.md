@@ -9,7 +9,7 @@ Ce qu'il faut savoir pour les mettre en route et les entretenir. Tous fonctionne
 | Dictée vocale des notes | bouton « Dicter » des notes | **oui** |
 | Micro et lecture à voix haute de l'assistant | Assistant juridique | non (meilleur avec la dictée activée) |
 | Page de suivi du client | dossier, colonne de droite | non |
-| Import Excel ou CSV | Dossiers › Importer depuis Excel | non |
+| Import Excel ou CSV, avec correction des fautes d'écriture | Dossiers › Importer depuis Excel | clé DeepSeek pour la correction ; sans elle, l'avocat corrige à la main |
 | Google Agenda, Outlook, iPhone | trois icônes en haut de l'agenda | non (site en HTTPS) |
 | Factures en français ou en arabe, envoi et relance (WhatsApp ou e-mail) | Facturation | e-mail : clé Resend |
 | Procédure de relance et envois automatiques | Facturation › Procédure de relance | choix de chaque avocat |

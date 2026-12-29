@@ -4,7 +4,8 @@ import { Prisma, TypeProcedure } from '@prisma/client'
 import { prisma } from '../utils/prisma'
 import { requireAuth, sansSecretaire, AuthRequest } from '../middleware/auth'
 import { limiter } from '../middleware/securite'
-import { limiteAtteinte, verifierAjoutDossier } from '../middleware/subscription'
+import { exigerOffreIA, limiteAtteinte, verifierAjoutDossier } from '../middleware/subscription'
+import { corrigerImport } from '../services/ai/correctionImport'
 import { scraperQueue, nlpQueue, searchQueue, deadlineQueue, redisConnection, searchResultKey } from '../jobs/queues'
 import { findTribunalCode, TRIBUNAUX_COMPLETS } from '../services/scraper/mahakimScraper'
 import { libellesMahakim } from '../services/juridictions/referentiel'
@@ -579,6 +580,19 @@ router.post('/import', requireAuth, verifierAjoutDossier, limiter('import-dossie
     resultats.push({ statut: 'AJOUTE', dossierId: r.corps.id })
   }
   res.json({ resultats })
+})
+
+// Fautes d'écriture du tableau, corrigées par l'IA avant l'import. Compris dans les offres avec IA, sans toucher au quota du mois.
+const textes = z.array(z.string().trim().min(1).max(120)).max(50).default([])
+const CorrectionSchema = z.object({ colonnes: textes, tribunaux: textes, numeros: textes, roles: textes })
+  .refine((d) => d.colonnes.length + d.tribunaux.length + d.numeros.length + d.roles.length > 0)
+router.post('/import/corriger', requireAuth, exigerOffreIA, limiter('import-corriger', 60, 3600), async (req: AuthRequest, res: Response): Promise<void> => {
+  const parse = CorrectionSchema.safeParse(req.body)
+  if (!parse.success) { res.status(400).json({ error: 'Lignes invalides' }); return }
+  try { res.json(await corrigerImport(parse.data)) } catch (e) {
+    logger.warn(`Correction de l'import indisponible: ${(e as Error).message}`)
+    res.status(424).json({ error: 'Correction automatique indisponible' }) // pas un 5xx : le site annoncerait une panne générale
+  }
 })
 
 router.get('/:id', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
