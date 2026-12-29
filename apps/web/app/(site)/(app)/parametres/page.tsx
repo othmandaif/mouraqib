@@ -297,11 +297,14 @@ export default function ParametresPage() {
                 </tbody>
               </table>
 
+              <div style={{ background: '#F1F8F5', border: '1px solid #CDE5DD', borderRadius: 12, padding: '12px 14px', fontSize: 14, lineHeight: 1.7, color: '#23443C' }}>
+                <strong style={{ fontWeight: 600 }}>{tr('لا جديد، لا رسالة.')}</strong>{' '}{tr('نجمع المستجدات في رسالة واتساب واحدة، بفاصل 3 ساعات على الأقل. الأجل الذي ينتهي خلال 48 ساعة يصل فوراً.')}
+              </div>
               <div className="pr-g2">
-                <label className="pr-l">{tr('الملخص اليومي')}
+                <label className="pr-l">{tr('مستجدات الليل')}
                   <select className="pr-in" value={prefs.digestActif ? prefs.digestHeure : ''} onChange={(e) => setPrefs({ ...prefs, digestActif: !!e.target.value, digestHeure: e.target.value || prefs.digestHeure })}>
-                    <option value="">{tr('متوقف')}</option>
-                    {HEURES.slice(5, 12).map((h) => <option key={h} value={h}>{tr('كل يوم عمل على')}{' '}{h}</option>)}
+                    <option value="">{tr('فور انتهاء ساعات الهدوء')}</option>
+                    {HEURES.slice(5, 12).map((h) => <option key={h} value={h}>{tr('في رسالة واحدة على')}{' '}{h}</option>)}
                   </select>
                 </label>
                 <label className="pr-l">{tr('ساعات الهدوء')}
@@ -535,15 +538,19 @@ export default function ParametresPage() {
           <div onClick={() => setApercu(false)} style={{ position: 'absolute', inset: 0, background: 'rgba(21,32,30,.45)' }} />
           <div style={{ position: 'relative', background: '#FFFFFF', borderRadius: 20, padding: 22, width: 'min(520px, 100%)', maxHeight: '90vh', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><h2 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>{tr('هكذا تصلكم الرسائل')}</h2><button type="button" onClick={() => setApercu(false)} aria-label={tr('إغلاق')} style={{ width: 44, height: 44, borderRadius: '50%', border: '1px solid #E4E0D6', background: '#FFFFFF', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><X size={16} aria-hidden /></button></div>
-            <span style={{ fontSize: 14, color: '#3B4A47' }}>{tr('ثلاثة أسطر كحد أقصى، دون أسماء الأطراف، مع آخر أرقام الملف فقط.')}</span>
-            {[
-              <><b style={{ color: '#9B2C20' }}>{tr('آخر أجل بعد يومين')}</b><br />{tr('أجل الاستئناف · ملف')}{' '}<span className="num">…/1801/77</span><br />{tr('آخر يوم: الأربعاء')}{' '}<span className="num">21/10</span></>,
-              <><b>{tr('صدر حكم في ملفكم')}</b><br />{tr('ملف')}{' '}<span className="num">…/1101/611</span>{' '}{tr('· ابتدائية الرباط')}<br />{tr('حدّدوا طبيعة الحكم لنحسب الآجال.')}</>,
-              <><b>{tr('صباح الخير، اليوم الإثنين')}{' '}<span className="num">19/10</span></b><br />{tr('عليكم:')}{' '}<span className="num">2</span>{' '}{tr('أجل · الأقرب بعد يومين')}<br />{tr('جلسات اليوم:')}{' '}<span className="num">1</span></>,
-            ].map((b, i) => (
-              <div key={i} style={{ background: '#EFEBE3', borderRadius: 14, padding: 14 }}>
-                <div style={{ background: '#FFFFFF', borderRadius: '4px 14px 14px 14px', padding: '10px 12px', fontSize: 15, lineHeight: 1.75, boxShadow: '0 1px 1px rgba(0,0,0,.08)', maxWidth: '92%' }}>{b}</div>
-              </div>
+            <span style={{ fontSize: 14, color: '#3B4A47' }}>{tr('رسالة واحدة تجمع كل المستجدات، فقط عندما يوجد جديد. دون أسماء الأطراف، ورقم الملف مختصر.')}</span>
+            {/* Vraies cartes, dessinées par services/alerts/bulletin.ts (données fictives) */}
+            {([['nouvelles', tr('مستجدات في ملفاتكم'), tr('عند ظهور جديد'), 1118], ['urgent', tr('أجل ينتهي خلال 48 ساعة'), tr('فوراً، ولو في ساعات الهدوء'), 566]] as const).map(([k, titre, quand, h]) => (
+              <figure key={k} style={{ margin: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <figcaption style={{ fontSize: 14 }}><strong style={{ fontWeight: 600 }}>{titre}</strong> <span style={{ color: '#5E6B67' }}>· {quand}</span></figcaption>
+                <div style={{ background: '#EFEBE3', borderRadius: 14, padding: 14 }}>
+                  <div style={{ background: '#FFFFFF', borderRadius: '4px 14px 14px 14px', padding: 5, boxShadow: '0 1px 1px rgba(0,0,0,.08)', maxWidth: 340 }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={`/aide/whatsapp-${k}-${langue === 'fr' ? 'fr' : 'ar'}.webp`} width={1080} height={h} alt={`${titre} · ${quand}`} style={{ display: 'block', width: '100%', height: 'auto', borderRadius: 10 }} />
+                    <div style={{ padding: '8px 8px 6px', fontSize: 14, color: '#22476A', fontWeight: 600 }}>{k === 'urgent' ? tr('فتح الملف') : tr('عرض التفاصيل')}</div>
+                  </div>
+                </div>
+              </figure>
             ))}
           </div>
         </div>

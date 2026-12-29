@@ -159,7 +159,7 @@ export default function AlertesPage() {
             <Canal label={tr('واتساب')}>{prefs?.whatsappActif ? <span style={{ color: '#0B4A40', fontWeight: 600 }}><span className="num">{masquer(prefs.whatsappNumero)}</span>{' '}{tr('· مُفعّل')}</span> : <Link href="/parametres/whatsapp" style={{ fontWeight: 600 }}>{tr('غير مُفعّل · تفعيل')}</Link>}</Canal>
             <Canal label={tr('داخل التطبيق')}><span style={{ color: '#0B4A40', fontWeight: 600 }}>{tr('مُفعّل')}</span></Canal>
             <Canal label={tr('البريد الإلكتروني')}><span style={{ color: '#0B4A40', fontWeight: 600 }}>{tr('مُفعّل للآجال والأحكام')}</span></Canal>
-            <Canal label={tr('الملخص اليومي')}>{p ? (p.digestActif ? <span className="num" style={{ fontWeight: 600 }}>{p.digestHeure}</span> : tr('متوقف')) : '—'}</Canal>
+            <Canal label={tr('مستجدات الليل')}>{p ? (p.digestActif ? <span className="num" style={{ fontWeight: 600 }}>{p.digestHeure}</span> : tr('فور انتهاء ساعات الهدوء')) : '—'}</Canal>
             <Canal label={tr('ساعات الهدوء')} last>{p ? <span className="num">{p.calmeDebut} – {p.calmeFin}</span> : '—'}</Canal>
             <Link href="/parametres#notif" style={{ fontSize: 14, fontWeight: 600, display: 'inline-flex', alignItems: 'center', minHeight: 44, textDecoration: 'none' }}>{tr('تعديل الإعدادات')}</Link>
           </section>

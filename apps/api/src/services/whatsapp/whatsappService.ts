@@ -1,24 +1,13 @@
 import axios from 'axios'
 import { logger } from '../../utils/logger'
-import { envoyerParWaha, wahaActif, wahaConnecte, WAHA_REPORTE } from './waha'
+import { envoyerParWaha, wahaActif, wahaConnecte, WAHA_REPORTE, type Carte } from './waha'
 import { normaliserNumero } from './numero'
 import { dejaContacte, noterContact, quotaAtteint, PIED_PREMIER_MESSAGE } from './premierContact'
-import { numeroCourt } from '../alerts/preferences'
-import { fuseauMaroc } from '../../utils/dateMaroc'
+import type { Bulletin } from '../alerts/bulletin'
+import { htmlVersJpeg } from '../facturation/pdf'
 
 const META_API_URL = 'https://graph.facebook.com/v19.0'
-const APP_URL = process.env.WEB_URL || 'https://app.malafipro.ma'
 
-const JOURS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']
-const jj = (d: Date) => d.toLocaleDateString('fr-MA', { day: '2-digit', month: '2-digit', timeZone: fuseauMaroc(d) })
-const jour = (d: Date) => JOURS[new Date(d.toLocaleString('en-US', { timeZone: fuseauMaroc(d) })).getDay()]
-const dureeAr = (j: number) => (j <= 0 ? 'اليوم' : j === 1 ? 'غداً' : j === 2 ? 'بعد يومين' : j <= 10 ? `بعد ${j} أيام` : `بعد ${j} يوماً`)
-
-/**
- * Messages WhatsApp MalafiPro (maquette « نماذج رسائل واتساب ») :
- * 3 lignes max, chiffre/date en première ligne, jamais le nom des parties ni l'objet du litige,
- * seulement la fin du numéro de dossier.
- */
 /**
  * Meta n'accepte le texte libre que dans les 24 h qui suivent un message de l'avocat. Pour les
  * alertes (envoyées à l'initiative de l'app), il faut des MODÈLES approuvés : leurs noms se règlent
@@ -27,10 +16,6 @@ const dureeAr = (j: number) => (j <= 0 ? 'اليوم' : j === 1 ? 'غداً' : j
  */
 const MODELES = {
   delai: process.env.WA_TPL_DELAI,
-  nouveauDelai: process.env.WA_TPL_NOUVEAU_DELAI,
-  jugement: process.env.WA_TPL_JUGEMENT,
-  audience: process.env.WA_TPL_AUDIENCE,
-  evenement: process.env.WA_TPL_EVENEMENT,
   digest: process.env.WA_TPL_DIGEST,
   code: process.env.WA_TPL_CODE,
 }
@@ -50,68 +35,10 @@ export class WhatsAppService {
     return wahaActif() ? wahaConnecte() : true
   }
 
-  /** Délai à agir (rappels J-7, J-3, J-1, jour J…). */
-  async envoyerAlerteDelai(params: { telephone: string; numeroDossier: string; description: string; joursRestants: number; dateLimite: Date }): Promise<boolean> {
-    const msg = `*آخر أجل ${dureeAr(params.joursRestants)}*\n${params.description} · ملف ${numeroCourt(params.numeroDossier)}\nآخر يوم: ${jour(params.dateLimite)} ${jj(params.dateLimite)}\n\n${APP_URL}/echeances`
-    return this.envoyer(params.telephone, msg, { nom: MODELES.delai, urgent: params.joursRestants <= 2, params: [dureeAr(params.joursRestants), params.description, numeroCourt(params.numeroDossier), `${jour(params.dateLimite)} ${jj(params.dateLimite)}`] })
-  }
-
-  /** Un nouveau délai vient de s'ouvrir (tabligh enregistré). */
-  async envoyerNouveauDelai(params: { telephone: string; numeroDossier: string; description: string; dateLimite: Date }): Promise<boolean> {
-    const msg = `*بدأ ${params.description}*\nملف ${numeroCourt(params.numeroDossier)} · تبليغ مسجّل\nآخر يوم: ${jour(params.dateLimite)} ${jj(params.dateLimite)}\n\n${APP_URL}/echeances`
-    return this.envoyer(params.telephone, msg, { nom: MODELES.nouveauDelai, params: [params.description, numeroCourt(params.numeroDossier), `${jour(params.dateLimite)} ${jj(params.dateLimite)}`] })
-  }
-
-  /** Nouvel événement sur mahakim : jugement, audience ou autre. */
-  async envoyerAlerteEvenement(params: {
-    telephone: string
-    numeroDossier: string
-    tribunal: string
-    texteEvenement: string
-    typeEvenement: string
-    dateAudience?: Date | null
-    dateLimite?: Date
-  }): Promise<boolean> {
-    const num = numeroCourt(params.numeroDossier)
-    let msg: string
-    let modele: Modele
-    if (params.typeEvenement === 'JUGEMENT_RENDU' || params.typeEvenement === 'ORDONNANCE_RENDUE') {
-      // Une alerte = un fait + une action (T-04) : plus de « حدّدوا طبيعة الحكم » qui fait classer l'avocat
-      msg = `*صدر حكم في ملفكم*\nملف ${num} · ${params.tribunal}\nآجال الطعن تبدأ من تاريخ التبليغ: سجّلوه في الملف ونحسبها لكم.`
-      modele = { nom: MODELES.jugement, params: [num, params.tribunal] }
-    } else if (params.dateAudience) {
-      // 00:00 UTC = date sans heure
-      const avecHeure = params.dateAudience.getUTCHours() !== 0 || params.dateAudience.getUTCMinutes() !== 0
-      const h = params.dateAudience.toLocaleTimeString('fr-MA', { hour: '2-digit', minute: '2-digit', timeZone: fuseauMaroc(params.dateAudience) })
-      const quand = `${jour(params.dateAudience)} ${jj(params.dateAudience)}${avecHeure ? ` · ${h}` : ''}`
-      msg = `*جلسة ${quand}*\n${params.tribunal}\nملف ${num}`
-      modele = { nom: MODELES.audience, params: [quand, params.tribunal, num] }
-    } else {
-      msg = `*مستجد في ملفكم*\nملف ${num} · ${params.tribunal}\nالتفاصيل في التطبيق.`
-      modele = { nom: MODELES.evenement, params: [num, params.tribunal] }
-    }
-    return this.envoyer(params.telephone, `${msg}\n\n${APP_URL}/alertes`, modele)
-  }
-
-  async envoyerDigestQuotidien(params: {
-    telephone: string
-    nomAvocat: string
-    nbDossiersBouges: number
-    echeancesCritiques: Array<{ numeroDossier: string; description: string; joursRestants: number }>
-    renvoisDetectes: Array<{ numeroDossier: string; tribunal: string }>
-    audiencesDuJour?: number
-  }): Promise<boolean> {
-    const today = new Date()
-    const plusProche = params.echeancesCritiques[0]
-    const ligneDelais = params.echeancesCritiques.length
-      ? `عليكم: ${params.echeancesCritiques.length} أجل · الأقرب ${dureeAr(plusProche.joursRestants)}`
-      : 'لا أجل عاجل عليكم.'
-    let ligneJour = `جلسات اليوم: ${params.audiencesDuJour ?? 0}`
-    if (params.nbDossiersBouges > 0) ligneJour += ` · ملفات تحرّكت: ${params.nbDossiersBouges}`
-    if (params.renvoisDetectes.length > 0) ligneJour += ` · تأجيلات: ${params.renvoisDetectes.length}`
-    const date = `${jour(today)} ${jj(today)}`
-    const msg = `*صباح الخير، اليوم ${date}*\n${ligneDelais}\n${ligneJour}\n\n${APP_URL}/dashboard`
-    return this.envoyer(params.telephone, msg, { nom: MODELES.digest, params: [date, ligneDelais, ligneJour] })
+  /** Notification d'un avocat : carte illustrée avec WAHA (texte seul si l'image échoue), modèle avec Meta. */
+  async envoyerBulletin(telephone: string, b: Bulletin): Promise<boolean> {
+    const modele: Modele = { nom: b.urgent ? MODELES.delai : MODELES.digest, urgent: b.urgent, params: b.params }
+    return this.envoyer(telephone, b.texte, modele, false, async () => ({ image: await htmlVersJpeg(b.html, 540), legende: b.legende }))
   }
 
   async envoyerCodeVerification(telephone: string, code: string): Promise<boolean> {
@@ -129,7 +56,7 @@ export class WhatsAppService {
     return this.envoyer(telephone, message, undefined, true)
   }
 
-  private async envoyer(telephone: string, message: string, modele?: Modele, client = false): Promise<boolean> {
+  private async envoyer(telephone: string, message: string, modele?: Modele, client = false, carte?: () => Promise<Carte>): Promise<boolean> {
     // « 0612… » → 212612… ; « 00212… » → 212… (avant : « 00212… » devenait « 2120212… », numéro faux)
     const numero = normaliserNumero(telephone)
     this.derniereErreur = null
@@ -137,8 +64,12 @@ export class WhatsAppService {
       // Codes et délais à 48 h : jamais retenus par le plafond de nouveaux destinataires
       const nouveau = !(await dejaContacte(numero))
       if (nouveau && !modele?.code && !modele?.urgent && (await quotaAtteint())) { this.derniereErreur = WAHA_REPORTE; return false }
-      const texte = nouveau && !modele?.code && !client ? message + PIED_PREMIER_MESSAGE : message
-      this.derniereErreur = await envoyerParWaha(numero, texte, modele?.code) // texte libre : pas de modèles avec WAHA
+      const pied = nouveau && !modele?.code && !client ? PIED_PREMIER_MESSAGE : ''
+      // WAHA_IMAGES=0 : texte seul
+      const image = carte && process.env.WAHA_IMAGES !== '0'
+        ? await carte().catch((e) => { logger.warn(`Carte WhatsApp non dessinée, texte seul : ${(e as Error).message}`); return null })
+        : null
+      this.derniereErreur = await envoyerParWaha(numero, message + pied, modele?.code, image && { ...image, legende: image.legende + pied }) // texte libre : pas de modèles avec WAHA
       if (nouveau && this.derniereErreur === null) await noterContact(numero)
       return this.derniereErreur === null
     }

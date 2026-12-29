@@ -111,7 +111,7 @@ export function VerifWhatsApp({ numeroInitial = '', dejaVerifie = false, onTermi
 
       {step === 'done' ? (
         <>
-          {titre(t('تم تأكيد رقم واتساب'), t('ستصلكم التنبيهات والملخص اليومي على هذا الرقم.'))}
+          {titre(t('تم تأكيد رقم واتساب'), t('ستصلكم مستجدات ملفاتكم وآجالها على هذا الرقم.'))}
           {apresTexte}
         </>
       ) : step === 'phone' ? (

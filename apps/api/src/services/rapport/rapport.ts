@@ -3,6 +3,7 @@ import { prisma } from '../../utils/prisma'
 import { logger } from '../../utils/logger'
 import { estJourNonOuvrable, jourMaroc, joursCalendaires } from '../../utils/dateMaroc'
 import { heureMaroc, lirePreferences } from '../alerts/preferences'
+import { nbAr } from '../../utils/nombreAr'
 import { numeroAlertes } from '../whatsapp/numero'
 import { WhatsAppService } from '../whatsapp/whatsappService'
 import { envoyerEmail, messageSimple } from '../email/emailService'
@@ -70,7 +71,6 @@ async function collecter(u: Compte, periode: Periode, debut: Date, fin: Date): P
   }
 }
 
-const nbAr = (n: number, un: string, deux: string, pl: string, acc: string) => (n === 0 ? `لا ${un}` : n === 1 ? `${un} واحد` : n === 2 ? deux : `${n} ${n % 100 >= 3 && n % 100 <= 10 ? pl : acc}`)
 const jjmm = (iso: string) => jourMaroc(new Date(iso)).slice(5).split('-').reverse().join('/')
 
 /** Résumé sans IA : exact, court, dans la langue du compte. */
@@ -160,7 +160,9 @@ export async function envoyerRapportsDus(maintenant = new Date()): Promise<numbe
       const r = await creerRapport(u.id, p.frequence, cle, maintenant)
       n++
       if (p.email && u.email) await envoyerEmail({ ...email(r, u.prenom), to: u.email })
-      const tel = p.whatsapp ? numeroAlertes(u) : null
+      // Rapport du jour sans aucun acte nouveau : pas de WhatsApp (il reste dans l'application et par e-mail)
+      const rienDeNeuf = p.frequence === 'JOUR' && !(r.contenu as unknown as ContenuRapport).chiffres.actes
+      const tel = p.whatsapp && !rienDeNeuf ? numeroAlertes(u) : null
       if (tel) {
         // WhatsApp : des chiffres et un lien, jamais de nom ni de numéro de dossier
         const k = (r.contenu as unknown as ContenuRapport).chiffres

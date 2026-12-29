@@ -90,16 +90,16 @@ export const FONCTIONS: Fonction[] = [
   {
     id: 'whatsapp', ecran: { ar: WHATSAPP, fr: WHATSAPP }, lien: { page: 'alertes' },
     ar: {
-      pastille: 'تنبيهات واتساب', h2: 'ملخص الصباح على واتساب، قبل الذهاب إلى المحكمة',
-      p: 'كل صباح: جلسات اليوم، الآجال القريبة، والملفات التي تحركت. ثم تنبيه قبل 7 أيام وقبل 48 ساعة من آخر أجل، وعند كل تأخير أو حكم. الرسائل لا تتضمن أسماء الأطراف، ورقم الملف مختصر.',
-      puces: ['ملخص يومي في الساعة التي تختارونها', 'تنبيه عند كل تأخير أو حكم أو تبليغ', 'ساعات هدوء، إلا لأجل ينتهي خلال 48 ساعة'],
-      alt: 'رسائل واتساب من ملفاتي: ملخص الصباح، آخر أجل، مستجد في ملف، وجلسة قادمة', lien: 'تنبيهات واتساب بالتفصيل',
+      pastille: 'تنبيهات واتساب', h2: 'مستجدات ملفاتكم على واتساب، قبل الذهاب إلى المحكمة',
+      p: 'عندما يظهر جديد في ملفاتكم، تصلكم رسالة واحدة تجمعه: أحكام وجلسات وآجال. لا جديد، لا رسالة. ثم تنبيه قبل 7 أيام وقبل 48 ساعة من آخر أجل. الرسائل لا تتضمن أسماء الأطراف، ورقم الملف مختصر.',
+      puces: ['مستجدات الليل في الساعة التي تختارونها', 'تنبيه عند كل تأخير أو حكم أو تبليغ', 'ساعات هدوء، إلا لأجل ينتهي خلال 48 ساعة'],
+      alt: 'رسائل واتساب من ملفاتي: مستجدات الملفات، آخر أجل، مستجد في ملف، وجلسة قادمة', lien: 'تنبيهات واتساب بالتفصيل',
     },
     fr: {
-      pastille: 'Alertes WhatsApp', h2: 'Le récapitulatif du matin sur WhatsApp, avant de partir au tribunal',
-      p: 'Chaque matin : les audiences du jour, les délais proches et les dossiers qui ont bougé. Puis une alerte 7 jours et 48 heures avant l’échéance, et à chaque renvoi ou jugement. Jamais le nom des parties, et un numéro de dossier abrégé.',
-      puces: ['Un récapitulatif quotidien à l’heure de votre choix', 'Une alerte à chaque renvoi, jugement ou notification', 'Heures de calme, sauf pour un délai à moins de 48 h'],
-      alt: 'Messages WhatsApp de MalafiPro : récapitulatif du matin, dernier délai, nouveauté dans un dossier, audience à venir', lien: 'Les alertes WhatsApp en détail',
+      pastille: 'Alertes WhatsApp', h2: 'Les nouveautés de vos dossiers sur WhatsApp, avant de partir au tribunal',
+      p: 'Quand un dossier bouge, un seul message réunit les nouveautés : jugements, audiences, délais. Rien de nouveau, aucun message. Puis une alerte 7 jours et 48 heures avant l’échéance. Jamais le nom des parties, et un numéro de dossier abrégé.',
+      puces: ['Les nouveautés de la nuit à l’heure de votre choix', 'Une alerte à chaque renvoi, jugement ou notification', 'Heures de calme, sauf pour un délai à moins de 48 h'],
+      alt: 'Messages WhatsApp de MalafiPro : nouveautés des dossiers, dernier délai, nouveauté dans un dossier, audience à venir', lien: 'Les alertes WhatsApp en détail',
     },
   },
   {
@@ -183,7 +183,7 @@ export const TXT_ACCUEIL = {
   ar: {
     pastille: 'برنامج المحامي بالمغرب',
     h1a: 'تتبّع ملفاتكم في', h1b: 'محاكم', h1c: '، وآجالكم محسوبة قبل أن تفوت.',
-    sous: 'أضيفوا رقم الملف والمحكمة. ملفاتي يقرأ كل جديد على بوابة محاكم، يسجّل الجلسات، يحسب أجل الطعن من تاريخ التبليغ، ويبعث لكم ملخصاً على واتساب كل صباح.',
+    sous: 'أضيفوا رقم الملف والمحكمة. ملفاتي يقرأ كل جديد على بوابة محاكم، يسجّل الجلسات، يحسب أجل الطعن من تاريخ التبليغ، ويبعث لكم المستجدات على واتساب.',
     demo: 'عرض على واتساب',
     altHero: 'لوحة القيادة في ملفاتي: أقرب أجل، جلسات الأسبوع، وآخر الإجراءات المنشورة على محاكم',
     sommaire: 'في هذه الصفحة',
@@ -192,7 +192,7 @@ export const TXT_ACCUEIL = {
       ['أنشئوا حساب مكتبكم', 'الاسم، الهاتف، التخصصات، والوقت المناسب لنتصل بكم.'],
       ['نتصل بكم ونفعّل الحساب', 'مكالمة قصيرة لتقديم البرنامج وضبط التنبيهات، عادة خلال يوم عمل.'],
       ['أضيفوا أرقام ملفاتكم', 'رقم الملف والمحكمة يكفيان، ونسترجع الإجراءات المنشورة على محاكم.'],
-      ['تابعوا كل صباح', 'الجلسات والآجال والمستجدات على واتساب وفي لوحة القيادة.'],
+      ['تابعوا كل جديد', 'الجلسات والآجال والمستجدات على واتساب وفي لوحة القيادة.'],
     ] as [string, string][],
     fnPastille: 'المزايا', fnTitre: 'كل ما يحتاجه مكتبكم، ميزة بميزة', fnLead: 'المتابعة والآجال والتنبيهات متوفرة حتى في العرض المجاني.',
     prixPastille: 'الأسعار', prixTitre: 'ابدؤوا مجاناً، واشتركوا حين تحتاجون', prixLead: 'خمسة ملفات مجاناً، بلا مدة محددة. ثم تختارون العرض الذي يناسب مكتبكم.', comparer: 'قارنوا العروض بالتفصيل',
@@ -203,7 +203,7 @@ export const TXT_ACCUEIL = {
   fr: {
     pastille: 'Le logiciel de l’avocat au Maroc',
     h1a: 'Vos dossiers', h1b: 'mahakim', h1c: ' suivis, vos délais calculés à temps.',
-    sous: 'Saisissez le numéro et le tribunal. MalafiPro relève chaque nouveauté publiée sur mahakim, inscrit les audiences, calcule le délai de recours depuis la notification et vous envoie chaque matin un récapitulatif sur WhatsApp.',
+    sous: 'Saisissez le numéro et le tribunal. MalafiPro relève chaque nouveauté publiée sur mahakim, inscrit les audiences, calcule le délai de recours depuis la notification et vous envoie les nouveautés sur WhatsApp.',
     demo: 'Démo sur WhatsApp',
     altHero: 'Tableau de bord MalafiPro : délais à venir, audiences de la semaine et derniers actes publiés sur mahakim',
     sommaire: 'Sur cette page',
@@ -212,7 +212,7 @@ export const TXT_ACCUEIL = {
       ['Créez le compte du cabinet', 'Nom, téléphone, spécialités et le moment où nous pouvons vous appeler.'],
       ['Nous vous appelons et activons le compte', 'Un appel court pour présenter le logiciel et régler les alertes, en général sous un jour ouvré.'],
       ['Ajoutez vos numéros de dossier', 'Le numéro et le tribunal suffisent : nous récupérons les actes publiés sur mahakim.'],
-      ['Suivez chaque matin', 'Audiences, délais et nouveautés sur WhatsApp et dans le tableau de bord.'],
+      ['Suivez chaque nouveauté', 'Audiences, délais et nouveautés sur WhatsApp et dans le tableau de bord.'],
     ] as [string, string][],
     fnPastille: 'Fonctionnalités', fnTitre: 'Tout ce dont votre cabinet a besoin, fonction par fonction', fnLead: 'Le suivi, les délais et les alertes sont compris même dans l’offre gratuite.',
     prixPastille: 'Tarifs', prixTitre: 'Commencez gratuitement, abonnez-vous quand il le faut', prixLead: 'Cinq dossiers gratuits, sans limite de durée. Ensuite, l’offre qui convient à votre cabinet.', comparer: 'Comparer les offres en détail',
@@ -269,7 +269,7 @@ export const PLUS_ACCUEIL: Record<Langue, PlusAccueil> = {
   ar: {
     quiPastille: 'لمن ملفاتي؟', quiTitre: 'من المحامي المستقل إلى المكتب الكبير', quiLead: 'نفس البرنامج، ويتغيّر فقط عدد المستعملين وطريقة التثبيت.',
     qui: [
-      { h: 'محامٍ مستقل', p: 'تترافعون في عدة محاكم وتتابعون ملفاتكم وحدكم.', puces: ['ملخص واتساب كل صباح', 'الآجال محسوبة من التبليغ', 'الأجندة على الهاتف في المحكمة'] },
+      { h: 'محامٍ مستقل', p: 'تترافعون في عدة محاكم وتتابعون ملفاتكم وحدكم.', puces: ['المستجدات على واتساب', 'الآجال محسوبة من التبليغ', 'الأجندة على الهاتف في المحكمة'] },
       { h: 'مكتب من عدة محامين', p: 'شركاء ومتمرنون وكاتب، وملفات موزّعة بينهم.', puces: ['ملف لكل مسؤول، وأجندة مشتركة', 'صلاحيات لكل عضو', 'الموكلون والفوترة في نفس المكان'] },
       { h: 'مكتب كبير', p: 'مئات الملفات، ومتطلبات خاصة في السرية.', puces: ['تثبيت على خوادم المكتب', 'نسخ احتياطية يومية', 'مرافقة عند البداية وتكوين الفريق'] },
     ],
@@ -299,7 +299,7 @@ export const PLUS_ACCUEIL: Record<Langue, PlusAccueil> = {
   fr: {
     quiPastille: 'Pour qui ?', quiTitre: 'De l’avocat individuel au grand cabinet', quiLead: 'Le même logiciel ; seuls le nombre d’utilisateurs et le mode d’installation changent.',
     qui: [
-      { h: 'Avocat individuel', p: 'Vous plaidez devant plusieurs juridictions et suivez vos dossiers seul.', puces: ['Récapitulatif WhatsApp chaque matin', 'Délais calculés depuis la notification', 'L’agenda sur le téléphone, au tribunal'] },
+      { h: 'Avocat individuel', p: 'Vous plaidez devant plusieurs juridictions et suivez vos dossiers seul.', puces: ['Les nouveautés sur WhatsApp', 'Délais calculés depuis la notification', 'L’agenda sur le téléphone, au tribunal'] },
       { h: 'Cabinet de plusieurs avocats', p: 'Associés, collaborateurs, stagiaires et secrétariat, avec des dossiers répartis.', puces: ['Un responsable par dossier, agenda partagé', 'Des droits par membre', 'Clients et facturation au même endroit'] },
       { h: 'Grand cabinet', p: 'Des centaines de dossiers et des exigences particulières de confidentialité.', puces: ['Installation sur les serveurs du cabinet', 'Sauvegardes quotidiennes', 'Accompagnement au démarrage et formation de l’équipe'] },
     ],

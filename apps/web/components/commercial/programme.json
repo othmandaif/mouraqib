@@ -1234,7 +1234,7 @@
     "objectif": "أن تشرح كيف يصل الجديد إلى المحامي أينما كان.",
     "lecon": [
      "المحامي نادراً ما يكون أمام حاسوبه. لذلك يصله الجديد في واتساب، الذي يستعمله كل يوم.",
-     "كل صباح، ملخص قصير: جلسات اليوم، والآجال القريبة، وعدد الملفات التي تغيرت. ثم تنبيه عند كل حدث مهم: تأخير، حكم، أجل قريب.",
+     "عندما يظهر جديد في الملفات، تصل رسالة واحدة تجمعه: تأخير، حكم، أجل جديد. لا جديد، لا رسالة. أما الأجل الذي ينتهي خلال 48 ساعة فيصل فوراً.",
      "السرية: الرسالة لا تتضمن أسماء الأطراف، ورقم الملف مختصر. إذا رأى شخص آخر الهاتف، لا يعرف القضية.",
      "الضبط: الإعدادات، ثم التنبيهات. لكل نوع من الأحداث، يختار المحامي أين يصله: واتساب، أو التطبيق، أو البريد. ويختار ساعة الملخص وساعات الهدوء.",
      "التذكير قبل آخر أجل: يمكن اختيار 7 أيام و3 أيام ويوم واحد.",
@@ -1243,7 +1243,7 @@
     "mots": [
      {
       "mot": "ملخص الصباح",
-      "sens": "رسالة يومية بجلسات اليوم والآجال القريبة."
+      "sens": "رسالة واحدة بما ظهر ليلاً في الملفات، فقط إن وُجد جديد."
      },
      {
       "mot": "ساعات الهدوء",
@@ -1254,7 +1254,7 @@
      "أستاذ، هل توافقون أن أرسل لكم رابط الموقع في واتساب؟"
     ],
     "retenir": [
-     "ملخص كل صباح، وتنبيه عند كل جديد مهم.",
+     "رسالة واحدة عندما يوجد جديد، وتنبيه فوري للأجل القريب.",
      "لا أسماء أطراف في الرسائل.",
      "المحامي يختار ماذا يصله، ومتى، وأين."
     ],
@@ -1296,7 +1296,7 @@
     "objectif": "Expliquer comment la nouveauté arrive à l’avocat, où qu’il soit.",
     "lecon": [
      "Un avocat est rarement devant son ordinateur. Les nouveautés arrivent donc sur WhatsApp, qu’il utilise tous les jours.",
-     "Chaque matin, un court résumé : les audiences du jour, les délais proches et le nombre de dossiers qui ont changé. Ensuite, une alerte à chaque événement important : un renvoi, un jugement, un délai proche.",
+     "Quand un dossier change, un seul message réunit les nouveautés : un renvoi, un jugement, un nouveau délai. Rien de nouveau, aucun message. Un délai à moins de 48 heures arrive tout de suite.",
      "La confidentialité : le message ne contient aucun nom de partie, et le numéro du dossier est abrégé. Si quelqu’un d’autre voit le téléphone, il ne sait pas de quelle affaire il s’agit.",
      "Le réglage : Paramètres, puis Alertes. Pour chaque type d’événement, l’avocat choisit où le recevoir : WhatsApp, l’application ou l’e-mail. Il choisit aussi l’heure du résumé et les heures calmes.",
      "Les rappels avant un dernier jour : il peut choisir 7 jours, 3 jours et 1 jour avant.",
@@ -1305,7 +1305,7 @@
     "mots": [
      {
       "mot": "Résumé du matin",
-      "sens": "Un message par jour, avec les audiences et les délais proches."
+      "sens": "Un seul message avec ce qui est apparu la nuit, seulement s’il y a du nouveau."
      },
      {
       "mot": "Heures calmes",
@@ -1316,7 +1316,7 @@
      "Maître, acceptez-vous que je vous envoie le lien du site sur WhatsApp ?"
     ],
     "retenir": [
-     "Un résumé chaque matin, une alerte à chaque nouveauté importante.",
+     "Un seul message quand il y a du nouveau, une alerte immédiate pour un délai proche.",
      "Aucun nom de partie dans les messages.",
      "L’avocat choisit quoi, quand et où."
     ],
@@ -2400,7 +2400,7 @@
      "محامٍ خيالي: الأستاذ سليم، الدار البيضاء. 60 ملفاً، وكاتبة واحدة، وقضايا تجارية في الغالب.",
      "اليوم 1، قبل المكالمة. تفتح اللائحة. حالته «للاتصال» ولا يتابعه أي زميل. تأخذ المتابعة.",
      "اليوم 1، المكالمة. تسأله كيف يتابع ملفاته. يجيب: «الكاتبة تبحث كل صباح في محاكم، وفاتنا تأخير الشهر الماضي». هذا هو مشكله.",
-     "تجيب: «ملفاتي يراقب الملفات، ويرسل لكم الجديد كل صباح في واتساب. مجاني حتى خمسة ملفات». يوافق على موعد غداً. تغير الحالة وتسجل الموعد.",
+     "تجيب: «ملفاتي يراقب الملفات، ويرسل لكم كل جديد في واتساب. مجاني حتى خمسة ملفات». يوافق على موعد غداً. تغير الحالة وتسجل الموعد.",
      "اليوم 2، الموعد. يسجل بنفسه في الموقع ويختار اسمك. بعد التفعيل، يضيف ملفاً: السنة، الرمز، الرقم، والمحكمة. ترى معه الإجراءات والجلسة المقبلة.",
      "اليوم 7، المتابعة. تتصل: «هل وصلكم ملخص الصباح؟ هل ظهر جديد؟». لديه 60 ملفاً وكاتبة: تقترح «أساسي»، 149 درهماً في الشهر.",
      "اليوم 10، الأداء. لا يوجد أداء عبر الإنترنت: يؤدي بتحويل أو شيك لفريق ملفاتي. يسجل الأداء، فتظهر عمولتك: 44,70 درهماً في الشهر خلال السنة الأولى.",
@@ -2456,7 +2456,7 @@
      "Un avocat imaginaire : Maître Salim, à Casablanca. 60 dossiers, une secrétaire, surtout des affaires commerciales.",
      "Jour 1, avant l’appel. Vous ouvrez la liste. Son état est « À contacter », et aucun collègue ne le suit. Vous prenez le suivi.",
      "Jour 1, l’appel. Vous lui demandez comment il suit ses dossiers. Il répond : « La secrétaire cherche chaque matin sur Mahakim, et nous avons manqué un renvoi le mois dernier ». Voilà son problème.",
-     "Vous répondez : « MalafiPro surveille les dossiers et vous envoie les nouveautés chaque matin sur WhatsApp. C’est gratuit jusqu’à cinq dossiers ». Il accepte un rendez-vous demain. Vous changez l’état et vous notez le rendez-vous.",
+     "Vous répondez : « MalafiPro surveille les dossiers et vous envoie chaque nouveauté sur WhatsApp. C’est gratuit jusqu’à cinq dossiers ». Il accepte un rendez-vous demain. Vous changez l’état et vous notez le rendez-vous.",
      "Jour 2, le rendez-vous. Il s’inscrit lui-même sur le site et choisit votre nom. Après l’activation, il ajoute un dossier : année, code, numéro et tribunal. Vous regardez ensemble les actes et la prochaine audience.",
      "Jour 7, le suivi. Vous appelez : « Avez-vous reçu le résumé du matin ? Y a-t-il eu une nouveauté ? ». Il a 60 dossiers et une secrétaire : vous proposez Essentiel, 149 DH par mois.",
      "Jour 10, le paiement. Il n’y a pas de paiement en ligne : il paie l’équipe MalafiPro par virement ou par chèque. Le paiement est enregistré, et votre commission apparaît : 44,70 DH par mois la première année.",

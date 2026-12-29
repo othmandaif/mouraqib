@@ -125,7 +125,7 @@ footer{margin-top:auto;padding-top:14px;border-top:1px solid #E4E0D6;text-align:
 
 let polices: string | null = null
 /** Polices incorporées : même rendu en aperçu, en PDF et chez le client, sans police arabe sur le serveur. */
-function cssPolices(): string {
+export function cssPolices(): string {
   if (polices !== null) return polices
   try {
     const b64 = (n: string) => `url(data:font/woff2;base64,${readFileSync(path.join(__dirname, '../../../assets/polices', n)).toString('base64')}) format('woff2')`

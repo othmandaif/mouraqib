@@ -81,7 +81,7 @@ router.post('/rappels', requireAuth, async (req: AuthRequest, res: Response): Pr
 router.get('/preferences', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
   const user = await prisma.user.findUnique({
     where: { id: req.userId! },
-    select: { whatsappNumero: true, whatsappVerifie: true, telephone: true, preferences: true },
+    select: { whatsappNumero: true, role: true, whatsappVerifie: true, telephone: true, preferences: true },
   })
   const numero = user ? numeroAlertes(user) : null
   res.json({ whatsappNumero: user?.whatsappNumero ?? numero, whatsappActif: !!numero, whatsappVerifie: user?.whatsappVerifie ?? false, preferences: lirePreferences(user?.preferences) })

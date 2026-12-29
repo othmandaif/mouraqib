@@ -89,7 +89,7 @@ services:
       PORT: 3001
       DATABASE_URL: postgresql://${POSTGRES_USER:-mouraqib}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-mouraqib_dev}
       REDIS_URL: redis://redis:6379
-      WEB_URL: https://${DOMAINE}
+      WEB_URL: ${LIENS_URL:-https://${DOMAINE}}   # adresse des liens envoyés (WhatsApp, e-mails)
       TRUST_PROXY: 2          # Caddy + Next.js devant l'API
       TZ: UTC
       PIECES_DIR: /data/pieces

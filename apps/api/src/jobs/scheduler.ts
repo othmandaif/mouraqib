@@ -34,13 +34,9 @@ export async function startScheduler(): Promise<void> {
     { name: 'send-pending', data: {} }
   )
 
-  // Résumé du matin : le job tourne chaque heure ; chaque avocat le reçoit à l'heure
-  // choisie dans Paramètres (heure du Maroc, jours ouvrables), une fois par jour.
-  await alertQueue.upsertJobScheduler(
-    'digest-quotidien-recurring',
-    { pattern: '2 * * * *' },
-    { name: 'digest-quotidien', data: {} }
-  )
+  // Ancien résumé envoyé chaque matin, même sans nouveauté : supprimé de Redis. Les nouvelles de la nuit partent
+  // maintenant avec « send-pending », à l'heure choisie par l'avocat, et seulement s'il y en a.
+  await alertQueue.removeJobScheduler('digest-quotidien-recurring').catch(() => {})
 
   // Relances de factures (procédure définie par chaque avocat) et rapports de l'assistant : chaque heure, heure du Maroc
   await alertQueue.upsertJobScheduler('relances-factures-recurring', { pattern: '20 * * * *' }, { name: 'relances-factures', data: {} })
@@ -53,5 +49,5 @@ export async function startScheduler(): Promise<void> {
     { name: 'generate-deadlines', data: {} }
   )
 
-  logger.info('Scheduler démarré — planification du scraping (30 min + soir), NLP, alertes, résumé, délais')
+  logger.info('Scheduler démarré — planification du scraping (30 min + soir), NLP, alertes, délais')
 }

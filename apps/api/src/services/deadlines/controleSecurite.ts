@@ -5,7 +5,7 @@ import { logger } from '../../utils/logger'
 import { joursCalendaires } from '../../utils/dateMaroc'
 import { AlertService } from '../alerts/alertService'
 import { WhatsAppService } from '../whatsapp/whatsappService'
-import { normaliserNumero, numeroAlertes } from '../whatsapp/numero'
+import { normaliserNumero, numeroAlertes, ROLES_CLIENTS } from '../whatsapp/numero'
 import { dejaContacte } from '../whatsapp/premierContact'
 import { etatMahakim } from '../scraper/santeMahakim'
 import { scraperQueue } from '../../jobs/queues'
@@ -99,8 +99,8 @@ export async function controleSecurite(agir = true): Promise<RapportSante> {
     prisma.evenement.count({ where: { sousType: 'A_VERIFIER' } }),
     prisma.alerte.count({ where: { canal: CanalAlerte.WHATSAPP, statut: StatutAlerte.ECHEC, createdAt: { gte: new Date(maintenant - 24 * H) } } }),
     prisma.echeance.findMany({
-      where: { camp: 'AGIR', estComplete: false, estExpire: false, dateLimite: { lte: new Date(maintenant + 3 * 24 * H) } },
-      select: { dateLimite: true, dossier: { select: { user: { select: { id: true, nom: true, prenom: true, telephone: true, whatsappNumero: true, whatsappVerifie: true } } } } },
+      where: { camp: 'AGIR', estComplete: false, estExpire: false, dateLimite: { lte: new Date(maintenant + 3 * 24 * H) }, dossier: { user: { role: { in: ROLES_CLIENTS } } } },
+      select: { dateLimite: true, dossier: { select: { user: { select: { id: true, nom: true, prenom: true, telephone: true, role: true, whatsappNumero: true, whatsappVerifie: true } } } } },
     }),
   ])
   // Avocats avec un délai ≤ 48 h qui ne reçoivent pas WhatsApp : le commercial doit les appeler

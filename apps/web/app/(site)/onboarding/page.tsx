@@ -14,7 +14,7 @@ import { feter } from '@/components/aide/confettis'
 import { Attente } from '@/components/ui/Chargement'
 import { useLangue, pageConnexion } from '@/lib/langue'
 
-const ETAPES = ['أول ملف', 'تفعيل واتساب', 'وقت الملخص الصباحي']
+const ETAPES = ['أول ملف', 'تفعيل واتساب', 'وقت الرسالة الصباحية']
 const HEURES = ['06:00', '07:00', '08:00', '09:00', '10:00']
 const CARTE: React.CSSProperties = { flex: '999 1 520px', minWidth: 0, background: '#FFFFFF', border: '1px solid #E4E0D6', borderRadius: 20, padding: 32, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 22 }
 const PRIMARY: React.CSSProperties = { fontFamily: 'inherit', fontSize: 16, fontWeight: 600, background: 'var(--mp-action)', color: 'var(--mp-action-texte)', border: 0, borderRadius: 999, minHeight: 52, padding: '0 28px', cursor: 'pointer' }  // + className="mp-action" (survol, appui)
@@ -97,11 +97,11 @@ export default function OnboardingPage() {
           {etape === 2 && (
             <div className="ob-carte" style={CARTE}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <h1 style={{ margin: 0, fontSize: 30, fontWeight: 600, lineHeight: 1.3 }}>{t('متى يصلكم الملخص الصباحي؟')}</h1>
-                <p style={{ margin: 0, fontSize: 16, color: '#3B4A47', lineHeight: 1.7 }}>{t('كل يوم عمل: آجالكم القريبة وجلسات اليوم في رسالة واحدة. يمكن تغييره لاحقاً من الإعدادات.')}</p>
+                <h1 style={{ margin: 0, fontSize: 30, fontWeight: 600, lineHeight: 1.3 }}>{t('متى تصلكم مستجدات الليل؟')}</h1>
+                <p style={{ margin: 0, fontSize: 16, color: '#3B4A47', lineHeight: 1.7 }}>{t('رسالة واتساب واحدة تجمع ما ظهر ليلاً في ملفاتكم. لا جديد، لا رسالة. يمكن تغييره لاحقاً من الإعدادات.')}</p>
               </div>
               <fieldset style={{ border: 0, margin: 0, padding: 0 }}>
-                <legend className="sr-only-ar">{t('ساعة الملخص')}</legend>
+                <legend className="sr-only-ar">{t('ساعة الرسالة')}</legend>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                   {HEURES.map((h) => (
                     <button key={h} type="button" aria-pressed={heure === h} onClick={() => setHeure(h)} className="num mp-choix"
@@ -109,12 +109,12 @@ export default function OnboardingPage() {
                   ))}
                 </div>
               </fieldset>
-              <div style={{ background: '#EFEBE3', borderRadius: 12, padding: 12 }} aria-label={t('مثال للملخص')}>
+              <div style={{ background: '#EFEBE3', borderRadius: 12, padding: 12 }} aria-label={t('مثال للرسالة')}>
                 <div style={{ background: '#FFFFFF', borderRadius: '4px 12px 12px 12px', padding: '10px 12px', fontSize: 14, lineHeight: 1.75, boxShadow: '0 1px 1px rgba(0,0,0,.08)' }}>
-                  <strong style={{ fontWeight: 600 }}>{t('صباح الخير')}</strong> · <span className="num">{heure}</span><br />{tx('عليكم: {n} أجل · الأقرب بعد يومين', { n: <span className="num">2</span> })}<br />{tx('جلسات اليوم: {n}', { n: <span className="num">1</span> })}
+                  <strong style={{ fontWeight: 600 }}>{t('مستجدان في ملفاتكم')}</strong> · <span className="num">{heure}</span><br />{t('حكم واحد · جلسة واحدة')}<br />{tx('جلسات اليوم: {n}', { n: <span className="num">1</span> })}
                 </div>
               </div>
-              {!user.whatsappVerifie && !user.telephone && <span style={{ fontSize: 13, color: '#7A4E06' }}>{t('يصل الملخص على واتساب بعد إضافة رقمكم، وهو متاح دائماً في التنبيهات داخل التطبيق.')}</span>}
+              {!user.whatsappVerifie && !user.telephone && <span style={{ fontSize: 13, color: '#7A4E06' }}>{t('تصل الرسالة على واتساب بعد إضافة رقمكم، والمستجدات متاحة دائماً في التنبيهات داخل التطبيق.')}</span>}
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
                 <button className="mp-action" type="button" onClick={terminer} disabled={saving} aria-busy={saving} style={PRIMARY}><Attente actif={saving} texte="جارٍ تجهيز حسابكم…">{t('ابدأوا العمل')}</Attente></button>
                 <button type="button" onClick={() => setEtape(1)} style={LIEN}>{t('رجوع')}</button>
@@ -125,7 +125,7 @@ export default function OnboardingPage() {
           <aside style={{ flex: '1 1 320px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 16 }}>
             <Exemple />
             <div style={{ background: '#083B34', color: '#CFE5DD', borderRadius: 16, padding: '16px 18px', fontSize: 14, lineHeight: 1.7 }}>
-              <strong style={{ color: '#FFFFFF', fontWeight: 600 }}>{t('بعدها:')}</strong> {t(['تفعيل واتساب لتصلكم التنبيهات، ثم اختيار وقت الملخص الصباحي.', 'اختيار وقت الملخص الصباحي.', 'لوحة القيادة، مع آجالكم مرتّبة من الأقرب إلى الأبعد.'][etape])}
+              <strong style={{ color: '#FFFFFF', fontWeight: 600 }}>{t('بعدها:')}</strong> {t(['تفعيل واتساب لتصلكم التنبيهات، ثم اختيار وقت الرسالة الصباحية.', 'اختيار وقت الرسالة الصباحية.', 'لوحة القيادة، مع آجالكم مرتّبة من الأقرب إلى الأبعد.'][etape])}
             </div>
           </aside>
         </div>

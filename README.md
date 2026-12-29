@@ -13,7 +13,7 @@ SaaS de surveillance judiciaire pour avocats marocains. Surveille automatiquemen
 - **NLP arabe** : 20 règles regex + fallback GPT-4o-mini
 - **Calcul délais CPC** : APPEL, OPPOSITION, CASSATION, RÉFÉRÉ
 - **Alertes WhatsApp** via Meta Cloud API
-- **Digest matinal** quotidien (7h Maroc)
+- **Un seul message groupé**, seulement quand il y a du nouveau (jamais aux commerciaux ni aux admins)
 - **Vérification OTP WhatsApp** avant envoi
 - **Paiement CMI** (SHA-512 HMAC, plans SOLO/PRO/CABINET)
 - **Limites par plan** (5 / 20 / illimité dossiers)

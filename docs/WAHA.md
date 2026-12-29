@@ -1,6 +1,6 @@
 # WhatsApp avec WAHA — numéro +212 708 829 841
 
-WAHA est un conteneur Docker qui se relie à WhatsApp comme « WhatsApp Web ». MalafiPro lui envoie les codes de connexion, les alertes de délais et le résumé du matin.
+WAHA est un conteneur Docker qui se relie à WhatsApp comme « WhatsApp Web ». MalafiPro lui envoie les codes de connexion, les alertes de délais et les nouveautés des dossiers.
 
 ```
 MalafiPro (api)  →  WAHA (Docker)  →  WhatsApp du téléphone +212 708 829 841
@@ -131,8 +131,13 @@ curl -m 5 http://IP:3005/ping        # depuis votre PC : doit ÉCHOUER (WAHA fer
 
 ## Qui reçoit les notifications
 
-Actives d'office pour **tous les comptes actifs**, anciens et nouveaux, sur le numéro confirmé ou, à défaut, sur le téléphone de l'inscription.
+Actives d'office pour **les clients** (avocats, secrétaires, responsables de cabinet) dont le compte est actif, sur le numéro confirmé ou, à défaut, sur le téléphone de l'inscription.
 
+- **Commerciaux et admins** : aucune notification. Ils reçoivent seulement leurs codes de connexion.
+- **Rien de nouveau, aucun message.** Toutes les 5 minutes, MalafiPro réunit ce qui attend pour chaque avocat en **un seul message** (carte illustrée, légende courte, lien). Deux messages de nouvelles sont espacés d'au moins 3 heures ; ce qui arrive la nuit part le matin à l'heure choisie dans Paramètres.
+- **Délai à agir sous 48 h** : envoyé tout de suite, même la nuit.
+- **Carte illustrée** : dessinée par l'API (`services/alerts/bulletin.ts`). Si WAHA la refuse, le même contenu part en texte. `WAHA_IMAGES=0` : toujours en texte.
+- **Adresse des liens** : `LIENS_URL` dans `deploy/.env.prod` (ex. `https://malafipro.com`), sinon `DOMAINE`.
 - **Préférences respectées** : ce qu'un avocat a coupé dans Paramètres reste coupé. Les rappels à 48 h partent toujours.
 - **Sans mobile valide** (vide, fixe 05…) : pas de WhatsApp, les alertes restent dans l'application et par e-mail.
 - **Codes de connexion et de mot de passe** : seulement vers un numéro confirmé.

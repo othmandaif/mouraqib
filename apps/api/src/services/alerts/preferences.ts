@@ -76,6 +76,14 @@ export function enHeuresCalmes(p: Preferences, d = new Date()): boolean {
   return p.calmeDebut <= p.calmeFin ? h >= p.calmeDebut && h < p.calmeFin : h >= p.calmeDebut || h < p.calmeFin
 }
 
+/**
+ * Les nouvelles attendent-elles encore ? Pendant les heures calmes, et le matin jusqu'à l'heure choisie pour le
+ * résumé : ce qui est arrivé la nuit part alors en un seul message.
+ */
+export function nouvellesRetenues(p: Preferences, d = new Date()): boolean {
+  return enHeuresCalmes(p, d) || (p.digestActif && heureMaroc(d) < p.digestHeure)
+}
+
 /** Fin d'un numéro de dossier pour WhatsApp : « …/1801/77 » (jamais le nom des parties). */
 export function numeroCourt(numero: string): string {
   const parts = numero.split('/')

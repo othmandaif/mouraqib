@@ -43,8 +43,11 @@ async function attendreSonTour(): Promise<void> {
   if (depart > maintenant) await attendre(depart - maintenant)
 }
 
-/** Envoie un texte. Renvoie null si l'envoi est accepté, sinon un code d'échec. `priorite` : sans pause (code de connexion). */
-export async function envoyerParWaha(numero: string, message: string, priorite = false): Promise<number | null> {
+/** Carte illustrée : l'image et sa courte légende remplacent le texte complet. */
+export interface Carte { image: Buffer; legende: string }
+
+/** Envoie un texte, ou la carte si elle est fournie (WAHA la refuse : le texte part à la place). Renvoie null si l'envoi est accepté, sinon un code d'échec. `priorite` : sans pause (code de connexion). */
+export async function envoyerParWaha(numero: string, message: string, priorite = false, carte?: Carte | null): Promise<number | null> {
   const { url, cle, session } = conf()
   if (!cle) { logger.error('WhatsApp : WAHA_API_KEY absent'); return -1 }
   if (!priorite) await attendreSonTour()
@@ -52,9 +55,25 @@ export async function envoyerParWaha(numero: string, message: string, priorite =
     // Numéro sans WhatsApp : refusé ici (écrire à des numéros inexistants fait aussi bloquer le compte)
     const existe = await axios.get(`${url}/api/contacts/check-exists`, { params: { phone: numero, session }, headers: entetes(), timeout: 15_000 })
     if (existe.data?.numberExists === false) return WAHA_NUMERO_SANS_WHATSAPP
+    const chatId = existe.data?.chatId ?? `${numero}@c.us`
+    if (carte) {
+      try {
+        await axios.post(
+          `${url}/api/sendImage`,
+          { session, chatId, caption: carte.legende, file: { mimetype: 'image/jpeg', filename: 'malafipro.jpg', data: carte.image.toString('base64') } },
+          { headers: entetes(), timeout: 40_000 }
+        )
+        return null
+      } catch (error: any) {
+        const http = error?.response?.status
+        // Sans réponse, l'image est peut-être partie : renvoyer le texte ferait un doublon
+        if (!http || http === 401 || http === 422) throw error
+        logger.warn(`WhatsApp : carte refusée par WAHA (HTTP ${http}), envoi du texte`)
+      }
+    }
     await axios.post(
       `${url}/api/sendText`,
-      { session, chatId: existe.data?.chatId ?? `${numero}@c.us`, text: message, linkPreview: false },
+      { session, chatId, text: message, linkPreview: false },
       { headers: entetes(), timeout: 20_000 }
     )
     return null

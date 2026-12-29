@@ -28,8 +28,6 @@ export const alertWorker = new Worker(
     // Un seul envoi à la fois, même avec plusieurs processus workers (sinon messages en double)
     if (job.name === 'send-pending') {
       await avecVerrou('envoi-whatsapp', 300, () => alertService.envoyerAlertesEnAttente())
-    } else if (job.name === 'digest-quotidien') {
-      await avecVerrou('digest', 900, () => alertService.envoyerDigestQuotidien())
     } else if (job.name === 'relances-factures') {
       await avecVerrou('relances-factures', 3000, () => relancesAutomatiques())
     } else if (job.name === 'rapports-ia') {

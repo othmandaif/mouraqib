@@ -166,7 +166,7 @@ export const PAGES: Record<PageId, Record<Langue, Page>> = {
             { h3: 'Un nouveau délai', texte: 'Quand MalafiPro calcule un délai à partir d’un acte, vous en êtes informé.' },
             { h3: 'Des rappels avant l’échéance', texte: 'Par défaut à 7, 3 et 1 jours, puis le jour même. Vous pouvez modifier ces rappels, jusqu’à six.' },
             { h3: 'L’alerte des 48 dernières heures', texte: 'Elle est toujours active : elle ne peut pas être désactivée, et elle passe même pendant vos heures calmes.' },
-            { h3: 'Le point du matin', texte: 'Un résumé quotidien : les délais du jour, les dossiers qui ont bougé et les renvois détectés. Par défaut à 7 h.' },
+            { h3: 'Le point du matin', texte: 'Ce qui est apparu la nuit dans vos dossiers, en un seul message, avec le nombre d’audiences du jour. Par défaut à 7 h. Rien de nouveau, aucun message.' },
           ],
         },
         {
@@ -198,7 +198,7 @@ export const PAGES: Record<PageId, Record<Langue, Page>> = {
       faq: [
         { q: 'Les alertes WhatsApp révèlent-elles le nom de mes clients ?', r: 'Non : le message donne le numéro du dossier et le tribunal, sans le nom des parties.' },
         { q: 'Puis-je couper les alertes la nuit ?', r: 'Oui. Les heures calmes sont réglables ; seule l’alerte des 48 dernières heures avant un délai à agir passe quand même.' },
-        { q: 'Que contient le point du matin ?', r: 'Les délais du jour, le nombre de dossiers qui ont bougé et les renvois détectés. Vous pouvez le désactiver ou changer son heure.' },
+        { q: 'Que contient le point du matin ?', r: 'Les jugements, audiences, renvois et délais apparus depuis le dernier message. Il n’est pas envoyé s’il n’y a rien de nouveau, et vous choisissez son heure.' },
         { q: 'Les délais de l’adversaire déclenchent-ils des messages ?', r: 'Par défaut ils apparaissent dans l’application sans message WhatsApp. Vous pouvez changer ce réglage.' },
         { q: 'Que se passe-t-il si je n’ai pas vérifié mon numéro ?', r: 'Les alertes arrivent sur le numéro donné à l’inscription. La vérification, depuis vos paramètres, ajoute les codes de connexion et de mot de passe par WhatsApp.' },
       ],
@@ -220,7 +220,7 @@ export const PAGES: Record<PageId, Record<Langue, Page>> = {
             { h3: 'أجل جديد', texte: 'حين يحسب ملفاتي أجلاً انطلاقاً من إجراء، يخبركم به.' },
             { h3: 'تذكيرات قبل الأجل', texte: 'افتراضياً قبل 7 أيام و3 أيام ويوم واحد، ثم يوم الأجل نفسه. ويمكنكم تغييرها، حتى ستة تذكيرات.' },
             { h3: 'تنبيه الـ48 ساعة الأخيرة', texte: 'يعمل دائماً ولا يمكن إيقافه، ويصلكم حتى خلال ساعات الهدوء.' },
-            { h3: 'نظرة الصباح', texte: 'ملخص يومي بآجال اليوم والملفات التي تحرّكت والتأجيلات المرصودة. افتراضياً عند السابعة صباحاً.' },
+            { h3: 'نظرة الصباح', texte: 'ما ظهر ليلاً في ملفاتكم في رسالة واحدة، مع عدد جلسات اليوم. افتراضياً عند السابعة صباحاً. لا جديد، لا رسالة.' },
           ],
         },
         {
@@ -252,7 +252,7 @@ export const PAGES: Record<PageId, Record<Langue, Page>> = {
       faq: [
         { q: 'هل تكشف رسائل واتساب أسماء موكليّ؟', r: 'لا. تتضمن الرسالة رقم الملف والمحكمة فقط، دون أسماء الأطراف.' },
         { q: 'هل يمكنني إيقاف التنبيهات ليلاً؟', r: 'نعم، ساعات الهدوء قابلة للتعديل. ويستثنى فقط تنبيه الـ48 ساعة الأخيرة قبل أجل يلزمكم التحرك فيه.' },
-        { q: 'ماذا تتضمن نظرة الصباح؟', r: 'آجال اليوم، وعدد الملفات التي تحرّكت، والتأجيلات المرصودة. ويمكنكم إيقافها أو تغيير ساعتها.' },
+        { q: 'ماذا تتضمن نظرة الصباح؟', r: 'الأحكام والجلسات والتأجيلات والآجال التي ظهرت منذ آخر رسالة. لا تُرسل إن لم يوجد جديد، وتختارون ساعتها.' },
         { q: 'هل تُرسل رسائل عن آجال الخصم؟', r: 'افتراضياً تظهر في التطبيق دون رسالة واتساب، ويمكنكم تغيير هذا الإعداد.' },
         { q: 'ماذا لو لم أتحقق من رقمي؟', r: 'تصلكم التنبيهات على الرقم المسجّل عند التسجيل. والتحقق منه، من الإعدادات، يضيف رموز الدخول واسترجاع كلمة المرور عبر واتساب.' },
       ],
