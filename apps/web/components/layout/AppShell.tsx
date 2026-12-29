@@ -441,7 +441,7 @@ export function AppShell({ children }: AppShellProps) {
             <div role="status" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, background: '#FFFFFF', border: '1px solid #E4E0D6', borderRadius: 12, padding: '10px 14px', marginBottom: 16, fontSize: 14 }}>
               <span style={{ flex: '1 1 220px', color: '#3B4A47' }}>
                 {abo.abonnement.etat === 'A_RENOUVELER'
-                  ? <>{tx('تنتهي فترة اشتراككم يوم {date}.', { date: <span className="num">{fmtDate(abo.abonnement.fin!)}</span> })}{abo.abonnement.paye && <>{' '}{t('بعدها يُوقف الحساب وتتوقف التنبيهات حتى التجديد.')}</>}</>
+                  ? <>{tx('تنتهي فترة اشتراككم يوم {date}.', { date: <span className="num">{fmtDate(abo.abonnement.fin!)}</span> })}{abo.abonnement.bloqueALaFin && <>{' '}{t('بعدها يُوقف الحساب وتتوقف التنبيهات حتى التجديد.')}</>}</>
                   : abo.abonnement.etat === 'ATTENTE_PAIEMENT' ? t('حسابكم مفتوح في انتظار دفعتكم الأولى.')
                   : abo.abonnement.etat === 'EXPIRE' ? t('انتهت الفترة المهداة: حسابكم يعمل الآن بحدود العرض المجاني. ملفاتكم الحالية ما زالت متابَعة.')
                   : t('انتهت الفترة المهداة. تواصلوا معنا للاشتراك والاحتفاظ بكل المزايا.')}

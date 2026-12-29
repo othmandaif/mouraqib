@@ -20,7 +20,7 @@ type Client = {
 /** Ce que le commercial peut faire pour ce client aujourd'hui. */
 const CONSEIL: Partial<Record<EtatAbonnement, string>> = {
   GRATUIT: 'Proposez une offre payante', ATTENTE_PAIEMENT: 'Relancez pour le premier paiement', A_RENOUVELER: 'Rappelez le renouvellement',
-  GRACE: 'Proposez de s’abonner', EXPIRE: 'Proposez de s’abonner', BLOQUE: 'Compte bloqué : proposez le renouvellement',
+  GRACE: 'Proposez de s’abonner', EXPIRE: 'Proposez de s’abonner', BLOQUE: 'Compte bloqué : proposez de s’abonner ou de renouveler',
 }
 
 export function ClientsCommercial() {

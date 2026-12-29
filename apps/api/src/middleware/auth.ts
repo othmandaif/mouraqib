@@ -96,7 +96,7 @@ export async function requireAuth(req: AuthRequest, res: Response, next: NextFun
       return
     }
 
-    // Abonnement payé terminé : plus aucune action, pour tout le cabinet, jusqu'au déblocage par l'admin
+    // Essai ou abonnement payé terminé : plus aucune action, pour tout le cabinet, jusqu'au déblocage par l'admin
     const { role, cabinetId } = session.user
     if (role === 'COMMERCIAL' && !OUVERT_COMMERCIAL.some((r) => r.test(`${req.method} ${req.originalUrl}`))) {
       res.status(403).json({ error: 'Accès refusé' })

@@ -4,13 +4,16 @@ import { finDeDelai } from '../../utils/dateMaroc'
 import { scraperQueue } from '../../jobs/queues'
 import { estBloque } from './offres'
 
-/** Même règle que estBloque(), pour une recherche en base : payé un jour, et toute couverture finie avant aujourd'hui (Maroc). */
+/** Même règle que estBloque(), pour une recherche en base : essai ou abonnement payé, et toute couverture finie avant aujourd'hui (Maroc). */
 export const ABONNEMENT_BLOQUE = () => {
   const jour = new Date(finDeDelai(new Date(), -1).getTime() + 1000) // aujourd'hui à minuit
-  return { statut: 'ACTIF', plan: { not: 'GRATUIT' }, payeJusquAu: { lt: jour }, OR: [{ essaiJusquAu: null }, { essaiJusquAu: { lt: jour } }] } satisfies Prisma.AbonnementWhereInput
+  return { statut: 'ACTIF', plan: { not: 'GRATUIT' }, AND: [
+    { OR: [{ payeJusquAu: null }, { payeJusquAu: { lt: jour } }] }, { OR: [{ essaiJusquAu: null }, { essaiJusquAu: { lt: jour } }] },
+    { OR: [{ payeJusquAu: { not: null } }, { essaiJusquAu: { not: null }, retourGratuit: false }] },
+  ] } satisfies Prisma.AbonnementWhereInput
 }
 
-/** Comptes bloqués (abonnement payé terminé), membres du cabinet compris : même résultat que compteBloque(), pour tous à la fois. */
+/** Comptes bloqués (essai ou abonnement payé terminé), membres du cabinet compris : même résultat que compteBloque(), pour tous à la fois. */
 export async function comptesBloques(): Promise<string[]> {
   const finis = await prisma.abonnement.findMany({ where: ABONNEMENT_BLOQUE(), select: { userId: true, cabinetId: true, user: { select: { cabinetId: true } } } })
   if (!finis.length) return []

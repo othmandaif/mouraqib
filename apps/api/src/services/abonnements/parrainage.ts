@@ -38,7 +38,7 @@ export async function recompenserParrain(filleulId: string): Promise<boolean> {
     if (a?.plan === 'GRATUIT') {
       const { statut: _s, ...essentiel } = ouverture('SOLO')
       const fin = prolonger(null, 1)
-      await tx.abonnement.update({ where: { id: a.id }, data: { ...essentiel, essaiJusquAu: fin, dateFin: fin } })
+      await tx.abonnement.update({ where: { id: a.id }, data: { ...essentiel, essaiJusquAu: fin, dateFin: fin, retourGratuit: true } })
     } else if (a && fin) {
       // Le mois s'ajoute à la fin actuelle, quelle qu'elle soit : période payée si c'est elle qui couvre, sinon période offerte
       const nouvelle = prolonger(fin, 1)

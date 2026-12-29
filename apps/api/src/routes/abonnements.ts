@@ -1,7 +1,7 @@
 import { Router, Request, Response } from 'express'
 import { prisma } from '../utils/prisma'
 import { requireAuth, AuthRequest } from '../middleware/auth'
-import { OFFRES, PLANS_VENDUS, droitsDe, etatAbonnement, prixDe } from '../services/abonnements/offres'
+import { bloqueALaFin, OFFRES, PLANS_VENDUS, droitsDe, etatAbonnement, prixDe } from '../services/abonnements/offres'
 import { abonnementDe } from '../services/abonnements/rappelsAbonnement'
 import { espaceDe } from '../services/facturation/factures'
 
@@ -25,6 +25,7 @@ router.get('/current', requireAuth, async (req: AuthRequest, res: Response): Pro
       prixMensuel: prixDe(abonnement),
       ...etatAbonnement(abonnement),
       paye: !!abonnement.payeJusquAu,
+      bloqueALaFin: bloqueALaFin(abonnement),
     },
     // Ce que le compte peut faire aujourd'hui (offre gratuite après une période offerte) et ce qu'il utilise. -1 = illimité
     droits,

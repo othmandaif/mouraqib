@@ -345,6 +345,8 @@ router.patch('/comptes/:id/abonnement', async (req: AuthRequest, res: Response):
     ...(d.essaiJusquAu !== undefined ? { essaiJusquAu: d.essaiJusquAu ? new Date(d.essaiJusquAu) : null } : {}),
     ...(d.payeJusquAu !== undefined ? { payeJusquAu: d.payeJusquAu ? new Date(d.payeJusquAu) : null } : {}),
     ...(d.note !== undefined ? { note: d.note } : {}),
+    // Offre ou jours changés par l'admin : ce n'est plus le mois de parrainage d'un compte gratuit
+    ...(change || (d.essaiJusquAu !== undefined && d.essaiJusquAu?.slice(0, 10) !== a?.essaiJusquAu?.toISOString().slice(0, 10)) ? { retourGratuit: false } : {}),
   }
   const r = a
     ? await prisma.abonnement.update({ where: { id: a.id }, data })
@@ -386,7 +388,7 @@ router.post('/comptes/:id/paiements', async (req: AuthRequest, res: Response): P
 
 const DeblocageSchema = z.object({ jours: z.number().int().min(1).max(365) })
 
-// Compte bloqué (abonnement terminé) : l'admin le rouvre pour quelques jours, le temps que le paiement arrive.
+// Compte bloqué (essai ou abonnement terminé) : l'admin le rouvre pour quelques jours, le temps que le paiement arrive.
 // Un paiement enregistré ou le passage à l'offre gratuite débloquent aussi.
 router.post('/comptes/:id/debloquer', async (req: AuthRequest, res: Response): Promise<void> => {
   const parse = DeblocageSchema.safeParse(req.body)

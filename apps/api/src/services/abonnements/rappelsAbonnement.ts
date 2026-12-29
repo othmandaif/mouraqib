@@ -1,7 +1,7 @@
 import { CanalAlerte, StatutAlerte, TypeAlerte } from '@prisma/client'
 import { prisma } from '../../utils/prisma'
 import { jourMaroc } from '../../utils/dateMaroc'
-import { estBloque, etatAbonnement } from './offres'
+import { bloqueALaFin, estBloque, etatAbonnement } from './offres'
 
 const jour = (d: Date) => jourMaroc(d).split('-').reverse().join('/')
 
@@ -12,7 +12,7 @@ const jour = (d: Date) => jourMaroc(d).split('-').reverse().join('/')
 export async function alerterFinsAbonnement(): Promise<number> {
   const abonnements = await prisma.abonnement.findMany({
     where: { statut: 'ACTIF', userId: { not: null } },
-    select: { plan: true, userId: true, essaiJusquAu: true, payeJusquAu: true, dateFin: true, user: { select: { prenom: true, nom: true, telephone: true, langue: true } } },
+    select: { plan: true, userId: true, essaiJusquAu: true, payeJusquAu: true, dateFin: true, retourGratuit: true, user: { select: { prenom: true, nom: true, telephone: true, langue: true } } },
   })
   let n = 0
   for (const a of abonnements) {
@@ -22,10 +22,13 @@ export async function alerterFinsAbonnement(): Promise<number> {
     if (await prisma.alerte.findFirst({ where: { userId: a.userId!, message: cle } })) continue
     // Texte dans la langue du compte (Paramètres)
     const fr = a.user?.langue === 'fr'
-    // Déjà payé : le compte sera bloqué. Période offerte : retour à l'offre gratuite.
+    // Essai ou abonnement payé : le compte sera bloqué. Mois de parrainage d'un compte gratuit : retour au gratuit.
     const texte = etat === 'GRACE'
       ? fr ? 'Votre période offerte est terminée. Sans abonnement, votre compte passe à l’offre gratuite : vos dossiers restent suivis, mais l’assistant et les ajouts s’arrêtent.'
         : 'انتهت الفترة المهداة. دون اشتراك، ينتقل حسابكم إلى العرض المجاني: تبقى ملفاتكم متابَعة، ويتوقف المساعد وإضافة الملفات.'
+      : bloqueALaFin(a) && !a.payeJusquAu
+        ? fr ? `Votre essai se termine le ${jour(fin)}. Contactez-nous pour vous abonner : après cette date, votre compte est bloqué, et le suivi de vos dossiers et vos alertes s’arrêtent. Vos données sont conservées.`
+          : `تنتهي فترتكم المجانية يوم ${jour(fin)}. تواصلوا معنا للاشتراك: بعد هذا التاريخ يُوقف حسابكم، وتتوقف متابعة ملفاتكم وتنبيهاتها. بياناتكم محفوظة.`
       : a.payeJusquAu
         ? fr ? `Votre abonnement se termine le ${jour(fin)}. Contactez-nous pour le renouveler : après cette date, votre compte est bloqué, et le suivi de vos dossiers et vos alertes s’arrêtent jusqu’au renouvellement. Vos données sont conservées.`
           : `ينتهي اشتراككم يوم ${jour(fin)}. تواصلوا معنا للتجديد: بعد هذا التاريخ يُوقف حسابكم، وتتوقف متابعة ملفاتكم وتنبيهاتها حتى التجديد. بياناتكم محفوظة.`
@@ -50,5 +53,5 @@ export const abonnementActif = (userId: string, cabinetId?: string | null) => pr
   orderBy: { dateDebut: 'desc' },
 })
 
-/** Abonnement payé terminé : le compte (et tout son cabinet) n'a plus accès à rien et n'est plus suivi (voir suivi.ts). */
+/** Essai ou abonnement payé terminé : le compte (et tout son cabinet) n'a plus accès à rien et n'est plus suivi (voir suivi.ts). */
 export const compteBloque = async (userId: string) => estBloque(await abonnementDe(userId))

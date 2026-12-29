@@ -42,16 +42,16 @@ const IA_FONDATEUR = 1000 // l'assistant n'avait pas de quota quand ils se sont 
 export const prixDe = (a: Pick<Abonnement, 'plan' | 'prixMensuel' | 'estFondateur'>): number | null =>
   a.prixMensuel ?? (a.estFondateur ? PRIX_FONDATEUR[a.plan] : undefined) ?? OFFRES[a.plan].prix
 
-export const GRACE_JOURS = 15 // période offerte ou offre jamais payée : tout continue 15 jours, puis limites de l'offre gratuite
+export const GRACE_JOURS = 15 // offre jamais payée, ou mois offert à un compte gratuit : tout continue 15 jours, puis limites de l'offre gratuite
 
 /**
  * GRATUIT : offre gratuite, sans fin. ESSAI : période offerte par le commercial ou par le parrainage.
  * ATTENTE_PAIEMENT : offre payante ouverte, premier paiement pas encore reçu.
- * GRACE puis EXPIRE : période offerte terminée, ou offre jamais payée ; après 15 jours, limites de l'offre gratuite.
- * BLOQUE : abonnement payé terminé. Le compte n'ouvre plus rien (requireAuth) jusqu'à ce qu'un admin le débloque.
+ * GRACE puis EXPIRE : offre ouverte sans essai et jamais payée, ou mois de parrainage d'un compte gratuit terminé ; après 15 jours, limites de l'offre gratuite.
+ * BLOQUE : essai ou abonnement payé terminé. Le compte n'ouvre plus rien (requireAuth) jusqu'à ce qu'un admin le débloque.
  */
 export type EtatAbonnement = 'GRATUIT' | 'ESSAI' | 'PAYE' | 'ATTENTE_PAIEMENT' | 'A_RENOUVELER' | 'GRACE' | 'EXPIRE' | 'BLOQUE'
-type Couverture = Pick<Abonnement, 'plan' | 'essaiJusquAu' | 'payeJusquAu' | 'dateFin'>
+type Couverture = Pick<Abonnement, 'plan' | 'essaiJusquAu' | 'payeJusquAu' | 'dateFin'> & Partial<Pick<Abonnement, 'retourGratuit'>>
 
 /** Fin d'une période offerte qui commence maintenant. */
 export const finOfferte = (jours: number, maintenant = new Date()) => new Date(maintenant.getTime() + jours * 86_400_000)
@@ -64,11 +64,17 @@ export function finCouverture(a: Omit<Couverture, 'plan'>): Date | null {
 }
 
 /**
- * Abonnement payé terminé : bloqué dès le lendemain du dernier jour (heure du Maroc). Un compte gratuit, ou qui n'a
- * jamais payé, n'est jamais bloqué. Des jours accordés par l'admin (essaiJusquAu) repoussent la fin, donc débloquent.
+ * Ce compte sera (ou est) bloqué à la fin de sa couverture : abonnement payé, ou essai. Jamais : offre gratuite, offre
+ * ouverte sans essai qui attend son premier paiement, mois de parrainage offert à un compte gratuit (il y revient).
+ */
+export const bloqueALaFin = (a: Couverture): boolean => a.plan !== 'GRATUIT' && (!!a.payeJusquAu || (!!a.essaiJusquAu && !a.retourGratuit))
+
+/**
+ * Essai ou abonnement payé terminé : bloqué dès le lendemain du dernier jour (heure du Maroc).
+ * Des jours accordés par l'admin (essaiJusquAu) repoussent la fin, donc débloquent.
  */
 export function estBloque(a: Couverture | null, maintenant = new Date()): boolean {
-  if (!a || a.plan === 'GRATUIT' || !a.payeJusquAu) return false
+  if (!a || !bloqueALaFin(a)) return false
   return joursCalendaires(finCouverture(a)!, maintenant) < 0
 }
 

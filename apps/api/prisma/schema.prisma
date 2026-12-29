@@ -473,11 +473,13 @@ model Abonnement {
   dateRenouvellement DateTime?
 
   // Vente directe (commercial) : pas de paiement en ligne
-  estFondateur Boolean   @default(false) // programme « 50 membres fondateurs » : prix bloqué à vie
-  prixMensuel  Float? // prix négocié en DH/mois (null = prix public de l'offre)
-  essaiJusquAu DateTime? // fin de la période offerte
-  payeJusquAu  DateTime? // couvert par les paiements enregistrés jusqu'à cette date
-  note         String? // note interne du commercial
+  estFondateur  Boolean   @default(false) // programme « 50 membres fondateurs » : prix bloqué à vie
+  prixMensuel   Float? // prix négocié en DH/mois (null = prix public de l'offre)
+  essaiJusquAu  DateTime? // fin de la période offerte
+  payeJusquAu   DateTime? // couvert par les paiements enregistrés jusqu'à cette date
+  note          String? // note interne du commercial
+  /// Compte gratuit qui a reçu un mois Essentiel par parrainage : à la fin, retour au gratuit, pas de blocage
+  retourGratuit Boolean   @default(false)
 
   paiements Paiement[]
 

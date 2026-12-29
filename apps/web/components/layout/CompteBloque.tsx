@@ -11,14 +11,15 @@ import { nomOffre } from '@/lib/prix'
 
 const BTN: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontFamily: 'inherit', fontSize: 15, fontWeight: 600, borderRadius: 999, padding: '0 20px', minHeight: 48, textDecoration: 'none', border: '1px solid #8C877C', background: '#FFFFFF', color: '#15201E', cursor: 'pointer' }
 
-/** Abonnement payé terminé : cet écran remplace toute l'application (l'API refuse aussi tout) jusqu'au déblocage par l'admin. */
+/** Essai ou abonnement payé terminé : cet écran remplace toute l'application (l'API refuse aussi tout) jusqu'au déblocage par l'admin. */
 export function CompteBloque({ abo, membre, onVerifier, onSortir }: { abo?: AbonnementCourant | null; membre: boolean; onVerifier: () => Promise<unknown>; onSortir: () => void }) {
   const { toast } = useToast()
   const { cle, lancer } = useEnvoi()
   const a = abo?.abonnement, tel = abo?.contact.telephone ?? null, email = abo?.contact.email
-  const message = a ? tr('السلام عليكم، أريد تجديد اشتراكي في ملفاتي (عرض {offre}).', { offre: tr(nomOffre(a.plan)) }) : tr('السلام عليكم، أريد تجديد اشتراكي في ملفاتي.')
+  const essai = !!a && !a.paye // jamais payé : on propose de s'abonner, pas de renouveler
+  const message = essai ? tr('السلام عليكم، انتهت فترتي المجانية في ملفاتي وأريد الاشتراك.') : a ? tr('السلام عليكم، أريد تجديد اشتراكي في ملفاتي (عرض {offre}).', { offre: tr(nomOffre(a.plan)) }) : tr('السلام عليكم، أريد تجديد اشتراكي في ملفاتي.')
   // Débloqué : l'application remplace cet écran. Sinon, on le dit.
-  const verifier = () => lancer('verif', async () => { await onVerifier().catch(() => {}); toast(tr('لم يُفعّل التجديد بعد. نفتح حسابكم فور تسجيل الدفعة.'), 'info') })
+  const verifier = () => lancer('verif', async () => { await onVerifier().catch(() => {}); toast(tr('لم تُسجَّل الدفعة بعد. نفتح حسابكم فور تسجيلها.'), 'info') })
   return (
     <main style={{ minHeight: '100dvh', background: '#F5F3EE', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 20, padding: '28px 16px' }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -26,25 +27,25 @@ export function CompteBloque({ abo, membre, onVerifier, onSortir }: { abo?: Abon
       <section aria-labelledby="t-bloque" style={{ width: '100%', maxWidth: 560, background: '#FFFFFF', border: '1px solid #E4E0D6', borderRadius: 20, padding: 'clamp(20px, 5vw, 32px)', display: 'flex', flexDirection: 'column', gap: 20 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'flex-start' }}>
           <IconeRonde Icon={Lock} ton="vert" taille={56} />
-          <h1 id="t-bloque" style={{ margin: 0, fontSize: 26, fontWeight: 600, lineHeight: 1.4 }}>{tr('حسابكم موقوف: انتهى الاشتراك')}</h1>
+          <h1 id="t-bloque" style={{ margin: 0, fontSize: 26, fontWeight: 600, lineHeight: 1.4 }}>{essai ? tr('حسابكم موقوف: انتهت الفترة المجانية') : tr('حسابكم موقوف: انتهى الاشتراك')}</h1>
           <p style={{ margin: 0, fontSize: 16, lineHeight: 1.8, color: '#3B4A47' }}>
-            {a?.fin && <>{tx('انتهى اشتراككم في عرض «{offre}» يوم {date}.', { offre: tr(nomOffre(a.plan)), date: <span className="num">{fmtDate(a.fin)}</span> })}{' '}</>}
-            {tr('جدّدوا الاشتراك لنعيد فتح الحساب بكل ما فيه.')}
+            {a?.fin && (essai ? <>{tx('انتهت فترتكم المجانية يوم {date}.', { date: <span className="num">{fmtDate(a.fin)}</span> })}{' '}</> : <>{tx('انتهى اشتراككم في عرض «{offre}» يوم {date}.', { offre: tr(nomOffre(a.plan)), date: <span className="num">{fmtDate(a.fin)}</span> })}{' '}</>)}
+            {essai ? tr('اشتركوا لنعيد فتح الحساب بكل ما فيه.') : tr('جدّدوا الاشتراك لنعيد فتح الحساب بكل ما فيه.')}
           </p>
           {membre && <p style={{ margin: 0, fontSize: 15, lineHeight: 1.7, color: '#3B4A47' }}>{tr('اشتراك المكتب بيد مسؤوله: أخبروه بهذا التوقف.')}</p>}
         </div>
         <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <Point Icon={BellOff} titre={tr('توقفت المتابعة والتنبيهات')} texte={tr('لا نراقب ملفاتكم على محاكم ولا نرسل أي تنبيه خلال التوقف: تابعوا آجالكم بأنفسكم. بعد التجديد نجلب لكم كل ما استجدّ.')} />
+          <Point Icon={BellOff} titre={tr('توقفت المتابعة والتنبيهات')} texte={tr('لا نراقب ملفاتكم على محاكم ولا نرسل أي تنبيه خلال التوقف: تابعوا آجالكم بأنفسكم. بعد إعادة الفتح نجلب لكم كل ما استجدّ.')} />
           <Point Icon={Database} titre={tr('بياناتكم محفوظة')} texte={tr('لم يُحذف شيء. تحتاجون نسخة منها أو حذفها؟ راسلونا.')} />
         </ul>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-          {tel && <a className="mp-action" href={lienWhatsapp(tel, message)} target="_blank" rel="noopener noreferrer" style={{ ...BTN, flex: '1 1 100%', background: 'var(--mp-action)', color: 'var(--mp-action-texte)', border: 0 }}><MessageCircle size={19} aria-hidden />{tr('جدّدوا عبر واتساب')}</a>}
+          {tel && <a className="mp-action" href={lienWhatsapp(tel, message)} target="_blank" rel="noopener noreferrer" style={{ ...BTN, flex: '1 1 100%', background: 'var(--mp-action)', color: 'var(--mp-action-texte)', border: 0 }}><MessageCircle size={19} aria-hidden />{essai ? tr('اشتركوا عبر واتساب') : tr('جدّدوا عبر واتساب')}</a>}
           {tel && <a href={`tel:${tel}`} style={{ ...BTN, flex: '1 1 180px' }}><Phone size={18} aria-hidden /><span className="num">{tel}</span></a>}
-          {email && <a href={`mailto:${email}?subject=${encodeURIComponent(tr('تجديد اشتراك ملفاتي'))}`} style={{ ...BTN, flex: '1 1 180px' }}><Mail size={18} aria-hidden />{tr('البريد')}</a>}
+          {email && <a href={`mailto:${email}?subject=${encodeURIComponent(tr('اشتراك ملفاتي'))}`} style={{ ...BTN, flex: '1 1 180px' }}><Mail size={18} aria-hidden />{tr('البريد')}</a>}
         </div>
       </section>
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 8 }}>
-        <button type="button" onClick={verifier} disabled={!!cle} aria-busy={!!cle} style={{ ...BTN, border: 0, background: 'transparent', color: '#0E5A4E' }}><Attente actif={!!cle} texte={tr('جارٍ التحقق…')} sombre><RefreshCw size={18} aria-hidden />{tr('جدّدتم؟ تحقّقوا الآن')}</Attente></button>
+        <button type="button" onClick={verifier} disabled={!!cle} aria-busy={!!cle} style={{ ...BTN, border: 0, background: 'transparent', color: '#0E5A4E' }}><Attente actif={!!cle} texte={tr('جارٍ التحقق…')} sombre><RefreshCw size={18} aria-hidden />{tr('أدّيتم؟ تحقّقوا الآن')}</Attente></button>
         <button type="button" onClick={onSortir} style={{ ...BTN, border: 0, background: 'transparent', color: '#3B4A47' }}><LogOut size={18} aria-hidden />{tr('خروج')}</button>
       </div>
     </main>
