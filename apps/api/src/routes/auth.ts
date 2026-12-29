@@ -12,6 +12,7 @@ import { emailAutorise, champNom, champTelephone, motDePasseProvisoire } from '.
 import { abonnementDe } from '../services/abonnements/rappelsAbonnement'
 import { PLANS_VENDUS, droitsDe, estBloque, ouverture, secretaireSeulement } from '../services/abonnements/offres'
 import { emailConfigure, envoyerEmail, messageCodeReinitialisation, messageSimple } from '../services/email/emailService'
+import { JOURS_SOUVENIR, aProlonger } from '../services/auth/session'
 import { lienActivation } from '../services/auth/activation'
 import { SPECIALITES, champVille } from '../services/annuaire/fiches'
 import { majProspect } from '../services/commercial/prospects'
@@ -333,12 +334,28 @@ router.post('/activer', limiter('activation', 30, 900, (r) => r.body?.jeton), as
   res.json(await ouvrirSession(user, req, res, true))
 })
 
+const jetonSession = (userId: string, sessionId: string, jours: number) =>
+  jwt.sign({ userId, sessionId }, process.env.JWT_SECRET!, { expiresIn: Math.round(jours * 86_400) })
+
+/**
+ * Session « تذكّروني » prolongée à chaque visite (au plus une fois par jour) : un avocat qui revient régulièrement
+ * n'est jamais déconnecté. Les sessions courtes (12 h, 1 jour) ne sont pas prolongées.
+ */
+async function prolongerSession(req: AuthRequest, res: Response): Promise<void> {
+  if (!jetonDe(req)?.viaCookie) return
+  const s = await prisma.session.findUnique({ where: { id: req.sessionId! }, select: { createdAt: true, expiresAt: true } })
+  if (!s || !aProlonger(s)) return
+  // updateMany : une déconnexion au même moment a pu supprimer la session, elle ne doit pas revenir
+  const { count } = await prisma.session.updateMany({ where: { id: req.sessionId! }, data: { expiresAt: new Date(Date.now() + JOURS_SOUVENIR * 86_400_000) } })
+  if (count) poserCookie(res, jetonSession(req.userId!, req.sessionId!, JOURS_SOUVENIR), JOURS_SOUVENIR)
+}
+
 /**
  * Ouvre une session : cookie HttpOnly (M-16). Le jeton n'est plus renvoyé au JavaScript de la page.
  * Durées raccourcies : 14 jours avec « تذكّروني », 12 h sans, 1 jour par défaut (avant : 30 j / 12 h / 7 j).
  */
 async function ouvrirSession(user: { id: string; email: string; nom: string; prenom: string; role: string; doitChangerMdp?: boolean; langue?: string }, req: Request, res: Response, seSouvenir?: boolean) {
-  const jours = seSouvenir === undefined ? 1 : seSouvenir ? 14 : 0.5
+  const jours = seSouvenir === undefined ? 1 : seSouvenir ? JOURS_SOUVENIR : 0.5
   // Se reconnecter pendant les 30 jours annule une demande de suppression
   await prisma.user.updateMany({ where: { id: user.id, suppressionDemandeeAt: { not: null } }, data: { suppressionDemandeeAt: null } })
   const session = await prisma.session.create({
@@ -351,13 +368,7 @@ async function ouvrirSession(user: { id: string; email: string; nom: string; pre
     },
   })
 
-  const token = jwt.sign(
-    { userId: user.id, sessionId: session.id },
-    process.env.JWT_SECRET!,
-    { expiresIn: Math.round(jours * 86_400) }
-  )
-
-  poserCookie(res, token, jours)
+  poserCookie(res, jetonSession(user.id, session.id, jours), jours)
   return {
     user: { id: user.id, email: user.email, nom: user.nom, prenom: user.prenom, role: user.role, doitChangerMdp: !!user.doitChangerMdp, langue: user.langue ?? 'ar' },
   }
@@ -386,6 +397,7 @@ router.post('/logout', async (req: Request, res: Response): Promise<void> => {
 })
 
 router.get('/me', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
+  await prolongerSession(req, res).catch((e) => logger.warn(`Session non prolongée : ${e}`)) // jamais bloquant
   const user = await prisma.user.findUnique({
     where: { id: req.userId! },
     select: {

@@ -147,6 +147,7 @@ export const FR: Record<string, string> = {
   'كلمة المرور': 'Mot de passe',
   'نسيتم كلمة المرور؟': 'Mot de passe oublié ?',
   'تذكّروني على هذا الجهاز': 'Se souvenir de moi sur cet appareil',
+  'جارٍ فتح حسابكم…': 'Ouverture de votre compte…',
   'ليس لديكم حساب؟': 'Pas encore de compte ?',
   'أنشئوا حسابكم': 'Créez votre compte',
   'التحقق بخطوتين': 'Vérification en deux étapes',

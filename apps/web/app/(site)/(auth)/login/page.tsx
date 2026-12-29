@@ -1,11 +1,11 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { MessageCircle } from 'lucide-react'
-import { useAuth } from '@/hooks/useAuth'
-import { apiFetch } from '@/lib/api'
+import { accueilDe, useAuth, suivreLangue, type User } from '@/hooks/useAuth'
+import { apiFetch, apiGet, estConnecte, estSorti, marquerConnecte } from '@/lib/api'
 import { erreurAr } from '@/lib/erreurs'
 import { AuthSplit, PasswordInput, FormAlert, submitStyle } from '@/components/auth/AuthSplit'
 import { EnCours } from '@/components/ui/Chargement'
@@ -31,6 +31,7 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false)
   const [echec, setEchec] = useState(false) // identifiants refusés : proposer le renvoi du lien d'activation
   const [enAttente, setEnAttente] = useState(false) // demande pas encore validée : lien vers la page de suivi
+  const [verification, setVerification] = useState(false) // appareil déjà connecté : ouverture de l'espace sans formulaire
   const { login, verifier2fa } = useAuth()
   const router = useRouter()
   const { t, tx, langue } = useLangue()
@@ -42,20 +43,34 @@ export default function LoginPage() {
     if (q.has('registered')) setInfo(t('تم إنشاء حسابكم. سجّلوا الدخول للمتابعة.'))
     if (q.has('desactive')) setError(t('هذا الحساب معطّل. تواصلوا معنا على واتساب لإعادة تفعيله.'))
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  // Déjà connecté sur cet appareil : on entre directement, sans redemander le mot de passe.
+  useLayoutEffect(() => {
+    const connu = estConnecte()
+    // Sans l'indicateur local, on vérifie quand même : Safari (iPhone) l'efface après 7 jours alors que la session reste valable.
+    if (!connu && estSorti()) return
+    setVerification(connu)
+    const secours = setTimeout(() => setVerification(false), 6000) // réseau lent : le formulaire reste accessible
+    apiGet<User>('/auth/me')
+      .then((u) => { setVerification(true); if (!connu) marquerConnecte(); suivreLangue(u, false); return entrer(u, true) })
+      .catch(() => setVerification(false)) // session terminée ou coupure : formulaire normal
+      .finally(() => clearTimeout(secours))
+    return () => clearTimeout(secours)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (etape === '2fa' || etape === 'reinit') codeRef.current?.focus() }, [etape])
 
   // Compte dans l'autre langue que cette page : chargement complet, sinon les textes déjà évalués resteraient dans l'ancienne
-  const ouvrir = (url: string) => { if (langueCourante() === langue) router.push(url); else window.location.assign(url) }
+  const ouvrir = (url: string) => { if (langueCourante() === langue) router.replace(url); else window.location.replace(url) } // replace : « retour » ne repasse pas par la connexion
   const aller = (e: Etape) => { setEtape(e); setError(''); setCode('') }
   // Premier passage sans dossier → parcours de bienvenue
-  const entrer = async (u?: { doitChangerMdp?: boolean; role?: string }) => {
+  const entrer = async (u?: { doitChangerMdp?: boolean; role?: string }, dejaConnecte = false) => {
     if (u?.doitChangerMdp) { ouvrir('/mot-de-passe-provisoire'); return } // 1re connexion avec un mot de passe provisoire
     if (u?.role === 'COMMERCIAL') { ouvrir('/commercial'); return }
-    const c = await apiFetch<{ dossiers: number; demandes?: number }>('/dashboard/compteurs').catch(() => null)
+    const c = dejaConnecte ? null : await apiFetch<{ dossiers: number; demandes?: number }>('/dashboard/compteurs').catch(() => null)
     // « demandes » n'est renvoyé qu'au compte admin : il va directement dans son espace
     // Retour à la page demandée avant la connexion (adresse interne seulement)
     const suite = new URLSearchParams(window.location.search).get('suite')
     if (suite && /^\/(?!\/)/.test(suite) && !/^\/(fr\/)?(login|register)/.test(suite)) { ouvrir(suite); return }
+    if (dejaConnecte) { ouvrir(accueilDe(u?.role)); return } // tableau de bord, même sans dossier
     ouvrir(c && c.demandes !== undefined ? '/admin' : c?.dossiers === 0 ? '/onboarding' : '/dashboard')
   }
   const tenter = async (fn: () => Promise<void>) => {
@@ -117,6 +132,12 @@ export default function LoginPage() {
   )
   const retour = <button type="button" onClick={() => aller('login')} style={{ ...LIEN, fontSize: 15, minHeight: 44, alignSelf: 'center' }}>{t('الرجوع إلى الدخول')}</button>
   const form: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 22 }
+
+  if (verification) return (
+    <AuthSplit>
+      <p role="status" style={{ margin: 0, fontSize: 17, fontWeight: 600, textAlign: 'center' }}><EnCours texte="جارٍ فتح حسابكم…" /></p>
+    </AuthSplit>
+  )
 
   return (
     <AuthSplit pied={etape === 'login' ? <span style={{ fontSize: 15 }}>{t('ليس لديكم حساب؟')} <Link href={langue === 'fr' ? '/fr/register' : '/register'}>{t('أنشئوا حسابكم')}</Link></span> : undefined}>

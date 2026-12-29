@@ -16,6 +16,7 @@ export function messageErreur(status: number): string {
 // Session : cookie HttpOnly posé par l'API (illisible par un script, M-16). Le navigateur ne garde ici qu'un
 // indicateur « connecté » (aucun secret) pour ne pas interroger /auth/me sur les pages d'un visiteur anonyme.
 const CLE_CONNECTE = 'malafipro_connecte'
+const CLE_SORTIE = 'malafipro_sortie'
 const ANCIENNES_CLES = ['malafipro_token', 'mouraqib_token'] // anciens jetons en clair : échangés une fois contre le cookie
 
 /** En-têtes à joindre à tout fetch direct vers l'API (hors apiFetch) : protège les écritures contre le CSRF. */
@@ -28,7 +29,7 @@ export function estConnecte(): boolean {
 
 /** Après une connexion réussie (le cookie est déjà posé par la réponse). */
 export function marquerConnecte() {
-  try { localStorage.setItem(CLE_CONNECTE, '1'); ANCIENNES_CLES.forEach((k) => localStorage.removeItem(k)) } catch { /* navigation privée */ }
+  try { localStorage.setItem(CLE_CONNECTE, '1'); localStorage.removeItem(CLE_SORTIE); ANCIENNES_CLES.forEach((k) => localStorage.removeItem(k)) } catch { /* navigation privée */ }
   viderCache()
 }
 
@@ -36,6 +37,10 @@ export function marquerDeconnecte() {
   try { localStorage.removeItem(CLE_CONNECTE); ANCIENNES_CLES.forEach((k) => localStorage.removeItem(k)) } catch { /* navigation privée */ }
   viderCache() // jamais de données d'un autre compte sur un poste partagé
 }
+
+/** Déconnexion voulue : /login ne rouvre pas la session, même si l'appel de déconnexion a échoué (coupure, poste partagé). */
+export function marquerSortie() { try { localStorage.setItem(CLE_SORTIE, '1') } catch { /* navigation privée */ } }
+export function estSorti(): boolean { try { return localStorage.getItem(CLE_SORTIE) === '1' } catch { return false } }
 
 /** Ancien onglet connecté avec un jeton en localStorage : échange unique contre le cookie, sans déconnexion. */
 let migration: Promise<void> | null = null

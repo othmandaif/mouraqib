@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { apiFetch, apiGet, lireCache, marquerConnecte, marquerDeconnecte, estConnecte } from '@/lib/api'
+import { apiFetch, apiGet, lireCache, marquerConnecte, marquerDeconnecte, marquerSortie, estConnecte } from '@/lib/api'
 import { changerLangue, langueCourante, type Langue, pageConnexion } from '@/lib/langue'
 
 export interface User {
@@ -31,7 +31,7 @@ export interface User {
 }
 
 /** Applique la langue du compte sur cet appareil. recharger : la page déjà affichée est dans l'autre langue. */
-function suivreLangue(u: User | null | undefined, recharger: boolean) {
+export function suivreLangue(u: User | null | undefined, recharger: boolean) {
   if (!u?.langue || u.langue === langueCourante()) return
   // Page dont la langue est fixée par l'adresse (/login, /fr/…, pages publiques) : on ne la change pas. Avant, un compte
   // français sur /login rechargeait la page en français, le script la remettait en arabe, et ainsi de suite (bascule sans fin).
@@ -70,7 +70,7 @@ export function useAuth() {
       clearTimeout(minuterie)
       refresh()
         .then(() => { fini = true; setLoading(false) })
-        .catch(() => { if (!fini) minuterie = setTimeout(essayer, 10_000) })
+        .catch(() => { if (!fini && estConnecte()) minuterie = setTimeout(essayer, 10_000) })
     }
     essayer()
     const relancer = () => { if (!fini) essayer() } // « إعادة المحاولة » ou retour du réseau
@@ -106,6 +106,7 @@ export function useAuth() {
   const logout = async () => {
     await apiFetch('/auth/logout', { method: 'POST' }).catch(() => {})
     marquerDeconnecte()
+    marquerSortie()
     setUser(null)
     window.location.href = pageConnexion()
   }
