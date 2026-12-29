@@ -3,7 +3,7 @@
 // → offres → blog → FAQ → appel final. Composant serveur, sans JavaScript ; captures en lazy-loading sauf le héros.
 // Textes : components/site/accueilContenu.ts. Pas de faux témoignages ni de chiffres inventés.
 import Link from 'next/link'
-import { ArrowLeft, Building2, Check, Database, Eye, KeyRound, Landmark, Lock, Minus, Plus, Server, ShieldCheck, UserRound, Users, X as Croix } from 'lucide-react'
+import { ArrowLeft, Building2, CalendarDays, Check, Database, Eye, KeyRound, Landmark, Lock, Minus, Plus, Server, ShieldCheck, UserRound, Users, X as Croix } from 'lucide-react'
 import { AR, FR, type Langue } from '@/components/landing/contenu'
 import { WA, lienWa } from '@/components/landing/commun'
 import { cheminPage } from '@/lib/pagesPubliques'
@@ -14,6 +14,12 @@ import { UI_BLOG } from '@/components/blog/types'
 import { BoutonEssai, Site } from './Site'
 import { Offres } from './Offres'
 import { ECRAN_HERO, FAQ_ACCUEIL, FONCTIONS, PLUS_ACCUEIL, TXT_ACCUEIL, type Ecran, type Fonction } from './accueilContenu'
+
+/** Bulles du héros : exemples fictifs de ce que l'application signale (décor, masqué aux lecteurs d'écran). */
+const BULLES = {
+  ar: { delai: 'أجل الاستئناف', reste: 'أيام متبقية', audience: 'جلسة جديدة', quand: 'أُضيفت إلى أجندتكم', message: 'تنبيه على واتساب', recu: 'وصلكم الآن' },
+  fr: { delai: 'Délai d’appel', reste: 'jours restants', audience: 'Nouvelle audience', quand: 'Ajoutée à votre agenda', message: 'Alerte WhatsApp', recu: 'Reçue à l’instant' },
+} as const
 
 /** Questions de la landing : aussi utilisées par le JSON-LD FAQPage de la page. */
 export const faqAccueil = (lang: Langue) => FAQ_ACCUEIL[lang]
@@ -42,6 +48,7 @@ export function Accueil({ lang }: { lang: Langue }) {
   const autre = ar ? '/fr' : '/'
   const derniers = ARTICLES.slice(0, 3)
   const pl = PLUS_ACCUEIL[lang]
+  const b = BULLES[lang]
 
   return (
     <Site lang={lang} autre={autre} rubrique="accueil">
@@ -55,7 +62,12 @@ export function Accueil({ lang }: { lang: Langue }) {
             <BoutonEssai lang={lang} />
             <a href={lienWa(t.wa.demo)} target="_blank" rel="noopener noreferrer" className="st-btn blanc">{WA}{x.demo}</a>
           </div>
-          <Capture e={ECRAN_HERO[lang]} alt={x.altHero} prioritaire />
+          <div className="st-vitrine">
+            <Capture e={ECRAN_HERO[lang]} alt={x.altHero} prioritaire />
+            <span className="st-bulle b1" aria-hidden><i className="ambre num">6</i><span><strong>{b.delai}</strong>{b.reste}</span></span>
+            <span className="st-bulle b2" aria-hidden><i className="bleu"><CalendarDays size={20} /></i><span><strong>{b.audience}</strong>{b.quand}</span></span>
+            <span className="st-bulle b3" aria-hidden><i className="vert">{WA}</i><span><strong>{b.message}</strong>{b.recu}</span></span>
+          </div>
         </div>
       </section>
 
@@ -89,7 +101,7 @@ export function Accueil({ lang }: { lang: Langue }) {
       {FONCTIONS.map((f, i) => {
         const c = f[lang]
         return (
-          <section key={f.id} id={`f-${f.id}`} className={`st-fonc${i % 2 ? ' inverse' : ' fond'}`} aria-labelledby={`t-${f.id}`}>
+          <section key={f.id} id={`f-${f.id}`} className={`st-fonc${i % 2 ? ' inverse' : ' fond'} ton${i % 4}`} aria-labelledby={`t-${f.id}`}>
             <div className="st-wrap st-fonc-grille">
               <div className="st-fonc-texte">
                 <span className="st-pastille">{c.pastille}</span>

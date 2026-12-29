@@ -4,7 +4,7 @@
 import { useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { ALargeSmall, ChevronLeft, HelpCircle, Lightbulb, MessageCircle, PlayCircle, X } from 'lucide-react'
+import { ALargeSmall, ChevronLeft, HelpCircle, Leaf, Lightbulb, MessageCircle, PlayCircle, X } from 'lucide-react'
 import { useLangue } from '@/lib/langue'
 import { lienWhatsapp } from '@/lib/abonnement'
 import { ecrireReglage, useReglage } from './confort'
@@ -56,6 +56,7 @@ export function Aide({ telephone, interdites, onFermer, onVisite }: { telephone?
   const { t } = useLangue()
   const pathname = usePathname()
   const grand = useReglage('malafipro_grand_texte')
+  const calme = useReglage('malafipro_calme')
   const panneau = useRef<HTMLDivElement>(null)
   const [, racine, detail] = pathname.split('/')
   const page = PAGES[racine === 'dossiers' && detail ? 'dossier' : racine] ?? PAGES.dashboard
@@ -115,6 +116,7 @@ export function Aide({ telephone, interdites, onFermer, onVisite }: { telephone?
           <div className="ad-g">
             <button type="button" className="ad-l" onClick={onVisite}><PlayCircle size={20} aria-hidden />{t('جولة سريعة في التطبيق')}<ChevronLeft size={18} className="f" aria-hidden /></button>
             <button type="button" className="ad-l" role="switch" aria-checked={grand} onClick={() => ecrireReglage('malafipro_grand_texte', !grand)}><ALargeSmall size={20} aria-hidden />{t('تكبير النص')}<span className="ad-i" aria-hidden /></button>
+            <button type="button" className="ad-l" role="switch" aria-checked={calme} onClick={() => ecrireReglage('malafipro_calme', !calme)}><Leaf size={20} aria-hidden />{t('تقليل الحركة')}<span className="ad-i" aria-hidden /></button>
           </div>
         </section>
 

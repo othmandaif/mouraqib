@@ -1,7 +1,7 @@
-// Réglages de confort gardés sur cet appareil : taille du texte, accueil simple ou complet, visite déjà faite.
+// Réglages de confort gardés sur cet appareil : taille du texte, animations réduites, accueil simple ou complet, visite déjà faite.
 import { useSyncExternalStore } from 'react'
 
-export type Reglage = 'malafipro_grand_texte' | 'malafipro_accueil_complet' | 'malafipro_visite_faite' | 'malafipro_premiers_pas_masques'
+export type Reglage = 'malafipro_grand_texte' | 'malafipro_calme' | 'malafipro_accueil_complet' | 'malafipro_visite_faite' | 'malafipro_premiers_pas_masques'
 const EVENEMENT = 'mp:confort'
 
 export const lireReglage = (cle: Reglage) => { try { return localStorage.getItem(cle) === '1' } catch { return false } }

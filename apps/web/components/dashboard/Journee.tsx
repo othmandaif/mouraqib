@@ -3,12 +3,12 @@
 // - AujourdHui : une ligne par action (délai, audience proche, notification à saisir, qualité manquante),
 //   avec le délai expliqué (jours ouvrables, dernier jour un week-end) et la ligne de risque (« sinon : forclusion le … »).
 // - CetteNuit : les actes trouvés sur mahakim depuis 24 h, chacun avec sa conséquence.
-// - PhraseFinale (en tête, avant les chiffres) : « Vous êtes à jour. Rien ne court contre vous cette semaine. » (ou ce qui court encore).
+// - usePhraseDuJour (bandeau du haut) : « Vous êtes à jour. Rien ne court contre vous cette semaine. » (ou ce qui court encore).
 // Le message au client part par WhatsApp (wa.me), texte prérempli : rien n'est envoyé sans l'avocat.
 import { estChome, jourDepot } from '@/lib/feries'
 import Link from 'next/link'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Check, FileText, Scale, Gavel, UserRound, MessageCircle, CalendarClock, ChevronDown, ShieldCheck, AlertTriangle, Sparkles, type LucideIcon } from 'lucide-react'
+import { Check, FileText, Scale, Gavel, UserRound, MessageCircle, CalendarClock, ChevronDown, AlertTriangle, Sparkles, type LucideIcon } from 'lucide-react'
 import {
   EcheanceItem, joursRestants, fmtDate, fmtJM, jourSemaine, heure, titreDelai, lienRediger, adversaire, lireTitre, JOUR_MS, type RoleClient,
 } from '@/components/legal/DeadlineCard'
@@ -43,17 +43,12 @@ export const CSS_JOURNEE = `
 .jr-l.court>li:nth-child(3){border-bottom:0}
 .jr-tout{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;border:0;border-top:1px solid #EEEAE1;background:#FBFAF7;color:#0B4A40;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer}
 .jr-tout:hover{background:#F1F8F5}
-.jr-avance{display:flex;align-items:center;gap:14px;padding:12px 18px;background:#F1F8F5;border-bottom:1px solid #EEEAE1;font-size:14px;color:#0B4A40}
-.jr-avance i{flex:1;height:8px;border-radius:99px;background:#CDE5DD;overflow:hidden}
-.jr-avance b{display:block;height:100%;border-radius:99px;background:#0E5A4E;transition:width .8s cubic-bezier(.2,.8,.2,1)}
 .jr-bravo{display:flex;align-items:center;gap:18px;padding:20px 22px;font-size:15px;line-height:1.7;color:#3B4A47}
 .jr-bravo svg{flex:none}
 .jr-bravo strong{display:block;font-size:19px;font-weight:600;color:#0B4A40}
 .jr-plus{padding:10px 18px;border-top:1px solid #EEEAE1;font-size:13.5px}
 .jr-plus a{font-weight:600;text-decoration:none;color:#0E5A4E}
-.jr-fin{display:flex;gap:14px;align-items:center;border-radius:16px;padding:18px 20px;font-size:17px;font-weight:600;line-height:1.5}
-.jr-fin small{display:block;font-size:13.5px;font-weight:400;margin-top:2px}
-@media (max-width: 640px){.jr-l>li{padding:12px 14px;gap:10px}.jr-ic{width:32px;height:32px}.jr-fin{font-size:15.5px;padding:16px}}
+@media (max-width: 640px){.jr-l>li{padding:12px 14px;gap:10px}.jr-ic{width:32px;height:32px}}
 `
 
 /* ─── Calcul du délai expliqué ─── */
@@ -159,8 +154,7 @@ const VISIBLES = 3
 export function AujourdHui({ aAgir, audiences, notifs, qualites, tribunalAr, complete, peutRediger, faits }: PropsJour) {
   const { t, tx } = useLangue()
   const affaire = useAffaire()
-  const delais = aAgir.filter((e) => joursRestants(e.dateLimite) <= 14)
-  const prochesAud = audiences.filter((a) => joursRestants(a.date) <= 1)
+  const { delais, prochesAud } = aFairePar(aAgir, audiences)
   const lignes = delais.length + prochesAud.length + notifs.length + qualites.length
   const plusTard = aAgir.length - delais.length
   // Trois lignes d'abord (les plus urgentes) : une longue liste décourage ; le reste s'ouvre d'un clic
@@ -173,12 +167,6 @@ export function AujourdHui({ aAgir, audiences, notifs, qualites, tribunalAr, com
   return (
     <section className="tb-carte" aria-labelledby="jr-auj">
       <header><h2 id="jr-auj" style={{ color: '#7A4E06' }}><Icone Icon={CalendarClock} bg="#FDF1DC" fg="#7A4E06" />{t('ما عليكم فعله')}</h2><Link href="/echeances">{t('كل الآجال')}</Link></header>
-      {faits > 0 && lignes > 0 && (
-        <div className="jr-avance">
-          <span>{tx('أنجزتم اليوم {n} من {total}', { n: <strong className="num">{faits}</strong>, total: <span className="num">{faits + lignes}</span> })}</span>
-          <i aria-hidden><b style={{ width: `${(faits / (faits + lignes)) * 100}%` }} /></i>
-        </div>
-      )}
       {lignes === 0 ? (
         <div className="jr-bravo">
           <IllusCalendrier taille={92} />
@@ -350,30 +338,23 @@ export function CetteNuit({ actes, tribunalAr }: { actes: ActeNuit[]; tribunalAr
   )
 }
 
-/* ─── La phrase du bas ─── */
+/* ─── La phrase du haut (bandeau de l'accueil, components/dashboard/Scene.tsx) ─── */
 
-export function PhraseFinale({ aAgir, notifs, pret }: { aAgir: EcheanceItem[]; notifs: number; pret: boolean }) {
+export function usePhraseDuJour({ aAgir, notifs }: { aAgir: EcheanceItem[]; notifs: number }): { calme: boolean; titre: ReactNode; note?: ReactNode } {
   const { t, tx } = useLangue()
-  if (!pret) return null
   const semaine = aAgir.filter((e) => joursRestants(e.dateLimite) <= 7)
-  if (semaine.length === 0 && notifs === 0) {
-    return (
-      <div className="jr-fin" style={{ background: '#E3F0EC', color: '#0B4A40' }} role="status">
-        <ShieldCheck size={30} aria-hidden style={{ flex: 'none' }} />
-        <span>{t('أنتم في الموعد. لا شيء يجري ضدكم هذا الأسبوع.')}<small>{t('لا أجل عليكم خلال 7 أيام، وكل الأحكام مسجلة التبليغ.')}</small></span>
-      </div>
-    )
+  if (semaine.length === 0 && notifs === 0)
+    return { calme: true, titre: t('أنتم في الموعد. لا شيء يجري ضدكم هذا الأسبوع.'), note: t('لا أجل عليكم خلال 7 أيام، وكل الأحكام مسجلة التبليغ.') }
+  if (semaine.length === 0) return { calme: false, titre: t('لا أجل عليكم هذا الأسبوع، لكن أحكاماً تنتظر تاريخ تبليغها.') }
+  return {
+    calme: false,
+    titre: tx('هذا الأسبوع يجري ضدكم {n}: الأقرب {d}.', { n: <NbJoursAjal n={semaine.length} />, d: <JourDate d={jourDepot(semaine[0].dateLimite)} /> }),
+    note: notifs > 0 ? t('وأحكام تنتظر تاريخ تبليغها: قد تكون آجالها جارية.') : undefined,
   }
-  const prochain = semaine[0]
-  return (
-    <div className="jr-fin" style={{ background: '#FDF1DC', color: '#6B4405' }} role="status">
-      <AlertTriangle size={28} aria-hidden style={{ flex: 'none' }} />
-      <span>
-        {semaine.length > 0
-          ? tx('هذا الأسبوع يجري ضدكم {n}: الأقرب {d}.', { n: <NbJoursAjal n={semaine.length} />, d: <JourDate d={jourDepot(prochain.dateLimite)} /> })
-          : t('لا أجل عليكم هذا الأسبوع، لكن أحكاماً تنتظر تاريخ تبليغها.')}
-        {semaine.length > 0 && notifs > 0 && <small>{t('وأحكام تنتظر تاريخ تبليغها: قد تكون آجالها جارية.')}</small>}
-      </span>
-    </div>
-  )
 }
+
+/** Ce qui attend l'avocat : délais à 14 jours et audiences d'aujourd'hui ou de demain (même règle pour la liste et l'anneau). */
+export const aFairePar = (aAgir: EcheanceItem[], audiences: Audience[]) => ({
+  delais: aAgir.filter((e) => joursRestants(e.dateLimite) <= 14),
+  prochesAud: audiences.filter((a) => joursRestants(a.date) <= 1),
+})

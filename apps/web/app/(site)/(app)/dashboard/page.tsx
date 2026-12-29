@@ -8,7 +8,7 @@
 import { useMemo } from 'react'
 import Link from 'next/link'
 import { CalendarPlus, ChevronDown, FilePlus2, FolderPlus, ListChecks, Sparkles, Clock, Gavel, Scale, Bell, FolderOpen, Moon, ChevronLeft, Wallet, FileText, Eye, ArrowDownLeft, ArrowUpRight, PiggyBank, Hourglass, Receipt, TrendingUp, type LucideIcon } from 'lucide-react'
-import { IconeRonde } from '@/components/ui/Visuels'
+import { DEGRADES, IconeRonde } from '@/components/ui/Visuels'
 import { useAuth, aDroit } from '@/hooks/useAuth'
 import { dh } from '@/lib/facturation'
 import { useApi } from '@/hooks/useApi'
@@ -23,7 +23,9 @@ import { SquelettePage, ErreurChargement } from '@/components/ui/Chargement'
 import { CarteTribunaux } from '@/components/dashboard/CarteTribunaux'
 import { DernierRapport } from '@/components/dashboard/DernierRapport'
 import { useLangue, motDossiers, pluriel } from '@/lib/langue'
-import { AujourdHui, CetteNuit, PhraseFinale, CSS_JOURNEE, type RefDossier, type ActeNuit, type Audience } from '@/components/dashboard/Journee'
+import { aFairePar, AujourdHui, CetteNuit, CSS_JOURNEE, type RefDossier, type ActeNuit, type Audience } from '@/components/dashboard/Journee'
+import { Scene, CSS_SCENE } from '@/components/dashboard/Scene'
+import { Compteur } from '@/components/ui/Anime'
 import { PremiersPas, CSS_PAS } from '@/components/dashboard/PremiersPas'
 import { ecrireReglage, useReglage } from '@/components/aide/confort'
 import { acteLisible, langueActe, partiesLisibles } from '@/lib/mahakimFr'
@@ -41,26 +43,30 @@ interface Semaine { items: (Audience & { type: 'audience' | 'echeance'; titre: s
 interface Sync { derniereVerif: string | null }
 
 // Couleur du chiffre d'une carte, la même que son icône (le rouge et l'ambre restent réservés à l'urgence)
-const TEINTE = { menthe: '#0E5A4E', bleu: '#22476A', ardoise: '#4D5B57' } as const
+const TEINTE = { menthe: '#0E5A4E', bleu: '#22476A', ardoise: '#4D5B57', violet: '#5B3F8C' } as const
+const VOILE = { menthe: '#E9F4F0', bleu: '#E8F0F8', ardoise: '#F4F2ED', violet: '#F1ECF9' } as const // haut des cartes
 
 const CSS = `
 .tb{display:flex;flex-direction:column;gap:20px}
-.tb-tete{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px}
-.tb-tete h1{margin:0;font-size:30px;font-weight:600;line-height:1.3}
-.tb-meta{font-size:13px;color:#5E6B67;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .tb-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
 .tb-kpis.simple{grid-template-columns:repeat(4,minmax(0,1fr))}
 .tb-gestes{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
-.tb-geste{display:flex;align-items:center;gap:14px;min-height:76px;padding:12px 18px;box-sizing:border-box;border-radius:18px;background:#FFFFFF;border:1px solid #E4E0D6;color:#15201E;font-size:16.5px;font-weight:600;text-decoration:none;transition:border-color .15s,box-shadow .15s,transform .15s}
-.tb-geste:hover{border-color:#0E5A4E;color:#15201E;box-shadow:0 14px 26px -18px rgba(8,59,52,.5);transform:translateY(-2px)}
+.tb-geste{position:relative;overflow:hidden;display:flex;align-items:center;gap:14px;min-height:76px;padding:12px 18px;box-sizing:border-box;border-radius:18px;background:var(--g);color:#FFFFFF;font-size:16.5px;font-weight:600;text-decoration:none;box-shadow:0 16px 28px -20px var(--o);transition:box-shadow .2s,transform .2s}
+.tb-geste::after{content:'';position:absolute;top:-46px;inset-inline-end:-34px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.09);transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.tb-geste:hover{color:#FFFFFF;box-shadow:0 20px 32px -18px var(--o);transform:translateY(-3px)}
+.tb-geste:hover::after{transform:scale(1.7)}
+.tb-geste>span{position:relative;z-index:1}
 .tb-geste>span:first-child{transition:transform .3s cubic-bezier(.2,1.6,.4,1)}
-.tb-geste:hover>span:first-child{transform:scale(1.1) rotate(-5deg)}
+.tb-geste:hover>span:first-child{transform:scale(1.1) rotate(-6deg)}
 .tb-details{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:68px;padding:12px 20px;box-sizing:border-box;border-radius:16px;border:1px dashed #B9B4A9;background:transparent;color:#15201E;font-family:inherit;font-size:16px;text-align:start;cursor:pointer}
 .tb-details:hover{border-color:#0E5A4E;background:#FFFFFF}
 .tb-details strong{font-weight:600}
 .tb-details small{display:block;font-size:14px;color:#5E6B67}
 .tb-kpi{position:relative;display:flex;flex-direction:column;gap:6px;padding:16px 16px 14px;text-decoration:none;color:#15201E;background:#FFFFFF;border:1px solid #E4E0D6;border-radius:16px;min-width:0;transition:border-color .15s,box-shadow .15s,transform .15s}
-.tb-kpi:hover{border-color:#CDE5DD;box-shadow:0 10px 24px -18px rgba(8,59,52,.45);transform:translateY(-1px)}
+.tb-kpi{background:linear-gradient(180deg,var(--v),#FFFFFF 62%)}
+.tb-kpi-h>span{transition:transform .3s cubic-bezier(.2,1.6,.4,1)}
+.tb-kpi:hover{border-color:#8C877C;color:#15201E;box-shadow:0 16px 28px -20px rgba(8,59,52,.55);transform:translateY(-3px)}
+.tb-kpi:hover .tb-kpi-h>span{transform:scale(1.12) rotate(-6deg)}
 .tb-kpi-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .tb-kpi-h svg.chev{color:#8C877C;flex:none}
 .tb-kpi .v{font-size:30px;font-weight:600;line-height:1.1;align-self:flex-start}
@@ -81,7 +87,7 @@ const CSS = `
 .tb-compta strong{font-size:20px;font-weight:600;text-align:start;align-self:flex-start}
 .tb-barres{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;align-items:end;height:84px;padding:4px 18px 0}
 .tb-barres>div{display:flex;gap:2px;align-items:flex-end;height:100%}
-.tb-barres i{flex:1;border-radius:3px 3px 0 0;display:block}
+.tb-barres i{flex:1;border-radius:3px 3px 0 0;display:block;transform-origin:bottom}
 .tb-mois{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;padding:4px 18px 14px;font-size:11px;color:#5E6B67;text-align:center}
 .tb-argent{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid #EEEAE1}
 .tb-argent>div{padding:14px 18px;border-inline-start:1px solid #EEEAE1;min-width:0}
@@ -168,16 +174,18 @@ export default function DashboardPage() {
   const debutJour = new Date().setHours(0, 0, 0, 0)
   const faits = (termines ?? []).filter((e) => e.camp !== 'SURVEILLER' && e.completeAt && new Date(e.completeAt).getTime() >= debutJour).length
     + (echeances ?? []).filter((e) => hidden.has(e.id)).length // coché à l'instant, enregistré dans 5 secondes
+  const { delais, prochesAud } = aFairePar(aAgir, audiences)
+  const restant = delais.length + prochesAud.length + notifs.length + qualites.length
   const vide = ov?.kpi.dossiersActifs === 0
 
   const nonLus = ov?.kpi.dossiersNonLus ?? 0
   const dansDossiers = langue === 'fr' ? tx('dans {n} {m}', { n: <span className="num">{nonLus}</span>, m: motDossiers(nonLus) })
     : nonLus === 1 ? 'في ملف واحد' : nonLus === 2 ? 'في ملفين' : tx('في {n} {m}', { n: <span className="num">{nonLus}</span>, m: motDossiers(nonLus) })
-  const kpis: { href: string; v: number | string; l: string; note: React.ReactNode; ton?: 'alerte' | 'attention'; detail?: boolean; Icon: LucideIcon; teinte: 'menthe' | 'bleu' | 'ardoise' }[] = [
+  const kpis: { href: string; v: number | string; l: string; note: React.ReactNode; ton?: 'alerte' | 'attention'; detail?: boolean; Icon: LucideIcon; teinte: keyof typeof TEINTE }[] = [
     { href: '/echeances', v: echeances ? sous7 : '—', l: t('آجال عليكم خلال 7 أيام'), note: echeances ? tx('و{n} خلال 30 يوماً', { n: <span className="num">{sous30}</span> }) : '', ton: sous7 > 0 ? 'alerte' : undefined, Icon: Clock, teinte: 'menthe' },
     { href: '/dossiers?onglet=notification', v: n(ov?.kpi.notificationsASaisir), l: t('تبليغات يجب تسجيلها'), note: t('أحكام صدرت دون تاريخ تبليغ'), ton: (ov?.kpi.notificationsASaisir ?? 0) > 0 ? 'attention' : undefined, Icon: Gavel, teinte: 'menthe', detail: true },
     { href: '/calendrier', v: n(ov?.kpi.audiencesSemaine), l: t('جلسات خلال 7 أيام'), note: audiences[0] ? <>{t('الأقرب')} {jourSemaine(audiences[0].date)} <span className="num">{fmtJM(audiences[0].date)}</span></> : t('لا جلسة قريبة'), Icon: Scale, teinte: 'bleu' },
-    { href: '/alertes', v: n(ov?.kpi.alertesNonLues), l: t('مستجدات غير مقروءة'), note: ov ? dansDossiers : '', Icon: Bell, teinte: 'menthe' },
+    { href: '/alertes', v: n(ov?.kpi.alertesNonLues), l: t('مستجدات غير مقروءة'), note: ov ? dansDossiers : '', Icon: Bell, teinte: 'violet' },
     { href: '/dossiers', v: n(ov?.kpi.dossiersActifs), l: ov ? pluriel(ov.kpi.dossiersActifs, { un: 'ملف قيد المتابعة', deux: 'ملفان قيد المتابعة', pl: 'ملفات قيد المتابعة', acc: 'ملفاً قيد المتابعة' }, { un: 'Dossier suivi', pl: 'Dossiers suivis' }) : t('ملفات قيد المتابعة'), note: ov ? tx('أُضيف {n} هذا الشهر', { n: <span className="num">{ov.kpi.nouveauxCeMois}</span> }) : '', Icon: FolderOpen, teinte: 'menthe' },
     { href: '/dossiers?onglet=dormants', v: n(ov?.kpi.dossiersDormants), l: t('ملفات بلا حركة'), note: t('لا إجراء منذ 90 يوماً'), Icon: Moon, teinte: 'ardoise', detail: true },
   ]
@@ -191,32 +199,22 @@ export default function DashboardPage() {
 
   return (
     <div className="tb">
-      <style>{CSS + CSS_JOURNEE + CSS_PAS}</style>
-      <div className="tb-tete">
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <h1>{new Date().getHours() < 12 ? t('صباح الخير') : t('مساء الخير')}{user && <>{t('،')}{' '}<bdi>{t('ذ. ')}{user.prenom}</bdi></>}</h1>
-          <span className="tb-meta">
-            <span>{jourSemaine(new Date())} <span className="num">{fmtDate(new Date())}</span></span>
-            {minutes !== null && <><span aria-hidden>·</span><span style={{ width: 8, height: 8, borderRadius: '50%', background: minutes < 360 ? '#2E8B6E' : '#C0392B' }} aria-hidden />
-              <span>{minutes < 60 ? tx('مزامنة محاكم قبل {n} دقيقة', { n: <span className="num">{minutes}</span> }) : tx('مزامنة محاكم قبل {n} ساعة', { n: <span className="num">{Math.round(minutes / 60)}</span> })}</span></>}
-          </span>
-        </div>
-      </div>
+      <style>{CSS + CSS_SCENE + CSS_JOURNEE + CSS_PAS}</style>
+      {/* Salut, phrase qui dit tout, avancement et sept prochains jours, avant les chiffres */}
+      <Scene prenom={user?.prenom} minutes={minutes} aAgir={aAgir} audiences={audiences} notifs={notifs.length} restant={restant} faits={faits} pret={!!echeances && !!ov} vide={vide} />
 
       {vide ? <PremiersPas dossiers={0} /> : <>
-      {/* La phrase qui dit tout, avant les chiffres : à jour, ou ce qui court encore cette semaine */}
-      <PhraseFinale aAgir={aAgir} notifs={notifs.length} pret={!!echeances && !!ov} />
       {ov && <PremiersPas dossiers={ov.kpi.dossiersActifs} court />}
 
       <nav className="tb-gestes" aria-label={t('ماذا تريدون أن تفعلوا؟')}>
-        {gestes.map((g, i) => <Link key={g.href} href={g.href} className="tb-geste" data-visite={i ? undefined : 'ajout'}><IconeRonde Icon={g.Icon} ton={g.ton} taille={46} /><span>{t(g.l)}</span></Link>)}
+        {gestes.map((g, i) => <Link key={g.href} href={g.href} className="tb-geste mp-monte" style={{ '--g': `linear-gradient(135deg,${DEGRADES[g.ton].join(',')})`, '--o': DEGRADES[g.ton][1], '--i': i } as React.CSSProperties} data-visite={i ? undefined : 'ajout'}><IconeRonde Icon={g.Icon} ton="clair" taille={46} /><span>{t(g.l)}</span></Link>)}
       </nav>
 
       <nav className={`tb-kpis${complet ? '' : ' simple'}`} aria-label={t('المؤشرات')}>
-        {kpis.filter((k) => complet || !k.detail).map((k) => (
-          <Link key={k.l} href={k.href} className={`tb-kpi${k.ton ? ` ${k.ton}` : ''}`}>
-            <span className="tb-kpi-h"><IconeRonde Icon={k.Icon} ton={k.teinte} taille={38} /><ChevronLeft size={16} className="chev" aria-hidden /></span>
-            <span className="num v" style={k.ton ? undefined : { color: TEINTE[k.teinte] }}>{k.v}</span>
+        {kpis.filter((k) => complet || !k.detail).map((k, i) => (
+          <Link key={k.l} href={k.href} className={`tb-kpi mp-monte${k.ton ? ` ${k.ton}` : ''}`} style={{ '--i': i + 3, '--v': k.ton === 'alerte' ? '#FCEDEA' : k.ton === 'attention' ? '#FEF5E5' : VOILE[k.teinte] } as React.CSSProperties}>
+            <span className="tb-kpi-h"><IconeRonde Icon={k.Icon} ton={k.ton === 'alerte' ? 'rouge' : k.ton === 'attention' ? 'ambre' : k.teinte} taille={38} /><ChevronLeft size={16} className="chev" aria-hidden /></span>
+            <span className="num v" style={k.ton ? undefined : { color: TEINTE[k.teinte] }}>{typeof k.v === 'number' ? <Compteur v={k.v} /> : k.v}</span>
             <span className="l">{k.l}</span>
             {k.note && <span className="n">{k.note}</span>}
           </Link>
@@ -348,7 +346,7 @@ function Comptabilite() {
       </div>
       <div className="tb-barres" role="img" aria-label={t('المحصّل والمصاريف حسب الشهر')}>
         {s.mois.map((m) => (
-          <div key={m.mois} title={`${moisCourt(m.mois - 1)} : ${dh(m.encaisseCentimes)} / ${dh(m.chargesCentimes ?? 0)}`}>
+          <div key={m.mois} className="mp-pousse" style={{ '--i': m.mois } as React.CSSProperties} title={`${moisCourt(m.mois - 1)} : ${dh(m.encaisseCentimes)} / ${dh(m.chargesCentimes ?? 0)}`}>
             <i style={{ height: `${(m.encaisseCentimes / max) * 100}%`, minHeight: m.encaisseCentimes ? 2 : 0, background: '#0E5A4E' }} />
             <i style={{ height: `${((m.chargesCentimes ?? 0) / max) * 100}%`, minHeight: m.chargesCentimes ? 2 : 0, background: '#C9A27A' }} />
           </div>

@@ -20,6 +20,7 @@ import { SuiviNouveautes, type Compteurs } from '@/components/layout/SuiviNouvea
 import { MenuNotifications } from '@/components/layout/MenuNotifications'
 import { Aide } from '@/components/aide/Aide'
 import { Visite } from '@/components/aide/Visite'
+import { TONS, type Ton } from '@/components/ui/Visuels'
 import { useReglage } from '@/components/aide/confort'
 import {
   Home, FolderOpen, Clock, Bell, Calendar, Menu, X, Sparkles, FileText, SlidersHorizontal, LogOut, Search, Users, Inbox, Wallet, Activity, ShieldCheck,
@@ -27,27 +28,27 @@ import {
 
 interface AppShellProps { children: React.ReactNode }
 
-type NavItem = { href: string; label: string; Icon: typeof Home; badge?: 'deadlines' | 'dossiers' | 'alertes' | 'demandes'; droit?: string; avocat?: boolean }
+type NavItem = { href: string; label: string; Icon: typeof Home; ton?: Ton; badge?: 'deadlines' | 'dossiers' | 'alertes' | 'demandes'; droit?: string; avocat?: boolean }
 const NAV: { section?: string; items: NavItem[] }[] = [
   { items: [
-    { href: '/dashboard', label: 'الرئيسية', Icon: Home },
-    { href: '/dossiers', label: 'الملفات', Icon: FolderOpen, badge: 'dossiers' },
-    { href: '/echeances', label: 'الآجال', Icon: Clock, badge: 'deadlines' },
-    { href: '/calendrier', label: 'الأجندة', Icon: Calendar },
+    { href: '/dashboard', label: 'الرئيسية', Icon: Home, ton: 'menthe' },
+    { href: '/dossiers', label: 'الملفات', Icon: FolderOpen, ton: 'menthe', badge: 'dossiers' },
+    { href: '/echeances', label: 'الآجال', Icon: Clock, ton: 'ambre', badge: 'deadlines' },
+    { href: '/calendrier', label: 'الأجندة', Icon: Calendar, ton: 'bleu' },
     { href: '/alertes', label: 'التنبيهات', Icon: Bell, badge: 'alertes' },
   ] },
   // Rédaction : outil de travail (modèles, documents enregistrés), l'IA n'en est qu'une aide ; même nom que le titre de la page
   { section: 'الذكاء الاصطناعي', items: [
-    { href: '/assistant', label: 'المساعد القانوني', Icon: Sparkles, droit: 'IA' },
-    { href: '/rapports', label: 'تقارير المساعد', Icon: Newspaper, droit: 'IA' },
-    { href: '/documents', label: 'محرّر الوثائق', Icon: FileText, droit: 'IA' },
+    { href: '/assistant', label: 'المساعد القانوني', Icon: Sparkles, ton: 'violet', droit: 'IA' },
+    { href: '/rapports', label: 'تقارير المساعد', Icon: Newspaper, ton: 'violet', droit: 'IA' },
+    { href: '/documents', label: 'محرّر الوثائق', Icon: FileText, ton: 'violet', droit: 'IA' },
   ] },
   // CRM et facturation : visibles seulement avec le droit correspondant (Paramètres › الفريق)
   { section: 'المكتب', items: [
-    { href: '/clients', label: 'الموكلون', Icon: Contact, droit: 'CRM' },
-    { href: '/facturation', label: 'الفوترة', Icon: Receipt, droit: 'FACTURATION' },
-    { href: '/ma-fiche', label: 'بطاقتي في الدليل', Icon: BookUser, avocat: true }, // annuaire public : une secrétaire n'a pas de fiche
-    { href: '/parametres', label: 'الإعدادات', Icon: SlidersHorizontal },
+    { href: '/clients', label: 'الموكلون', Icon: Contact, ton: 'bleu', droit: 'CRM' },
+    { href: '/facturation', label: 'الفوترة', Icon: Receipt, ton: 'brun', droit: 'FACTURATION' },
+    { href: '/ma-fiche', label: 'بطاقتي في الدليل', Icon: BookUser, ton: 'bleu', avocat: true }, // annuaire public : une secrétaire n'a pas de fiche
+    { href: '/parametres', label: 'الإعدادات', Icon: SlidersHorizontal, ton: 'ardoise' },
   ] },
 ]
 // Espace du commercial / administrateur : séparé de l'app avocat (pas de dossiers ni de délais)
@@ -115,6 +116,7 @@ const CSS = `
 .mp-nav a{position:relative;z-index:1;display:flex;align-items:center;gap:11px;padding:0 12px;min-height:44px;border-radius:12px;color:#3B4A47;text-decoration:none;font-size:14.5px;transition:background .18s,color .18s,transform .12s}
 .mp-nav a svg{flex:none;transition:transform .22s cubic-bezier(.2,.8,.2,1)}
 .mp-nav a:hover{background:#F5F3EE;color:#15201E}
+.mp-nav a:hover svg:first-child{transform:scale(1.18) rotate(-6deg)}
 .mp-nav a:active{transform:scale(.98)}
 .mp-nav a:focus-visible,.mp-replier:focus-visible,.mp-ajout:focus-visible{outline:2px solid #0E5A4E;outline-offset:2px}
 .mp-nav a[aria-current="page"]{background:var(--mp-action);color:var(--mp-action-texte);font-weight:600;box-shadow:none}
@@ -184,6 +186,8 @@ html[data-grand] .mp-bnav a,html[data-grand] .mp-bnav button{font-size:13.5px}
 }
 .mp-bnav a,.mp-bnav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:60px;min-height:48px;font-size:12px;color:#3B4A47;text-decoration:none;background:none;border:0;cursor:pointer;font-family:inherit}
 .mp-bnav [aria-current="page"]{color:#0E5A4E;font-weight:600}
+.mp-bnav a svg{transition:transform .3s cubic-bezier(.2,1.6,.4,1)}
+.mp-bnav [aria-current="page"] svg{transform:translateY(-2px) scale(1.14)}
 .mp-icon-btn{width:44px;height:44px;border-radius:50%;background:#FFFFFF;border:1px solid #E4E0D6;color:#15201E;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
 `
 
@@ -201,6 +205,11 @@ export function AppShell({ children }: AppShellProps) {
     document.documentElement.toggleAttribute('data-grand', grandTexte)
     return () => document.documentElement.removeAttribute('data-grand')
   }, [grandTexte])
+  const calme = useReglage('malafipro_calme')
+  useEffect(() => {
+    document.documentElement.toggleAttribute('data-calme', calme)
+    return () => document.documentElement.removeAttribute('data-calme')
+  }, [calme])
   useEffect(() => {
     const lancer = () => setVisite(true)
     window.addEventListener('mp:visite', lancer)
@@ -320,14 +329,14 @@ export function AppShell({ children }: AppShellProps) {
       <div key={gi} role="group" aria-label={grp.section && t(grp.section)} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         {grp.section ? <span className="mp-sec mp-entree" style={{ '--i': n } as React.CSSProperties} aria-hidden>{t(grp.section)}</span> : gi > 0 && <span className="mp-sep" aria-hidden />}
         {gi > 0 && grp.section && <span className="mp-sep repli" aria-hidden />}
-        {grp.items.map(({ href, label, Icon, badge, droit }) => {
+        {grp.items.map(({ href, label, Icon, badge, droit, ton }) => {
           const verrou = droit === 'IA' && rubriquesIA
           const nom = verrou ? t('{rubrique} (مقفل في عرضكم)', { rubrique: t(label) }) : t(label)
           const actif = isActive(href)
           return (
             <Link key={href} href={href} onClick={onClick} data-visite={href.slice(1)} aria-current={actif ? 'page' : undefined} className="mp-entree" style={{ '--i': n++ } as React.CSSProperties}
               {...(compact ? { 'aria-label': nom, title: nom } : {})}>
-              <Icon size={19} strokeWidth={actif ? 2.2 : 1.8} aria-hidden />
+              <Icon size={19} strokeWidth={actif ? 2.2 : 1.9} aria-hidden style={ton && !actif ? { color: TONS[ton].fg } : undefined} />
               <span className="mp-lib" style={{ flex: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t(label)}</span>
               {verrou && <Lock size={15} className="mp-lib" role="img" aria-label={t('مقفل في عرضكم')} style={{ color: actif ? 'inherit' : '#5E6B67' }} />}
               {badge === 'deadlines' && nbCritiques > 0 && (

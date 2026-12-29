@@ -1,6 +1,6 @@
 // Styles du site public (en-tête clair, landing simple, blog, pied de page riche en liens).
 // Tokens : skill malafipro-ui-style / docs/MARQUE.md. Propriétés logiques (inline-start/end) : valable en RTL et en LTR.
-// Aucune animation JavaScript : la page reste légère (seule la fenêtre d'inscription charge du JS, au clic).
+// Animations en CSS seul (entrées liées au défilement, bulles du héros) : aucun JavaScript, la page reste légère (seule la fenêtre d'inscription charge du JS, au clic).
 export const CSS_SITE = `
 .st{background:#F5F3EE;color:#15201E;overflow-x:hidden;overflow-x:clip}
 .st *,.st *::before,.st *::after{box-sizing:border-box}
@@ -286,6 +286,58 @@ a.st-carte:hover{border-color:#0E5A4E;transform:translateY(-2px)}
     @keyframes st-flot{0%,80%{opacity:0;transform:translateY(120%);visibility:hidden}100%{opacity:1;transform:none;visibility:visible}}
   }
   .st-pied-grille{grid-template-columns:1fr 1fr;gap:24px}
+}
+/* ── Couleur et mouvement (déc. 2026) ── */
+.st-hero-centre{position:relative;isolation:isolate;overflow:hidden;overflow:clip;background:linear-gradient(180deg,#E3F0EC 0%,#EEF3F4 42%,#F5F3EE 100%)}
+.st-hero-centre::before,.st-hero-centre::after{content:'';position:absolute;z-index:-1;border-radius:50%;pointer-events:none}
+.st-hero-centre::before{width:680px;height:680px;top:-260px;inset-inline-start:-180px;background:radial-gradient(circle,rgba(46,139,110,.32),transparent 68%)}
+.st-hero-centre::after{width:620px;height:620px;top:-120px;inset-inline-end:-200px;background:radial-gradient(circle,rgba(125,91,181,.2),rgba(58,109,156,.14) 40%,transparent 70%)}
+.st-hero-centre .st-pastille{background:#FFFFFF;box-shadow:0 8px 20px -14px rgba(8,59,52,.5)}
+.st-vitrine{position:relative;width:100%;max-width:1080px}
+.st-bulle{position:absolute;display:flex;align-items:center;gap:12px;background:#FFFFFF;border:1px solid #E4E0D6;border-radius:18px;padding:10px 16px 10px 12px;font-size:13px;line-height:1.5;color:#5E6B67;text-align:start;box-shadow:0 24px 44px -20px rgba(8,59,52,.5)}
+.st[lang=ar] .st-bulle{padding:10px 12px 10px 16px}
+.st-bulle strong{display:block;font-size:15px;font-weight:600;color:#083B34}
+.st-bulle i{flex:none;width:42px;height:42px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:21px;font-weight:700;color:#FFFFFF}
+.st-bulle .ambre{background:#F2A93B;color:#15201E}.st-bulle .bleu{background:linear-gradient(140deg,#3A6D9C,#22476A)}.st-bulle .vert{background:linear-gradient(140deg,#1F7A63,#0B4A40)}
+.st-bulle.b1{top:60%;inset-inline-end:-34px}.st-bulle.b2{top:38%;inset-inline-start:-38px}.st-bulle.b3{bottom:-20px;inset-inline-end:12%}
+@media (max-width:1180px){.st-bulle.b1{inset-inline-end:-10px}.st-bulle.b2{inset-inline-start:-10px}}
+@media (max-width:760px){.st-bulle{padding:7px 10px;gap:8px;font-size:11.5px;border-radius:14px}.st-bulle strong{font-size:12.5px}.st-bulle i{width:32px;height:32px;border-radius:10px;font-size:17px}.st-bulle.b1,.st-bulle.b2{display:none}.st-bulle.b3{bottom:-26px;inset-inline-end:16px}}
+.st-parcours li{overflow:hidden}
+.st-parcours li::before{content:'';position:absolute;inset:0 0 auto;height:4px;background:var(--t)}
+.st-parcours .n{background:var(--t)}
+.st-parcours li:nth-child(1){--t:#0E5A4E}.st-parcours li:nth-child(2){--t:#22476A}.st-parcours li:nth-child(3){--t:#5B3F8C}.st-parcours li:nth-child(4){--t:#8A5A2B}
+/* Une teinte par fonctionnalité, la même que son icône dans l'application */
+.st-fonc{--t:#0B4A40;--d:#E3F0EC}
+.st-fonc.ton1{--t:#22476A;--d:#E4EDF6}.st-fonc.ton2{--t:#5B3F8C;--d:#EFEAF6}.st-fonc.ton3{--t:#7A4E24;--d:#F6EBDF}
+.st-fonc .st-pastille{background:var(--d);color:var(--t)}
+.st-fonc-texte li svg{color:var(--t)}
+.st-fonc .st-ecran:not(.portrait){box-shadow:0 0 0 10px var(--d),0 40px 80px -46px rgba(8,59,52,.6)}
+.st-grille3 .st-carte:nth-child(3n+2) .st-ico{background:#E4EDF6;color:#22476A}
+.st-grille3 .st-carte:nth-child(3n) .st-ico{background:#EFEAF6;color:#5B3F8C}
+.st-ico svg{transition:transform .3s cubic-bezier(.2,1.6,.4,1)}
+.st-carte:hover .st-ico svg{transform:scale(1.18) rotate(-6deg)}
+.st-offre{transition:transform .2s,box-shadow .2s}
+@media (hover:hover){.st-offre:hover{transform:translateY(-4px);box-shadow:0 30px 54px -38px rgba(8,59,52,.7)}}
+.st-fin{position:relative;overflow:hidden;overflow:clip;isolation:isolate}
+.st-fin::before{content:'';position:absolute;z-index:-1;width:420px;height:420px;border-radius:50%;top:-220px;inset-inline-end:-80px;background:radial-gradient(circle,rgba(125,91,181,.45),transparent 68%)}
+@keyframes st-derive{to{transform:translate(60px,40px) scale(1.12)}}
+@keyframes st-arrive{from{opacity:0;transform:translateY(18px) scale(.92)}}
+@keyframes st-flotte{50%{translate:0 -8px}}
+@keyframes st-trait{from{background-size:0 100%}}
+@keyframes st-entre{from{opacity:0;transform:translateY(34px)}}
+@media (prefers-reduced-motion:no-preference){
+  .st-hero-centre::before{animation:st-derive 19s ease-in-out infinite alternate}
+  .st-hero-centre::after{animation:st-derive 24s ease-in-out infinite alternate-reverse}
+  .st-fin::before{animation:st-derive 16s ease-in-out infinite alternate}
+  .st-bulle{animation:st-arrive .6s cubic-bezier(.2,1.3,.4,1) backwards,st-flotte 5s ease-in-out infinite}
+  .st-bulle.b1{animation-delay:.5s,1.1s}.st-bulle.b2{animation-delay:.9s,2s}.st-bulle.b3{animation-delay:1.3s,2.6s}
+  .st-h1 em{background-repeat:no-repeat;background-position:0 0;background-size:100% 100%;animation:st-trait .9s .25s cubic-bezier(.2,.8,.2,1) backwards}
+  .st[lang=ar] .st-h1 em{background-position:100% 0}
+  /* Entrée au défilement : seulement si le navigateur sait la lier au défilement, sinon tout est déjà visible.
+     « both » est sans risque ici : aucune fenêtre fixe dans ces blocs, et l'animation finit à l'état normal. */
+  @supports (animation-timeline:view()){
+    .st-parcours li,.st-fonc .st-fonc-texte,.st-fonc .st-ecran,.st-grille3>*,.st-offre,.st-art,.st-faq details{animation:st-entre linear both;animation-timeline:view();animation-range:entry 0% entry 55%}
+  }
 }
 @media (prefers-reduced-motion:reduce){.st-btn,.st-carte,.st-art,a.st-carte{transition:none}.st-btn:hover,.st-art:hover,a.st-carte:hover{transform:none}}
 `

@@ -84,7 +84,7 @@ export function CountdownBadge({ j, size = 80, watch = false, onDark = false }: 
   const bg = !watch && j > 7 && onDark ? '#0B4A40' : t.bg
   const fg = !watch && j > 7 && onDark ? '#FFFFFF' : t.fg
   return (
-    <div style={{ flex: 'none', width: size, height: size, borderRadius: size >= 100 ? 22 : size > 60 ? 18 : size >= 52 ? 14 : 12, background: bg, color: fg, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: size >= 100 ? 2 : 0 }}>
+    <div className={`mp-rebours${!watch && j <= 2 ? ' urgent' : ''}`} style={{ flex: 'none', width: size, height: size, borderRadius: size >= 100 ? 22 : size > 60 ? 18 : size >= 52 ? 14 : 12, background: bg, color: fg, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: size >= 100 ? 2 : 0 }}>
       {j > 0 && <span className="num" style={{ fontSize: Math.round(size * (size >= 100 ? 0.46 : 0.42)), fontWeight: 700, lineHeight: 1 }}>{j}</span>}
       <span style={{ fontSize: size >= 100 ? 14 : size > 60 ? 12 : 11, fontWeight: 600 }}>{unitJours(j)}</span>
     </div>
@@ -191,7 +191,7 @@ export function DeadlineCard({ e, tribunalAr, onComplete, onBasculer, attente }:
         <Check size={20} aria-hidden />{' '}{tr('تم الإيداع')}
       </div>
     )}
-    <article {...glisse} style={{ position: 'relative', transform: dx ? `translateX(${dx}px)` : undefined, transition: dx ? 'none' : 'transform .2s ease', touchAction: 'pan-y', background: '#FFFFFF', border: t.border, borderRadius: 18, padding: 20, display: 'flex', flexWrap: 'wrap', gap: 18, alignItems: 'center' }}>
+    <article {...glisse} className="mp-delai" style={{ position: 'relative', transform: dx ? `translateX(${dx}px)` : undefined, transition: dx ? 'none' : 'transform .2s ease', touchAction: 'pan-y', background: '#FFFFFF', border: t.border, borderRadius: 18, padding: 20, display: 'flex', flexWrap: 'wrap', gap: 18, alignItems: 'center' }}>
       <CountdownBadge j={j} />
       <div style={{ flex: '1 1 280px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
         <strong style={{ fontSize: 18, fontWeight: 600, lineHeight: 1.4 }}>{titreDelai(e)}</strong>
@@ -202,7 +202,7 @@ export function DeadlineCard({ e, tribunalAr, onComplete, onBasculer, attente }:
         </Link>
         {prog && (
           <div role="img" aria-label={tr('مضى {jours} يوماً من {total}', { jours: prog.jours, total: prog.total })} style={{ height: 6, borderRadius: 999, background: t.rail }}>
-            <div style={{ width: `${prog.pct}%`, height: 6, borderRadius: 999, background: j <= 7 ? t.bg : '#0E5A4E' }} />
+            <div className="mp-remplit" style={{ width: `${prog.pct}%`, height: 6, borderRadius: 999, background: j <= 7 ? t.bg : '#0E5A4E' }} />
           </div>
         )}
         <span style={{ fontSize: 13, color: t.text }}>
@@ -238,7 +238,7 @@ export function WatchRow({ e, partie, onBasculer, attente }: { e: EcheanceItem; 
         <strong style={{ fontSize: 16, fontWeight: 600 }}>{titreDelai(e)}{partie ? ` · ${partie}` : ''}</strong>
         {prog && (
           <div role="img" aria-label={tr('مضى {jours} يوماً من {total}', { jours: prog.jours, total: prog.total })} style={{ height: 6, borderRadius: 999, background: '#EEEAE1' }}>
-            <div style={{ width: `${prog.pct}%`, height: 6, borderRadius: 999, background: '#4D5B57' }} />
+            <div className="mp-remplit" style={{ width: `${prog.pct}%`, height: 6, borderRadius: 999, background: '#4D5B57' }} />
           </div>
         )}
         <span style={{ fontSize: 13, color: '#3B4A47' }}>{tr('ينتهي')}{' '}{jourSemaine(e.dateLimite)} <span className="num">{fmtDate(e.dateLimite)}</span>{e.typeDelai === 'OPPOSITION' ? tr(' · سننبهكم إن سُجّل تعرّض') : ''}</span>

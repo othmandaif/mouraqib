@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { X, Landmark, MapPin, CalendarDays, ListFilter, CircleDot, BarChart3, Gauge, Layers, PieChart, Activity } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { IconeRonde } from '@/components/ui/Visuels'
+import { IconeRonde, type Ton } from '@/components/ui/Visuels'
 import { useApi } from '@/hooks/useApi'
 import { apiFetch } from '@/lib/api'
 import { t as tr } from '@/lib/langue'
@@ -21,6 +21,7 @@ interface Overview {
 const PROC_AR: Record<string, string> = {
   CIVILE: tr('مدني'), PENALE: tr('جنائي'), COMMERCIALE: tr('تجاري'), ADMINISTRATIVE: tr('إداري'), TRAVAIL: tr('اجتماعي'), FAMILLE: tr('أسري'), REFERE: tr('استعجالي'),
 }
+const PROC_COULEUR: Record<string, string> = { CIVILE: '#0E5A4E', COMMERCIALE: '#22476A', PENALE: '#5B3F8C', ADMINISTRATIVE: '#8A5A2B', TRAVAIL: '#2E8B6E', FAMILLE: '#7D5BB5', REFERE: '#4D5B57' }
 const STATUT_AR: Record<string, string> = { OUVERT: tr('جارية'), EN_DELIBERE: tr('في المداولة'), CLOS: tr('منتهية'), INCONNU: tr('غير محددة') }
 const JOURS_COURTS = [tr('أحد'), tr('إثنين'), tr('ثلاثاء'), tr('أربعاء'), tr('خميس'), tr('جمعة'), tr('سبت')]
 const CARD: React.CSSProperties = { background: '#FFFFFF', border: '1px solid #E4E0D6', borderRadius: 16, padding: 20, display: 'flex', flexDirection: 'column', gap: 14, minWidth: 0 }
@@ -61,7 +62,7 @@ export function StatsCabinet({ tribunauxLabels }: { tribunauxLabels: Record<stri
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16 }}>
         <div style={CARD}>
-          <Titre Icon={Activity}>{tr('الأحداث · آخر')}{' '}<span className="num">7</span>{' '}{tr('أيام')}</Titre>
+          <Titre Icon={Activity} ton="bleu">{tr('الأحداث · آخر')}{' '}<span className="num">7</span>{' '}{tr('أيام')}</Titre>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
             <span className="num" style={{ fontSize: 32, fontWeight: 600 }}>{ov?.evenements.semaine ?? 0}</span>
             {ov?.evenements.evolutionPct != null && (
@@ -85,7 +86,7 @@ export function StatsCabinet({ tribunauxLabels }: { tribunauxLabels: Record<stri
           <div style={{ position: 'relative', margin: '0 auto', width: 210, height: 120 }}>
             <svg width="210" height="120" viewBox="0 0 210 120" aria-hidden>
               <path d="M15 110 A90 90 0 0 1 195 110" fill="none" stroke="#EEEAE1" strokeWidth="16" strokeLinecap="round" />
-              <path d="M195 110 A90 90 0 0 0 15 110" fill="none" stroke="#0E5A4E" strokeWidth="16" strokeLinecap="round" strokeDasharray={`${((gauge / 100) * L).toFixed(1)} ${L.toFixed(1)}`} />
+              <path d="M195 110 A90 90 0 0 0 15 110" fill="none" stroke="#0E5A4E" strokeWidth="16" strokeLinecap="round" strokeDasharray={`${((gauge / 100) * L).toFixed(1)} ${L.toFixed(1)}`} style={{ transition: 'stroke-dasharray 1s cubic-bezier(.2,.8,.2,1)' }} />
             </svg>
             <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', paddingTop: 22 }}>
               <span className="num" style={{ fontSize: 30, fontWeight: 600 }}>{ov?.delais.total ? `${gauge}%` : '—'}</span>
@@ -97,18 +98,18 @@ export function StatsCabinet({ tribunauxLabels }: { tribunauxLabels: Record<stri
         </div>
 
         <div style={CARD}>
-          <Titre Icon={Layers}>{tr('أنواع المساطر')}</Titre>
+          <Titre Icon={Layers} ton="violet">{tr('أنواع المساطر')}</Titre>
           {(ov?.procedures ?? []).length === 0 ? <span style={{ fontSize: 14, color: '#5E6B67' }}>{tr('لا توجد بيانات بعد.')}</span> : (ov?.procedures ?? []).slice(0, 5).map((p) => (
             <div key={p.type} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <span style={{ fontSize: 13, color: '#3B4A47', minWidth: 60 }}>{PROC_AR[p.type] ?? p.type}</span>
-              <div style={{ flex: 1, height: 10, borderRadius: 999, background: '#EEEAE1' }}><div style={{ width: `${Math.round((p.count / maxProc) * 100)}%`, height: 10, borderRadius: 999, background: '#0E5A4E' }} /></div>
+              <div style={{ flex: 1, height: 10, borderRadius: 999, background: '#EEEAE1' }}><div style={{ width: `${Math.round((p.count / maxProc) * 100)}%`, height: 10, borderRadius: 999, background: PROC_COULEUR[p.type] ?? '#0E5A4E' }} className="mp-remplit" /></div>
               <span className="num" style={{ fontSize: 13, fontWeight: 600, minWidth: 20 }}>{p.count}</span>
             </div>
           ))}
         </div>
 
         <div style={CARD}>
-          <Titre Icon={PieChart}>{tr('حالة الملفات')}</Titre>
+          <Titre Icon={PieChart} ton="brun">{tr('حالة الملفات')}</Titre>
           <Ligne label={tr('قيد المتابعة')} v={<><span className="num">{ov?.kpi.dossiersActifs ?? 0}</span> · <span className="num">{ov?.statutFichiers.actifsPct ?? 0}%</span></>} />
           <Ligne label={tr('مؤرشفة')} v={<><span className="num">{ov?.kpi.dossiersArchives ?? 0}</span> · <span className="num">{ov?.statutFichiers.archivesPct ?? 0}%</span></>} />
           <h3 style={{ ...H3, marginTop: 6 }}>{tr('حالة القضايا (ذكاء اصطناعي)')}</h3>
@@ -130,8 +131,8 @@ function Ligne({ label, v }: { label: string; v: React.ReactNode }) {
   )
 }
 
-function Titre({ Icon, children }: { Icon: LucideIcon; children: React.ReactNode }) {
-  return <h3 style={{ ...H3, display: 'flex', alignItems: 'center', gap: 10 }}><IconeRonde Icon={Icon} taille={34} />{children}</h3>
+function Titre({ Icon, ton, children }: { Icon: LucideIcon; ton?: Ton; children: React.ReactNode }) {
+  return <h3 style={{ ...H3, display: 'flex', alignItems: 'center', gap: 10 }}><IconeRonde Icon={Icon} ton={ton} taille={34} />{children}</h3>
 }
 
 function Filtre({ Icon, label, v, opts, on, labels }: { Icon: LucideIcon; label: string; v?: string; opts: string[]; on: (v: string) => void; labels?: Record<string, string> }) {

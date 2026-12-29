@@ -184,6 +184,33 @@ button[aria-busy="true"] { cursor: progress; }
 button[aria-busy="true"]:disabled { opacity: 1; }
 button:disabled:not([aria-busy="true"]) { cursor: not-allowed; opacity: .6; }
 
+/* ── Mouvement et couleur (déc. 2026) : entrées jouées une fois, « backwards » pour ne rien laisser derrière
+   (un transform gardé casserait les fenêtres en position fixe). Couleurs : DEGRADES dans components/ui/Visuels.tsx ── */
+.mp-tuile { position: relative; overflow: hidden; flex: none; width: 50px; height: 50px; border-radius: 16px; background: var(--g); color: #FFFFFF; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 14px 22px -14px var(--o); }
+.mp-delai { transition: box-shadow .2s ease, transform .2s ease; }
+.mp-delai:hover { box-shadow: 0 18px 32px -24px rgba(8,59,52,.6); }
+.mp-remplit { transform-origin: left; }
+html[dir=rtl] .mp-remplit { transform-origin: right; }
+@keyframes mp-monte { from { opacity: 0; transform: translateY(14px) } }
+@keyframes mp-tuile { from { transform: scale(.5) rotate(-14deg); opacity: 0 } }
+@keyframes mp-reflet-tuile { from { transform: translateX(-130%) skewX(-18deg) } to { transform: translateX(230%) skewX(-18deg) } }
+@keyframes mp-remplit { from { transform: scaleX(0) } }
+@keyframes mp-pousse { from { transform: scaleY(0) } }
+@keyframes mp-flotte { 50% { transform: translateY(-5px) } }
+@keyframes mp-urgent { 0% { box-shadow: 0 0 0 0 rgba(192,57,43,.5) } 100% { box-shadow: 0 0 0 12px rgba(192,57,43,0) } }
+@media (prefers-reduced-motion: no-preference) {
+  .mp-monte, .mp-delai { animation: mp-monte .5s cubic-bezier(.2,.8,.2,1) backwards; animation-delay: calc(var(--i, 0) * 50ms); }
+  .mp-tuile { animation: mp-tuile .55s cubic-bezier(.2,1.5,.4,1) backwards; }
+  .mp-tuile::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 45%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.4), transparent); transform: translateX(-130%); animation: mp-reflet-tuile .9s .5s ease-out; }
+  .mp-remplit { animation: mp-remplit .9s .15s cubic-bezier(.2,.8,.2,1) backwards; }
+  .mp-pousse > i { animation: mp-pousse .7s cubic-bezier(.2,.8,.2,1) backwards; animation-delay: calc(var(--i, 0) * 45ms); }
+  .mp-flotte { animation: mp-flotte 3.6s ease-in-out infinite; }
+  .mp-rebours { animation: mp-tuile .5s cubic-bezier(.2,1.4,.4,1) backwards; }
+  .mp-rebours.urgent { animation: mp-tuile .5s cubic-bezier(.2,1.4,.4,1) backwards, mp-urgent 1.6s .6s ease-out 3; }
+}
+/* « تقليل الحركة » (panneau d'aide) : même effet que le réglage de l'appareil, sans le changer */
+html[data-calme] *, html[data-calme] *::before, html[data-calme] *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

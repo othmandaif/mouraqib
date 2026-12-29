@@ -17,14 +17,14 @@ export type Fonction = {
 // Captures prises dans la langue de la page. Fonctions : zone de contenu seule (sans barre latérale ni recherche), 1200×853 ;
 // héros : app complète, 1200×750. Fichiers gardés un an par les navigateurs : pour refaire une capture, changer `SERIE` et le nom des fichiers.
 const SERIE = '2312'
-const capture = (nom: string, h = 853, largeurMax?: number): Record<Langue, Ecran> => {
-  const e = (l: Langue): Ecran => ({ src: `/landing/ecrans/${nom}-${l}-${SERIE}-1200.webp`, srcPetit: `/landing/ecrans/${nom}-${l}-${SERIE}-640.webp`, l: 1200, h, largeurMax })
+const capture = (nom: string, h = 853, largeurMax?: number, serie = SERIE): Record<Langue, Ecran> => {
+  const e = (l: Langue): Ecran => ({ src: `/landing/ecrans/${nom}-${l}-${serie}-1200.webp`, srcPetit: `/landing/ecrans/${nom}-${l}-${serie}-640.webp`, l: 1200, h, largeurMax })
   return { ar: e('ar'), fr: e('fr') }
 }
 /** Messages WhatsApp : même exemple, en arabe, dans les deux langues. */
 const WHATSAPP: Ecran = { src: '/landing/ecrans/whatsapp-520.webp', srcPetit: '/landing/ecrans/whatsapp-300.webp', l: 520, h: 1068, portrait: true }
 
-export const ECRAN_HERO = capture('tableau', 750)
+export const ECRAN_HERO = capture('tableau', 750, undefined, '2912')
 
 export const FONCTIONS: Fonction[] = [
   {

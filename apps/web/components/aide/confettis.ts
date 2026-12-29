@@ -1,9 +1,11 @@
 // Petite fête (une seconde) quand l'avocat termine quelque chose d'important : premier dossier ajouté, journée terminée.
 // Sans bibliothèque ; rien ne bouge si l'appareil demande moins d'animations.
+import { sansAnimation } from '@/components/ui/Anime'
+
 const COULEURS = ['#0E5A4E', '#2E8B6E', '#9FE0C6', '#F69320', '#F2A93B', '#22476A']
 
 export function feter() {
-  if (typeof document === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  if (sansAnimation()) return
   const zone = document.createElement('div')
   zone.setAttribute('aria-hidden', 'true')
   zone.style.cssText = 'position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:90'

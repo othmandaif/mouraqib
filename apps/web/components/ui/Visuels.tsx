@@ -15,6 +15,12 @@ export const TONS: Record<Ton, { bg: string; fg: string }> = {
   clair: { bg: 'rgba(255,255,255,.14)', fg: '#FFFFFF' }, // sur fond vert profond
 }
 
+/** Dégradés pleins (icône ou texte blanc dessus, contraste ≥ 5:1) : titres de page, menu, gestes de l'accueil. */
+export const DEGRADES: Record<Ton, [string, string]> = {
+  menthe: ['#1F7A63', '#0B4A40'], vert: ['#1F7A63', '#0B4A40'], bleu: ['#3A6D9C', '#22476A'], violet: ['#7D5BB5', '#4E3480'],
+  brun: ['#9C6632', '#6E4520'], ambre: ['#A86612', '#7A4E06'], rouge: ['#C0392B', '#8E2A1F'], ardoise: ['#62716D', '#3B4A47'], clair: ['#62716D', '#3B4A47'],
+}
+
 export function IconeRonde({ Icon, ton = 'menthe', taille = 48 }: { Icon: LucideIcon; ton?: Ton; taille?: number }) {
   const t = TONS[ton]
   return (
@@ -24,11 +30,11 @@ export function IconeRonde({ Icon, ton = 'menthe', taille = 48 }: { Icon: Lucide
   )
 }
 
-/** Titre de page : icône dans un rond coloré + h1 (même taille partout). */
+/** Titre de page : icône blanche sur une tuile colorée + h1 (même taille partout). */
 export function TitrePage({ Icon, ton = 'menthe', children }: { Icon: LucideIcon; ton?: Ton; children: React.ReactNode }) {
   return (
     <h1 style={{ margin: 0, fontSize: 30, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 14, lineHeight: 1.3 }}>
-      <IconeRonde Icon={Icon} ton={ton} taille={46} />{children}
+      <span aria-hidden className="mp-tuile" style={{ '--g': `linear-gradient(140deg,${DEGRADES[ton].join(',')})`, '--o': DEGRADES[ton][1] } as React.CSSProperties}><Icon size={24} strokeWidth={1.9} /></span>{children}
     </h1>
   )
 }
@@ -168,7 +174,7 @@ export function IllusBouclier({ taille = 130 }: { taille?: number }) {
 export function EtatVide({ Icon, texte, action }: { Icon: LucideIcon; texte: React.ReactNode; action?: React.ReactNode }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, padding: '18px 8px', textAlign: 'center', color: '#5E6B67', fontSize: 14 }}>
-      <IconeRonde Icon={Icon} ton="ardoise" taille={52} />
+      <span className="mp-flotte"><IconeRonde Icon={Icon} ton="menthe" taille={60} /></span>
       <span>{texte}</span>
       {action}
     </div>
