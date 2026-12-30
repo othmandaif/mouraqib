@@ -6,7 +6,6 @@ import Link from 'next/link'
 import { AlertTriangle, ArrowLeft, Check, Plus } from 'lucide-react'
 import type { Langue } from '@/components/landing/contenu'
 import { Coquille } from '@/components/guides/GuideSeo'
-import { PAGES } from '@/components/pages/contenu'
 import { cheminPage } from '@/lib/pagesPubliques'
 import { cheminGuide } from '@/lib/guidesPublics'
 import {
@@ -310,7 +309,7 @@ export function PageJuridiction({ j, lang }: { j: Juridiction; lang: Langue }) {
         <ul className="jr-liens">
           <li><Link href={cheminType(j.type, lang)}>{ar ? `كل ${ty.ar}` : `Tous les ${ty.fr.toLowerCase()}`}</Link></li>
           <li><Link href={cheminHubJur(lang)}>{T[lang].hub}</Link></li>
-          <li><Link href={cheminPage('suivi', lang)}>{PAGES.suivi[lang].nav}</Link></li>
+          <li><Link href={cheminPage('suivi', lang)}>{ar ? 'برنامج تتبع ملفات محاكم للمحامين' : 'Logiciel de suivi mahakim pour avocats'}</Link></li>
         </ul>
       </section>
     </Coquille>

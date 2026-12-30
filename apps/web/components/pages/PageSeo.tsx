@@ -75,6 +75,15 @@ export function PageSeo({ id, lang }: { id: PageId; lang: Langue }) {
               <h2 id={`b${i}`} className="pg-h2">{b.h2}</h2>
               {b.intro && <p className="pg-texte">{b.intro}</p>}
               {b.lien && <p className="pg-texte"><a href={b.lien.href} target="_blank" rel="noopener noreferrer" className="lp-lien">{b.lien.texte}</a></p>}
+              {b.interne && <p className="pg-texte"><Link href={b.interne.href} className="lp-lien">{b.interne.texte}</Link></p>}
+              {b.tableau && (
+                <div className="pg-tableau" tabIndex={0} role="region" aria-labelledby={`b${i}`}>
+                  <table>
+                    <thead><tr>{b.tableau.entetes.map((e) => <th key={e} scope="col">{e}</th>)}</tr></thead>
+                    <tbody>{b.tableau.lignes.map(([critere, ...cases]) => <tr key={critere}><th scope="row">{critere}</th>{cases.map((c) => <td key={c}>{c}</td>)}</tr>)}</tbody>
+                  </table>
+                </div>
+              )}
               {b.puces && (
                 <ul className="pg-puces">{b.puces.map((x) => <li key={x}><Check size={16} strokeWidth={3} color="#0E5A4E" aria-hidden /><span>{x}</span></li>)}</ul>
               )}

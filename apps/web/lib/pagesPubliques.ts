@@ -5,7 +5,7 @@
 export const SITE = (process.env.NEXT_PUBLIC_SITE_URL || 'https://malafipro.ma').replace(/\/$/, '')
 
 /** Landing arabe (/) et française (/fr) : dernière modification du contenu. */
-export const MAJ_LANDING = '2026-12-23'
+export const MAJ_LANDING = '2026-12-30'
 
 type PageConfiance = { ar: string; fr: string; titreAr: string; titreFr: string; publiee: boolean; maj: string }
 
@@ -34,7 +34,7 @@ export const pagesConfiancePubliees = () => PAGES_CONFIANCE.filter((p) => p.publ
  */
 export type PageId = 'suivi' | 'alertes' | 'clients' | 'facturation' | 'assistant' | 'actes' | 'tarifs'
 export const PAGES_FONCTIONS: { id: PageId; ar: string; arRoute: string; fr: string; maj: string }[] = [
-  { id: 'suivi', ar: '/متابعة-ملفات-محاكم', arRoute: '/mutabaat-mahakim', fr: '/fr/suivi-mahakim', maj: '2026-12-23' },
+  { id: 'suivi', ar: '/متابعة-ملفات-محاكم', arRoute: '/mutabaat-mahakim', fr: '/fr/suivi-mahakim', maj: '2026-12-30' },
   { id: 'alertes', ar: '/تنبيهات-واتساب-للمحامي', arRoute: '/tanbihat-whatsapp', fr: '/fr/alertes-whatsapp-avocat', maj: '2026-12-23' },
   { id: 'clients', ar: '/إدارة-الموكلين', arRoute: '/idarat-almuwakkilin', fr: '/fr/gestion-clients-avocat', maj: '2026-12-23' },
   { id: 'facturation', ar: '/فواتير-المحامي-والأتعاب', arRoute: '/fawatir-wa-atab', fr: '/fr/facturation-honoraires-avocat', maj: '2026-12-23' },

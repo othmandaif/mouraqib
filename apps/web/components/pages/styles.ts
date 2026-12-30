@@ -2,6 +2,12 @@
 // dont ils réutilisent les classes lp-* ; propriétés logiques : valable en RTL et en LTR.
 export const CSS_PAGE = `
 .pg-hero{padding-bottom:56px}
+.pg-tableau{overflow-x:auto;border:1px solid #E4E0D6;border-radius:14px;background:#FFFFFF}
+.pg-tableau table{width:100%;min-width:560px;border-collapse:collapse;font-size:15px;line-height:1.7}
+.pg-tableau th,.pg-tableau td{padding:12px 14px;border-bottom:1px solid #EEEAE1;text-align:start;vertical-align:top;color:#3B4A47}
+.pg-tableau thead th{background:#E3F0EC;color:#083B34}
+.pg-tableau tbody th{font-weight:600;color:#15201E}
+.pg-tableau tr:last-child>*{border-bottom:0}
 .pg-corps{display:flex;flex-direction:column;gap:18px;padding-top:28px;max-width:820px}
 .pg-nav{display:flex;gap:16px}
 .pg-nav a{color:#CFE5DD;font-size:14px;font-weight:500;min-height:44px;display:inline-flex;align-items:center}

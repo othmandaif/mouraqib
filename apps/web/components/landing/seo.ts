@@ -13,7 +13,7 @@ const META = {
     alt: 'ملفاتي MalafiPro على حاسوب محامٍ في مكتبه', locale: 'ar_MA', autre: 'fr_MA', url: '/',
   },
   fr: {
-    titre: 'Suivi mahakim et délais pour avocats au Maroc | MalafiPro',
+    titre: 'Logiciel avocat Maroc : suivi mahakim et délais | MalafiPro',
     description: 'Suivi mahakim de vos dossiers : audiences, délais de recours depuis la notification et alertes WhatsApp à chaque nouveauté. Logiciel marocain pour avocats.',
     alt: 'MalafiPro sur l’ordinateur d’un avocat dans son cabinet', locale: 'fr_MA', autre: 'ar_MA', url: '/fr',
   },

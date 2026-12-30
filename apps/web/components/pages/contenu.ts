@@ -4,6 +4,7 @@
 // Les prix viennent de ./landing/contenu.ts (PRIX), copie de apps/api/src/services/abonnements/offres.ts.
 import { PRIX, type Langue } from '@/components/landing/contenu'
 import type { PageId } from '@/lib/pagesPubliques'
+import { cheminMahakim } from '@/lib/juridictions'
 
 export type Bloc = {
   h2: string
@@ -11,6 +12,8 @@ export type Bloc = {
   cartes?: { h3: string; texte: string }[]
   puces?: string[]
   image?: { src: string; alt: string; w: number; h: number; legende: string }
+  tableau?: { entetes: [string, string, string]; lignes: [string, string, string][] } // première colonne = critère
+  interne?: { href: string; texte: string } // lien vers une autre page du site
   lien?: { href: string; texte: string } // lien externe (ex. portail officiel), ouvert dans un nouvel onglet
 }
 export type Page = {
@@ -51,9 +54,9 @@ export const PAGES: Record<PageId, Record<Langue, Page>> = {
     fr: {
       nav: 'Suivi mahakim',
       resume: 'Vos dossiers relus sur mahakim plusieurs fois par jour, sans ouvrir le portail.',
-      titre: 'Suivi mahakim automatique de vos dossiers | MalafiPro',
-      description: 'Suivi mahakim sans ouvrir le portail : MalafiPro suit tous vos dossiers sur mahakim, signale chaque nouvel acte et chaque audience, et vous alerte sur WhatsApp.',
-      h1: 'Suivi mahakim : tous vos dossiers dans un seul écran, sans ouvrir le portail',
+      titre: 'Suivi mahakim : logiciel pour avocats au Maroc | MalafiPro',
+      description: 'Logiciel de suivi mahakim pour avocats : tous vos dossiers relus automatiquement, audiences, nouveaux actes et délais, alertes WhatsApp. Gratuit jusqu’à 5 dossiers.',
+      h1: 'Suivi mahakim : le logiciel qui relit tous vos dossiers à votre place',
       pastille: 'Suivi des dossiers',
       lead: 'MalafiPro lit à votre place les informations publiques de vos dossiers sur le portail mahakim et vous signale chaque nouvel acte. Vous saisissez le numéro du dossier et le tribunal : aucun compte mahakim à confier.',
       blocs: [
@@ -79,6 +82,41 @@ export const PAGES: Record<PageId, Record<Langue, Page>> = {
           h2: 'Les délais « à vous » et ceux de l’adversaire',
           intro: 'Indiquez si votre client est demandeur ou défendeur. MalafiPro sépare alors les délais qui courent contre vous, mis en avant avec un bouton d’action, de ceux de la partie adverse, que vous gardez à l’œil sans être sollicité.',
         },
+        {
+          h2: 'Suivi mahakim à la main ou avec un logiciel : la différence',
+          intro: 'Pour un ou deux dossiers, le portail officiel suffit et il est gratuit. Un logiciel de suivi mahakim devient utile quand le cabinet a trop de dossiers pour les ouvrir un par un.',
+          tableau: {
+            entetes: ['Ce que vous faites', 'Sur le portail mahakim.ma', 'Avec MalafiPro'],
+            lignes: [
+              ['Consulter un dossier', 'Vous ressaisissez le numéro et le tribunal', 'Le dossier est enregistré une fois'],
+              ['Vérifier tous vos dossiers', 'Un par un', 'Automatiquement, au moins une fois par jour'],
+              ['Savoir qu’il y a du nouveau', 'Vous comparez avec votre dernière visite', 'La nouveauté est signalée dans l’application et sur WhatsApp'],
+              ['Retrouver vos audiences', 'Vous les recopiez dans votre agenda', 'Elles sont inscrites dans l’agenda du cabinet'],
+              ['Surveiller un délai de recours', 'Vous le calculez', 'Il est proposé à partir de la date de notification, à vérifier par l’avocat'],
+              ['Travailler à plusieurs', 'Chacun cherche de son côté', 'L’équipe partage les mêmes dossiers'],
+            ],
+          },
+        },
+        {
+          h2: 'Bien choisir un logiciel de suivi mahakim',
+          intro: 'Avant de confier vos dossiers à un logiciel, posez ces questions à l’éditeur, y compris à nous.',
+          puces: [
+            'Faut-il donner mon compte mahakim ? Avec MalafiPro, non : le numéro du dossier et le tribunal suffisent.',
+            'Le logiciel dit-il quand un dossier n’a pas pu être vérifié ? MalafiPro affiche la date de la dernière lecture de chaque dossier.',
+            'Quelles juridictions sont suivies ? Tribunaux de première instance, tribunaux de commerce, tribunaux administratifs et cours d’appel présents sur le portail.',
+            'Puis-je récupérer mes données si j’arrête ? L’export reste possible, même après la fin de l’abonnement.',
+            'L’interface existe-t-elle en arabe et en français ? Oui, chaque utilisateur choisit sa langue.',
+          ],
+        },
+        {
+          h2: 'Combien coûte le suivi mahakim avec MalafiPro ?',
+          intro: `L’offre gratuite suit ${PRIX.gratuit.dossiers} dossiers sans limite de durée. L’offre Essentiel en suit ${PRIX.solo.dossiers} pour ${PRIX.solo.mois} DH par mois, et l’offre Cabinet coûte ${PRIX.cabinet.mois} DH par mois. Le portail officiel, lui, reste gratuit pour tout le monde.`,
+        },
+        {
+          h2: 'Vous cherchez un seul dossier, tout de suite ?',
+          intro: 'Si vous êtes justiciable ou si vous voulez seulement retrouver une affaire, vous n’avez pas besoin d’un logiciel. Notre assistant gratuit lit le numéro du dossier et vous indique la juridiction exacte à choisir sur mahakim.ma.',
+          interne: { href: cheminMahakim('fr'), texte: 'Suivre un dossier sur mahakim.ma avec son numéro' },
+        },
       ],
       limites: {
         h2: 'Ce que le suivi ne fait pas',
@@ -89,6 +127,8 @@ export const PAGES: Record<PageId, Record<Langue, Page>> = {
         ],
       },
       faq: [
+        { q: 'Quel logiciel utiliser pour le suivi mahakim ?', r: `Le portail officiel mahakim.ma suffit pour consulter un dossier à la fois. Pour suivre automatiquement tous les dossiers d’un cabinet, il faut un logiciel comme MalafiPro, conçu pour les avocats au Maroc et gratuit jusqu’à ${PRIX.gratuit.dossiers} dossiers.` },
+        { q: 'MalafiPro est-il un service du ministère de la Justice ?', r: 'Non. MalafiPro est un logiciel privé et indépendant. Le service officiel est le portail mahakim.ma.' },
         { q: 'Faut-il donner mon compte mahakim ?', r: 'Non. Le numéro du dossier et le tribunal suffisent : MalafiPro lit les informations publiques affichées sur le portail.' },
         { q: 'À quelle fréquence mes dossiers sont-ils vérifiés ?', r: 'Au moins une fois par jour, et plusieurs fois par jour pour les dossiers à enjeu. Ces fréquences peuvent évoluer.' },
         { q: 'Quels actes sont détectés ?', r: 'Jugements, ordonnances, mises en délibéré, renvois (simples, pour expertise ou pour notification), notifications et significations.' },
@@ -100,9 +140,9 @@ export const PAGES: Record<PageId, Record<Langue, Page>> = {
     ar: {
       nav: 'متابعة محاكم',
       resume: 'ملفاتكم تُفحص على بوابة محاكم عدة مرات في اليوم، دون أن تفتحوها.',
-      titre: 'تتبع ملف محاكم للمحامي: كل ملفاتكم تلقائياً | ملفاتي',
-      description: 'تتبع ملف محاكم دون فتح البوابة: ملفاتي يتتبع كل ملفاتكم على محاكم، يرصد كل إجراء جديد وكل جلسة، وينبّهكم على واتساب.',
-      h1: 'تتبع ملف محاكم: كل ملفاتكم في شاشة واحدة، دون فتح البوابة',
+      titre: 'برنامج تتبع ملفات محاكم للمحامين بالمغرب | ملفاتي',
+      description: 'برنامج تتبع ملفات محاكم للمحامين: فحص تلقائي لكل ملفاتكم، الجلسات والإجراءات الجديدة والآجال، وتنبيهات واتساب. مجاني حتى 5 ملفات.',
+      h1: 'تتبع ملفات محاكم: برنامج يفحص كل ملفاتكم بدلاً عنكم',
       pastille: 'متابعة الملفات',
       lead: 'ملفاتي يقرأ عنكم المعطيات العمومية لملفاتكم في بوابة محاكم ويخبركم بكل إجراء جديد. تُدخلون رقم الملف والمحكمة فقط، دون تسليم حسابكم في محاكم لأي جهة.',
       blocs: [
@@ -128,6 +168,41 @@ export const PAGES: Record<PageId, Record<Langue, Page>> = {
           h2: 'آجال «عليكم» وآجال «على الخصم»',
           intro: 'حدّدوا ما إذا كان موكلكم مدعياً أو مدعى عليه. فيفصل ملفاتي الآجال التي تسري ضدكم، وتظهر مع زر للإجراء، عن آجال الخصم التي تبقى تحت المراقبة دون إزعاجكم.',
         },
+        {
+          h2: 'تتبع ملفات محاكم يدوياً أو ببرنامج: ما الفرق؟',
+          intro: 'لملف أو ملفين، تكفي البوابة الرسمية وهي مجانية. ويصبح البرنامج مفيداً حين تكثر ملفات المكتب ويتعذّر فتحها واحداً واحداً.',
+          tableau: {
+            entetes: ['ما تقومون به', 'في بوابة محاكم', 'مع ملفاتي'],
+            lignes: [
+              ['الاطلاع على ملف', 'تعيدون إدخال الرقم والمحكمة', 'يُسجَّل الملف مرة واحدة'],
+              ['فحص كل الملفات', 'واحداً واحداً', 'تلقائياً، مرة في اليوم على الأقل'],
+              ['معرفة الجديد', 'تقارنون مع آخر زيارة', 'يظهر الجديد في التطبيق وعلى واتساب'],
+              ['ضبط الجلسات', 'تنقلونها إلى أجندتكم', 'تُسجَّل في أجندة المكتب'],
+              ['مراقبة أجل الطعن', 'تحسبونه بأنفسكم', 'يُقترح انطلاقاً من تاريخ التبليغ، ويتحقق منه المحامي'],
+              ['العمل ضمن فريق', 'كل واحد يبحث وحده', 'يتقاسم الفريق الملفات نفسها'],
+            ],
+          },
+        },
+        {
+          h2: 'كيف تختارون برنامجاً لتتبع ملفات محاكم؟',
+          intro: 'قبل أن تأتمنوا أي برنامج على ملفاتكم، اطرحوا هذه الأسئلة على صاحبه، ونحن منهم.',
+          puces: [
+            'هل يجب تسليم حسابي في محاكم؟ مع ملفاتي لا: يكفي رقم الملف والمحكمة.',
+            'هل يخبركم البرنامج حين يتعذّر فحص ملف؟ يعرض ملفاتي تاريخ آخر قراءة لكل ملف.',
+            'ما المحاكم المشمولة؟ المحاكم الابتدائية والتجارية والإدارية ومحاكم الاستئناف الموجودة في البوابة.',
+            'هل أسترجع معطياتي إن توقفت؟ يبقى التصدير ممكناً حتى بعد انتهاء الاشتراك.',
+            'هل الواجهة بالعربية والفرنسية؟ نعم، ويختار كل مستعمل لغته.',
+          ],
+        },
+        {
+          h2: 'كم يكلّف تتبع ملفات محاكم مع ملفاتي؟',
+          intro: `العرض المجاني يتابع ${PRIX.gratuit.dossiers} ملفات بلا مدة محددة. ويتابع عرض «أساسي» ${PRIX.solo.dossiers} ملف مقابل ${PRIX.solo.mois} درهماً في الشهر، وثمن عرض «مكتب» ${PRIX.cabinet.mois} درهماً في الشهر. أما البوابة الرسمية فتبقى مجانية للجميع.`,
+        },
+        {
+          h2: 'تبحثون عن ملف واحد الآن؟',
+          intro: 'إن كنتم من المتقاضين أو تريدون العثور على قضية واحدة، فلستم بحاجة إلى برنامج. مساعدنا المجاني يقرأ رقم الملف ويدلّكم على المحكمة التي تختارونها في mahakim.ma.',
+          interne: { href: cheminMahakim('ar'), texte: 'تتبع ملف في محاكم برقمه' },
+        },
       ],
       limites: {
         h2: 'ما لا يفعله ملفاتي',
@@ -138,6 +213,8 @@ export const PAGES: Record<PageId, Record<Langue, Page>> = {
         ],
       },
       faq: [
+        { q: 'ما البرنامج المناسب لتتبع ملفات محاكم؟', r: `بوابة محاكم الرسمية تكفي للاطلاع على ملف واحد. ولمتابعة كل ملفات المكتب تلقائياً تحتاجون إلى برنامج مثل ملفاتي، الموجّه للمحامين بالمغرب والمجاني حتى ${PRIX.gratuit.dossiers} ملفات.` },
+        { q: 'هل ملفاتي خدمة تابعة لوزارة العدل؟', r: 'لا. ملفاتي برنامج خاص ومستقل. الخدمة الرسمية هي بوابة محاكم mahakim.ma.' },
         { q: 'هل أحتاج إلى تسليم حسابي في محاكم؟', r: 'لا. يكفي رقم الملف والمحكمة، ونقرأ المعطيات العمومية كما تظهر في البوابة.' },
         { q: 'كم مرة تُفحص ملفاتي؟', r: 'مرة في اليوم على الأقل، وعدة مرات في اليوم للملفات التي فيها رهان. وقد تتغير هذه الوتيرة.' },
         { q: 'ما الإجراءات التي يتعرّف عليها؟', r: 'الأحكام والأوامر، وحجز الملف للمداولة، والتأجيلات (العادي أو لإجراء خبرة أو للتبليغ)، والتبليغات.' },

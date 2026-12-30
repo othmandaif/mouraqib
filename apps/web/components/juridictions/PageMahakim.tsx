@@ -129,6 +129,7 @@ export function PageMahakim({ lang }: { lang: Langue }) {
           {ORDRE_TYPES.map((t) => <li key={t}><Link href={cheminType(t, lang)}>{TYPES[t][lang]}</Link></li>)}
           <li><Link href={cheminJur(CASSATION, lang)}>{ar ? CASSATION.nomAr : CASSATION.nomFr}</Link></li>
           <li><Link href={cheminHubJur(lang)} style={{ fontWeight: 700 }}>{ar ? 'كل محاكم المغرب' : 'Tous les tribunaux du Maroc'}</Link></li>
+          <li><Link href={cheminPage('suivi', lang)}>{ar ? 'برنامج تتبع ملفات محاكم للمحامين' : 'Logiciel de suivi mahakim pour avocats'}</Link></li>
           <li><Link href={cheminGuide('suivi-mahakim', lang)}>{ar ? 'الدليل المفصل لتتبع ملف عبر محاكم' : 'Le guide détaillé du suivi sur mahakim'}</Link></li>
         </ul>
       </section>
