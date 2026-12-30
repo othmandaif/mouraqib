@@ -2,7 +2,7 @@
 // Composant serveur : aucun JavaScript client, FAQ en <details>. Contenu : ./contenu.ts · SEO : ./seo.ts.
 import Link from 'next/link'
 import { BoutonEssai, Site } from '@/components/site/Site'
-import { ECRANS_PAGES } from '@/components/site/accueilContenu'
+import { ECRANS_PAGES, srcSetHd } from '@/components/site/accueilContenu'
 import { ArrowLeft, Check, Plus } from 'lucide-react'
 import { AR, FR, type Langue } from '@/components/landing/contenu'
 import { WA, lienWa } from '@/components/landing/commun'
@@ -60,7 +60,7 @@ export function PageSeo({ id, lang }: { id: PageId; lang: Langue }) {
           {ecran && (
             <figure className={`st-ecran${ecran.portrait ? ' portrait' : ''}`} style={{ maxWidth: ecran.portrait ? 320 : ecran.largeurMax ?? 1000, marginTop: 8 }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={ecran.src} srcSet={ecran.srcPetit ? `${ecran.srcPetit} ${ecran.portrait ? 300 : 640}w, ${ecran.src} ${ecran.l}w` : undefined}
+              <img src={ecran.src} srcSet={srcSetHd(ecran.src, ecran.portrait)}
                 sizes={ecran.portrait ? '320px' : '(max-width: 1050px) calc(100vw - 48px), 1000px'} width={ecran.l} height={ecran.h} alt={p.h1} decoding="async" fetchPriority="high" />
             </figure>
           )}
@@ -93,7 +93,7 @@ export function PageSeo({ id, lang }: { id: PageId; lang: Langue }) {
               {b.image && (
                 <figure className="pg-fig">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={b.image.src} alt={b.image.alt} width={b.image.w} height={b.image.h} loading="lazy" decoding="async" />
+                  <img src={b.image.src} srcSet={srcSetHd(b.image.src)} sizes="(max-width: 570px) calc(100vw - 74px), 494px" alt={b.image.alt} width={b.image.w} height={b.image.h} loading="lazy" decoding="async" />
                   <figcaption>{b.image.legende}</figcaption>
                 </figure>
               )}

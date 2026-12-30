@@ -5,7 +5,7 @@ import type { Langue } from '@/components/landing/contenu'
 import type { PageId } from '@/lib/pagesPubliques'
 import type { GuideId } from '@/lib/guidesPublics'
 
-export type Ecran = { src: string; srcPetit?: string; l: number; h: number; portrait?: boolean; largeurMax?: number }
+export type Ecran = { src: string; l: number; h: number; portrait?: boolean; largeurMax?: number }
 export type Fonction = {
   id: string
   ecran: Record<Langue, Ecran>
@@ -14,17 +14,22 @@ export type Fonction = {
   fr: { pastille: string; h2: string; p: string; puces: string[]; alt: string; lien: string }
 }
 
-// Captures prises dans la langue de la page. Fonctions : zone de contenu seule (sans barre latérale ni recherche), 1200×853 ;
-// héros : app complète, 1200×750. Fichiers gardés un an par les navigateurs : pour refaire une capture, changer `SERIE` et le nom des fichiers.
-const SERIE = '2312'
-const capture = (nom: string, h = 853, largeurMax?: number, serie = SERIE): Record<Langue, Ecran> => {
-  const e = (l: Langue): Ecran => ({ src: `/landing/ecrans/${nom}-${l}-${serie}-1200.webp`, srcPetit: `/landing/ecrans/${nom}-${l}-${serie}-640.webp`, l: 1200, h, largeurMax })
+// Captures prises dans la langue de la page. Fonctions : zone de contenu seule (sans barre latérale ni recherche) ;
+// héros : app complète. Prises en densité 2 (2400 px de large) pour rester nettes sur les écrans Retina et 4K, puis réduites :
+// chaque écran charge la largeur qu'il lui faut (srcSetHd). Fichiers gardés un an par les navigateurs : pour refaire une capture, changer `SERIE` et le nom des fichiers.
+const SERIE = '3012'
+const LARGEURS = [800, 1200, 1600, 2400], LARGEURS_PORTRAIT = [340, 680, 1040]
+/** Toutes les largeurs d'une capture, à partir de son adresse (`…-1200.webp`, ou `…-680.webp` pour le téléphone). */
+export const srcSetHd = (src: string, portrait?: boolean) =>
+  (portrait ? LARGEURS_PORTRAIT : LARGEURS).map((l) => `${src.replace(/-\d+\.webp$/, `-${l}.webp`)} ${l}w`).join(', ')
+const capture = (nom: string, h = 853, largeurMax?: number): Record<Langue, Ecran> => {
+  const e = (l: Langue): Ecran => ({ src: `/landing/ecrans/${nom}-${l}-${SERIE}-1200.webp`, l: 1200, h, largeurMax })
   return { ar: e('ar'), fr: e('fr') }
 }
 /** Messages WhatsApp : même exemple, en arabe, dans les deux langues. */
-const WHATSAPP: Ecran = { src: '/landing/ecrans/whatsapp-520.webp', srcPetit: '/landing/ecrans/whatsapp-300.webp', l: 520, h: 1068, portrait: true }
+const WHATSAPP: Ecran = { src: `/landing/ecrans/whatsapp-${SERIE}-680.webp`, l: 680, h: 1397, portrait: true }
 
-export const ECRAN_HERO = capture('tableau', 750, undefined, '2912')
+export const ECRAN_HERO = capture('tableau', 750)
 
 export const FONCTIONS: Fonction[] = [
   {
@@ -103,7 +108,7 @@ export const FONCTIONS: Fonction[] = [
     },
   },
   {
-    id: 'agenda', ecran: capture('agenda'), lien: { guide: 'audiences-echeances' },
+    id: 'agenda', ecran: capture('agenda', 1170), lien: { guide: 'audiences-echeances' },
     ar: {
       pastille: 'الأجندة', h2: 'الجلسات والآجال ومواعيدكم في أجندة واحدة',
       p: 'الجلسات المنشورة على محاكم تدخل الأجندة وحدها، مع آخر أيام الآجال ومواعيد الموكلين والخبرات. عرض بالشهر أو الأسبوع أو القائمة، على الحاسوب كما على الهاتف.',

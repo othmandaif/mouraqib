@@ -13,7 +13,7 @@ import { ARTICLES_TEXTES } from '@/components/blog/contenu'
 import { UI_BLOG } from '@/components/blog/types'
 import { BoutonEssai, Site } from './Site'
 import { Offres } from './Offres'
-import { ECRAN_HERO, FAQ_ACCUEIL, FONCTIONS, PLUS_ACCUEIL, TXT_ACCUEIL, type Ecran, type Fonction } from './accueilContenu'
+import { ECRAN_HERO, FAQ_ACCUEIL, FONCTIONS, PLUS_ACCUEIL, TXT_ACCUEIL, srcSetHd, type Ecran, type Fonction } from './accueilContenu'
 
 /** Bulles du héros : exemples fictifs de ce que l'application signale (décor, masqué aux lecteurs d'écran). */
 const BULLES = {
@@ -31,8 +31,8 @@ function Capture({ e, alt, prioritaire }: { e: Ecran; alt: string; prioritaire?:
   return (
     <figure className={`st-ecran${e.portrait ? ' portrait' : ''}`} style={e.largeurMax ? { maxWidth: e.largeurMax, justifySelf: 'center' } : undefined}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={e.src} srcSet={e.srcPetit ? `${e.srcPetit} ${e.portrait ? 300 : 640}w, ${e.src} ${e.l}w` : undefined}
-        sizes={e.portrait ? '(max-width: 900px) 70vw, 340px' : '(max-width: 900px) calc(100vw - 48px), 640px'}
+      <img src={e.src} srcSet={srcSetHd(e.src, e.portrait)}
+        sizes={prioritaire ? '(max-width: 1128px) calc(100vw - 48px), 1080px' : e.portrait ? '340px' : '(max-width: 900px) calc(100vw - 48px), 640px'}
         width={e.l} height={e.h} alt={alt} decoding="async"
         {...(prioritaire ? { fetchPriority: 'high' as const } : { loading: 'lazy' as const })} />
     </figure>

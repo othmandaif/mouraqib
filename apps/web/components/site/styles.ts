@@ -242,6 +242,7 @@ a.st-carte:hover{border-color:#0E5A4E;transform:translateY(-2px)}
 .st-fonc{padding-top:56px;padding-bottom:56px;scroll-margin-top:80px}
 .st-fonc.fond{background:#FFFFFF;border-top:1px solid #EEEAE1;border-bottom:1px solid #EEEAE1}
 .st-fonc-grille{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:56px;align-items:center}
+@media (min-width:901px){.st-fonc.inverse .st-fonc-grille{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)}}
 .st-fonc.inverse .st-fonc-texte{order:2}
 .st-fonc-texte{display:flex;flex-direction:column;gap:16px;align-items:flex-start}
 .st-fonc-texte h2{margin:0;font-size:32px;line-height:1.35;font-weight:700;color:#083B34;text-wrap:balance}
