@@ -1,4 +1,6 @@
-# Mouraqib — مراقب
+# MalafiPro — ملفاتي
+
+> Anciennement **Mouraqib**. Seuls le dépôt et la base de données Docker gardent encore le nom `mouraqib` (voir [`docs/MARQUE.md`](docs/MARQUE.md)).
 
 SaaS de surveillance judiciaire pour avocats marocains. Surveille automatiquement les dossiers sur **mahakim.ma**, calcule les délais procéduraux (CPC marocain), et envoie des alertes **WhatsApp** en temps réel.
 
@@ -11,7 +13,7 @@ SaaS de surveillance judiciaire pour avocats marocains. Surveille automatiquemen
 - **NLP arabe** : 20 règles regex + fallback GPT-4o-mini
 - **Calcul délais CPC** : APPEL, OPPOSITION, CASSATION, RÉFÉRÉ
 - **Alertes WhatsApp** via Meta Cloud API
-- **Digest matinal** quotidien (7h Maroc)
+- **Un seul message groupé**, seulement quand il y a du nouveau (jamais aux commerciaux ni aux admins)
 - **Vérification OTP WhatsApp** avant envoi
 - **Paiement CMI** (SHA-512 HMAC, plans SOLO/PRO/CABINET)
 - **Limites par plan** (5 / 20 / illimité dossiers)
@@ -430,7 +432,7 @@ Winston logger. Production : JSON structuré. Développement : colorisé avec ti
 ### Frontend Web (`apps/web/`)
 
 #### `app/page.tsx`
-Page d'accueil publique. Présentation du produit avec 3 plans tarifaires en MAD (GRATUIT, SOLO 190 MAD, PRO 390 MAD). Liens vers login et register.
+Page d'accueil publique. Présentation du produit avec les offres en MAD (Gratuit, Essentiel 149 MAD, Cabinet 349 MAD, Premium 849 MAD, sur mesure). Liens vers login et register.
 
 #### `app/(auth)/login/page.tsx`
 Formulaire email/password → appel `POST /api/v1/auth/login` → stocke JWT dans localStorage → redirige vers `/dashboard`.

@@ -1,0 +1,2510 @@
+{
+ "niveaux": [
+  {
+   "numero": 1,
+   "ar": {
+    "titre": "فهم العدالة",
+    "resume": "ابدأ من الصفر: المحكمة، والقضية، والآجال، وكلمات المحامي، ومحاكم."
+   },
+   "fr": {
+    "titre": "Comprendre la justice",
+    "resume": "Partir de zéro : le tribunal, l’affaire, les délais, les mots de l’avocat et Mahakim."
+   }
+  },
+  {
+   "numero": 2,
+   "ar": {
+    "titre": "إتقان المنصة",
+    "resume": "كل وظائف ملفاتي، من زاوية المشكل ثم الحل."
+   },
+   "fr": {
+    "titre": "Maîtriser la plateforme",
+    "resume": "Toutes les fonctions de MalafiPro, du problème à la solution."
+   }
+  },
+  {
+   "numero": 3,
+   "ar": {
+    "titre": "البيع بثقة",
+    "resume": "العروض، والمكالمة، والاعتراضات، والقواعد، ثم حالة كاملة."
+   },
+   "fr": {
+    "titre": "Vendre avec confiance",
+    "resume": "Les offres, l’appel, les objections, les règles, puis un cas complet."
+   }
+  }
+ ],
+ "modules": [
+  {
+   "code": "justice",
+   "niveau": 1,
+   "minutes": 8,
+   "ar": {
+    "titre": "العدالة ببساطة",
+    "objectif": "أن تعرف من يفعل ماذا في المحكمة، حتى لو لم تدخلها قط.",
+    "lecon": [
+     "اللجوء إلى المحكمة هو طلب حل نزاع لا يستطيع الطرفان حله وحدهما. مثال: شركة سلمت بضاعة ولم تتوصل بثمنها. تطلب من القاضي أن يلزم الزبون بالأداء.",
+     "في القضية طرفان على الأقل. من يرفع الدعوى يسمى «المدعي». ومن ترفع ضده يسمى «المدعى عليه». كلمة «الأطراف» تعني الاثنين معاً. وبالنسبة إلى المحامي، الطرف الآخر هو «الخصم».",
+     "القاضي يستمع إلى الطرفين، ويدرس الوثائق، ويطبق القانون، ثم يحكم. هو محايد، ولا يعمل لحساب أي طرف.",
+     "المحامي يمثل أحد الطرفين. يشرح له حقوقه، ويكتب المذكرات، ويحضر الجلسات. زبون المحامي يسمى «الموكل». هذه الكلمة ستستعملها كل يوم.",
+     "كتابة الضبط هي إدارة المحكمة. تستقبل الوثائق، وتسجل الملفات، وتحفظها. وهي التي تسلم نسخ الأحكام. أما النيابة العامة فتمثل المجتمع، وتظهر خصوصاً في القضايا الجنائية.",
+     "القضايا أنواع: مدنية (دين، عقار، تعويض)، تجارية (بين تجار أو شركات)، أسرية (طلاق، نفقة، حضانة)، اجتماعية (نزاع شغل)، إدارية (ضد إدارة أو جماعة)، وجنائية (جنحة أو جناية)."
+    ],
+    "mots": [
+     {
+      "mot": "المدعي",
+      "sens": "من يرفع الدعوى أمام المحكمة."
+     },
+     {
+      "mot": "المدعى عليه",
+      "sens": "من ترفع ضده الدعوى."
+     },
+     {
+      "mot": "الموكل",
+      "sens": "زبون المحامي."
+     },
+     {
+      "mot": "الخصم",
+      "sens": "الطرف المقابل للموكل."
+     },
+     {
+      "mot": "كتابة الضبط",
+      "sens": "إدارة المحكمة: تسجل الملفات وتحفظ الوثائق."
+     },
+     {
+      "mot": "النيابة العامة",
+      "sens": "تمثل المجتمع، خصوصاً في القضايا الجنائية."
+     }
+    ],
+    "retenir": [
+     "المدعي يطلب، والمدعى عليه يدافع، والقاضي يحكم.",
+     "زبون المحامي اسمه «الموكل».",
+     "كتابة الضبط هي إدارة المحكمة."
+    ],
+    "quiz": [
+     {
+      "question": "شركة تطالب زبوناً بأداء فاتورة. ما صفة الشركة؟",
+      "choix": [
+       "مدعى عليها",
+       "مدعية",
+       "قاضية"
+      ],
+      "bonne": 1,
+      "explication": "هي التي رفعت الدعوى، إذن هي المدعية."
+     },
+     {
+      "question": "ماذا يسمى زبون المحامي؟",
+      "choix": [
+       "الموكل",
+       "الخصم",
+       "الكاتب"
+      ],
+      "bonne": 0,
+      "explication": "الموكل هو من كلف المحامي بالدفاع عنه."
+     },
+     {
+      "question": "من يسجل الملفات في المحكمة؟",
+      "choix": [
+       "المحامي",
+       "النيابة العامة",
+       "كتابة الضبط"
+      ],
+      "bonne": 2,
+      "explication": "كتابة الضبط هي إدارة المحكمة."
+     }
+    ]
+   },
+   "fr": {
+    "titre": "La justice expliquée simplement",
+    "objectif": "Savoir qui fait quoi au tribunal, même sans y être jamais entré.",
+    "lecon": [
+     "Aller en justice, c’est demander au tribunal de régler un conflit que deux personnes n’arrivent pas à régler seules. Exemple : une société a livré des marchandises et n’a pas été payée. Elle demande au juge d’obliger son client à payer.",
+     "Une affaire a au moins deux camps. Celui qui engage le procès s’appelle le « demandeur ». Celui contre qui il est engagé s’appelle le « défendeur ». Le mot « parties » désigne les deux. Pour l’avocat, l’autre camp est « l’adversaire ».",
+     "Le juge écoute les deux camps, étudie les documents, applique la loi, puis décide. Il est neutre : il ne travaille pour aucune des parties.",
+     "L’avocat représente l’un des camps. Il lui explique ses droits, rédige les écrits et se présente aux audiences. En arabe, son client s’appelle « الموكل ». Vous verrez ce mot partout dans la plateforme.",
+     "Le greffe est l’administration du tribunal. Il reçoit les documents, enregistre les dossiers et les conserve. C’est lui qui remet les copies des jugements. Le ministère public, lui, représente la société : on le voit surtout dans les affaires pénales.",
+     "Il y a plusieurs types d’affaires : civiles (dette, immobilier, indemnisation), commerciales (entre commerçants ou sociétés), familiales (divorce, pension, garde), sociales (conflit du travail), administratives (contre une administration ou une commune) et pénales (délit ou crime)."
+    ],
+    "mots": [
+     {
+      "mot": "Demandeur",
+      "sens": "Celui qui engage le procès."
+     },
+     {
+      "mot": "Défendeur",
+      "sens": "Celui contre qui le procès est engagé."
+     },
+     {
+      "mot": "Client (الموكل)",
+      "sens": "La personne que l’avocat défend."
+     },
+     {
+      "mot": "Adversaire",
+      "sens": "Le camp opposé au client."
+     },
+     {
+      "mot": "Greffe",
+      "sens": "L’administration du tribunal : elle enregistre et conserve les dossiers."
+     },
+     {
+      "mot": "Ministère public",
+      "sens": "Il représente la société, surtout dans les affaires pénales."
+     }
+    ],
+    "retenir": [
+     "Le demandeur demande, le défendeur se défend, le juge décide.",
+     "L’avocat représente un seul camp : son client.",
+     "Le greffe est l’administration du tribunal."
+    ],
+    "quiz": [
+     {
+      "question": "Une société réclame une facture impayée au tribunal. Quelle est sa qualité ?",
+      "choix": [
+       "Défendeur",
+       "Demandeur",
+       "Juge"
+      ],
+      "bonne": 1,
+      "explication": "Elle a engagé le procès : elle est donc demandeur."
+     },
+     {
+      "question": "Que veut dire « les parties » ?",
+      "choix": [
+       "Les deux camps d’une affaire",
+       "Les pages d’un dossier",
+       "Les juges"
+      ],
+      "bonne": 0,
+      "explication": "Les parties sont le demandeur et le défendeur."
+     },
+     {
+      "question": "Qui enregistre les dossiers au tribunal ?",
+      "choix": [
+       "L’avocat",
+       "Le ministère public",
+       "Le greffe"
+      ],
+      "bonne": 2,
+      "explication": "Le greffe est l’administration du tribunal."
+     }
+    ]
+   }
+  },
+  {
+   "code": "tribunaux",
+   "niveau": 1,
+   "minutes": 8,
+   "ar": {
+    "titre": "المحاكم في المغرب",
+    "objectif": "أن تعرف أي محكمة تنظر في أي قضية، وما معنى «الدرجة الأولى» و«الاستئناف».",
+    "lecon": [
+     "المحاكم مرتبة على درجات. الفكرة بسيطة: قاضٍ أول يحكم، ثم يمكن في أغلب الأحيان أن تعيد محكمة ثانية النظر في القضية.",
+     "الدرجة الأولى. المحكمة الابتدائية تنظر في أغلب القضايا: المدنية والأسرية والاجتماعية والجنحية. المحكمة التجارية تنظر في نزاعات التجار والشركات. والمحكمة الإدارية تنظر في النزاعات مع الإدارة.",
+     "لا توجد محكمة تجارية أو إدارية في كل مدينة. لذلك ينص القانون 38.15 على أقسام متخصصة في بعض المحاكم الابتدائية.",
+     "الدرجة الثانية. إذا لم يقبل أحد الأطراف الحكم، يمكنه غالباً الاستئناف. توجد محاكم الاستئناف، ومحاكم الاستئناف التجارية، ومحاكم الاستئناف الإدارية. تعيد دراسة القضية، فتؤيد الحكم أو تلغيه أو تعدله.",
+     "محكمة النقض مقرها الرباط، وهي واحدة في كل المملكة. لا تعيد القضية من البداية: تراقب هل طُبق القانون تطبيقاً صحيحاً.",
+     "لماذا يهمك هذا؟ لأن المحامي يعمل في محاكم عدة، وقد تكون في مدن مختلفة. وكل ملف له محكمته ورقمه. عندما تضيف ملفاً في ملفاتي، تختار المحكمة أولاً."
+    ],
+    "mots": [
+     {
+      "mot": "المحكمة الابتدائية",
+      "sens": "محكمة الدرجة الأولى لأغلب القضايا."
+     },
+     {
+      "mot": "المحكمة التجارية",
+      "sens": "تنظر في نزاعات التجار والشركات."
+     },
+     {
+      "mot": "المحكمة الإدارية",
+      "sens": "تنظر في النزاعات مع الإدارة."
+     },
+     {
+      "mot": "محكمة الاستئناف",
+      "sens": "تعيد النظر في القضية بعد الحكم الأول."
+     },
+     {
+      "mot": "محكمة النقض",
+      "sens": "أعلى محكمة: تراقب تطبيق القانون."
+     }
+    ],
+    "retenir": [
+     "الترتيب: ابتدائية، ثم استئناف، ثم نقض.",
+     "التجارية للشركات، والإدارية للنزاع مع الإدارة.",
+     "كل ملف مرتبط بمحكمة واحدة."
+    ],
+    "quiz": [
+     {
+      "question": "شركتان تتنازعان حول فاتورة. ما المحكمة الأقرب؟",
+      "choix": [
+       "المحكمة الإدارية",
+       "المحكمة التجارية",
+       "محكمة النقض"
+      ],
+      "bonne": 1,
+      "explication": "النزاع بين شركات تجاري في الغالب."
+     },
+     {
+      "question": "ماذا تفعل محكمة النقض؟",
+      "choix": [
+       "تراقب تطبيق القانون",
+       "تسجل الملفات",
+       "تعيد القضية من البداية"
+      ],
+      "bonne": 0,
+      "explication": "هي لا تعيد القضية من البداية، بل تراقب تطبيق القانون."
+     },
+     {
+      "question": "مواطن ينازع قراراً لجماعته. أين؟",
+      "choix": [
+       "المحكمة التجارية",
+       "محكمة النقض",
+       "المحكمة الإدارية"
+      ],
+      "bonne": 2,
+      "explication": "النزاع مع الإدارة من اختصاص القضاء الإداري."
+     }
+    ]
+   },
+   "fr": {
+    "titre": "Les tribunaux au Maroc",
+    "objectif": "Savoir quel tribunal juge quelle affaire, et ce que veulent dire « première instance » et « appel ».",
+    "lecon": [
+     "Les tribunaux sont organisés par degrés. L’idée est simple : un premier juge décide, puis, le plus souvent, une deuxième juridiction peut revoir l’affaire.",
+     "Premier degré. Le tribunal de première instance juge la plupart des affaires : civiles, familiales, sociales et délits. Le tribunal de commerce juge les conflits entre commerçants et sociétés. Le tribunal administratif juge les conflits avec l’administration.",
+     "Il n’y a pas de tribunal de commerce ou de tribunal administratif dans chaque ville. C’est pourquoi la loi 38-15 prévoit des sections spécialisées dans certains tribunaux de première instance.",
+     "Deuxième degré. Si une partie n’accepte pas le jugement, elle peut le plus souvent faire appel. Il existe des cours d’appel, des cours d’appel de commerce et des cours d’appel administratives. Elles réexaminent l’affaire, puis confirment, annulent ou modifient le jugement.",
+     "La Cour de cassation est à Rabat. Il n’y en a qu’une pour tout le royaume. Elle ne refait pas le procès : elle contrôle que la loi a été bien appliquée.",
+     "Pourquoi c’est utile pour vous ? Parce qu’un avocat travaille devant plusieurs tribunaux, parfois dans des villes différentes. Chaque dossier a son tribunal et son numéro. Quand on ajoute un dossier dans MalafiPro, on choisit d’abord le tribunal."
+    ],
+    "mots": [
+     {
+      "mot": "Tribunal de première instance",
+      "sens": "Le premier degré pour la plupart des affaires."
+     },
+     {
+      "mot": "Tribunal de commerce",
+      "sens": "Juge les conflits entre commerçants et sociétés."
+     },
+     {
+      "mot": "Tribunal administratif",
+      "sens": "Juge les conflits avec l’administration."
+     },
+     {
+      "mot": "Cour d’appel",
+      "sens": "Réexamine l’affaire après le premier jugement."
+     },
+     {
+      "mot": "Cour de cassation",
+      "sens": "La plus haute juridiction : elle contrôle l’application de la loi."
+     }
+    ],
+    "retenir": [
+     "L’ordre : première instance, puis appel, puis cassation.",
+     "Commerce pour les sociétés, administratif contre l’administration.",
+     "Chaque dossier est lié à un tribunal."
+    ],
+    "quiz": [
+     {
+      "question": "Deux sociétés se disputent une facture. Quel tribunal, en général ?",
+      "choix": [
+       "Tribunal administratif",
+       "Tribunal de commerce",
+       "Cour de cassation"
+      ],
+      "bonne": 1,
+      "explication": "Un conflit entre sociétés est le plus souvent commercial."
+     },
+     {
+      "question": "Que fait la Cour de cassation ?",
+      "choix": [
+       "Elle contrôle l’application de la loi",
+       "Elle enregistre les dossiers",
+       "Elle refait tout le procès"
+      ],
+      "bonne": 0,
+      "explication": "Elle ne refait pas le procès, elle contrôle l’application de la loi."
+     },
+     {
+      "question": "Un citoyen conteste une décision de sa commune. Où ?",
+      "choix": [
+       "Tribunal de commerce",
+       "Cour de cassation",
+       "Tribunal administratif"
+      ],
+      "bonne": 2,
+      "explication": "Un conflit avec l’administration relève de la justice administrative."
+     }
+    ]
+   }
+  },
+  {
+   "code": "affaire",
+   "niveau": 1,
+   "minutes": 9,
+   "ar": {
+    "titre": "مسار القضية خطوة بخطوة",
+    "objectif": "أن تتابع قضية من أول وثيقة إلى الحكم.",
+    "lecon": [
+     "نأخذ مثالاً: شركة أطلس تطالب شركة ألف بمبلغ 86.000 درهم. لنتابع ملفها.",
+     "1. الإنذار. في كثير من الأحيان، يبدأ المحامي برسالة رسمية تطلب الأداء داخل أجل محدد. أحياناً يكفي ذلك، ولا نصل إلى المحكمة.",
+     "2. المقال الافتتاحي. هو الوثيقة التي تفتح القضية. يشرح فيها المحامي الوقائع والطلبات، ويودعها في كتابة الضبط. يأخذ الملف حينها رقمه.",
+     "3. الاستدعاء. تخبر المحكمة المدعى عليه بالقضية وبتاريخ الجلسة. إذا لم يتوصل بالاستدعاء، يمكن تأخير القضية.",
+     "4. الجلسات. الجلسة هي موعد أمام القاضي. يتبادل فيها المحامون المذكرات والوثائق. وكثيراً ما تؤخر القضية إلى تاريخ آخر: هذا هو «التأخير». قضية واحدة قد تعرف جلسات كثيرة، والمحامي يجب أن يسجل كل تاريخ جديد.",
+     "5. الخبرة. إذا كانت المسألة تقنية، يعين القاضي خبيراً، مثل محاسب أو مهندس، ليكتب تقريراً.",
+     "6. المداولة ثم الحكم. عندما تجهز القضية، تحجزها المحكمة للمداولة: القاضي يفكر ويكتب. ثم يصدر الحكم في التاريخ المحدد."
+    ],
+    "mots": [
+     {
+      "mot": "الإنذار",
+      "sens": "رسالة رسمية تطالب بشيء قبل اللجوء إلى المحكمة."
+     },
+     {
+      "mot": "المقال الافتتاحي",
+      "sens": "الوثيقة التي تفتح القضية."
+     },
+     {
+      "mot": "الاستدعاء",
+      "sens": "إخبار رسمي بتاريخ الجلسة."
+     },
+     {
+      "mot": "الجلسة",
+      "sens": "موعد القضية أمام القاضي."
+     },
+     {
+      "mot": "التأخير",
+      "sens": "نقل الجلسة إلى تاريخ آخر."
+     },
+     {
+      "mot": "المداولة",
+      "sens": "مرحلة تفكير المحكمة قبل الحكم."
+     },
+     {
+      "mot": "المذكرة",
+      "sens": "كتابة يدافع فيها المحامي عن موقف موكله."
+     }
+    ],
+    "retenir": [
+     "مقال، استدعاء، جلسات، مداولة، حكم.",
+     "التأخير شائع: كل تاريخ جديد يجب تسجيله.",
+     "هنا تظهر فائدة ملفاتي: يكتشف التأخير ويخبر المحامي."
+    ],
+    "quiz": [
+     {
+      "question": "ما الوثيقة التي تفتح القضية؟",
+      "choix": [
+       "الحكم",
+       "المقال الافتتاحي",
+       "الخبرة"
+      ],
+      "bonne": 1,
+      "explication": "يودع المقال في كتابة الضبط، فيأخذ الملف رقمه."
+     },
+     {
+      "question": "ما معنى «التأخير»؟",
+      "choix": [
+       "نقل الجلسة إلى تاريخ آخر",
+       "رفض القضية",
+       "حذف الملف"
+      ],
+      "bonne": 0,
+      "explication": "التأخير يعني تاريخاً جديداً يجب تسجيله."
+     },
+     {
+      "question": "ماذا يأتي بعد المداولة؟",
+      "choix": [
+       "الاستدعاء",
+       "الإنذار",
+       "الحكم"
+      ],
+      "bonne": 2,
+      "explication": "المداولة هي آخر مرحلة قبل الحكم."
+     }
+    ]
+   },
+   "fr": {
+    "titre": "Une affaire, étape par étape",
+    "objectif": "Suivre une affaire du premier document jusqu’au jugement.",
+    "lecon": [
+     "Prenons un exemple : la société Atlas réclame 86 000 DH à la société Alif. Suivons son dossier.",
+     "1. La mise en demeure. Souvent, l’avocat commence par une lettre officielle qui demande le paiement dans un délai précis. Parfois cela suffit, et on ne va pas au tribunal.",
+     "2. La requête. C’est le document qui ouvre l’affaire. L’avocat y explique les faits et ses demandes, et la dépose au greffe. Le dossier reçoit alors son numéro.",
+     "3. La convocation. Le tribunal informe le défendeur de l’affaire et de la date d’audience. S’il n’a pas reçu la convocation, l’affaire peut être reportée.",
+     "4. Les audiences. Une audience est un rendez-vous devant le juge. Les avocats y échangent leurs écrits et leurs documents. Très souvent, l’affaire est repoussée à une autre date : c’est un « renvoi ». Une seule affaire peut avoir beaucoup d’audiences, et l’avocat doit noter chaque nouvelle date.",
+     "5. L’expertise. Si la question est technique, le juge nomme un expert, par exemple un comptable ou un ingénieur, qui écrit un rapport.",
+     "6. Le délibéré, puis le jugement. Quand l’affaire est prête, le tribunal la met en délibéré : le juge réfléchit et rédige. Le jugement est ensuite rendu à la date annoncée."
+    ],
+    "mots": [
+     {
+      "mot": "Mise en demeure",
+      "sens": "Lettre officielle qui réclame quelque chose avant d’aller au tribunal."
+     },
+     {
+      "mot": "Requête (المقال)",
+      "sens": "Le document qui ouvre l’affaire."
+     },
+     {
+      "mot": "Convocation",
+      "sens": "Information officielle de la date d’audience."
+     },
+     {
+      "mot": "Audience (الجلسة)",
+      "sens": "Le rendez-vous de l’affaire devant le juge."
+     },
+     {
+      "mot": "Renvoi (التأخير)",
+      "sens": "L’audience est repoussée à une autre date."
+     },
+     {
+      "mot": "Délibéré (المداولة)",
+      "sens": "Le temps de réflexion du tribunal avant le jugement."
+     },
+     {
+      "mot": "Conclusions (المذكرة)",
+      "sens": "L’écrit où l’avocat défend la position de son client."
+     }
+    ],
+    "retenir": [
+     "Requête, convocation, audiences, délibéré, jugement.",
+     "Les renvois sont fréquents : chaque nouvelle date doit être notée.",
+     "C’est là que MalafiPro aide : il repère le renvoi et prévient l’avocat."
+    ],
+    "quiz": [
+     {
+      "question": "Quel document ouvre l’affaire ?",
+      "choix": [
+       "Le jugement",
+       "La requête",
+       "L’expertise"
+      ],
+      "bonne": 1,
+      "explication": "La requête est déposée au greffe, et le dossier reçoit son numéro."
+     },
+     {
+      "question": "Que veut dire « renvoi » ?",
+      "choix": [
+       "L’audience est repoussée",
+       "L’affaire est rejetée",
+       "Le dossier est supprimé"
+      ],
+      "bonne": 0,
+      "explication": "Un renvoi donne une nouvelle date à noter."
+     },
+     {
+      "question": "Que vient-il après le délibéré ?",
+      "choix": [
+       "La convocation",
+       "La mise en demeure",
+       "Le jugement"
+      ],
+      "bonne": 2,
+      "explication": "Le délibéré est la dernière étape avant le jugement."
+     }
+    ]
+   }
+  },
+  {
+   "code": "jugement",
+   "niveau": 1,
+   "minutes": 9,
+   "ar": {
+    "titre": "الحكم والتبليغ والآجال",
+    "objectif": "أن تفهم لماذا يخاف كل محامٍ من فوات الأجل.",
+    "lecon": [
+     "صدور الحكم ليس نهاية القصة. من خسر يمكنه غالباً أن يطلب من محكمة أعلى إعادة النظر. لكن أمامه وقتاً محدداً: هذا هو «الأجل».",
+     "التبليغ هو تسليم الحكم رسمياً إلى الطرف المعني. وفي أغلب الحالات، يبدأ الأجل من يوم التبليغ، لا من يوم صدور الحكم. هذه أهم فكرة في الدرس.",
+     "مثال: صدر الحكم يوم 10 نونبر، وبُلغ يوم 18 نونبر. حساب 30 يوماً يبدأ من 18 نونبر. من يحسب من 10 نونبر يخطئ، ومن ينسى تسجيل التبليغ لا يعرف متى ينتهي أجله.",
+     "بعض الأرقام للفهم، منذ قانون المسطرة المدنية الجديد 58.25 (24 غشت 2026): الاستئناف في القضايا المدنية 30 يوماً عموماً، و15 يوماً في الاستعجالي. القضايا الجنائية لها قواعد أخرى. وهناك استثناءات كثيرة.",
+     "إذا فات الأجل، يصبح الحكم نهائياً في الغالب، حتى لو كان الموكل على حق. وقد يطالب الموكل محاميه بالتعويض. لهذا يعتبر المحامي الأجل أخطر شيء في عمله.",
+     "بعد انتهاء الطعون، يأتي التنفيذ: تطبيق الحكم فعلاً، مثل استخلاص المبلغ.",
+     "تنبيه: أنت لا تعطي أبداً استشارة قانونية ولا تحسب أجلاً لمحامٍ. هذه الأرقام لتفهم مشكله فقط. المحامي هو من يتحقق."
+    ],
+    "mots": [
+     {
+      "mot": "الأجل",
+      "sens": "آخر وقت للقيام بإجراء."
+     },
+     {
+      "mot": "التبليغ",
+      "sens": "تسليم الحكم رسمياً إلى الطرف المعني."
+     },
+     {
+      "mot": "الاستئناف",
+      "sens": "طلب إعادة النظر أمام محكمة أعلى."
+     },
+     {
+      "mot": "التعرض",
+      "sens": "طعن ممن صدر الحكم في غيابه، في حالات معينة."
+     },
+     {
+      "mot": "النقض",
+      "sens": "طعن أمام محكمة النقض حول تطبيق القانون."
+     },
+     {
+      "mot": "الاستعجالي",
+      "sens": "مسطرة سريعة للحالات المستعجلة."
+     },
+     {
+      "mot": "التنفيذ",
+      "sens": "تطبيق الحكم فعلاً."
+     }
+    ],
+    "retenir": [
+     "الأجل يبدأ غالباً من التبليغ، لا من الحكم.",
+     "أجل فات يعني غالباً حقاً ضاع.",
+     "لا تعطِ أبداً استشارة قانونية."
+    ],
+    "quiz": [
+     {
+      "question": "من أي يوم يبدأ أجل الاستئناف في الغالب؟",
+      "choix": [
+       "يوم التبليغ",
+       "يوم أول جلسة",
+       "يوم صدور الحكم"
+      ],
+      "bonne": 0,
+      "explication": "التبليغ هو نقطة الانطلاق في أغلب الحالات."
+     },
+     {
+      "question": "محامٍ يسألك: كم بقي لي للاستئناف؟ ماذا تجيب؟",
+      "choix": [
+       "أحسب له فوراً",
+       "أقول إن ملفاتي يساعده على الحساب، وهو من يتحقق",
+       "أقول 30 يوماً دائماً"
+      ],
+      "bonne": 1,
+      "explication": "أنت لا تعطي استشارة قانونية."
+     },
+     {
+      "question": "ما هو التنفيذ؟",
+      "choix": [
+       "كتابة المقال",
+       "تأخير الجلسة",
+       "تطبيق الحكم فعلاً"
+      ],
+      "bonne": 2,
+      "explication": "مثلاً: استخلاص المبلغ المحكوم به."
+     }
+    ]
+   },
+   "fr": {
+    "titre": "Jugement, notification et délais",
+    "objectif": "Comprendre pourquoi chaque avocat a peur de manquer un délai.",
+    "lecon": [
+     "Le jugement n’est pas la fin de l’histoire. Celui qui a perdu peut le plus souvent demander à une juridiction supérieure de revoir l’affaire. Mais il a un temps limité pour le faire : c’est le « délai ».",
+     "La notification, c’est la remise officielle du jugement à la personne concernée. Dans la plupart des cas, le délai part du jour de la notification, pas du jour du jugement. C’est l’idée la plus importante de cette leçon.",
+     "Exemple : le jugement est rendu le 10 novembre et notifié le 18 novembre. Les 30 jours se comptent à partir du 18. Celui qui compte à partir du 10 se trompe, et celui qui oublie de noter la notification ne sait pas quand son délai finit.",
+     "Quelques chiffres pour comprendre, depuis le nouveau code de procédure civile, la loi 58.25 (24 août 2026) : en général 30 jours pour faire appel en matière civile, 15 jours en référé. Le pénal suit d’autres règles, et il y a beaucoup d’exceptions.",
+     "Si le délai est dépassé, le jugement devient le plus souvent définitif, même si le client avait raison. Et le client peut demander des comptes à son avocat. C’est pourquoi le délai est ce qu’il y a de plus dangereux dans ce métier.",
+     "Après les recours vient l’exécution : on applique réellement le jugement, par exemple en récupérant la somme.",
+     "Attention : vous ne donnez jamais de conseil juridique, et vous ne calculez jamais un délai pour un avocat. Ces chiffres servent à comprendre son problème. C’est lui qui vérifie."
+    ],
+    "mots": [
+     {
+      "mot": "Délai (الأجل)",
+      "sens": "Le temps limité pour agir."
+     },
+     {
+      "mot": "Notification (التبليغ)",
+      "sens": "La remise officielle du jugement."
+     },
+     {
+      "mot": "Appel (الاستئناف)",
+      "sens": "Demander à une juridiction supérieure de revoir l’affaire."
+     },
+     {
+      "mot": "Opposition (التعرض)",
+      "sens": "Recours de celui qui a été jugé en son absence, dans certains cas."
+     },
+     {
+      "mot": "Pourvoi en cassation (النقض)",
+      "sens": "Recours devant la Cour de cassation, sur l’application de la loi."
+     },
+     {
+      "mot": "Référé (الاستعجالي)",
+      "sens": "Procédure rapide pour les urgences."
+     },
+     {
+      "mot": "Exécution (التنفيذ)",
+      "sens": "L’application réelle du jugement."
+     }
+    ],
+    "retenir": [
+     "Le délai part le plus souvent de la notification, pas du jugement.",
+     "Un délai manqué, c’est souvent un droit perdu.",
+     "Ne donnez jamais de conseil juridique."
+    ],
+    "quiz": [
+     {
+      "question": "De quel jour part le plus souvent le délai d’appel ?",
+      "choix": [
+       "De la notification",
+       "De la première audience",
+       "Du jugement"
+      ],
+      "bonne": 0,
+      "explication": "La notification est le point de départ dans la plupart des cas."
+     },
+     {
+      "question": "Un avocat vous demande : combien me reste-t-il pour faire appel ? Que répondez-vous ?",
+      "choix": [
+       "Je calcule tout de suite",
+       "MalafiPro aide à le calculer, et c’est vous qui vérifiez",
+       "Toujours 30 jours"
+      ],
+      "bonne": 1,
+      "explication": "Vous ne donnez pas de conseil juridique."
+     },
+     {
+      "question": "Qu’est-ce que l’exécution ?",
+      "choix": [
+       "Rédiger la requête",
+       "Repousser l’audience",
+       "Appliquer réellement le jugement"
+      ],
+      "bonne": 2,
+      "explication": "Par exemple : récupérer la somme accordée."
+     }
+    ]
+   }
+  },
+  {
+   "code": "vocabulaire",
+   "niveau": 1,
+   "minutes": 7,
+   "ar": {
+    "titre": "كلمات المحامي",
+    "objectif": "أن تتكلم مع محامٍ دون أن تتعثر.",
+    "lecon": [
+     "لست مطالباً بأن تصبح قانونياً. لكن ثلاثين كلمة تكفي لتفهم المحامي وليثق بك.",
+     "كيف تخاطبه؟ قل دائماً «أستاذ» أو «أستاذة». لا تناده باسمه الشخصي.",
+     "كلمات الملف: الملف، رقم الملف، المحكمة، الأطراف، الموكل، الخصم. كلمات الجلسة: الجلسة، التأخير، المداولة. كلمات بعد الحكم: الحكم، التبليغ، الأجل، الاستئناف، النقض، التنفيذ.",
+     "كلمات المكتب: الهيئة هي تنظيم المحامين في كل دائرة، ورئيسها هو النقيب. الأتعاب هي أجر المحامي. والكاتبة أو الكاتب يدبر المكتب.",
+     "فرق مهم: «حكم» يصدر عن محكمة الدرجة الأولى، و«قرار» عن محكمة الاستئناف أو النقض، و«أمر» عن رئيس المحكمة، مثل الأمر الاستعجالي.",
+     "إذا سمعت كلمة لا تعرفها، لا تتظاهر بالفهم. قل: «هل يمكن أن توضحوا لي أستاذ؟». المحامي يقدر من يسأل أكثر ممن يخترع."
+    ],
+    "mots": [
+     {
+      "mot": "أستاذ / أستاذة",
+      "sens": "صيغة مخاطبة المحامي."
+     },
+     {
+      "mot": "الهيئة",
+      "sens": "تنظيم المحامين، يرأسه النقيب."
+     },
+     {
+      "mot": "النقيب",
+      "sens": "رئيس هيئة المحامين."
+     },
+     {
+      "mot": "الأتعاب",
+      "sens": "أجر المحامي."
+     },
+     {
+      "mot": "الحكم",
+      "sens": "ما تصدره محكمة الدرجة الأولى."
+     },
+     {
+      "mot": "القرار",
+      "sens": "ما تصدره محكمة الاستئناف أو النقض."
+     },
+     {
+      "mot": "الأمر",
+      "sens": "ما يصدره رئيس المحكمة أو القاضي في حالات محددة."
+     },
+     {
+      "mot": "النيابة",
+      "sens": "تمثيل الموكل أمام المحكمة."
+     }
+    ],
+    "retenir": [
+     "خاطبه دائماً بـ«أستاذ».",
+     "حكم، قرار، أمر: ثلاث كلمات مختلفة.",
+     "اسأل ولا تخترع."
+    ],
+    "quiz": [
+     {
+      "question": "من هو النقيب؟",
+      "choix": [
+       "كاتب المحكمة",
+       "رئيس هيئة المحامين",
+       "القاضي"
+      ],
+      "bonne": 1,
+      "explication": "النقيب يرأس هيئة المحامين."
+     },
+     {
+      "question": "ما هي الأتعاب؟",
+      "choix": [
+       "أجر المحامي",
+       "مصاريف الخبرة",
+       "غرامة"
+      ],
+      "bonne": 0,
+      "explication": "الأتعاب هي ما يؤديه الموكل لمحاميه."
+     },
+     {
+      "question": "ماذا تصدر محكمة الاستئناف؟",
+      "choix": [
+       "أمراً",
+       "مقالاً",
+       "قراراً"
+      ],
+      "bonne": 2,
+      "explication": "نقول قرار استئنافي."
+     }
+    ]
+   },
+   "fr": {
+    "titre": "Les mots de l’avocat",
+    "objectif": "Parler avec un avocat sans trébucher.",
+    "lecon": [
+     "On ne vous demande pas de devenir juriste. Mais une trentaine de mots suffit pour comprendre un avocat et gagner sa confiance.",
+     "Comment s’adresser à lui ? Dites toujours « Maître », en arabe « أستاذ » ou « أستاذة ». Ne l’appelez pas par son prénom.",
+     "Les mots du dossier : dossier, numéro, tribunal, parties, client, adversaire. Les mots de l’audience : audience, renvoi, délibéré. Les mots d’après : jugement, notification, délai, appel, cassation, exécution.",
+     "Les mots du cabinet : le barreau est l’organisation des avocats, dirigée par le bâtonnier. Les honoraires sont la rémunération de l’avocat. La secrétaire, ou le secrétaire, fait tourner le cabinet.",
+     "Une différence utile : un « jugement » (حكم) vient du premier degré, un « arrêt » (قرار) vient de la cour d’appel ou de la Cour de cassation, une « ordonnance » (أمر) vient du président du tribunal, par exemple en référé.",
+     "Si vous entendez un mot inconnu, ne faites pas semblant. Dites : « Pouvez-vous m’expliquer, Maître ? ». Un avocat respecte plus celui qui demande que celui qui invente."
+    ],
+    "mots": [
+     {
+      "mot": "Maître (أستاذ)",
+      "sens": "La façon de s’adresser à un avocat."
+     },
+     {
+      "mot": "Barreau (الهيئة)",
+      "sens": "L’organisation des avocats."
+     },
+     {
+      "mot": "Bâtonnier (النقيب)",
+      "sens": "Le président du barreau."
+     },
+     {
+      "mot": "Honoraires (الأتعاب)",
+      "sens": "La rémunération de l’avocat."
+     },
+     {
+      "mot": "Jugement (حكم)",
+      "sens": "La décision du premier degré."
+     },
+     {
+      "mot": "Arrêt (قرار)",
+      "sens": "La décision d’une cour d’appel ou de la Cour de cassation."
+     },
+     {
+      "mot": "Ordonnance (أمر)",
+      "sens": "La décision du président du tribunal ou d’un juge, dans des cas précis."
+     },
+     {
+      "mot": "Représentation (النيابة)",
+      "sens": "Agir au nom du client devant le tribunal."
+     }
+    ],
+    "retenir": [
+     "Dites toujours « Maître ».",
+     "Jugement, arrêt, ordonnance : trois mots différents.",
+     "Demandez, n’inventez pas."
+    ],
+    "quiz": [
+     {
+      "question": "Qui est le bâtonnier ?",
+      "choix": [
+       "Le greffier",
+       "Le président du barreau",
+       "Le juge"
+      ],
+      "bonne": 1,
+      "explication": "Il préside l’organisation des avocats."
+     },
+     {
+      "question": "Que sont les honoraires ?",
+      "choix": [
+       "La rémunération de l’avocat",
+       "Les frais d’expertise",
+       "Une amende"
+      ],
+      "bonne": 0,
+      "explication": "C’est ce que le client paie à son avocat."
+     },
+     {
+      "question": "Que rend une cour d’appel ?",
+      "choix": [
+       "Une ordonnance",
+       "Une requête",
+       "Un arrêt"
+      ],
+      "bonne": 2,
+      "explication": "On parle d’un arrêt d’appel."
+     }
+    ]
+   }
+  },
+  {
+   "code": "metier",
+   "niveau": 1,
+   "minutes": 7,
+   "ar": {
+    "titre": "يوم المحامي ومشاكله",
+    "objectif": "أن تعرف أين يضيع وقت المحامي، لتعرف ما الذي تقترحه عليه.",
+    "lecon": [
+     "الصباح: جلسات في المحكمة، أحياناً في أكثر من قاعة أو مدينة. بعد الظهر: استقبال الموكلين في المكتب. المساء: كتابة المقالات والمذكرات، ومراجعة الآجال.",
+     "المشكل الأول: تتبع الملفات. للمحامي عشرات الملفات أو مئات. عليه أن يبحث عن كل واحد في محاكم، وهو موقع وزارة العدل. إذا نسي ملفاً، قد يفوته تأخير أو حكم.",
+     "المشكل الثاني: الآجال. يحسبها كثيرون بأيديهم أو في مذكرة. والخطأ مكلف.",
+     "المشكل الثالث: اتصالات الموكلين. «أين وصل ملفي؟» سؤال يتكرر كل يوم ويقطع العمل.",
+     "المشكل الرابع: الأتعاب. موكلون يؤدون جزءاً وينسون الباقي، والمحامي يتحرج من المطالبة.",
+     "ملفاتي يجيب عن المشاكل الأربعة: يتابع الملفات، ويحسب الآجال، ويعطي الموكل صفحة لمتابعة ملفه، ويتابع الفواتير."
+    ],
+    "mots": [],
+    "dire": [
+     "كيف تتابعون ملفاتكم اليوم، أستاذ؟"
+    ],
+    "retenir": [
+     "أربعة مشاكل: التتبع، الآجال، اتصالات الموكلين، الأتعاب.",
+     "ابدأ بالمشكل، لا بالبرنامج.",
+     "اسأل، ثم استمع."
+    ],
+    "quiz": [
+     {
+      "question": "بماذا تبدأ حديثك مع المحامي؟",
+      "choix": [
+       "بالثمن",
+       "بسؤال عن طريقة عمله",
+       "بلائحة المزايا"
+      ],
+      "bonne": 1,
+      "explication": "السؤال يكشف مشكله، والمشكل يفتح الباب للحل."
+     },
+     {
+      "question": "موكل يتصل كل يوم. أي حل تقترح؟",
+      "choix": [
+       "صفحة المتابعة الخاصة بالموكل",
+       "مفكرة جديدة",
+       "رفع الأتعاب"
+      ],
+      "bonne": 0,
+      "explication": "يرى الموكل أين وصل ملفه دون اتصال."
+     },
+     {
+      "question": "لماذا يخاف المحامي من الآجال؟",
+      "choix": [
+       "لأنها مكتوبة بالفرنسية",
+       "لأنها مؤدى عنها",
+       "لأن فواتها قد يضيع حق الموكل"
+      ],
+      "bonne": 2,
+      "explication": "وقد يُسأل المحامي عن ذلك."
+     }
+    ]
+   },
+   "fr": {
+    "titre": "La journée de l’avocat et ses problèmes",
+    "objectif": "Savoir où l’avocat perd son temps, pour savoir quoi lui proposer.",
+    "lecon": [
+     "Le matin : des audiences au tribunal, parfois dans plusieurs salles ou plusieurs villes. L’après-midi : les clients au cabinet. Le soir : la rédaction des requêtes et des conclusions, et la vérification des délais.",
+     "Premier problème : le suivi des dossiers. Un avocat en a des dizaines, parfois des centaines. Il doit chercher chacun sur Mahakim, le site du ministère de la Justice. S’il en oublie un, il peut manquer un renvoi ou un jugement.",
+     "Deuxième problème : les délais. Beaucoup les calculent à la main ou dans un carnet. Une erreur coûte cher.",
+     "Troisième problème : les appels des clients. « Où en est mon dossier ? » revient tous les jours et coupe le travail.",
+     "Quatrième problème : les honoraires. Des clients paient une partie et oublient le reste, et l’avocat n’ose pas réclamer.",
+     "MalafiPro répond aux quatre : il suit les dossiers, calcule les délais, donne au client une page de suivi et surveille les factures."
+    ],
+    "mots": [],
+    "dire": [
+     "Comment suivez-vous vos dossiers aujourd’hui, Maître ?"
+    ],
+    "retenir": [
+     "Quatre problèmes : suivi, délais, appels des clients, honoraires.",
+     "Commencez par le problème, pas par le logiciel.",
+     "Posez la question, puis écoutez."
+    ],
+    "quiz": [
+     {
+      "question": "Par quoi commencer avec un avocat ?",
+      "choix": [
+       "Par le prix",
+       "Par une question sur sa façon de travailler",
+       "Par la liste des fonctions"
+      ],
+      "bonne": 1,
+      "explication": "La question révèle son problème, et le problème ouvre la porte à la solution."
+     },
+     {
+      "question": "Un client appelle son avocat tous les jours. Que proposer ?",
+      "choix": [
+       "La page de suivi du client",
+       "Un nouveau carnet",
+       "Augmenter les honoraires"
+      ],
+      "bonne": 0,
+      "explication": "Le client voit où en est son dossier, sans appeler."
+     },
+     {
+      "question": "Pourquoi un avocat craint-il les délais ?",
+      "choix": [
+       "Ils sont écrits en français",
+       "Ils sont payants",
+       "Un délai manqué peut faire perdre un droit à son client"
+      ],
+      "bonne": 2,
+      "explication": "Et l’avocat peut devoir en répondre."
+     }
+    ]
+   }
+  },
+  {
+   "code": "mahakim",
+   "niveau": 1,
+   "minutes": 9,
+   "ar": {
+    "titre": "محاكم: ما هي وكيف نستعملها؟",
+    "objectif": "أن تشرح محاكم لأي شخص، وتعرف حدودها.",
+    "lecon": [
+     "محاكم (mahakim.ma) هي البوابة الإلكترونية لوزارة العدل بالمغرب. وكلمة «محاكم» جمع «محكمة». هي خدمة عمومية لتتبع القضايا عبر الإنترنت.",
+     "ماذا نجد فيها؟ مسار الملف: الإجراءات المسجلة، وتاريخ الجلسة المقبلة، وما قررته المحكمة. لذلك يزورها المحامون باستمرار.",
+     "للبحث، نحتاج إلى المحكمة ورقم الملف. الرقم من ثلاثة أجزاء، مثل 2026/1201/845. الأول هو السنة. الثاني هو رمز نوع القضية: 1201 مثلاً للمدني. والثالث هو الرقم الترتيبي للملف في تلك السنة.",
+     "حدود محاكم: على المحامي أن يبحث بنفسه عن كل ملف، وأن يعود كل مرة ليرى هل تغير شيء. ولا يجد فيها حساب آجاله ولا أتعابه ولا مواعيده.",
+     "ماذا يضيف ملفاتي؟ يسجل المحامي الملف مرة واحدة. ثم يراقبه ملفاتي على محاكم، ويخبره عند كل جديد، ويساعده على حساب الأجل. لا نحتاج إلى أي كلمة مرور لمحاكم.",
+     "حد يجب أن تقوله بصدق: ملفاتي يقرأ ما تنشره محاكم. إذا تأخر النشر أو تعطلت البوابة، لا يمكنه أن يرى الجديد. في إجراء مستعجل، يتحقق المحامي بنفسه.",
+     "ملفاتي شركة خاصة ومستقلة. ليست تابعة لوزارة العدل ولا لمحاكم. لا توهم أحداً بالعكس."
+    ],
+    "mots": [
+     {
+      "mot": "محاكم",
+      "sens": "بوابة وزارة العدل لتتبع القضايا."
+     },
+     {
+      "mot": "رقم الملف",
+      "sens": "السنة / الرمز / الرقم."
+     },
+     {
+      "mot": "الرمز",
+      "sens": "يدل على نوع القضية."
+     },
+     {
+      "mot": "الإجراء",
+      "sens": "كل خطوة مسجلة في الملف."
+     }
+    ],
+    "dire": [
+     "أستاذ، أعطوني رقم ملف واحد، وأريكم مساره الآن."
+    ],
+    "retenir": [
+     "محاكم تعرض المعلومة، وملفاتي يراقبها ويخبر المحامي.",
+     "رقم الملف: السنة، الرمز، الرقم.",
+     "ملفاتي مستقل عن وزارة العدل."
+    ],
+    "quiz": [
+     {
+      "question": "في 2026/1201/845، ماذا يعني 1201؟",
+      "choix": [
+       "رقم المحكمة",
+       "رمز نوع القضية",
+       "عدد الأيام"
+      ],
+      "bonne": 1,
+      "explication": "الجزء الأوسط هو رمز نوع القضية."
+     },
+     {
+      "question": "ما الفرق الأساسي؟",
+      "choix": [
+       "محاكم تعرض، وملفاتي يراقب ويخبر",
+       "لا فرق",
+       "ملفاتي هو موقع الوزارة"
+      ],
+      "bonne": 0,
+      "explication": "في محاكم يبحث المحامي بنفسه، ومع ملفاتي يصله الجديد."
+     },
+     {
+      "question": "محامٍ يسأل: هل أنتم من الوزارة؟",
+      "choix": [
+       "نعم",
+       "تقريباً",
+       "لا، نحن شركة خاصة مستقلة"
+      ],
+      "bonne": 2,
+      "explication": "الصدق شرط الثقة."
+     }
+    ]
+   },
+   "fr": {
+    "titre": "Mahakim : qu’est-ce que c’est, et comment ça marche ?",
+    "objectif": "Pouvoir expliquer Mahakim à n’importe qui, et connaître ses limites.",
+    "lecon": [
+     "Mahakim (mahakim.ma) est le portail en ligne du ministère de la Justice du Maroc. Le mot arabe « محاكم » veut dire « tribunaux ». C’est un service public pour suivre une affaire sur Internet.",
+     "Qu’y trouve-t-on ? Le parcours du dossier : les actes enregistrés, la date de la prochaine audience, et ce que le tribunal a décidé. C’est pourquoi les avocats y vont sans cesse.",
+     "Pour chercher, il faut le tribunal et le numéro du dossier. Ce numéro a trois parties, par exemple 2026/1201/845. La première est l’année. La deuxième est le code du type d’affaire : 1201, par exemple, pour le civil. La troisième est le numéro d’ordre du dossier dans l’année.",
+     "Les limites de Mahakim : l’avocat doit chercher lui-même chaque dossier, et revenir à chaque fois pour voir si quelque chose a changé. Il n’y trouve ni le calcul de ses délais, ni ses honoraires, ni ses rendez-vous.",
+     "Que fait MalafiPro en plus ? L’avocat enregistre le dossier une seule fois. Ensuite MalafiPro le surveille sur Mahakim, le prévient à chaque nouveauté et l’aide à calculer le délai. Aucun mot de passe Mahakim n’est demandé.",
+     "Une limite à dire honnêtement : MalafiPro lit ce que Mahakim publie. Si la publication tarde ou si le portail est en panne, il ne peut pas voir la nouveauté. Pour un acte urgent, l’avocat vérifie aussi lui-même.",
+     "MalafiPro est une société privée et indépendante. Elle ne dépend ni du ministère de la Justice ni de Mahakim. Ne laissez jamais croire le contraire."
+    ],
+    "mots": [
+     {
+      "mot": "Mahakim (محاكم)",
+      "sens": "Le portail du ministère de la Justice pour suivre une affaire."
+     },
+     {
+      "mot": "Numéro de dossier",
+      "sens": "Année / code / numéro."
+     },
+     {
+      "mot": "Code",
+      "sens": "Il indique le type d’affaire."
+     },
+     {
+      "mot": "Acte (الإجراء)",
+      "sens": "Chaque étape enregistrée dans le dossier."
+     }
+    ],
+    "dire": [
+     "Maître, donnez-moi un numéro de dossier, et je vous montre son parcours maintenant."
+    ],
+    "retenir": [
+     "Mahakim affiche l’information, MalafiPro la surveille et prévient l’avocat.",
+     "Le numéro : année, code, numéro.",
+     "MalafiPro est indépendant du ministère."
+    ],
+    "quiz": [
+     {
+      "question": "Dans 2026/1201/845, que veut dire 1201 ?",
+      "choix": [
+       "Le numéro du tribunal",
+       "Le code du type d’affaire",
+       "Le nombre de jours"
+      ],
+      "bonne": 1,
+      "explication": "La partie du milieu est le code du type d’affaire."
+     },
+     {
+      "question": "Quelle est la grande différence ?",
+      "choix": [
+       "Mahakim affiche, MalafiPro surveille et prévient",
+       "Aucune",
+       "MalafiPro est le site du ministère"
+      ],
+      "bonne": 0,
+      "explication": "Sur Mahakim, l’avocat cherche lui-même. Avec MalafiPro, la nouveauté vient à lui."
+     },
+     {
+      "question": "Un avocat demande : êtes-vous du ministère ?",
+      "choix": [
+       "Oui",
+       "Presque",
+       "Non, nous sommes une société privée indépendante"
+      ],
+      "bonne": 2,
+      "explication": "La confiance commence par la vérité."
+     }
+    ]
+   }
+  },
+  {
+   "code": "delais",
+   "niveau": 2,
+   "minutes": 8,
+   "ar": {
+    "titre": "الآجال القانونية في ملفاتي",
+    "objectif": "أن تري المحامي كيف يحسب أجلاً ويتابعه.",
+    "lecon": [
+     "تذكر الدرس السابق: الأجل يبدأ غالباً من التبليغ، وفواته قد يضيع الحق.",
+     "في صفحة الملف، عندما يصدر حكم، يطلب ملفاتي تاريخ التبليغ. يكتبه المحامي، ثم يضغط على «حساب الآجال».",
+     "تظهر النتيجة: نوع الأجل، وآخر يوم، وعدد الأيام المتبقية. وإذا كان آخر يوم عطلة أو نهاية أسبوع، ينصح ملفاتي بالإيداع قبله.",
+     "صفحة «الآجال» تجمع كل شيء. الأحمر مستعجل: يومان أو أقل. البرتقالي: خلال الأسبوع. وآجال الخصم في قسم مستقل، للمراقبة فقط.",
+     "بعد إيداع الاستئناف، يضغط المحامي على «تم الإيداع»، فتتوقف التذكيرات.",
+     "قل الحقيقة دائماً: الحساب مساعدة، والمحامي هو من يتحقق من التاريخ ويتحمل المسؤولية."
+    ],
+    "mots": [
+     {
+      "mot": "تاريخ التبليغ",
+      "sens": "اليوم الذي سُلم فيه الحكم رسمياً."
+     },
+     {
+      "mot": "الإيداع",
+      "sens": "تقديم الوثيقة إلى كتابة الضبط."
+     }
+    ],
+    "dire": [
+     "أستاذ، من يحسب لكم الآجال اليوم؟"
+    ],
+    "retenir": [
+     "تاريخ التبليغ أولاً، ثم الحساب.",
+     "أحمر: مستعجل. برتقالي: هذا الأسبوع.",
+     "لا تعد أبداً بأن المحامي لن يحتاج إلى التحقق."
+    ],
+    "quiz": [
+     {
+      "question": "ماذا يُدخل المحامي لحساب الأجل؟",
+      "choix": [
+       "اسم القاضي",
+       "تاريخ التبليغ",
+       "مبلغ الأتعاب"
+      ],
+      "bonne": 1,
+      "explication": "منه يبدأ الحساب في أغلب الحالات."
+     },
+     {
+      "question": "ماذا يعني اللون الأحمر؟",
+      "choix": [
+       "مستعجل",
+       "منته",
+       "للخصم"
+      ],
+      "bonne": 0,
+      "explication": "يومان أو أقل."
+     },
+     {
+      "question": "محامٍ يقول: إذن لن أتحقق بعد اليوم. ماذا تجيب؟",
+      "choix": [
+       "نعم، طبعاً",
+       "ملفاتي يضمن كل شيء",
+       "ملفاتي يساعد، وأنتم تتحققون"
+      ],
+      "bonne": 2,
+      "explication": "لا تعد أبداً بالعكس."
+     }
+    ]
+   },
+   "fr": {
+    "titre": "Les délais dans MalafiPro",
+    "objectif": "Montrer à l’avocat comment calculer et suivre un délai.",
+    "lecon": [
+     "Rappel de la leçon précédente : le délai part le plus souvent de la notification, et le manquer peut faire perdre un droit.",
+     "Dans la page du dossier, quand un jugement est rendu, MalafiPro demande la date de notification. L’avocat la saisit, puis appuie sur « Calcul des délais ».",
+     "Le résultat s’affiche : le type de délai, le dernier jour et le nombre de jours restants. Si le dernier jour tombe un week-end ou un jour férié, MalafiPro conseille de déposer avant.",
+     "La page « Délais » rassemble tout. Rouge : urgent, deux jours ou moins. Orange : dans la semaine. Les délais de l’adversaire sont dans une partie séparée, seulement pour les surveiller.",
+     "Une fois l’appel déposé, l’avocat appuie sur « Dépôt effectué », et les rappels s’arrêtent.",
+     "Dites toujours la vérité : le calcul est une aide. C’est l’avocat qui vérifie la date et qui en est responsable."
+    ],
+    "mots": [
+     {
+      "mot": "Date de notification",
+      "sens": "Le jour où le jugement a été remis officiellement."
+     },
+     {
+      "mot": "Dépôt (الإيداع)",
+      "sens": "Remettre un document au greffe."
+     }
+    ],
+    "dire": [
+     "Maître, qui calcule vos délais aujourd’hui ?"
+    ],
+    "retenir": [
+     "La date de notification d’abord, le calcul ensuite.",
+     "Rouge : urgent. Orange : cette semaine.",
+     "Ne promettez jamais que l’avocat n’aura plus à vérifier."
+    ],
+    "quiz": [
+     {
+      "question": "Que saisit l’avocat pour calculer un délai ?",
+      "choix": [
+       "Le nom du juge",
+       "La date de notification",
+       "Le montant des honoraires"
+      ],
+      "bonne": 1,
+      "explication": "C’est le point de départ dans la plupart des cas."
+     },
+     {
+      "question": "Que veut dire le rouge ?",
+      "choix": [
+       "Urgent",
+       "Terminé",
+       "Délai de l’adversaire"
+      ],
+      "bonne": 0,
+      "explication": "Il reste deux jours ou moins."
+     },
+     {
+      "question": "Un avocat dit : donc je ne vérifie plus rien. Que répondre ?",
+      "choix": [
+       "Oui, bien sûr",
+       "MalafiPro garantit tout",
+       "MalafiPro vous aide, et vous vérifiez"
+      ],
+      "bonne": 2,
+      "explication": "Ne promettez jamais le contraire."
+     }
+    ]
+   }
+  },
+  {
+   "code": "whatsapp",
+   "niveau": 2,
+   "minutes": 7,
+   "ar": {
+    "titre": "واتساب والتنبيهات",
+    "objectif": "أن تشرح كيف يصل الجديد إلى المحامي أينما كان.",
+    "lecon": [
+     "المحامي نادراً ما يكون أمام حاسوبه. لذلك يصله الجديد في واتساب، الذي يستعمله كل يوم.",
+     "عندما يظهر جديد في الملفات، تصل رسالة واحدة تجمعه: تأخير، حكم، أجل جديد. لا جديد، لا رسالة. أما الأجل الذي ينتهي خلال 48 ساعة فيصل فوراً.",
+     "السرية: الرسالة لا تتضمن أسماء الأطراف، ورقم الملف مختصر. إذا رأى شخص آخر الهاتف، لا يعرف القضية.",
+     "الضبط: الإعدادات، ثم التنبيهات. لكل نوع من الأحداث، يختار المحامي أين يصله: واتساب، أو التطبيق، أو البريد. ويختار ساعة الملخص وساعات الهدوء.",
+     "التذكير قبل آخر أجل: يمكن اختيار 7 أيام و3 أيام ويوم واحد.",
+     "صفحة «التنبيهات» في التطبيق تحفظ كل شيء، ومع كل تنبيه زر يوصل إلى الملف أو الأجل."
+    ],
+    "mots": [
+     {
+      "mot": "ملخص الصباح",
+      "sens": "رسالة واحدة بما ظهر ليلاً في الملفات، فقط إن وُجد جديد."
+     },
+     {
+      "mot": "ساعات الهدوء",
+      "sens": "وقت لا تصل فيه الرسائل العادية."
+     }
+    ],
+    "dire": [
+     "أستاذ، هل توافقون أن أرسل لكم رابط الموقع في واتساب؟"
+    ],
+    "retenir": [
+     "رسالة واحدة عندما يوجد جديد، وتنبيه فوري للأجل القريب.",
+     "لا أسماء أطراف في الرسائل.",
+     "المحامي يختار ماذا يصله، ومتى، وأين."
+    ],
+    "quiz": [
+     {
+      "question": "ماذا لا نجد في رسالة واتساب؟",
+      "choix": [
+       "تاريخ الجلسة",
+       "أسماء الأطراف",
+       "رقم الملف مختصراً"
+      ],
+      "bonne": 1,
+      "explication": "لحماية السرية."
+     },
+     {
+      "question": "أين تضبط التنبيهات؟",
+      "choix": [
+       "في الإعدادات",
+       "في الفواتير",
+       "في محاكم"
+      ],
+      "bonne": 0,
+      "explication": "الإعدادات، ثم التنبيهات."
+     },
+     {
+      "question": "محامٍ لا يريد رسائل ليلاً. ماذا تقترح؟",
+      "choix": [
+       "حذف واتساب",
+       "تغيير الرقم",
+       "ساعات الهدوء"
+      ],
+      "bonne": 2,
+      "explication": "يختارها بنفسه في الإعدادات."
+     }
+    ]
+   },
+   "fr": {
+    "titre": "WhatsApp et les alertes",
+    "objectif": "Expliquer comment la nouveauté arrive à l’avocat, où qu’il soit.",
+    "lecon": [
+     "Un avocat est rarement devant son ordinateur. Les nouveautés arrivent donc sur WhatsApp, qu’il utilise tous les jours.",
+     "Quand un dossier change, un seul message réunit les nouveautés : un renvoi, un jugement, un nouveau délai. Rien de nouveau, aucun message. Un délai à moins de 48 heures arrive tout de suite.",
+     "La confidentialité : le message ne contient aucun nom de partie, et le numéro du dossier est abrégé. Si quelqu’un d’autre voit le téléphone, il ne sait pas de quelle affaire il s’agit.",
+     "Le réglage : Paramètres, puis Alertes. Pour chaque type d’événement, l’avocat choisit où le recevoir : WhatsApp, l’application ou l’e-mail. Il choisit aussi l’heure du résumé et les heures calmes.",
+     "Les rappels avant un dernier jour : il peut choisir 7 jours, 3 jours et 1 jour avant.",
+     "La page « Alertes » de l’application garde tout, et chaque alerte a un bouton qui mène au dossier ou au délai."
+    ],
+    "mots": [
+     {
+      "mot": "Résumé du matin",
+      "sens": "Un seul message avec ce qui est apparu la nuit, seulement s’il y a du nouveau."
+     },
+     {
+      "mot": "Heures calmes",
+      "sens": "La période où les messages ordinaires n’arrivent pas."
+     }
+    ],
+    "dire": [
+     "Maître, acceptez-vous que je vous envoie le lien du site sur WhatsApp ?"
+    ],
+    "retenir": [
+     "Un seul message quand il y a du nouveau, une alerte immédiate pour un délai proche.",
+     "Aucun nom de partie dans les messages.",
+     "L’avocat choisit quoi, quand et où."
+    ],
+    "quiz": [
+     {
+      "question": "Que ne trouve-t-on pas dans le message WhatsApp ?",
+      "choix": [
+       "La date de l’audience",
+       "Le nom des parties",
+       "Le numéro abrégé du dossier"
+      ],
+      "bonne": 1,
+      "explication": "C’est pour protéger la confidentialité."
+     },
+     {
+      "question": "Où règle-t-on les alertes ?",
+      "choix": [
+       "Dans Paramètres",
+       "Dans Facturation",
+       "Sur Mahakim"
+      ],
+      "bonne": 0,
+      "explication": "Paramètres, puis Alertes."
+     },
+     {
+      "question": "Un avocat ne veut rien recevoir la nuit. Que proposer ?",
+      "choix": [
+       "Supprimer WhatsApp",
+       "Changer de numéro",
+       "Les heures calmes"
+      ],
+      "bonne": 2,
+      "explication": "Il les choisit lui-même dans les paramètres."
+     }
+    ]
+   }
+  },
+  {
+   "code": "agenda",
+   "niveau": 2,
+   "minutes": 6,
+   "ar": {
+    "titre": "المفكرة والجلسات",
+    "objectif": "أن تري كيف تجتمع الجلسات والمواعيد والآجال في مكان واحد.",
+    "lecon": [
+     "كثير من المحامين لديهم مذكرة ورقية للجلسات، وهاتف للمواعيد، وذاكرتهم للآجال. إذا تأخرت جلسة، يجب تغيير كل شيء باليد.",
+     "في ملفاتي، تدخل الجلسات والآجال إلى المفكرة تلقائياً من الملفات المتابعة. وإذا تغير تاريخ جلسة، يظهر التاريخ الجديد.",
+     "الألوان تفرق بين الجلسة والموعد وآخر أجل.",
+     "لإضافة موعد: زر «إضافة موعد»، ثم الموضوع والتاريخ والساعة، ثم «حفظ».",
+     "ومن يستعمل مفكرة جوجل أو أوتلوك أو آيفون، يربطها ليرى جلساته هناك أيضاً."
+    ],
+    "mots": [
+     {
+      "mot": "الربط",
+      "sens": "إظهار مفكرة ملفاتي داخل مفكرة أخرى."
+     }
+    ],
+    "dire": [
+     "أستاذ، هل ذهبتم يوماً إلى جلسة فوجدتموها قد تأخرت؟"
+    ],
+    "retenir": [
+     "الجلسات تدخل وحدها، والمواعيد يضيفها المحامي.",
+     "لكل نوع لون.",
+     "يمكن ربطها بمفكرة الهاتف."
+    ],
+    "quiz": [
+     {
+      "question": "من يضيف الجلسات إلى المفكرة؟",
+      "choix": [
+       "الموكل",
+       "ملفاتي تلقائياً",
+       "كتابة الضبط"
+      ],
+      "bonne": 1,
+      "explication": "تأتي من الملفات المتابعة."
+     },
+     {
+      "question": "محامٍ يستعمل مفكرة جوجل. ماذا يفعل؟",
+      "choix": [
+       "يربطها بملفاتي",
+       "يتركها",
+       "ينسخ كل شيء باليد"
+      ],
+      "bonne": 0,
+      "explication": "الربط متاح من صفحة المفكرة."
+     }
+    ]
+   },
+   "fr": {
+    "titre": "L’agenda et les audiences",
+    "objectif": "Montrer comment audiences, rendez-vous et délais se retrouvent au même endroit.",
+    "lecon": [
+     "Beaucoup d’avocats ont un carnet pour les audiences, un téléphone pour les rendez-vous et leur mémoire pour les délais. Si une audience est reportée, il faut tout changer à la main.",
+     "Dans MalafiPro, les audiences et les délais des dossiers suivis entrent automatiquement dans l’agenda. Si une date d’audience change, la nouvelle date apparaît.",
+     "Les couleurs distinguent l’audience, le rendez-vous et le dernier délai.",
+     "Pour ajouter un rendez-vous : le bouton « Ajouter un rendez-vous », puis l’objet, la date et l’heure, puis « Enregistrer ».",
+     "Celui qui utilise Google Agenda, Outlook ou un iPhone peut le relier, pour y voir aussi ses audiences."
+    ],
+    "mots": [
+     {
+      "mot": "Relier un agenda",
+      "sens": "Afficher l’agenda MalafiPro dans un autre agenda."
+     }
+    ],
+    "dire": [
+     "Maître, vous est-il arrivé d’aller à une audience, et de découvrir qu’elle était reportée ?"
+    ],
+    "retenir": [
+     "Les audiences entrent seules, l’avocat ajoute ses rendez-vous.",
+     "Une couleur par type.",
+     "On peut le relier à l’agenda du téléphone."
+    ],
+    "quiz": [
+     {
+      "question": "Qui ajoute les audiences dans l’agenda ?",
+      "choix": [
+       "Le client",
+       "MalafiPro, automatiquement",
+       "Le greffe"
+      ],
+      "bonne": 1,
+      "explication": "Elles viennent des dossiers suivis."
+     },
+     {
+      "question": "Un avocat utilise Google Agenda. Que fait-il ?",
+      "choix": [
+       "Il le relie à MalafiPro",
+       "Il l’abandonne",
+       "Il recopie tout"
+      ],
+      "bonne": 0,
+      "explication": "Le lien se fait depuis la page de l’agenda."
+     }
+    ]
+   }
+  },
+  {
+   "code": "assistant",
+   "niveau": 2,
+   "minutes": 8,
+   "ar": {
+    "titre": "المساعد القانوني",
+    "objectif": "أن تقدم المساعد وتشرح إعداداته وحدوده.",
+    "lecon": [
+     "المساعد هو ذكاء اصطناعي داخل المنصة. يكتب له المحامي سؤالاً كما يكتب رسالة، بالعربية أو بالفرنسية.",
+     "يجيب مع ذكر المصدر، ويربط الجواب بملفات المحامي. مثال: «ما هو أجل الاستئناف في ملفاتي؟».",
+     "ينجز أيضاً مهام المكتب: يحضر مذكرة أتعاب أو تذكيراً أو موعداً. لكنه لا ينفذ شيئاً قبل أن يضغط المحامي على «موافقة».",
+     "الإعدادات: في «ذاكرة المساعد»، يكتب المحامي ما يفضله، مثل «ابدأ بالخلاصة ثم المادة القانونية». يتذكره المساعد في الأجوبة التالية.",
+     "التقارير: في نهاية اليوم أو الأسبوع، يحضر المساعد ملخصاً: ما تغير، والأولويات.",
+     "في عرض بريميوم، يستعمل أقوى نموذج، ودون حد شهري.",
+     "الحد الذي يجب قوله: الذكاء الاصطناعي قد يخطئ. المساعد يقترح، والمحامي يراجع ويقرر."
+    ],
+    "mots": [
+     {
+      "mot": "مذكرة الأتعاب",
+      "sens": "وثيقة يطلب بها المحامي أجره."
+     },
+     {
+      "mot": "الموافقة",
+      "sens": "ضغطة المحامي قبل تنفيذ أي عمل."
+     }
+    ],
+    "dire": [
+     "المساعد يقترح، وأنتم تراجعون وتقررون، أستاذ."
+    ],
+    "retenir": [
+     "يجيب، ويذكر المصدر، وينجز المهام.",
+     "لا شيء ينفذ دون موافقة.",
+     "قد يخطئ: المراجعة ضرورية."
+    ],
+    "quiz": [
+     {
+      "question": "طلب المحامي مذكرة أتعاب من المساعد. متى تصدر؟",
+      "choix": [
+       "فوراً",
+       "بعد موافقة المحامي",
+       "بعد أسبوع"
+      ],
+      "bonne": 1,
+      "explication": "لا ينفذ المساعد شيئاً دون موافقة."
+     },
+     {
+      "question": "أين يكتب المحامي تفضيلاته؟",
+      "choix": [
+       "في ذاكرة المساعد",
+       "في محاكم",
+       "في الفواتير"
+      ],
+      "bonne": 0,
+      "explication": "في الإعدادات."
+     },
+     {
+      "question": "هل يعوض المساعد المحامي؟",
+      "choix": [
+       "نعم",
+       "في عرض بريميوم فقط",
+       "لا، المحامي يراجع ويقرر"
+      ],
+      "bonne": 2,
+      "explication": "الذكاء الاصطناعي قد يخطئ."
+     }
+    ]
+   },
+   "fr": {
+    "titre": "L’assistant juridique",
+    "objectif": "Présenter l’assistant, ses réglages et ses limites.",
+    "lecon": [
+     "L’assistant est une intelligence artificielle intégrée à la plateforme. L’avocat lui écrit une question comme on écrit un message, en arabe ou en français.",
+     "Il répond en citant sa source, et fait le lien avec les dossiers de l’avocat. Exemple : « Quel est le délai d’appel dans mes dossiers ? ».",
+     "Il fait aussi le travail du cabinet : il prépare une note d’honoraires, une relance ou un rendez-vous. Mais il n’exécute rien avant que l’avocat appuie sur « Approuver ».",
+     "Les réglages : dans la « mémoire de l’assistant », l’avocat écrit ses préférences, par exemple « commence par la conclusion, puis l’article de loi ». L’assistant s’en souvient pour les réponses suivantes.",
+     "Les rapports : en fin de journée ou de semaine, l’assistant prépare un résumé de ce qui a changé et des priorités.",
+     "Avec l’offre Premium, il utilise le modèle le plus puissant, sans limite mensuelle.",
+     "La limite à dire : une intelligence artificielle peut se tromper. L’assistant propose, l’avocat vérifie et décide."
+    ],
+    "mots": [
+     {
+      "mot": "Note d’honoraires",
+      "sens": "Le document par lequel l’avocat demande sa rémunération."
+     },
+     {
+      "mot": "Approbation",
+      "sens": "Le clic de l’avocat avant toute action."
+     }
+    ],
+    "dire": [
+     "L’assistant propose, et c’est vous qui vérifiez et décidez, Maître."
+    ],
+    "retenir": [
+     "Il répond, cite sa source et prépare des tâches.",
+     "Rien ne part sans approbation.",
+     "Il peut se tromper : la relecture est nécessaire."
+    ],
+    "quiz": [
+     {
+      "question": "L’avocat demande une note d’honoraires à l’assistant. Quand est-elle émise ?",
+      "choix": [
+       "Tout de suite",
+       "Après son approbation",
+       "Une semaine après"
+      ],
+      "bonne": 1,
+      "explication": "L’assistant n’exécute rien sans approbation."
+     },
+     {
+      "question": "Où l’avocat écrit-il ses préférences ?",
+      "choix": [
+       "Dans la mémoire de l’assistant",
+       "Sur Mahakim",
+       "Dans les factures"
+      ],
+      "bonne": 0,
+      "explication": "Elle se trouve dans les paramètres."
+     },
+     {
+      "question": "L’assistant remplace-t-il l’avocat ?",
+      "choix": [
+       "Oui",
+       "Seulement en Premium",
+       "Non, l’avocat vérifie et décide"
+      ],
+      "bonne": 2,
+      "explication": "Une intelligence artificielle peut se tromper."
+     }
+    ]
+   }
+  },
+  {
+   "code": "documents",
+   "niveau": 2,
+   "minutes": 7,
+   "ar": {
+    "titre": "تحرير الوثائق",
+    "objectif": "أن تشرح كيف يحضر المحامي وثيقة في دقائق.",
+    "lecon": [
+     "المحامي يكتب كثيراً: إنذارات، مقالات، مذكرات، عقود. وكثير منها يتشابه.",
+     "يختار الملف، ثم نوع الوثيقة. مثال: الإنذار، وهو رسالة رسمية تطالب مثلاً بأداء دين.",
+     "يملأ المعلومات الناقصة: المبلغ، والأجل، وسبب الدين. ثم يضغط على «تحرير المسودة».",
+     "المسودة نص أولي. إذا نقصت معلومة، مثل العنوان، يتركها ملفاتي ظاهرة ليملأها المحامي. لا يخترعها.",
+     "يعدل المحامي النص، ثم يحمله بصيغة Word أو PDF.",
+     "ويمكنه استيراد نموذج Word خاص بمكتبه، حتى تشبه الوثائق أسلوبه."
+    ],
+    "mots": [
+     {
+      "mot": "المسودة",
+      "sens": "نسخة أولى يراجعها المحامي."
+     },
+     {
+      "mot": "النموذج",
+      "sens": "وثيقة مرجعية يعاد استعمالها."
+     }
+    ],
+    "dire": [
+     "أستاذ، كم يأخذ منكم تحرير إنذار واحد؟"
+    ],
+    "retenir": [
+     "الملف، النوع، المعلومات، المسودة.",
+     "المعلومة الناقصة تظهر ولا تُخترع.",
+     "المحامي يراجع قبل الإرسال."
+    ],
+    "quiz": [
+     {
+      "question": "ما هو الإنذار؟",
+      "choix": [
+       "حكم",
+       "رسالة رسمية تطالب بشيء",
+       "فاتورة"
+      ],
+      "bonne": 1,
+      "explication": "غالباً ما يسبق الدعوى."
+     },
+     {
+      "question": "معلومة ناقصة في المسودة. ماذا يفعل ملفاتي؟",
+      "choix": [
+       "يشير إليها",
+       "يخترعها",
+       "يحذف الوثيقة"
+      ],
+      "bonne": 0,
+      "explication": "حتى يملأها المحامي."
+     }
+    ]
+   },
+   "fr": {
+    "titre": "La rédaction des documents",
+    "objectif": "Expliquer comment un avocat prépare un document en quelques minutes.",
+    "lecon": [
+     "Un avocat écrit beaucoup : mises en demeure, requêtes, conclusions, contrats. Et beaucoup de ces documents se ressemblent.",
+     "Il choisit le dossier, puis le type de document. Exemple : la mise en demeure, une lettre officielle qui réclame, par exemple, le paiement d’une dette.",
+     "Il remplit les informations qui manquent : le montant, le délai, l’origine de la dette. Puis il appuie sur « Rédiger le brouillon ».",
+     "Le brouillon est un premier texte. S’il manque une information, une adresse par exemple, MalafiPro la laisse bien visible pour que l’avocat la complète. Il ne l’invente pas.",
+     "L’avocat modifie le texte, puis le télécharge en Word ou en PDF.",
+     "Il peut aussi importer un modèle Word de son cabinet, pour que les documents suivent son style."
+    ],
+    "mots": [
+     {
+      "mot": "Brouillon (المسودة)",
+      "sens": "Une première version que l’avocat relit."
+     },
+     {
+      "mot": "Modèle",
+      "sens": "Un document de référence que l’on réutilise."
+     }
+    ],
+    "dire": [
+     "Maître, combien de temps vous prend une mise en demeure ?"
+    ],
+    "retenir": [
+     "Dossier, type, informations, brouillon.",
+     "Une information manquante est signalée, jamais inventée.",
+     "L’avocat relit avant d’envoyer."
+    ],
+    "quiz": [
+     {
+      "question": "Qu’est-ce qu’une mise en demeure ?",
+      "choix": [
+       "Un jugement",
+       "Une lettre officielle qui réclame quelque chose",
+       "Une facture"
+      ],
+      "bonne": 1,
+      "explication": "Elle vient souvent avant le procès."
+     },
+     {
+      "question": "Il manque une information dans le brouillon. Que fait MalafiPro ?",
+      "choix": [
+       "Il la signale",
+       "Il l’invente",
+       "Il supprime le document"
+      ],
+      "bonne": 0,
+      "explication": "L’avocat peut ainsi la compléter."
+     }
+    ]
+   }
+  },
+  {
+   "code": "clients",
+   "niveau": 2,
+   "minutes": 8,
+   "ar": {
+    "titre": "الموكلون والأتعاب",
+    "objectif": "أن تري كيف يقل الاتصال، وكيف يُستخلص المال بأدب.",
+    "lecon": [
+     "صفحة «الموكلون» تعرض كل موكل، وملفاته، وما أداه، وما بقي عليه.",
+     "رابط الموكل: من صفحة الملف، ينشئ المحامي صفحة خاصة بموكله. يرى فيها أين وصل ملفه وتاريخ الجلسة المقبلة. لا يحتاج إلى حساب. ويمكن للمحامي إيقاف الرابط متى شاء.",
+     "الفواتير: ينشئ المحامي فاتورة أو مذكرة أتعاب بالعربية أو بالفرنسية، ويحملها PDF أو يرسلها.",
+     "الفواتير المتأخرة تظهر بالأحمر. زر «تذكير» يحضر رسالة مهذبة في واتساب أو بالبريد.",
+     "مسطرة التذكير تجعل ذلك تلقائياً: يختار المحامي المراحل مرة واحدة.",
+     "الحصيلة تعرض المداخيل والمصاريف."
+    ],
+    "mots": [
+     {
+      "mot": "رابط الموكل",
+      "sens": "صفحة خاصة يتابع فيها الموكل ملفه."
+     },
+     {
+      "mot": "الاستخلاص",
+      "sens": "الحصول على المبلغ المستحق."
+     }
+    ],
+    "dire": [
+     "أستاذ، كم من الأتعاب لم تؤدَّ لكم بعد؟"
+    ],
+    "retenir": [
+     "رابط الموكل يقلل الاتصالات.",
+     "التذكير مهذب، يدوي أو تلقائي.",
+     "المحامي يرى من أدى ومن لم يؤد."
+    ],
+    "quiz": [
+     {
+      "question": "هل يحتاج الموكل إلى حساب لرؤية صفحته؟",
+      "choix": [
+       "نعم",
+       "لا، يكفي الرابط",
+       "نعم، مؤدى عنه"
+      ],
+      "bonne": 1,
+      "explication": "يفتح الرابط الذي أرسله المحامي."
+     },
+     {
+      "question": "ما فائدة مسطرة التذكير؟",
+      "choix": [
+       "إرسال التذكيرات تلقائياً",
+       "حساب الآجال",
+       "إضافة الجلسات"
+      ],
+      "bonne": 0,
+      "explication": "يختار المحامي المراحل مرة واحدة."
+     }
+    ]
+   },
+   "fr": {
+    "titre": "Les clients et les honoraires",
+    "objectif": "Montrer comment recevoir moins d’appels, et être payé sans gêne.",
+    "lecon": [
+     "La page « Clients » montre chaque client, ses dossiers, ce qu’il a payé et ce qu’il doit encore.",
+     "Le lien du client : depuis la page du dossier, l’avocat crée une page pour son client. Celui-ci y voit où en est son dossier et la date de la prochaine audience. Il n’a pas besoin de compte. L’avocat peut arrêter le lien quand il veut.",
+     "Les factures : l’avocat crée une facture ou une note d’honoraires, en arabe ou en français, puis la télécharge en PDF ou l’envoie.",
+     "Les factures en retard apparaissent en rouge. Le bouton « Relancer » prépare un message poli, par WhatsApp ou par e-mail.",
+     "La procédure de relance rend cela automatique : l’avocat choisit les étapes une seule fois.",
+     "La synthèse montre ce qui est entré et ce qui est sorti."
+    ],
+    "mots": [
+     {
+      "mot": "Lien du client",
+      "sens": "Une page où le client suit son dossier."
+     },
+     {
+      "mot": "Relance",
+      "sens": "Un rappel de paiement."
+     }
+    ],
+    "dire": [
+     "Maître, combien d’honoraires attendez-vous encore ?"
+    ],
+    "retenir": [
+     "Le lien du client réduit les appels.",
+     "La relance est polie, à la main ou automatique.",
+     "L’avocat voit qui a payé et qui n’a pas payé."
+    ],
+    "quiz": [
+     {
+      "question": "Le client a-t-il besoin d’un compte pour voir sa page ?",
+      "choix": [
+       "Oui",
+       "Non, le lien suffit",
+       "Oui, un compte payant"
+      ],
+      "bonne": 1,
+      "explication": "Il ouvre le lien envoyé par son avocat."
+     },
+     {
+      "question": "À quoi sert la procédure de relance ?",
+      "choix": [
+       "À envoyer les rappels automatiquement",
+       "À calculer les délais",
+       "À ajouter les audiences"
+      ],
+      "bonne": 0,
+      "explication": "L’avocat choisit les étapes une seule fois."
+     }
+    ]
+   }
+  },
+  {
+   "code": "secretaire",
+   "niveau": 2,
+   "minutes": 7,
+   "ar": {
+    "titre": "حساب الكاتبة",
+    "objectif": "أن تشرح كيف يعمل الفريق دون كشف كل شيء.",
+    "lecon": [
+     "في أغلب المكاتب، تساعد كاتبة أو كاتب المحامي. تجيب عن الهاتف، وترتب الملفات، وتدون المواعيد.",
+     "إعطاؤها كلمة مرور المحامي خطأ: ترى كل شيء، ولا نعرف من فعل ماذا.",
+     "الحل: الإعدادات، ثم الفريق، ثم «إضافة عضو». نكتب الاسم والبريد، ونختار الدور «كاتب».",
+     "الصلاحيات: يقرر المحامي ما تراه. يمكنه مثلاً إزالة «الفوترة» و«حذف الملفات».",
+     "يظهر رابط تفتحه الكاتبة لتختار كلمة مرورها. المحامي لا يعرفها.",
+     "إذا غادرت المكتب، يحذف حسابها، وتبقى الملفات. حساب الكاتبة متاح ابتداءً من عرض «أساسي»."
+    ],
+    "mots": [
+     {
+      "mot": "الصلاحية",
+      "sens": "ما يحق للعضو أن يراه أو يفعله."
+     },
+     {
+      "mot": "الدور",
+      "sens": "محامٍ أو كاتب."
+     }
+    ],
+    "dire": [
+     "أستاذ، من يساعدكم في المكتب؟"
+    ],
+    "retenir": [
+     "لكل شخص حسابه وكلمة مروره.",
+     "المحامي يختار الصلاحيات.",
+     "متاح ابتداءً من عرض «أساسي»."
+    ],
+    "quiz": [
+     {
+      "question": "محامٍ لا يريد أن ترى كاتبته المداخيل. ماذا يفعل؟",
+      "choix": [
+       "لا يضيفها",
+       "يزيل صلاحية الفوترة",
+       "يعطيها كلمة مروره"
+      ],
+      "bonne": 1,
+      "explication": "الصلاحيات تختار عند إضافة العضو."
+     },
+     {
+      "question": "من يختار كلمة مرور الكاتبة؟",
+      "choix": [
+       "الكاتبة نفسها",
+       "المحامي",
+       "أنت"
+      ],
+      "bonne": 0,
+      "explication": "عبر رابط التفعيل."
+     }
+    ]
+   },
+   "fr": {
+    "titre": "Le compte de la secrétaire",
+    "objectif": "Expliquer comment travailler en équipe sans tout montrer.",
+    "lecon": [
+     "Dans la plupart des cabinets, une ou un secrétaire aide l’avocat : répondre au téléphone, classer les dossiers, noter les rendez-vous.",
+     "Lui donner le mot de passe de l’avocat est une erreur : il ou elle voit tout, et on ne sait plus qui a fait quoi.",
+     "La solution : Paramètres, puis Équipe, puis « Ajouter un membre ». On écrit le nom et l’e-mail, et on choisit le rôle « Secrétaire ».",
+     "Les droits : l’avocat décide de ce qui est visible. Il peut par exemple retirer la facturation et la suppression des dossiers.",
+     "Un lien apparaît. La personne l’ouvre pour choisir son mot de passe. L’avocat ne le connaît pas.",
+     "Si elle quitte le cabinet, on supprime son compte, et les dossiers restent. Le compte secrétaire est disponible dès l’offre Essentiel."
+    ],
+    "mots": [
+     {
+      "mot": "Droit",
+      "sens": "Ce qu’un membre peut voir ou faire."
+     },
+     {
+      "mot": "Rôle",
+      "sens": "Avocat ou secrétaire."
+     }
+    ],
+    "dire": [
+     "Maître, qui vous aide au cabinet ?"
+    ],
+    "retenir": [
+     "Une personne, un compte, un mot de passe.",
+     "L’avocat choisit les droits.",
+     "Disponible dès l’offre Essentiel."
+    ],
+    "quiz": [
+     {
+      "question": "Un avocat ne veut pas montrer ses revenus à sa secrétaire. Que fait-il ?",
+      "choix": [
+       "Il ne l’ajoute pas",
+       "Il retire le droit « Facturation »",
+       "Il lui donne son mot de passe"
+      ],
+      "bonne": 1,
+      "explication": "Les droits se choisissent quand on ajoute le membre."
+     },
+     {
+      "question": "Qui choisit le mot de passe de la secrétaire ?",
+      "choix": [
+       "Elle-même",
+       "L’avocat",
+       "Vous"
+      ],
+      "bonne": 0,
+      "explication": "Avec le lien d’activation."
+     }
+    ]
+   }
+  },
+  {
+   "code": "offres",
+   "niveau": 3,
+   "minutes": 7,
+   "ar": {
+    "titre": "اختيار العرض المناسب",
+    "objectif": "أن تجد العرض بسؤالين، وتعرف عمولتك.",
+    "lecon": [
+     "اسأل سؤالين: كم ملفاً لديكم؟ وكم شخصاً في المكتب؟",
+     "المجاني: 0 درهم، حتى 5 ملفات، دون بطاقة بنكية ودون مدة. هو باب التجربة.",
+     "أساسي: 149 درهماً في الشهر، حتى 100 ملف، محامٍ وكاتبة، مع المساعد.",
+     "مكتب: 349 درهماً في الشهر، ملفات دون حد، وحتى 10 مستخدمين.",
+     "بريميوم: 849 درهماً في الشهر، ملفات دون حد، وحتى 20 مستخدماً، وأقوى مساعد دون حد شهري.",
+     "عرض مخصص: تثبيت البرنامج في مكتب المحامي، والثمن حسب الطلب. وعند الأداء السنوي، يؤدي 10 أشهر عوض 12. ويُرجع له المبلغ كاملاً في أول اشتراك سنوي إن طلب ذلك خلال 30 يوماً من الأداء.",
+     "عمولتك: 30% من كل أداء لعميلك خلال الأشهر الاثني عشر الأولى، ثم 10%. مثال مع «أساسي»: 44,70 درهماً في الشهر خلال السنة الأولى، ثم 14,90 درهماً."
+    ],
+    "mots": [
+     {
+      "mot": "الاشتراك",
+      "sens": "الأداء الشهري أو السنوي للاستعمال."
+     },
+     {
+      "mot": "العمولة",
+      "sens": "نصيبك من أداء العميل."
+     }
+    ],
+    "dire": [
+     "كم ملفاً لديكم، أستاذ؟ وكم شخصاً يعمل معكم؟"
+    ],
+    "retenir": [
+     "سؤالان: عدد الملفات وعدد الأشخاص.",
+     "0 ثم 149 ثم 349 ثم 849 درهماً.",
+     "30% لمدة 12 شهراً، ثم 10%."
+    ],
+    "quiz": [
+     {
+      "question": "محامٍ وحده، 40 ملفاً، وكاتبة واحدة. أي عرض؟",
+      "choix": [
+       "المجاني",
+       "أساسي",
+       "بريميوم"
+      ],
+      "bonne": 1,
+      "explication": "حتى 100 ملف مع حساب للكاتبة."
+     },
+     {
+      "question": "مكتب من 6 محامين. أي عرض تبدأ به؟",
+      "choix": [
+       "مكتب",
+       "أساسي",
+       "المجاني"
+      ],
+      "bonne": 0,
+      "explication": "حتى 10 مستخدمين."
+     },
+     {
+      "question": "عميل يؤدي 149 درهماً في شهره الثالث. كم عمولتك؟",
+      "choix": [
+       "14,90 درهماً",
+       "149 درهماً",
+       "44,70 درهماً"
+      ],
+      "bonne": 2,
+      "explication": "30% من 149 درهماً."
+     }
+    ]
+   },
+   "fr": {
+    "titre": "Choisir la bonne offre",
+    "objectif": "Trouver l’offre en deux questions, et connaître votre commission.",
+    "lecon": [
+     "Posez deux questions : combien de dossiers avez-vous ? Combien de personnes au cabinet ?",
+     "Gratuit : 0 DH, jusqu’à 5 dossiers, sans carte bancaire et sans limite de durée. C’est la porte d’entrée.",
+     "Essentiel : 149 DH par mois, jusqu’à 100 dossiers, un avocat et une secrétaire, avec l’assistant.",
+     "Cabinet : 349 DH par mois, dossiers illimités, jusqu’à 10 utilisateurs.",
+     "Premium : 849 DH par mois, dossiers illimités, jusqu’à 20 utilisateurs, l’assistant le plus puissant et sans limite mensuelle.",
+     "Sur mesure : le logiciel est installé dans le cabinet, avec un prix sur demande. En paiement annuel, on paie 10 mois au lieu de 12. Le premier abonnement annuel est remboursé en totalité si l’avocat le demande dans les 30 jours suivant le paiement.",
+     "Votre commission : 30 % de chaque paiement de votre client pendant les 12 premiers mois, puis 10 %. Exemple avec Essentiel : 44,70 DH par mois la première année, puis 14,90 DH."
+    ],
+    "mots": [
+     {
+      "mot": "Abonnement",
+      "sens": "Le paiement mensuel ou annuel pour utiliser la plateforme."
+     },
+     {
+      "mot": "Commission",
+      "sens": "Votre part sur le paiement du client."
+     }
+    ],
+    "dire": [
+     "Combien de dossiers avez-vous, Maître ? Et combien de personnes travaillent avec vous ?"
+    ],
+    "retenir": [
+     "Deux questions : le nombre de dossiers et de personnes.",
+     "0, puis 149, puis 349, puis 849 DH.",
+     "30 % pendant 12 mois, puis 10 %."
+    ],
+    "quiz": [
+     {
+      "question": "Un avocat seul, 40 dossiers, une secrétaire. Quelle offre ?",
+      "choix": [
+       "Gratuit",
+       "Essentiel",
+       "Premium"
+      ],
+      "bonne": 1,
+      "explication": "Jusqu’à 100 dossiers, avec un compte secrétaire."
+     },
+     {
+      "question": "Un cabinet de 6 avocats. Par quelle offre commencer ?",
+      "choix": [
+       "Cabinet",
+       "Essentiel",
+       "Gratuit"
+      ],
+      "bonne": 0,
+      "explication": "Jusqu’à 10 utilisateurs."
+     },
+     {
+      "question": "Un client paie 149 DH à son troisième mois. Votre commission ?",
+      "choix": [
+       "14,90 DH",
+       "149 DH",
+       "44,70 DH"
+      ],
+      "bonne": 2,
+      "explication": "30 % de 149 DH."
+     }
+    ]
+   }
+  },
+  {
+   "code": "deux-minutes",
+   "niveau": 3,
+   "minutes": 8,
+   "ar": {
+    "titre": "كيف تكلم محامياً في دقيقتين",
+    "objectif": "أن تنجح في أول مكالمة بخمس خطوات.",
+    "lecon": [
+     "الهدف ليس البيع. الهدف أن يقبل التسجيل، أو يمنحك موعداً من عشر دقائق.",
+     "1. قدم نفسك واطلب الإذن: «السلام عليكم أستاذ، معكم فلان من ملفاتي. هل لديكم دقيقة؟». إذا كان في جلسة، اسأله متى تعاود الاتصال.",
+     "2. اسأل واصمت: «كيف تتابعون ملفاتكم في محاكم اليوم؟». دعه يتكلم، ودون ما يقول.",
+     "3. الحل في جملة، مرتبطة بما قاله. إذا تحدث عن الجلسات، تكلم عن واتساب. وإذا تحدث عن الموكلين، تكلم عن رابط الموكل.",
+     "4. أزل الخوف: «مجاني حتى خمسة ملفات، ودون بطاقة بنكية».",
+     "5. اطلب الموافقة: «هل أريكم كيف تسجلون من الموقع؟». ثم اصمت.",
+     "إذا وافق، يسجل بنفسه في الموقع. يسأله الموقع عن التجاري الذي رافقه، فيختار اسمك. بعدها يراجع فريق ملفاتي التسجيل ويفعله.",
+     "بعد كل مكالمة، غير حالة المحامي وأضف ملاحظة. اللائحة مشتركة: يرى زملاؤك الحالة، لكن من يتابع المحامي هو وحده من يغيرها. وإذا كان زميل يتابع محامياً، لا تتصل به."
+    ],
+    "mots": [],
+    "dire": [
+     "السلام عليكم أستاذ، معكم فلان من ملفاتي. هل لديكم دقيقة؟",
+     "كيف تتابعون ملفاتكم في محاكم اليوم؟",
+     "هل أريكم كيف تسجلون من الموقع؟"
+    ],
+    "retenir": [
+     "تقديم، سؤال، حل، طمأنة، موافقة.",
+     "استمع أكثر مما تتكلم.",
+     "المحامي يسجل بنفسه ويختار اسمك."
+    ],
+    "quiz": [
+     {
+      "question": "ما هدف المكالمة الأولى؟",
+      "choix": [
+       "بيع بريميوم",
+       "الموافقة على التسجيل أو على موعد",
+       "شرح كل المزايا"
+      ],
+      "bonne": 1,
+      "explication": "البيع يأتي لاحقاً."
+     },
+     {
+      "question": "المحامي في جلسة. ماذا تفعل؟",
+      "choix": [
+       "تسأل عن وقت مناسب",
+       "تواصل الشرح بسرعة",
+       "تتصل بعد دقيقة"
+      ],
+      "bonne": 0,
+      "explication": "الاحترام أولاً."
+     },
+     {
+      "question": "زميلك يتابع هذا المحامي. ماذا تفعل؟",
+      "choix": [
+       "تتصل به أيضاً",
+       "تغير حالته",
+       "تختار محامياً آخر"
+      ],
+      "bonne": 2,
+      "explication": "لكل محامٍ تجاري واحد."
+     }
+    ]
+   },
+   "fr": {
+    "titre": "Parler à un avocat en 2 minutes",
+    "objectif": "Réussir le premier appel en cinq étapes.",
+    "lecon": [
+     "Le but n’est pas de vendre. Le but, c’est qu’il accepte de s’inscrire, ou qu’il vous donne un rendez-vous de dix minutes.",
+     "1. Présentez-vous et demandez la permission : « Bonjour Maître, je vous appelle de MalafiPro. Avez-vous une minute ? ». S’il est en audience, demandez-lui quand rappeler.",
+     "2. Posez une question, puis taisez-vous : « Comment suivez-vous vos dossiers sur Mahakim aujourd’hui ? ». Laissez-le parler, et notez ce qu’il dit.",
+     "3. La solution en une phrase, liée à ce qu’il a dit. S’il a parlé des audiences, parlez de WhatsApp. S’il a parlé des clients, parlez du lien du client.",
+     "4. Rassurez : « C’est gratuit jusqu’à cinq dossiers, et sans carte bancaire ».",
+     "5. Demandez son accord : « Je vous montre comment vous inscrire sur le site ? ». Puis taisez-vous.",
+     "S’il accepte, il s’inscrit lui-même sur le site. Le site lui demande quel commercial l’a accompagné, et il choisit votre nom. L’équipe MalafiPro vérifie ensuite l’inscription et l’active.",
+     "Après chaque appel, changez l’état de l’avocat et ajoutez une note. La liste est commune : vos collègues voient l’état, mais seul celui qui suit l’avocat peut le changer. Si un collègue suit déjà un avocat, ne l’appelez pas."
+    ],
+    "mots": [],
+    "dire": [
+     "Bonjour Maître, je vous appelle de MalafiPro. Avez-vous une minute ?",
+     "Comment suivez-vous vos dossiers sur Mahakim aujourd’hui ?",
+     "Je vous montre comment vous inscrire sur le site ?"
+    ],
+    "retenir": [
+     "Se présenter, questionner, proposer, rassurer, demander l’accord.",
+     "Écoutez plus que vous ne parlez.",
+     "L’avocat s’inscrit lui-même et choisit votre nom."
+    ],
+    "quiz": [
+     {
+      "question": "Quel est le but du premier appel ?",
+      "choix": [
+       "Vendre Premium",
+       "Obtenir l’inscription ou un rendez-vous",
+       "Expliquer toutes les fonctions"
+      ],
+      "bonne": 1,
+      "explication": "La vente vient plus tard."
+     },
+     {
+      "question": "L’avocat est en audience. Que faites-vous ?",
+      "choix": [
+       "Je demande un meilleur moment",
+       "Je continue très vite",
+       "Je rappelle une minute après"
+      ],
+      "bonne": 0,
+      "explication": "Le respect d’abord."
+     },
+     {
+      "question": "Un collègue suit déjà cet avocat. Que faites-vous ?",
+      "choix": [
+       "Je l’appelle aussi",
+       "Je change son état",
+       "Je choisis un autre avocat"
+      ],
+      "bonne": 2,
+      "explication": "Un avocat, un seul commercial."
+     }
+    ]
+   }
+  },
+  {
+   "code": "objections",
+   "niveau": 3,
+   "minutes": 7,
+   "ar": {
+    "titre": "الاعتراضات والأجوبة",
+    "objectif": "أن تجيب بهدوء وصدق عن أكثر الاعتراضات تكراراً.",
+    "lecon": [
+     "الاعتراض ليس رفضاً. هو غالباً سؤال. استمع إلى النهاية، ثم أجب بجملة واحدة، ثم اطرح سؤالاً.",
+     "«أدخل إلى محاكم بنفسي»: «كم ملفاً تتابعون يدوياً؟ جربوا خمسة مجاناً، وقارنوا لمدة أسبوع».",
+     "«ملفاتي سرية»: «الرسائل لا تتضمن أسماء الأطراف. ويمكن تثبيت البرنامج في مكتبكم».",
+     "«كم الثمن؟»: «مجاني حتى خمسة ملفات، ثم 149 درهماً في الشهر».",
+     "«لا أجيد استعمال الحاسوب»: «نهيئ الحساب معكم عبر الهاتف. نحتاج إلى رقم الملف والمحكمة فقط».",
+     "«هل أنتم من الوزارة؟»: «لا، ملفاتي مستقل عن وزارة العدل وعن محاكم».",
+     "«من أين حصلتم على رقمي؟»: قل المصدر الحقيقي، واعرض حذفه من اللائحة.",
+     "«لست مهتماً»: اشكره، ولا تعاود الاتصال، وغير حالته. وإذا لم تعرف جواباً: «سأتأكد، وأعود إليكم»."
+    ],
+    "mots": [],
+    "dire": [
+     "سأتأكد، وأعود إليكم، أستاذ."
+    ],
+    "retenir": [
+     "استمع، أجب بجملة، اسأل.",
+     "لا تخترع جواباً أبداً.",
+     "احترم الرفض من أول مرة."
+    ],
+    "quiz": [
+     {
+      "question": "محامٍ يقول: لست مهتماً. ماذا تفعل؟",
+      "choix": [
+       "أتصل غداً",
+       "أشكره وأغير حالته",
+       "أناقشه"
+      ],
+      "bonne": 1,
+      "explication": "نحترم الرفض من أول مرة."
+     },
+     {
+      "question": "سؤال لا تعرف جوابه؟",
+      "choix": [
+       "أقول: سأتأكد وأعود إليكم",
+       "أخترع جواباً",
+       "أغير الموضوع"
+      ],
+      "bonne": 0,
+      "explication": "الصدق يبني الثقة."
+     }
+    ]
+   },
+   "fr": {
+    "titre": "Les objections et les réponses",
+    "objectif": "Répondre calmement et honnêtement aux objections les plus fréquentes.",
+    "lecon": [
+     "Une objection n’est pas un refus. C’est souvent une question. Écoutez jusqu’au bout, répondez en une phrase, puis posez une question.",
+     "« Je consulte Mahakim moi-même » : « Combien de dossiers suivez-vous à la main ? Essayez-en cinq gratuitement, et comparez pendant une semaine ».",
+     "« Mes dossiers sont confidentiels » : « Les messages ne contiennent aucun nom de partie. Et le logiciel peut être installé dans votre cabinet ».",
+     "« Quel est le prix ? » : « Gratuit jusqu’à cinq dossiers, puis 149 DH par mois ».",
+     "« Je ne suis pas à l’aise avec l’informatique » : « Nous préparons le compte avec vous, par téléphone. Il faut seulement le numéro du dossier et le tribunal ».",
+     "« Êtes-vous du ministère ? » : « Non, MalafiPro est indépendant du ministère de la Justice et de Mahakim ».",
+     "« Où avez-vous eu mon numéro ? » : dites la vraie source, et proposez de le retirer de la liste.",
+     "« Je ne suis pas intéressé » : remerciez-le, ne rappelez pas et changez son état. Et si vous ne connaissez pas une réponse : « Je vérifie, et je reviens vers vous »."
+    ],
+    "mots": [],
+    "dire": [
+     "Je vérifie, et je reviens vers vous, Maître."
+    ],
+    "retenir": [
+     "Écouter, répondre en une phrase, questionner.",
+     "Ne jamais inventer une réponse.",
+     "Respecter un refus dès la première fois."
+    ],
+    "quiz": [
+     {
+      "question": "Un avocat dit : je ne suis pas intéressé. Que faites-vous ?",
+      "choix": [
+       "Je rappelle demain",
+       "Je le remercie et je change son état",
+       "J’insiste"
+      ],
+      "bonne": 1,
+      "explication": "On respecte un refus dès la première fois."
+     },
+     {
+      "question": "Vous ne connaissez pas la réponse ?",
+      "choix": [
+       "Je dis : je vérifie et je reviens vers vous",
+       "J’invente",
+       "Je change de sujet"
+      ],
+      "bonne": 0,
+      "explication": "L’honnêteté crée la confiance."
+     }
+    ]
+   }
+  },
+  {
+   "code": "confidentialite",
+   "niveau": 3,
+   "minutes": 6,
+   "ar": {
+    "titre": "السرية والقواعد",
+    "objectif": "أن تعرف ما هو ممنوع قبل أن تتصل بأي شخص.",
+    "lecon": [
+     "المحامي ملزم بالسر المهني: لا يكشف أسرار موكليه. لذلك يكون حذراً جداً مع أي برنامج. احترم هذا الحذر.",
+     "لا تطلب أبداً تفاصيل قضية، ولا وثيقة، ولا كلمة مرور. في عرض توضيحي، استعمل بيانات تجريبية، أو اترك المحامي يكتب رقم الملف بنفسه.",
+     "فضاؤك التجاري لا يعطيك أي وصول إلى ملفات المحامين ولا إلى موكليهم. قل ذلك إذا سُئلت.",
+     "القانون 09.08 يحمي المعطيات الشخصية بالمغرب، وتسهر عليه اللجنة الوطنية CNDP. رقم الهاتف معطى شخصي. استعمل لائحة ملفاتي للعمل فقط، ولا تنسخها ولا تعطها لأحد.",
+     "قبل إرسال رسالة أو رابط، احصل على موافقة المحامي. وإذا طلب ألا نتصل به، نتوقف نهائياً. تجاهل الاعتراض يعاقب عليه القانون.",
+     "المهنة تمنع المحامي من الإشهار. لا تعده أبداً بأن ملفاتي سيجلب له الموكلين.",
+     "لا تعط أي استشارة قانونية، ولا تتحدث بسوء عن محامٍ أو منافس."
+    ],
+    "mots": [
+     {
+      "mot": "السر المهني",
+      "sens": "واجب المحامي في كتمان ما يعرفه عن موكليه."
+     },
+     {
+      "mot": "المعطيات الشخصية",
+      "sens": "كل معلومة تعرف بشخص: اسم، هاتف، بريد."
+     },
+     {
+      "mot": "CNDP",
+      "sens": "اللجنة الوطنية لمراقبة حماية المعطيات الشخصية."
+     }
+    ],
+    "retenir": [
+     "لا تفاصيل قضية، ولا كلمة مرور.",
+     "الموافقة قبل إرسال أي رسالة.",
+     "من يرفض لا نتصل به مرة أخرى."
+    ],
+    "quiz": [
+     {
+      "question": "محامٍ يريد أن يرسل لك كلمة مروره. ماذا تفعل؟",
+      "choix": [
+       "أقبل لمساعدته",
+       "أرفض وأشرح أن كلمة المرور تبقى عنده",
+       "أكتبها في دفتر"
+      ],
+      "bonne": 1,
+      "explication": "لا أحد يحتاج إلى كلمة مروره."
+     },
+     {
+      "question": "هل يمكنك إعطاء اللائحة لصديق يبيع منتجاً آخر؟",
+      "choix": [
+       "لا أبداً",
+       "نعم",
+       "نعم، بعض الأرقام"
+      ],
+      "bonne": 0,
+      "explication": "الأرقام معطيات شخصية."
+     },
+     {
+      "question": "هل تعد المحامي بموكلين جدد؟",
+      "choix": [
+       "نعم",
+       "أحياناً",
+       "لا"
+      ],
+      "bonne": 2,
+      "explication": "ملفاتي ينظم العمل، ولا يجلب الموكلين."
+     }
+    ]
+   },
+   "fr": {
+    "titre": "La confidentialité et les règles",
+    "objectif": "Savoir ce qui est interdit avant d’appeler qui que ce soit.",
+    "lecon": [
+     "L’avocat est tenu au secret professionnel : il ne révèle pas ce que ses clients lui confient. Il est donc très prudent avec tout logiciel. Respectez cette prudence.",
+     "Ne demandez jamais les détails d’une affaire, un document ou un mot de passe. Pour une démonstration, utilisez des données d’exemple, ou laissez l’avocat saisir lui-même son numéro de dossier.",
+     "Votre espace commercial ne vous donne aucun accès aux dossiers des avocats, ni à leurs clients. Dites-le si on vous le demande.",
+     "La loi 09-08 protège les données personnelles au Maroc, sous le contrôle de la CNDP. Un numéro de téléphone est une donnée personnelle. Utilisez la liste MalafiPro seulement pour votre travail. Ne la copiez pas et ne la donnez à personne.",
+     "Avant d’envoyer un message ou un lien, obtenez l’accord de l’avocat. S’il demande à ne plus être contacté, on arrête définitivement. Ignorer une opposition est puni par la loi.",
+     "La profession interdit la publicité aux avocats. Ne promettez jamais que MalafiPro leur apportera des clients.",
+     "Ne donnez aucun conseil juridique, et ne dites pas de mal d’un avocat ou d’un concurrent."
+    ],
+    "mots": [
+     {
+      "mot": "Secret professionnel",
+      "sens": "Le devoir de l’avocat de garder pour lui ce qu’il sait de ses clients."
+     },
+     {
+      "mot": "Donnée personnelle",
+      "sens": "Toute information qui identifie une personne : nom, téléphone, e-mail."
+     },
+     {
+      "mot": "CNDP",
+      "sens": "La commission nationale qui contrôle la protection des données personnelles."
+     }
+    ],
+    "retenir": [
+     "Ni détails d’affaire, ni mot de passe.",
+     "L’accord avant tout message.",
+     "Celui qui refuse n’est plus contacté."
+    ],
+    "quiz": [
+     {
+      "question": "Un avocat veut vous envoyer son mot de passe. Que faites-vous ?",
+      "choix": [
+       "J’accepte pour l’aider",
+       "Je refuse et j’explique qu’il doit le garder",
+       "Je le note dans un cahier"
+      ],
+      "bonne": 1,
+      "explication": "Personne n’a besoin de son mot de passe."
+     },
+     {
+      "question": "Pouvez-vous donner la liste à un ami qui vend autre chose ?",
+      "choix": [
+       "Non, jamais",
+       "Oui",
+       "Oui, quelques numéros"
+      ],
+      "bonne": 0,
+      "explication": "Ce sont des données personnelles."
+     },
+     {
+      "question": "Promettez-vous de nouveaux clients à l’avocat ?",
+      "choix": [
+       "Oui",
+       "Parfois",
+       "Non"
+      ],
+      "bonne": 2,
+      "explication": "MalafiPro organise le travail, il n’apporte pas de clients."
+     }
+    ]
+   }
+  },
+  {
+   "code": "cas-pratique",
+   "niveau": 3,
+   "minutes": 10,
+   "ar": {
+    "titre": "حالة تطبيقية: من المكالمة إلى العميل",
+    "objectif": "أن تجمع كل ما تعلمته في قصة واحدة.",
+    "lecon": [
+     "محامٍ خيالي: الأستاذ سليم، الدار البيضاء. 60 ملفاً، وكاتبة واحدة، وقضايا تجارية في الغالب.",
+     "اليوم 1، قبل المكالمة. تفتح اللائحة. حالته «للاتصال» ولا يتابعه أي زميل. تأخذ المتابعة.",
+     "اليوم 1، المكالمة. تسأله كيف يتابع ملفاته. يجيب: «الكاتبة تبحث كل صباح في محاكم، وفاتنا تأخير الشهر الماضي». هذا هو مشكله.",
+     "تجيب: «ملفاتي يراقب الملفات، ويرسل لكم كل جديد في واتساب. مجاني حتى خمسة ملفات». يوافق على موعد غداً. تغير الحالة وتسجل الموعد.",
+     "اليوم 2، الموعد. يسجل بنفسه في الموقع ويختار اسمك. بعد التفعيل، يضيف ملفاً: السنة، الرمز، الرقم، والمحكمة. ترى معه الإجراءات والجلسة المقبلة.",
+     "اليوم 7، المتابعة. تتصل: «هل وصلكم ملخص الصباح؟ هل ظهر جديد؟». لديه 60 ملفاً وكاتبة: تقترح «أساسي»، 149 درهماً في الشهر.",
+     "اليوم 10، الأداء. لا يوجد أداء عبر الإنترنت: يؤدي بتحويل أو شيك لفريق ملفاتي. يسجل الأداء، فتظهر عمولتك: 44,70 درهماً في الشهر خلال السنة الأولى.",
+     "بعد ذلك، لا تختف. اتصل بعد شهر، واسأل هل تعمل الكاتبة على حسابها. العميل الراضي يبقى."
+    ],
+    "mots": [],
+    "dire": [
+     "هل وصلكم ملخص الصباح، أستاذ؟",
+     "بستين ملفاً وكاتبة، عرض «أساسي» يناسبكم."
+    ],
+    "retenir": [
+     "مشكله هو الذي يختار ما تقوله.",
+     "موعد، تسجيل، أول ملف، متابعة، عرض.",
+     "المتابعة بعد البيع تحافظ على العميل."
+    ],
+    "quiz": [
+     {
+      "question": "لماذا «أساسي» للأستاذ سليم؟",
+      "choix": [
+       "لأنه الأغلى",
+       "60 ملفاً وكاتبة واحدة",
+       "لأنه يعمل في التجاري"
+      ],
+      "bonne": 1,
+      "explication": "حتى 100 ملف مع حساب للكاتبة."
+     },
+     {
+      "question": "ما أول شيء بعد التفعيل؟",
+      "choix": [
+       "إضافة أول ملف معه",
+       "إرسال الفاتورة",
+       "شرح بريميوم"
+      ],
+      "bonne": 0,
+      "explication": "يرى الفائدة بعينه."
+     },
+     {
+      "question": "كيف يؤدي المحامي؟",
+      "choix": [
+       "بالبطاقة على الموقع",
+       "لك نقداً",
+       "بتحويل أو شيك لفريق ملفاتي"
+      ],
+      "bonne": 2,
+      "explication": "لا تستلم أنت المال أبداً."
+     }
+    ]
+   },
+   "fr": {
+    "titre": "Cas pratique : de l’appel au client",
+    "objectif": "Réunir tout ce que vous avez appris dans une seule histoire.",
+    "lecon": [
+     "Un avocat imaginaire : Maître Salim, à Casablanca. 60 dossiers, une secrétaire, surtout des affaires commerciales.",
+     "Jour 1, avant l’appel. Vous ouvrez la liste. Son état est « À contacter », et aucun collègue ne le suit. Vous prenez le suivi.",
+     "Jour 1, l’appel. Vous lui demandez comment il suit ses dossiers. Il répond : « La secrétaire cherche chaque matin sur Mahakim, et nous avons manqué un renvoi le mois dernier ». Voilà son problème.",
+     "Vous répondez : « MalafiPro surveille les dossiers et vous envoie chaque nouveauté sur WhatsApp. C’est gratuit jusqu’à cinq dossiers ». Il accepte un rendez-vous demain. Vous changez l’état et vous notez le rendez-vous.",
+     "Jour 2, le rendez-vous. Il s’inscrit lui-même sur le site et choisit votre nom. Après l’activation, il ajoute un dossier : année, code, numéro et tribunal. Vous regardez ensemble les actes et la prochaine audience.",
+     "Jour 7, le suivi. Vous appelez : « Avez-vous reçu le résumé du matin ? Y a-t-il eu une nouveauté ? ». Il a 60 dossiers et une secrétaire : vous proposez Essentiel, 149 DH par mois.",
+     "Jour 10, le paiement. Il n’y a pas de paiement en ligne : il paie l’équipe MalafiPro par virement ou par chèque. Le paiement est enregistré, et votre commission apparaît : 44,70 DH par mois la première année.",
+     "Ensuite, ne disparaissez pas. Rappelez un mois après, et demandez si la secrétaire utilise bien son compte. Un client satisfait reste."
+    ],
+    "mots": [],
+    "dire": [
+     "Avez-vous reçu le résumé du matin, Maître ?",
+     "Avec soixante dossiers et une secrétaire, l’offre Essentiel vous convient."
+    ],
+    "retenir": [
+     "C’est son problème qui choisit vos mots.",
+     "Rendez-vous, inscription, premier dossier, suivi, offre.",
+     "Le suivi après la vente garde le client."
+    ],
+    "quiz": [
+     {
+      "question": "Pourquoi Essentiel pour Maître Salim ?",
+      "choix": [
+       "C’est la plus chère",
+       "60 dossiers et une secrétaire",
+       "Il fait du commercial"
+      ],
+      "bonne": 1,
+      "explication": "Jusqu’à 100 dossiers, avec un compte secrétaire."
+     },
+     {
+      "question": "Que faire en premier après l’activation ?",
+      "choix": [
+       "Ajouter un premier dossier avec lui",
+       "Envoyer la facture",
+       "Expliquer Premium"
+      ],
+      "bonne": 0,
+      "explication": "Il voit l’utilité de ses propres yeux."
+     },
+     {
+      "question": "Comment l’avocat paie-t-il ?",
+      "choix": [
+       "Par carte sur le site",
+       "À vous, en espèces",
+       "Par virement ou chèque à l’équipe MalafiPro"
+      ],
+      "bonne": 2,
+      "explication": "Vous ne recevez jamais l’argent vous-même."
+     }
+    ]
+   }
+  }
+ ]
+}

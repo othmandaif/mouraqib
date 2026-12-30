@@ -1,0 +1,51 @@
+plugins { id 'com.android.application' }
+
+// Site affiché par l'application. À changer ici seulement (repris dans le manifeste et la vérification du domaine).
+def SITE = 'malafipro.ma'
+
+android {
+    namespace 'ma.malafipro.app'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'ma.malafipro.app' // définitif après la première publication sur Google Play
+        minSdk 24
+        targetSdk 36
+        // À augmenter de 1 à chaque envoi sur Google Play (les mises à jour du site n'en demandent pas)
+        versionCode 1
+        versionName '1.0.0'
+        manifestPlaceholders = [site: SITE]
+        resValue 'string', 'asset_statements', """[{ \\"relation\\": [\\"delegate_permission/common.handle_all_urls\\"], \\"target\\": { \\"namespace\\": \\"web\\", \\"site\\": \\"https://${SITE}\\" } }]"""
+    }
+
+    // Clé d'envoi : jamais dans le dépôt. Lue dans l'environnement (voir LISEZMOI.md).
+    signingConfigs {
+        release {
+            if (System.getenv('MALAFI_KEYSTORE')) {
+                storeFile file(System.getenv('MALAFI_KEYSTORE'))
+                storePassword System.getenv('MALAFI_KEYSTORE_MDP')
+                keyAlias System.getenv('MALAFI_CLE') ?: 'malafipro'
+                keyPassword System.getenv('MALAFI_CLE_MDP') ?: System.getenv('MALAFI_KEYSTORE_MDP')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            if (System.getenv('MALAFI_KEYSTORE')) signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    buildFeatures { resValues true }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.6.2'
+}
