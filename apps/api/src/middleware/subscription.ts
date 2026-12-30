@@ -9,7 +9,7 @@ import { consommerIA, raisonnementDisponible } from '../services/abonnements/quo
 export const droitsCompte = async (userId: string): Promise<Droits> => droitsDe(await abonnementDe(userId))
 
 /** Nombre maximal de dossiers de l'offre atteint ? (-1 = illimité) */
-export async function limiteAtteinte(req: AuthRequest): Promise<boolean> {
+export async function limiteAtteinte(req: Pick<AuthRequest, 'userId' | 'equipe'>): Promise<boolean> {
   const m = (await droitsCompte(req.userId!)).maxDossiers
   return m >= 0 && (await prisma.dossier.count({ where: { userId: { in: req.equipe! }, estActif: true } })) >= m
 }

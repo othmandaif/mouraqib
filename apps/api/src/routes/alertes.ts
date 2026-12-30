@@ -30,7 +30,8 @@ router.get('/', requireAuth, async (req: AuthRequest, res: Response): Promise<vo
     include: {
       dossier: { select: { id: true, numeroDossier: true, tribunal: true, titreAffaire: true } },
       echeance: { select: { id: true, descriptionAr: true, description: true, dateLimite: true, camp: true, typeDelai: true } },
-      evenement: { select: { id: true, typeEvenement: true, natureJugement: true, dateAudience: true, texteArabe: true, sousType: true, dateNotification: true, resultat: true } },
+      evenement: { select: { id: true, typeEvenement: true, natureJugement: true, dateAudience: true, texteArabe: true, sousType: true, dateNotification: true, resultat: true, premiereAudience: true } },
+      suivi: { select: { id: true, type: true, numero: true } },
     },
     orderBy: { createdAt: 'desc' },
     take: vue ? taille : 100, // sans vue : ancien comportement (compatibilité)

@@ -1,9 +1,10 @@
-import { CanalAlerte, TypeAlerte, StatutAlerte, TypeEvenement, Prisma } from '@prisma/client'
+import { CanalAlerte, TypeAlerte, StatutAlerte, TypeEvenement, Prisma, type StatutSuivi } from '@prisma/client'
 import { prisma } from '../../utils/prisma'
 import { compteSuivi } from '../abonnements/suivi'
 import { WhatsAppService } from '../whatsapp/whatsappService'
 import { numeroAlertes, ROLES_CLIENTS } from '../whatsapp/numero'
-import { composerBulletin, texteNonVerifies, type Nouvelle } from './bulletin'
+import { composerBulletin, texteNonVerifies, type Nouvelle, texteSuivi } from './bulletin'
+import { STATUTS_FINIS, SUIVI_MAJ, etapeAnnoncee, prochainRappel } from '../suivis/etapes'
 import { enLangue, type Langue } from '../facturation/langue'
 import { WAHA_REPORTE } from '../whatsapp/waha'
 import { redigerMessageEvenement } from '../ai/audienceMessage'
@@ -90,7 +91,7 @@ export class AlertService {
    * Dédoublonnage (T-04 / M-22) : un même fait (acte ou délai + type + message) n'est créé qu'une fois par canal.
    */
   private async creer(params: {
-    userId: string; dossierId?: string; evenementId?: string; echeanceId?: string
+    userId: string; dossierId?: string; evenementId?: string; echeanceId?: string; suiviId?: string
     typeAlerte: TypeAlerte; message: string; messageAr?: string | null; cle: CleEvenement; whatsappOk: boolean
     /** Clé de dédoublonnage ; par défaut dérivée de l'acte / du délai et du message. */
     cleDedup?: string
@@ -100,7 +101,7 @@ export class AlertService {
     const ligne = p.matrice[params.cle]
     const cle = params.cleDedup ?? (params.evenementId || params.echeanceId ? `${params.typeAlerte}|${params.evenementId ?? ''}|${params.echeanceId ?? ''}|${params.message}` : undefined)
     const base = {
-      userId: params.userId, dossierId: params.dossierId, evenementId: params.evenementId, echeanceId: params.echeanceId,
+      userId: params.userId, dossierId: params.dossierId, evenementId: params.evenementId, echeanceId: params.echeanceId, suiviId: params.suiviId,
       typeAlerte: params.typeAlerte, message: params.message, messageAr: params.messageAr ?? undefined, cle,
     }
     const creerUne = (data: Parameters<typeof prisma.alerte.create>[0]['data']) =>
@@ -188,6 +189,7 @@ export class AlertService {
         dossier: { select: { id: true, numeroDossier: true } },
         echeance: { select: { descriptionAr: true, description: true, dateLimite: true, camp: true } },
         evenement: { select: { typeEvenement: true, texteArabe: true, dateAudience: true } },
+        suivi: { select: { type: true, numero: true } },
       },
       orderBy: { id: 'asc' },
       take: 200,
@@ -197,10 +199,12 @@ export class AlertService {
       const fr = a.user.langue === 'fr'
       const num = a.dossier?.numeroDossier ?? ''
       const nbNonVerifies = nombreNonVerifies(a.message)
-      const lien = a.dossier ? `${web}/dossiers/${a.dossier.id}` : nbNonVerifies ? `${web}/dossiers?onglet=nonverifies` : `${web}/alertes`
+      const lien = a.suivi ? `${web}/suivis?type=${a.suivi.type}` : a.dossier ? `${web}/dossiers/${a.dossier.id}` : nbNonVerifies ? `${web}/dossiers?onglet=nonverifies` : `${web}/alertes`
       const fmt = (d: Date) => new Intl.DateTimeFormat(fr ? 'fr-MA' : 'ar-MA', { timeZone: fuseauMaroc(d), weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' }).format(d)
       let titre: string, lignes: string[]
-      if (nbNonVerifies) {
+      if (a.suivi) {
+        [titre, ...lignes] = texteSuivi(a.suivi.type, a.suivi.numero, fr, etapeAnnoncee(a.message))
+      } else if (nbNonVerifies) {
         [titre, ...lignes] = texteNonVerifies(nbNonVerifies, fr)
       } else if (a.echeance) {
         const desc = fr ? a.echeance.description : (a.echeance.descriptionAr ?? a.echeance.description)
@@ -213,7 +217,7 @@ export class AlertService {
         titre = fr ? `Nouveau sur mahakim — dossier ${num}` : `مستجد على محاكم — الملف ${num}`
         lignes = [a.messageAr ?? a.evenement?.texteArabe ?? a.message]
       }
-      const ok = await envoyerEmail({ to: a.user.email, ...messageSimple({ langue: a.user.langue, sujet: `${titre} · MalafiPro`, titre, lignes, bouton: { texte: nbNonVerifies ? (fr ? 'Voir ces dossiers' : 'عرض هذه الملفات') : fr ? 'Ouvrir le dossier' : 'فتح الملف', url: lien } }) })
+      const ok = await envoyerEmail({ to: a.user.email, ...messageSimple({ langue: a.user.langue, sujet: `${titre} · MalafiPro`, titre, lignes, bouton: { texte: a.suivi ? (fr ? 'Ouvrir le suivi' : 'فتح المتابعة') : nbNonVerifies ? (fr ? 'Voir ces dossiers' : 'عرض هذه الملفات') : fr ? 'Ouvrir le dossier' : 'فتح الملف', url: lien } }) })
       if (ok) await prisma.alerte.update({ where: { id: a.id }, data: { statut: StatutAlerte.ENVOYEE, envoyeAt: new Date(), tentatives: { increment: 1 } } })
       else await this.marquerEchec([a.id], 'E-mail refusé')
     }
@@ -231,7 +235,8 @@ export class AlertService {
         include: {
           dossier: { select: { id: true, numeroDossier: true, tribunal: true } },
           echeance: { select: { id: true, descriptionAr: true, description: true, dateLimite: true, camp: true } },
-          evenement: { select: { id: true, typeEvenement: true, dateAudience: true, dateNotification: true } },
+          evenement: { select: { id: true, typeEvenement: true, dateAudience: true, dateNotification: true, premiereAudience: true } },
+          suivi: { select: { id: true, type: true, numero: true } },
         },
         orderBy: { createdAt: 'asc' },
         take: 200,
@@ -253,6 +258,7 @@ export class AlertService {
     const vus = new Set<string>() // un délai qui vient de s'ouvrir et son rappel : une seule ligne
     for (const a of alertes) {
       nonVerifies = nombreNonVerifies(a.message) || nonVerifies // le plus récent
+      if (a.suivi && !vus.has(a.suivi.id)) { vus.add(a.suivi.id); nouvelles.push({ dossierId: a.suivi.id, numero: a.suivi.numero ?? '', tribunal: '', suivi: { type: a.suivi.type, statut: etapeAnnoncee(a.message) } }) }
       const fait = a.echeance?.id ?? a.evenement?.id
       if (!a.dossier || !fait || vus.has(fait)) continue
       vus.add(fait)
@@ -405,6 +411,34 @@ export class AlertService {
         userId: u.id, dossierId: e.dossierId, echeanceId: e.id, typeAlerte: TypeAlerte.RAPPEL_DELAI,
         message: 'rappel:perso', cle: e.camp === 'SURVEILLER' ? 'surveiller' : 'nouveauDelai',
         whatsappOk: !!numeroAlertes(u),
+      })
+    }
+  }
+
+  /** Du nouveau lu sur mahakim pour un procès-verbal ou une exécution. */
+  async alerterSuivi(suiviId: string, statut: StatutSuivi, texte: string, date: Date): Promise<void> {
+    this.cachePrefs.clear()
+    const s = await prisma.suivi.findUnique({ where: { id: suiviId }, select: { user: { select: { id: true, whatsappNumero: true, role: true, whatsappVerifie: true, telephone: true } } } })
+    if (!s) return
+    await this.creer({ userId: s.user.id, suiviId, typeAlerte: TypeAlerte.SUIVI, message: `${SUIVI_MAJ}${statut}`, messageAr: texte, cle: 'nouveauDelai', whatsappOk: !!numeroAlertes(s.user), cleDedup: `suivi:${suiviId}:maj:${date.toISOString()}` })
+  }
+
+  /**
+   * PV et exécutions d'assurance : mahakim ne dit pas tout (parquet, paiement au client). On rappelle à l'avocat de vérifier à la date
+   * prévue, puis tous les `rappelJours` jours tant que le suivi reste ouvert : aucun n'est oublié.
+   */
+  async rappelerSuivis(): Promise<void> {
+    this.cachePrefs.clear()
+    const dus = await prisma.suivi.findMany({
+      where: { rappelAt: { lte: new Date() }, statut: { notIn: STATUTS_FINIS }, user: await compteSuivi() },
+      select: { id: true, type: true, numero: true, rappelJours: true, rappelAt: true, user: { select: { id: true, whatsappNumero: true, role: true, whatsappVerifie: true, telephone: true } } }, take: 1000,
+    })
+    for (const s of dus) {
+      const r = await prisma.suivi.updateMany({ where: { id: s.id, rappelAt: s.rappelAt }, data: { rappelAt: prochainRappel(s.rappelJours) } })
+      if (!r.count) continue // modifié entre-temps par l'avocat ou un autre processus
+      await this.creer({
+        userId: s.user.id, suiviId: s.id, typeAlerte: TypeAlerte.SUIVI, message: 'suivi:rappel', messageAr: texteSuivi(s.type, s.numero, false).join('. '),
+        cle: 'nouveauDelai', whatsappOk: !!numeroAlertes(s.user), cleDedup: `suivi:${s.id}:${s.rappelAt!.toISOString()}`,
       })
     }
   }

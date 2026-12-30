@@ -58,4 +58,14 @@ describe('nouvelles de la nuit', () => {
   const a = (h: string, q = p) => nouvellesRetenues(q, new Date(`2026-12-29T${h}:00Z`))
   it("attendent l'heure du résumé, puis partent dans la journée", () => expect(['03:00', '08:55', '09:00', '15:00', '21:30'].map((h) => a(h))).toEqual([true, true, false, false, true]))
   it('sans résumé : dès la fin des heures calmes', () => expect(a('07:05', { ...p, digestActif: false })).toBe(false))
+  it('première audience en appel et relance d’un suivi', () => {
+    const appel: Nouvelle = { ...audience, evenement: { ...audience.evenement!, premiereAudience: true } }
+    const pv: Nouvelle = { dossierId: 's', numero: '1234/2026', tribunal: '', suivi: { type: 'PV' } }
+    expect(composerBulletin({ langue: 'ar', nouvelles: [appel] }).texte).toContain('أول جلسة استئنافية')
+    const seul = composerBulletin({ langue: 'ar', nouvelles: [pv] })
+    expect(seul.texte).toContain('محضر \u20661234/2026\u2069 يحتاج مراجعة')
+    expect(seul.legende).toMatch(/\/suivis\?type=PV$/)
+    expect(composerBulletin({ langue: 'fr', nouvelles: [{ ...pv, suivi: { type: 'PV', statut: 'PV_DOSSIER' } }] }).texte).toContain('Dossier ouvert au tribunal')
+    expect(composerBulletin({ langue: 'fr', nouvelles: [pv, appel] }).legende).toMatch(/\/alertes$/)
+  })
 })

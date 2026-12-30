@@ -7,6 +7,7 @@ import { instantMaroc } from '../../utils/dateMaroc'
 import { avecVerrou } from '../../utils/verrou'
 import { createHash } from 'crypto'
 import { cleSync, noterEchecDossier, effacerEchecDossier, mahakimRepond, mahakimEchec } from './santeMahakim'
+import { majFiche } from '../dossiers/liens'
 import { libellesMahakim, JuridictionIntrouvable } from '../juridictions/referentiel'
 
 /** Le portail n'a pas répondu correctement après plusieurs essais (≠ dossier introuvable, qui renvoie null). */
@@ -82,7 +83,19 @@ export interface DossierData {
   expertises: string[]
   recours: DossierRecours[]
   dossiersLies: DossierLie[]
+  /** Onglets vraiment reçus de mahakim : vide et reçu = « il n'y en a pas » ; vide et non reçu = on ne sait pas. */
+  lus?: { recours?: boolean; dossiersLies?: boolean }
 }
+
+/** Onglets que le portail ne charge qu'au clic : nom de l'onglet et appel réseau qu'il déclenche. */
+const ONGLETS = {
+  parties: { nom: 'الأطراف', appel: /ListeParties/i },
+  expertises: { nom: 'الخبرات', appel: /ListeExpertises/i },
+  recours: { nom: 'الطعن', appel: /ListeDepotsDossier/i },
+  dossiersLies: { nom: 'الملفات المرتبطة', appel: /ListeDossiersAttache/i }, // civil « (ابتدائي/استئنافي-تبليغ/تنفيذ) », pénal « (ابتدائي/استئنافي) »
+} as const
+export type Onglet = keyof typeof ONGLETS
+const TOUS_ONGLETS = Object.keys(ONGLETS) as Onglet[]
 
 export class MahakimScraper {
   private browser: Browser | null = null
@@ -137,6 +150,19 @@ export class MahakimScraper {
     }
   }
 
+  /** Autre page du portail (procès-verbaux, exécutions) : même navigateur, page fermée à la fin. */
+  async avecPage<T>(chemin: string, lire: (page: Page) => Promise<T>): Promise<T> {
+    await this.ensureBrowser()
+    const page = await this.context!.newPage()
+    page.setDefaultTimeout(CONFIG.TIMEOUT_MS)
+    try {
+      await page.goto(CONFIG.SEARCH_URL.replace(/dossier-suivi$/, chemin), { waitUntil: 'domcontentloaded' })
+      return await lire(page)
+    } finally {
+      await page.close().catch(() => {})
+    }
+  }
+
   async close(): Promise<void> {
     if (this.context) {
       await this.context.close().catch(() => {})
@@ -166,11 +192,12 @@ export class MahakimScraper {
     numeroDossier: string,
     courAppel: string,
     tribunalPrimaire?: string,
+    onglets: Onglet[] = TOUS_ONGLETS,
   ): Promise<DossierData | null> {
     let derniereErreur: unknown
     for (let tentative = 1; tentative <= CONFIG.MAX_TENTATIVES; tentative++) {
       try {
-        const data = await this.scrapeDossierUneFois(numeroDossier, courAppel, tribunalPrimaire)
+        const data = await this.scrapeDossierUneFois(numeroDossier, courAppel, tribunalPrimaire, onglets)
         // Succès "complet" = au moins la carte d'identité OU des événements.
         if (data && (Object.keys(data.infosCarte).length > 0 || data.evenements.length > 0)) {
           return data
@@ -202,6 +229,7 @@ export class MahakimScraper {
     numeroDossier: string,
     courAppel: string,
     tribunalPrimaire?: string,
+    onglets: Onglet[] = TOUS_ONGLETS,
   ): Promise<DossierData | null> {
     await this.ensureBrowser()
     if (!this.context) throw new Error('Context non initialisé — appeler init() d\'abord')
@@ -404,7 +432,13 @@ export class MahakimScraper {
         parsed2 = this.parseHtml(html, numeroDossier, tribunalPrimaire ?? courAppel)
       }
 
-      return parsed2
+      // 6) Les autres onglets ne se chargent qu'au clic : ouverts l'un après l'autre, chacun lu dès sa réponse.
+      const panneaux: Partial<Record<Onglet, string>> = {}
+      for (const o of onglets) {
+        const p = await lireOnglet(page, ONGLETS[o].nom, ONGLETS[o].appel)
+        if (p) panneaux[o] = p
+      }
+      return { ...parsed2, ...lirePanneaux(panneaux) }
     } catch (error) {
       logger.error(`Erreur scraping dossier ${refDossier(numeroDossier)}:`, error)
       throw error // propagé pour déclencher le retry global
@@ -468,72 +502,13 @@ export class MahakimScraper {
       })
     })
 
-    // 3) لائحة الأطراف
-    const parties: DossierPartie[] = []
-    panelByTabText('لائحة الأطراف').find('tbody tr').each((_, tr) => {
-      const cells = $(tr).find('td')
-      if (cells.length < 6) return
-      parties.push({
-        qualite: clean($(cells[0]).text()),
-        nom: clean($(cells[1]).text()),
-        avocats: clean($(cells[2]).text()),
-        delegues: clean($(cells[3]).text()),
-        agents: clean($(cells[4]).text()),
-        representants: clean($(cells[5]).text()),
-      })
-    })
-
-    // 4) لائحة الخبرات
-    const expertises: string[] = []
-    const panelExp = panelByTabText('لائحة الخبرات')
-    const expVide = panelExp.find('td').text().includes('لا توجد خبرات')
-    if (!expVide) {
-      panelExp.find('tbody tr').each((_, tr) => {
-        if ($(tr).find('img[alt="image no_data"]').length) return
-        const txt = clean($(tr).text())
-        if (txt) expertises.push(txt)
-      })
-    }
-
-    // 5) عرائض الطعن
-    const recours: DossierRecours[] = []
-    panelByTabText('عرائض الطعن').find('tbody tr').each((_, tr) => {
-      const cells = $(tr).find('td')
-      if (cells.length < 7) return
-      recours.push({
-        type: clean($(cells[0]).text()),
-        partie: clean($(cells[1]).text()),
-        dateDepot: clean($(cells[2]).text()),
-        numero: clean($(cells[3]).text()),
-        numeroEnvoi: clean($(cells[4]).text()),
-        dateEnvoi: clean($(cells[5]).text()),
-        tribunal: clean($(cells[6]).text()),
-      })
-    })
-
-    // 6) الملفات المرتبطة
-    const dossiersLies: DossierLie[] = []
-    panelByTabText('الملفات المرتبطة (ابتدائي/استئنافي-تبليغ/تنفيذ)').find('tbody tr').each((_, tr) => {
-      const cells = $(tr).find('td')
-      if (cells.length < 4) return
-      dossiersLies.push({
-        type: clean($(cells[0]).text()),
-        numeroDossier: clean($(cells[1]).text()),
-        dateInscription: clean($(cells[2]).text()),
-        tribunal: clean($(cells[3]).text()),
-      })
-    })
-
     return {
       numeroDossier,
       tribunal,
       titreAffaire,
       infosCarte,
       evenements: evenements.reverse(),
-      parties,
-      expertises,
-      recours,
-      dossiersLies,
+      parties: [], expertises: [], recours: [], dossiersLies: [],
     }
   }
 
@@ -563,9 +538,12 @@ export class MahakimScraper {
   private async synchroniserSansVerrou(dossier: { id: string; numeroDossier: string; tribunal: string }): Promise<number> {
     const { courAppel, tribunalPrimaire } = resolveTribunalNames(dossier.tribunal, dossier.numeroDossier.split('/')[1])
     const cle = cleSync(dossier.numeroDossier, dossier.tribunal)
+    // Parties et expertises changent rarement : relues seulement si la fiche ne les a pas. Recours et dossiers liés : chaque fois.
+    const fiche = (await prisma.dossier.findUnique({ where: { id: dossier.id }, select: { rawData: true } }))?.rawData as Partial<DossierData> | null
+    const onglets: Onglet[] = fiche?.parties?.length ? ['recours', 'dossiersLies'] : TOUS_ONGLETS
     let data: DossierData | null
     try {
-      data = await this.scrapeDossier(dossier.numeroDossier, courAppel, tribunalPrimaire)
+      data = await this.scrapeDossier(dossier.numeroDossier, courAppel, tribunalPrimaire, onglets)
     } catch (e) {
       // Panne : ce dossier attend avant de repasser, et le coupe-circuit compte l'échec
       await noterEchecDossier(cle)
@@ -605,6 +583,8 @@ export class MahakimScraper {
           },
         }).catch(() => {}) // déjà signalé
       }
+      // Recours et dossiers liés : une panne ici ne doit pas faire perdre la lecture des actes
+      await majFiche(id, data).catch((e) => logger.error('Mise à jour de la fiche échouée:', e))
     }
     return total
   }
@@ -615,7 +595,7 @@ export class MahakimScraper {
    * (ex. jugement puis notification) faisaient perdre le second — donc un délai.
    */
   private async sauvegarderNouveaux(dossierId: string, evenements: EvenementBrut[]): Promise<number> {
-    const existants = await prisma.evenement.findMany({ where: { dossierId }, select: { texteArabe: true, datePublicationGreffe: true } })
+    const existants = await prisma.evenement.findMany({ where: { dossierId }, select: { id: true, texteArabe: true, datePublicationGreffe: true, dateAudience: true } })
     const jour = (d: Date) => d.toISOString().slice(0, 10)
     const connus = new Set(existants.map((e) => `${e.texteArabe}|${jour(e.datePublicationGreffe)}`))
     const textes = new Set(existants.map((e) => e.texteArabe))
@@ -626,6 +606,16 @@ export class MahakimScraper {
       connus.add(cle) // doublon dans la même page
       return true
     })
+    // Dossier d'appel sans audience connue jusqu'ici : la première est annoncée, même au premier import si elle est à venir
+    const enAppel = !existants.some((e) => e.dateAudience) && !!(await prisma.dossier.findFirst({ where: { id: dossierId, estCourAppel: true }, select: { id: true } }))
+    const premiere = enAppel ? evenements.filter((ev) => ev.dateAudience).sort((a, b) => a.dateAudience!.getTime() - b.dateAudience!.getTime()) : []
+    const aVenir = premiere.find((ev) => ev.dateAudience! >= new Date())
+    // Acte déjà enregistré dont la date d'audience manquait (publiée après coup, ou format pénal illisible jusqu'ici)
+    for (const e of existants) {
+      if (e.dateAudience) continue
+      const ev = evenements.find((x) => x.dateAudience && x.texteArabe === e.texteArabe && !x.dateInconnue && jour(x.datePublication) === jour(e.datePublicationGreffe))
+      if (ev) await prisma.evenement.update({ where: { id: e.id }, data: { dateAudience: ev.dateAudience, ...(ev === premiere[0] ? { premiereAudience: true } : {}), ...(ev === aVenir ? { estNouvel: true } : {}) } })
+    }
     if (!nouveaux.length) return 0
     // Premier import d'un dossier : l'historique n'est pas « مستجد » (sinon une alerte par acte ancien).
     // Les délais sont tout de même calculés pour chaque acte (estTraite: false).
@@ -637,7 +627,8 @@ export class MahakimScraper {
         dateAudience: ev.dateAudience,
         datePublicationGreffe: ev.datePublication,
         raw: ev.rawHtml ? { html: ev.rawHtml } : undefined,
-        estNouvel: !premierImport,
+        premiereAudience: ev === premiere[0],
+        estNouvel: !premierImport || ev === aVenir,
         estTraite: false,
       })),
     })
@@ -646,12 +637,59 @@ export class MahakimScraper {
   }
 }
 
+const propre = (s: string) => (s ?? '').replace(/\s+/g, ' ').trim()
+
+/** Lignes d'un tableau du portail (HTML d'un onglet), une cellule par colonne. La ligne « aucun résultat » est ignorée. */
+export function lignesTableau(html: string): string[][] {
+  const $ = cheerio.load(html)
+  return $('tbody tr').toArray()
+    .filter((tr) => !$(tr).find('img[alt="image no_data"]').length && !/^لا (?:توجد|يوجد)/.test(propre($(tr).text())))
+    .map((tr) => $(tr).find('td').toArray().map((td) => propre($(td).text())))
+    .filter((c) => c.some(Boolean))
+}
+
+/** Contenu des onglets ouverts au clic. */
+export function lirePanneaux(panneaux: Partial<Record<Onglet, string>>): Pick<DossierData, 'parties' | 'expertises' | 'recours' | 'dossiersLies' | 'lus'> {
+  const lignes = (o: Onglet) => (panneaux[o] ? lignesTableau(panneaux[o]!) : [])
+  return {
+    parties: lignes('parties').filter((c) => c.length >= 2).map(([qualite, nom, avocats = '', delegues = '', agents = '', representants = '']) => ({ qualite, nom, avocats, delegues, agents, representants })),
+    expertises: lignes('expertises').map((c) => c.filter(Boolean).join(' ')),
+    recours: lignes('recours').filter((c) => c.length >= 7).map(([type, partie, dateDepot, numero, numeroEnvoi, dateEnvoi, tribunal]) => ({ type, partie, dateDepot, numero, numeroEnvoi, dateEnvoi, tribunal })),
+    // Civil : type, numéro, date, tribunal. Pénal : numéro, date, tribunal (le tribunal dit alors si c'est l'appel)
+    dossiersLies: lignes('dossiersLies').filter((c) => c.length >= 3).map((c) => {
+      const [type, numeroDossier, dateInscription, tribunal] = c.length === 3 ? ['', ...c] : c
+      return { type, numeroDossier, dateInscription, tribunal }
+    }),
+    lus: { recours: panneaux.recours !== undefined, dossiersLies: panneaux.dossiersLies !== undefined },
+  }
+}
+
+/** Ouvre un onglet et renvoie son contenu ; null s'il n'existe pas, ou si sa réponse n'est pas arrivée (contenu alors inconnu). */
+export async function lireOnglet(page: Page, nom: string, appel: RegExp): Promise<string | null> {
+  const onglet = page.locator('a[role="tab"]', { hasText: nom }).first()
+  if (!(await onglet.count())) return null
+  const recu = page.waitForResponse((r) => appel.test(r.url()), { timeout: 8000 }).then((r) => r.finished().then(() => r.ok()), () => false)
+  await onglet.click({ timeout: 4000 }).catch(() => {})
+  const lire = async () => {
+    const id = await onglet.getAttribute('aria-controls')
+    return id ? page.evaluate((x) => (globalThis as any).document.getElementById(x)?.outerHTML ?? '', id) : ''
+  }
+  await sleep(500)
+  const dejaLa = await lire()
+  if (lignesTableau(dejaLa).length) return dejaLa // rempli sans nouvel appel réseau
+  const ok = await recu
+  await sleep(300) // affichage par le portail
+  const html = await lire()
+  // Tant que la réponse n'est pas là, le portail affiche « لا توجد » : sans réponse, seules de vraies lignes comptent
+  return html && (ok || lignesTableau(html).length) ? html : null
+}
+
 /**
  * Coche la case "هل تريد البحث بالمحاكم الابتدائية".
  * Essaie plusieurs façons de la localiser car le formcontrolname n'est pas fiable.
  * Retourne true si la case est cochée (vérifié), false sinon.
  */
-async function cocherCaseTribunauxPrimaires(page: Page): Promise<boolean> {
+export async function cocherCaseTribunauxPrimaires(page: Page): Promise<boolean> {
   const LABEL = 'البحث بالمحاكم الابتدائية' // fragment du label (sans "هل تريد")
 
   // Vérifie si une p-checkbox est cochée (classe p-highlight de PrimeNG).
@@ -722,11 +760,13 @@ async function cocherCaseTribunauxPrimaires(page: Page): Promise<boolean> {
 /**
  * Ouvre un p-dropdown PrimeNG et sélectionne l'option par texte.
  */
-async function selectPrimeDropdown(page: Page, optionText: string, role: 'ca' | 'tp'): Promise<boolean> {
+export async function selectPrimeDropdown(page: Page, optionText: string, role: 'ca' | 'tp' | { champ: string }): Promise<boolean> {
+  // Le panneau de la liste précédente se ferme avec une animation : ne pas lire ses options à la place des nôtres
+  await page.locator('.p-dropdown-panel').first().waitFor({ state: 'detached', timeout: 1500 }).catch(() => {})
   // Rôle explicite : deviner d'après le texte ratait « محكمة الإستئناف التجارية », « المحكمة التجارية », « المركز القضائي »
   const isCA = role === 'ca'
   const isTP = role === 'tp'
-  const formcontrol = isTP ? 'tribunaux_primaires' : 'tribunal'
+  const formcontrol = typeof role === 'object' ? role.champ : isTP ? 'tribunaux_primaires' : 'tribunal'
   const placeholderFragment = isCA ? 'محكمة الاستئناف' : 'المحكمة الابتدائية'
 
   let pDropdown: Locator
@@ -756,11 +796,13 @@ async function selectPrimeDropdown(page: Page, optionText: string, role: 'ca' | 
   }
 
   // Attendre qu'au moins une option soit rendue dans le panneau.
-  try {
-    await page.waitForSelector('.p-dropdown-item, li[role="option"]', { timeout: 8000 })
-  } catch {
-    logger.warn(`Aucun item trouvé dans le panneau pour: ${optionText}`)
-    return false
+  const options = () => page.waitForSelector('.p-dropdown-item, li[role="option"]', { timeout: 5000 }).then(() => true, () => false)
+  if (!(await options())) {
+    // Liste ouverte avant l'arrivée de ses valeurs : on la rouvre une fois
+    await page.keyboard.press('Escape').catch(() => {})
+    await openDropdownPanel(page, pDropdown, placeholderFragment ?? '')
+    // Toujours vide : panne du portail, et non juridiction inconnue
+    if (!(await options())) throw new EchecTechniqueMahakim('Liste vide sur mahakim')
   }
 
   // Sélection par ÉGALITÉ EXACTE du texte (pas de filtre, pas de correspondance
@@ -810,7 +852,7 @@ async function selectPrimeDropdown(page: Page, optionText: string, role: 'ca' | 
   return found as boolean
 }
 
-async function openDropdownPanel(page: Page, pDropdown: Locator, placeholderFragment: string): Promise<boolean> {
+export async function openDropdownPanel(page: Page, pDropdown: Locator, placeholderFragment: string): Promise<boolean> {
   for (const sel of ['.p-dropdown-label', '.p-dropdown-trigger', '.p-dropdown', 'input[role="combobox"]']) {
     const el = pDropdown.locator(sel).first()
     if (await el.count() > 0) {
@@ -882,7 +924,8 @@ export function parseDateMahakim(dateStr: string): Date | null {
   const normalized = dateStr
     .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
     .trim()
-  const match = normalized.match(/^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2}))?$/)
+  // Au pénal : « 12/01/2027 على الساعة 09:00 بالقاعة 5 »
+  const match = normalized.match(/^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(?:على الساعة\s*:?\s*)?(\d{1,2})\s*[:hس]\s*(\d{2}))?(?=\s|$)/)
   if (!match) return null
   const [, jour, mois, an, heure, minute] = match
   // Date seule : 00:00 UTC (convention de l'app, « sans heure »). Avec heure : c'est l'heure du

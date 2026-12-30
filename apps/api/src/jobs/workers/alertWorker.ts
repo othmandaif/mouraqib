@@ -54,6 +54,7 @@ export const deadlineWorker = new Worker(
       // Alertes « صدر حكم » / « جلسة جديدة » : n'étaient jamais créées (job jamais lancé)
       await alertService.traiterNouveauxEvenements()
       await battement('deadlines')
+      await alertService.rappelerSuivis().catch((e) => logger.error('Rappels des suivis:', e))
       await controleSecurite().catch((e) => logger.error('Contrôle de sécurité échoué:', e))
       await alerterFinsAbonnement().catch((e) => logger.error('Rappels abonnement:', e))
       await purgerComptesSupprimes().catch((e) => logger.error('Purge comptes:', e))

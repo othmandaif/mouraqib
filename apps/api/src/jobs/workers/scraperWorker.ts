@@ -3,6 +3,7 @@ import { pauseRestante } from '../../services/scraper/santeMahakim'
 import { redisConnection, nlpQueue } from '../queues'
 import { MahakimScraper } from '../../services/scraper/mahakimScraper'
 import { planifierScraping } from '../../services/scraper/planificateur'
+import { lireSuivi, planifierSuivis } from '../../services/suivis/lecture'
 import { logger } from '../../utils/logger'
 import { AlertService } from '../../services/alerts/alertService'
 import { battement } from '../../services/deadlines/controleSecurite'
@@ -32,11 +33,12 @@ export const scraperWorker = new Worker(
     // Planification : ne scrape rien elle-même, met les dossiers dus en file (un job par dossier)
     if (job.name === 'planifier' || job.name === 'scrape-all') {
       await planifierScraping({ force: !!job.data?.force || job.name === 'scrape-all', userId: job.data?.userId })
+      if (!job.data?.userId) await planifierSuivis().catch((e) => logger.error('Planification des suivis:', e))
       await battement('scraper')
       return
     }
 
-    if (job.name === 'scrape-dossier') {
+    if (job.name === 'scrape-dossier' || job.name === 'lire-suivi') {
       // mahakim en panne (coupe-circuit) : le job retourne en file sans compter d'essai, le robot attend
       const pause = await pauseRestante()
       if (pause > 0) {
@@ -44,6 +46,7 @@ export const scraperWorker = new Worker(
         throw Worker.RateLimitError()
       }
       await navigateurPret()
+      if (job.name === 'lire-suivi') { await lireSuivi(job.data.suiviId, scraper); return }
       // Passage planifié : ignoré si le dossier a été lu il y a moins de 15 min
       const n = await scraper.scraperUnDossier(job.data.dossierId, job.data?.planifie ? 15 * 60_000 : 0)
       if (n > 0) {

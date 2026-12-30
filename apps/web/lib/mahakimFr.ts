@@ -98,6 +98,9 @@ const ACTES: Regle[] = [
   [/^(?:إيداع|وضع) تقرير(?: ال)?خبرة|^إيداع تقرير الخبرة|^إيداع تقرير الخبير/, 'Dépôt du rapport d’expertise'],
   [/^(?:ندب|تعيين|انتداب) (?:ال)?خبير(?: فني)?/, 'Désignation d’un expert'], [/^(?:إحالة على الخبرة|أمر بخبرة|الأمر بإجراء خبرة|إجراء خبرة)/, 'Expertise ordonnée'],
   [/^(?:إجراء )?بحث/, 'Enquête'], [/^(?:إجراء )?معاينة/, 'Constat sur les lieux'],
+  // Actes que nous écrivons nous-mêmes d'après la fiche (API : services/dossiers/liens.ts)
+  [/^فتح ملف الاستئناف/, 'Dossier d’appel ouvert'], [/^فتح ملف نقض/, 'Dossier de cassation ouvert'], [/^فتح ملف تبليغ/, 'Dossier de notification ouvert'], [/^فتح ملف تنفيذ/, 'Dossier d’exécution ouvert'], [/^فتح ملف مرتبط/, 'Dossier lié ouvert'],
+  [/^وضعت عريضة (?:ال)?[إا]ستئناف/, 'Appel interjeté'], [/^وضعت عريضة (?:ال)?(?:طعن بال)?نقض/, 'Pourvoi en cassation'], [/^وضعت عريضة/, 'Recours déposé'],
   [/^تسجيل (?:المقال|الدعوى|الطلب|العريضة)|^إيداع المقال/, 'Enregistrement de la requête'], [/^تسجيل الملف|^فتح الملف|^افتتاح الملف/, 'Ouverture du dossier'],
   [/^أداء الرسوم القضائية/, 'Paiement des taxes judiciaires'],
   [/^(?:تعيين|إحالة على|إحالة الملف على) (?:القاضي|قاض)(?: ال?مقرر)?/, 'Désignation du juge rapporteur'], [/^(?:تعيين|إحالة على|إحالة الملف على) (?:المستشار|مستشار)(?: ال?مقرر)?/, 'Désignation du conseiller rapporteur'],

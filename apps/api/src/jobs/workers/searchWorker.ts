@@ -2,6 +2,7 @@ import { Worker, Job } from 'bullmq'
 import { redisConnection, searchResultKey } from '../queues'
 import { MahakimScraper } from '../../services/scraper/mahakimScraper'
 import { JuridictionIntrouvable } from '../../services/juridictions/referentiel'
+import { lireServices } from '../../services/suivis/lecture'
 import { logger, refDossier } from '../../utils/logger'
 
 // Une seule instance de scraper réutilisée (browser persistant) — clé de la performance.
@@ -20,8 +21,12 @@ interface SearchJobData {
 
 export const searchWorker = new Worker(
   'search',
-  async (job: Job<SearchJobData>) => {
-    const { anneeDossier, codeRole, numeroDossier, courAppel, tribunalPrimaire } = job.data
+  async (job: Job) => {
+    if (job.name === 'services-police') {
+      if (!scraper['browser']) await scraper.init()
+      return lireServices(job.data, scraper)
+    }
+    const { anneeDossier, codeRole, numeroDossier, courAppel, tribunalPrimaire } = job.data as SearchJobData
     const numComplet = `${anneeDossier}/${codeRole}/${numeroDossier}`
 
     if (!scraper['browser']) {
@@ -47,6 +52,7 @@ export const searchWorker = new Worker(
           expertises: data.expertises,
           recours: data.recours,
           dossiersLies: data.dossiersLies,
+          lus: data.lus,
         }
         logger.info(`Recherche live OK pour ${refDossier(numComplet)}: ${data.evenements.length} événements`)
       }

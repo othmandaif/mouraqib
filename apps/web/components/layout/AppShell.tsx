@@ -24,7 +24,7 @@ import { TONS, type Ton } from '@/components/ui/Visuels'
 import { useReglage } from '@/components/aide/confort'
 import {
   Home, FolderOpen, Clock, Bell, Calendar, Menu, X, Sparkles, FileText, SlidersHorizontal, LogOut, Search, Users, Inbox, Wallet, Activity, ShieldCheck,
-  Contact, LayoutDashboard, KanbanSquare, BookUser, GraduationCap, Handshake, Receipt, Lock, Plus, ChevronRight, ChevronLeft, Newspaper, HelpCircle } from 'lucide-react'
+  Contact, LayoutDashboard, KanbanSquare, BookUser, GraduationCap, Handshake, Receipt, Lock, Plus, ChevronRight, ChevronLeft, Newspaper, HelpCircle, ClipboardCheck } from 'lucide-react'
 
 interface AppShellProps { children: React.ReactNode }
 
@@ -35,6 +35,7 @@ const NAV: { section?: string; items: NavItem[] }[] = [
     { href: '/dossiers', label: 'الملفات', Icon: FolderOpen, ton: 'menthe', badge: 'dossiers' },
     { href: '/echeances', label: 'الآجال', Icon: Clock, ton: 'ambre', badge: 'deadlines' },
     { href: '/calendrier', label: 'الأجندة', Icon: Calendar, ton: 'bleu' },
+    { href: '/suivis', label: 'المحاضر والتنفيذ', Icon: ClipboardCheck, ton: 'bleu' },
     { href: '/alertes', label: 'التنبيهات', Icon: Bell, badge: 'alertes' },
   ] },
   // Rédaction : outil de travail (modèles, documents enregistrés), l'IA n'en est qu'une aide ; même nom que le titre de la page

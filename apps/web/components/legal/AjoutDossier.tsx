@@ -190,7 +190,7 @@ export function AjoutDossier({ titre = tr('أضيفوا ملفاً'), sousTitre 
             ...commun,
             titreAffaire: titreAffaire || undefined,
             evenements: resultat!.evenements,
-            rawData: { infosCarte: resultat!.infosCarte, parties: resultat!.parties, expertises: resultat!.expertises, recours: resultat!.recours, dossiersLies: resultat!.dossiersLies },
+            rawData: { infosCarte: resultat!.infosCarte, parties: resultat!.parties, expertises: resultat!.expertises, recours: resultat!.recours, dossiersLies: resultat!.dossiersLies, lus: resultat!.lus },
           }),
       })
       feter()
@@ -202,6 +202,20 @@ export function AjoutDossier({ titre = tr('أضيفوا ملفاً'), sousTitre 
     } finally {
       setSubmitting(false)
     }
+  }
+
+  // Création rapide : le numéro, le tribunal et la qualité du client suffisent ; mahakim donne les parties et le parcours ensuite
+  const ajouterVite = async () => {
+    if (!peutChercher) { setErreur(tr('اكتبوا رقم الملف واختاروا المحكمة أولاً.')); return }
+    if (role === 'INCONNU') { setErreur(tr('اختاروا صفة موكلكم (مدعٍ أو مدعى عليه): هي التي تحدد آجالكم.')); return }
+    setErreur(''); setExistant(null); setSubmitting(true)
+    try {
+      const d = await apiFetch<{ id: string }>('/dossiers', { method: 'POST', body: JSON.stringify({ anneeDossier: annee, codeRole, numeroDossier: numero, courAppel, tribunalPrimaire: tribunalPrimaire || undefined, roleClient: role, typeProcedure: typeProcedure || undefined, saisieManuelle: true }) })
+      feter(); onAjoute(d.id)
+    } catch (err: any) {
+      if (err?.status === 409 && err?.data?.dossierId) { setExistant(err.data.dossierId); setErreur(tr('هذا الملف مضاف من قبل في حسابكم.')) }
+      else setErreur(erreurAr(err.message))
+    } finally { setSubmitting(false) }
   }
 
   const recommencer = () => { abort.current?.abort(); setResultat(null); setSearching(false); setManuel(false); setExistant(null) }
@@ -396,8 +410,8 @@ export function AjoutDossier({ titre = tr('أضيفوا ملفاً'), sousTitre 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', borderTop: '1px solid #EEEAE1', paddingTop: 22 }}>
             {/* Toujours cliquable : un champ manquant est expliqué au clic (un bouton grisé ne dit pas pourquoi) */}
             <button className="mp-action" type="submit" disabled={searching} style={BTN_P}>{tr('البحث في محاكم')}</button>
-            {/* M-04 : un dossier pas encore publié peut entrer tout de suite, sans attendre l'échec d'une recherche */}
-            <button type="button" disabled={searching} onClick={() => { if (!peutChercher) { setErreur(tr('اكتبوا رقم الملف واختاروا المحكمة أولاً.')); return } if (role === 'INCONNU') { setErreur(tr('اختاروا صفة موكلكم (مدعٍ أو مدعى عليه): هي التي تحدد آجالكم.')); return } setErreur(''); setManuel(true) }} style={{ ...BTN_S, border: 0, background: 'transparent', color: '#3B4A47', padding: '0 8px' }}>{tr('إضافة يدوية دون بحث')}</button>
+            {/* Création rapide, et dossier pas encore publié (M-04) : enregistré tout de suite, lu sur mahakim ensuite */}
+            <button type="button" disabled={submitting} aria-busy={submitting} onClick={ajouterVite} style={BTN_S}><Attente actif={submitting} texte={tr('جارٍ الإضافة…')} sombre>{tr('إضافة سريعة دون انتظار')}</Attente></button>
             {onAnnuler && <button type="button" onClick={onAnnuler} style={BTN_S}>{tr('إلغاء')}</button>}
             <span style={{ fontSize: 13, color: '#5E6B67' }}>{tr('نقرأ المعطيات العمومية للملف فقط، دون حسابكم على البوابة.')}</span>
           </div>

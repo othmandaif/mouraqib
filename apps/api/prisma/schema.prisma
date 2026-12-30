@@ -84,6 +84,7 @@ model User {
   rapportsIA      RapportIA[]
   actionsIA       ActionAssistant[]
   fiche           FicheAvocat?
+  suivis          Suivi[]
 
   @@index([email])
   @@index([cabinetId])
@@ -224,12 +225,116 @@ model Dossier {
   pieces        PieceDossier[]
   notes         NoteDossier[]
   partage       PartageDossier?
+  suites        LienDossier[]   @relation("origine") // appel, exécution… nés de ce dossier
+  origines      LienDossier[]   @relation("suite")
+  suivis        Suivi[]
 
   @@unique([anneeDossier, codeRole, numeroDossier, tribunal, userId])
   @@index([userId])
   @@index([numeroDossier])
   @@index([userId, estActif])
   @@index([clientId])
+}
+
+/// Deux dossiers du cabinet liés : `suite` est né de `origine` (appel, exécution…) ; CONNEXE : sans ordre.
+model LienDossier {
+  id        String     @id @default(cuid())
+  origineId String
+  origine   Dossier    @relation("origine", fields: [origineId], references: [id], onDelete: Cascade)
+  suiteId   String
+  suite     Dossier    @relation("suite", fields: [suiteId], references: [id], onDelete: Cascade)
+  nature    NatureLien
+  createdAt DateTime   @default(now())
+
+  @@unique([origineId, suiteId])
+  @@index([suiteId])
+}
+
+enum NatureLien {
+  APPEL // استئناف
+  CASSATION // نقض
+  NOTIFICATION // تبليغ
+  EXECUTION // تنفيذ
+  CONNEXE // مرتبط
+}
+
+/// Ce que la lecture de mahakim ne couvre pas, tenu par l'avocat étape par étape, avec rappel : procès-verbal de la
+/// police judiciaire jusqu'au numéro du dossier, exécution contre une compagnie d'assurance jusqu'au paiement.
+model Suivi {
+  id              String      @id @default(cuid())
+  type            TypeSuivi
+  statut          StatutSuivi
+  numero          String? // PV : رقم المحضر ; assurance : رقم ملف التنفيذ
+  // PV
+  service         String? // مصلحة الضابطة القضائية, libellé exact de mahakim s'il a été choisi dans sa liste
+  typePolice      Int? // position du type (الأمن الوطني…) dans la liste de mahakim
+  datePv          DateTime?
+  // Assurance
+  compagnie       String?
+  numeroInaba     String? // رقم الإنابة
+  montantCentimes Int? // montant à recevoir
+  courAppel       String?
+  tribunal        String?
+  objet           String?
+
+  // Lecture quotidienne sur mahakim quand les champs suffisent (services/suivis/lecture.ts)
+  luAt DateTime? // dernière réponse de mahakim, même « introuvable »
+  lu   Json? // ce qu'il montrait ; null = jamais trouvé
+
+  // Relance de l'avocat tant que le suivi est ouvert ; repart après chaque étape. 0 = jamais
+  rappelJours Int       @default(15)
+  rappelAt    DateTime?
+
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clientId  String?
+  client    Client?  @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  // PV : le dossier ouvert au tribunal ; assurance : le dossier du jugement
+  dossierId String?
+  dossier   Dossier? @relation(fields: [dossierId], references: [id], onDelete: SetNull)
+
+  etapes    EtapeSuivi[]
+  alertes   Alerte[]
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  @@index([userId, type])
+  @@index([dossierId])
+  @@index([rappelAt])
+}
+
+model EtapeSuivi {
+  id              String      @id @default(cuid())
+  suiviId         String
+  suivi           Suivi       @relation(fields: [suiviId], references: [id], onDelete: Cascade)
+  statut          StatutSuivi
+  date            DateTime
+  note            String?
+  montantCentimes Int? // paiement reçu de l'assurance (partiel possible)
+  reference       String? // n° du chèque ou du virement
+  auto            Boolean     @default(false) // lue sur mahakim
+  createdAt       DateTime    @default(now())
+
+  @@index([suiviId, date])
+}
+
+enum TypeSuivi {
+  PV
+  ASSURANCE
+}
+
+enum StatutSuivi {
+  PV_ENQUETE // البحث جارٍ لدى الضابطة القضائية
+  PV_PARQUET // أُحيل على النيابة العامة
+  PV_DOSSIER // فُتح ملف بالمحكمة
+  PV_CLASSE // حُفظ المحضر
+  EXE_PREPARATION // تحضير طلب التنفيذ
+  EXE_DEPOSEE // فُتح ملف التنفيذ
+  EXE_NOTIFIEE // بُلّغت شركة التأمين
+  EXE_DIFFICULTE // امتناع أو صعوبة
+  EXE_CONSIGNEE // وُضع المبلغ بصندوق المحكمة
+  EXE_PAYEE // توصلنا بالمبلغ
+  EXE_REMISE // سُلّم المبلغ للموكل
 }
 
 enum RoleClient {
@@ -292,6 +397,9 @@ model Evenement {
   // Tant qu'elle manque, les délais du jugement restent « en attente de notification » (aucune date inventée).
   dateNotification DateTime?
   resultat         ResultatJugement? // pour le client : favorable → l'appel est celui de l'adversaire
+
+  // Dossier d'appel : l'acte qui fixe sa toute première audience (annoncé à part)
+  premiereAudience Boolean @default(false)
 
   // Métadonnées
   estNouvel Boolean @default(true)
@@ -402,6 +510,8 @@ model Alerte {
   evenement   Evenement? @relation(fields: [evenementId], references: [id])
   echeanceId  String?
   echeance    Echeance?  @relation(fields: [echeanceId], references: [id])
+  suiviId     String?
+  suivi       Suivi?     @relation(fields: [suiviId], references: [id], onDelete: Cascade)
 
   canal      CanalAlerte
   typeAlerte TypeAlerte
@@ -443,6 +553,7 @@ enum TypeAlerte {
   RENVOI_DETECTE // Audience renvoyée (évite déplacement)
   NOUVEAU_DELAI // Un délai vient de s'ouvrir
   RAPPEL_DELAI // Rappel demandé par l'avocat (« ذكّروني يوم … »)
+  SUIVI // Relance d'un suivi tenu par l'avocat (PV, exécution d'assurance)
   RAPPORT_SYNC // Échec de synchronisation mahakim
   ABONNEMENT // Fin de période offerte / payée proche
 }
@@ -728,6 +839,7 @@ model Client {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  suivis    Suivi[]
 
   @@index([userId])
   @@index([cabinetId])

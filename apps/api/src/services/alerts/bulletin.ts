@@ -1,4 +1,5 @@
-import type { TypeEvenement } from '@prisma/client'
+import { NOM_STATUT } from '../suivis/etapes'
+import type { StatutSuivi, TypeEvenement, TypeSuivi } from '@prisma/client'
 import { dernierJourOuvrable, fuseauMaroc, joursCalendaires } from '../../utils/dateMaroc'
 import { nbAr } from '../../utils/nombreAr'
 import { cssPolices } from '../facturation/documentFacture'
@@ -17,7 +18,9 @@ export interface Nouvelle {
   /** Délai à agir sous 48 h. */
   urgent?: boolean
   echeance?: { description: string; dateLimite: Date; camp: string } | null
-  evenement?: { typeEvenement: TypeEvenement | null; dateAudience: Date | null; dateNotification: Date | null } | null
+  evenement?: { typeEvenement: TypeEvenement | null; dateAudience: Date | null; dateNotification: Date | null; premiereAudience?: boolean } | null
+  /** Procès-verbal ou exécution (`dossierId` = son identifiant, `numero` = son numéro). `statut` : étape lue sur mahakim ; sans lui, simple relance. */
+  suivi?: { type: TypeSuivi; statut?: StatutSuivi }
 }
 export interface Bulletin {
   urgent: boolean
@@ -28,20 +31,21 @@ export interface Bulletin {
   params: string[]
 }
 
-type Genre = 'delai' | 'verif' | 'jugement' | 'audience' | 'acte' | 'surveiller'
-const ORDRE: Genre[] = ['delai', 'verif', 'jugement', 'audience', 'acte', 'surveiller']
-const EMOJI: Record<Genre, string> = { delai: '⏳', verif: '⚠️', jugement: '⚖️', audience: '📅', acte: '📄', surveiller: '👁️' }
+type Genre = 'delai' | 'verif' | 'jugement' | 'audience' | 'suivi' | 'acte' | 'surveiller'
+const ORDRE: Genre[] = ['delai', 'verif', 'jugement', 'audience', 'suivi', 'acte', 'surveiller']
+const EMOJI: Record<Genre, string> = { delai: '⏳', verif: '⚠️', jugement: '⚖️', audience: '📅', suivi: '🔎', acte: '📄', surveiller: '👁️' }
 const COULEUR: Record<Genre, { fond: string; texte: string }> = {
   delai: { fond: '#FDF1DC', texte: '#7A4E06' }, verif: { fond: '#FDF1DC', texte: '#7A4E06' }, jugement: { fond: '#E3F0EC', texte: '#0E5A4E' }, audience: { fond: '#EAF0F5', texte: '#22476A' },
-  acte: { fond: '#E3F0EC', texte: '#0E5A4E' }, surveiller: { fond: '#F1EFEA', texte: '#4D5B57' },
+  suivi: { fond: '#FDF1DC', texte: '#7A4E06' }, acte: { fond: '#E3F0EC', texte: '#0E5A4E' }, surveiller: { fond: '#F1EFEA', texte: '#4D5B57' },
 }
 const ROUGE = { fond: '#FBEAE7', texte: '#9B2C20' }
-// Tracés lucide (Clock, TriangleAlert, Gavel, CalendarDays, FileText, Eye)
+// Tracés lucide (Clock, TriangleAlert, Gavel, CalendarDays, Search, FileText, Eye)
 const TRACE: Record<Genre, string> = {
   delai: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
   verif: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/>',
   jugement: '<path d="m14 13-8.4 8.4a1 1 0 0 1-3-3L11 10"/><path d="m16 16 6-6"/><path d="m8 8 6-6"/><path d="m9 7 8 8"/><path d="m21 11-8-8"/>',
   audience: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M8 2v4M16 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/>',
+  suivi: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
   acte: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v5h6M8 13h8M8 17h6"/>',
   surveiller: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7"/><circle cx="12" cy="12" r="3"/>',
 }
@@ -73,7 +77,20 @@ function dans(j: number, fr: boolean): string {
 
 interface Ligne { genre: Genre; titre: string; detail: string; dossier: string; delai?: string; urgent?: boolean }
 
+/** Suivi à vérifier, ou nouvelle étape lue sur mahakim : [titre, détail]. Même texte sur WhatsApp, par e-mail et dans l'application. */
+export function texteSuivi(type: TypeSuivi, numero: string | null, fr: boolean, statut?: StatutSuivi): [string, string] {
+  const n = numero ? ` ${ltr(numero)}` : ''
+  if (statut) return [`${type === 'PV' ? (fr ? 'Procès-verbal' : 'محضر') : fr ? 'Exécution assurance' : 'تنفيذ على شركة التأمين'}${n}${fr ? ' :' : ':'} ${NOM_STATUT[statut][fr ? 1 : 0]}`, fr ? 'Du nouveau lu sur mahakim.' : 'مستجد على محاكم.']
+  return type === 'PV'
+    ? fr ? [`Procès-verbal${n} à vérifier`, 'Regardez sur mahakim.ma ou au parquet si un dossier a été ouvert, puis notez-le.'] : [`محضر${n} يحتاج مراجعة`, 'تحققوا على mahakim.ma أو لدى النيابة العامة هل فُتح ملف، ثم سجّلوا النتيجة.']
+    : fr ? [`Exécution assurance${n} à relancer`, 'Vérifiez où en est le paiement, puis notez l’étape.'] : [`تنفيذ على شركة التأمين${n} يحتاج متابعة`, 'تحققوا أين وصل الأداء، ثم سجّلوا المرحلة.']
+}
+
 function ligne(n: Nouvelle, fr: boolean): Ligne {
+  if (n.suivi) {
+    const [titre, detail] = texteSuivi(n.suivi.type, n.numero || null, fr, n.suivi.statut)
+    return { genre: 'suivi', titre, detail, dossier: '' }
+  }
   const dossier = `${fr ? 'Dossier' : 'ملف'} ${ltr(numeroCourt(n.numero))} · ${n.tribunal}`
   if (n.echeance) {
     const e = { ...n.echeance, description: n.echeance.description.split(/\s+[—-]\s+/)[0] }, limite = e.dateLimite, adverse = e.camp === 'SURVEILLER'
@@ -95,7 +112,7 @@ function ligne(n: Nouvelle, fr: boolean): Ligne {
   const acte = type ? ACTES[type]?.[fr ? 1 : 0] : undefined
   if (e?.dateAudience) {
     const avecHeure = e.dateAudience.getUTCHours() !== 0 || e.dateAudience.getUTCMinutes() !== 0 // 00:00 UTC = date sans heure
-    return { genre: 'audience', titre: `${fr ? 'Audience' : 'جلسة'} ${jour(e.dateAudience, fr)}${avecHeure ? (fr ? ` à ${heure(e.dateAudience)}` : ` على ${ltr(heure(e.dateAudience))}`) : ''}`, detail: acte ?? '', dossier }
+    return { genre: 'audience', titre: `${e.premiereAudience ? (fr ? 'Première audience en appel' : 'أول جلسة استئنافية') : fr ? 'Audience' : 'جلسة'} ${jour(e.dateAudience, fr)}${avecHeure ? (fr ? ` à ${heure(e.dateAudience)}` : ` على ${ltr(heure(e.dateAudience))}`) : ''}`, detail: acte ?? '', dossier }
   }
   return { genre: 'acte', titre: acte ?? (fr ? 'Nouvel acte' : 'إجراء جديد'), detail: '', dossier }
 }
@@ -111,6 +128,7 @@ const COMPTE: Record<Genre, [(n: number) => string, (n: number) => string]> = {
   delai: [(n) => nbAr(n, 'أجل', 'أجلان', 'آجال', 'أجلاً'), (n) => s(n, 'délai', 'délais')],
   jugement: [(n) => nbAr(n, 'حكم', 'حكمان', 'أحكام', 'حكماً'), (n) => s(n, 'décision', 'décisions')],
   audience: [(n) => (n === 1 ? 'جلسة واحدة' : nbAr(n, 'جلسة', 'جلستان', 'جلسات', 'جلسةً')), (n) => s(n, 'audience', 'audiences')],
+  suivi: [(n) => nbAr(n, 'متابعة', 'متابعتان', 'متابعات', 'متابعةً'), (n) => s(n, 'suivi', 'suivis')],
   acte: [(n) => nbAr(n, 'إجراء', 'إجراءان', 'إجراءات', 'إجراءً'), (n) => s(n, 'acte', 'actes')],
   surveiller: [(n) => `${nbAr(n, 'أجل', 'أجلان', 'آجال', 'أجلاً')} للخصم`, (n) => s(n, 'délai adverse', 'délais adverses')],
 }
@@ -139,8 +157,9 @@ export function composerBulletin(p: { langue: Langue; nouvelles: Nouvelle[]; aud
 
   const dossiers = new Set(p.nouvelles.map((n) => n.dossierId))
   const web = process.env.WEB_URL || 'https://malafipro.com'
-  const url = `${web}${!triees.length ? '/dossiers?onglet=nonverifies' : dossiers.size === 1 && !nonVerifies ? `/dossiers/${p.nouvelles[0].dossierId}` : nb === nbUrgents ? '/echeances' : '/alertes'}`
-  const lien = `👉 ${dossiers.size === 1 && !nonVerifies ? (fr ? 'Ouvrir le dossier' : 'فتح الملف') : fr ? 'Voir le détail' : 'عرض التفاصيل'}\n${url}`
+  const suivis = p.nouvelles.filter((n) => n.suivi)
+  const url = suivis.length && suivis.length === nb ? `${web}/suivis?type=${suivis[0].suivi!.type}` : `${web}${!triees.length ? '/dossiers?onglet=nonverifies' : dossiers.size === 1 && !nonVerifies && !suivis.length ? `/dossiers/${p.nouvelles[0].dossierId}` : nb === nbUrgents ? '/echeances' : '/alertes'}`
+  const lien = `👉 ${dossiers.size === 1 && !nonVerifies && !suivis.length ? (fr ? 'Ouvrir le dossier' : 'فتح الملف') : fr ? 'Voir le détail' : 'عرض التفاصيل'}\n${url}`
 
   const entete = `${urgent ? '🔴' : '🔔'} *${titre}*`
   const corps = !triees.length ? [verifDetail] : lignes.slice(0, MAX_TEXTE).map((l) => [`${EMOJI[l.genre]} *${l.titre}*`, l.dossier, l.detail].filter(Boolean).join('\n'))

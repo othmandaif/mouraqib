@@ -6,6 +6,7 @@ import JSZip from 'jszip'
 import { prisma } from '../../utils/prisma'
 import { jourMaroc } from '../../utils/dateMaroc'
 import { cheminAbsolu, TYPES_PIECES, type MimePiece } from '../pieces/stockage'
+import { NOM_STATUT } from '../suivis/etapes'
 
 /**
  * Copie complète des données d'un compte, dans une archive : tableaux lisibles dans Excel, données brutes (donnees.json) et
@@ -76,7 +77,7 @@ export async function archiveCompte(userId: string, partie = 1): Promise<NodeJS.
 }
 
 async function ajouterTableaux(zip: JSZip, userId: string): Promise<void> {
-  const [compte, dossiers, documents, conversations, clients, factures, reglements, memoire, notes, pieces, tribunaux] = await Promise.all([
+  const [compte, dossiers, documents, conversations, clients, factures, reglements, memoire, notes, pieces, tribunaux, suivis, liens] = await Promise.all([
     prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true, nom: true, prenom: true, telephone: true, whatsappNumero: true, createdAt: true, preferences: true, langue: true } }),
     prisma.dossier.findMany({ where: { userId }, include: { evenements: { orderBy: { datePublicationGreffe: 'asc' } }, echeances: { orderBy: { dateLimite: 'asc' } }, client: { select: { nom: true } } }, orderBy: { createdAt: 'asc' } }),
     prisma.document.findMany({ where: { userId } }),
@@ -88,6 +89,8 @@ async function ajouterTableaux(zip: JSZip, userId: string): Promise<void> {
     prisma.noteDossier.findMany({ where: { userId }, include: { dossier: { select: { numeroDossier: true } } }, orderBy: { createdAt: 'asc' } }),
     prisma.pieceDossier.findMany({ where: { dossier: { userId } }, select: { id: true, dossierId: true, nom: true, mime: true, taille: true, texte: true, createdAt: true } }),
     prisma.tribunal.findMany({ select: { code: true, nom: true, nomAr: true } }),
+    prisma.suivi.findMany({ where: { userId }, include: { etapes: { orderBy: { date: 'asc' } }, client: { select: { nom: true } }, dossier: { select: { numeroDossier: true } } }, orderBy: { createdAt: 'asc' } }),
+    prisma.lienDossier.findMany({ where: { origine: { userId } }, select: { nature: true, origine: { select: { numeroDossier: true } }, suite: { select: { numeroDossier: true } } } }),
   ])
   const fr = compte.langue === 'fr'
   const trib = new Map(tribunaux.map((t) => [t.code, (fr ? t.nom : t.nomAr) || t.code]))
@@ -110,5 +113,7 @@ async function ajouterTableaux(zip: JSZip, userId: string): Promise<void> {
     reglements.map((r) => [r.date, r.client.nom, dh(r.montantCentimes), MODE[r.mode][fr ? 0 : 1], r.reference, r.facture?.numero]))
   feuille('notes', 'الملاحظات والمهام', ['Date', 'Dossier', 'Texte', 'Tâche prévue le', 'Faite le'], ['التاريخ', 'رقم الملف', 'النص', 'موعد المهمة', 'أُنجزت يوم'],
     notes.map((n) => [n.createdAt, n.dossier?.numeroDossier, n.texte, n.echeance, n.faiteAt]))
-  zip.file('donnees.json', JSON.stringify({ exporteLe: new Date(), compte, dossiers, documents, conversations, clients, factures, reglements, memoire, notes, pieces }, null, 2))
+  feuille('proces-verbaux-et-executions', 'المحاضر وتنفيذ التأمين', ['Type', 'Numéro', 'Dossier', 'Client', 'Compagnie ou service', 'Date', 'Étape', 'Note', 'Reçu (DH)', 'Référence'], ['النوع', 'الرقم', 'رقم الملف', 'الموكل', 'الشركة أو المصلحة', 'التاريخ', 'المرحلة', 'ملاحظة', 'المبلغ المتوصل به (درهم)', 'المرجع'],
+    suivis.flatMap((s) => s.etapes.map((e) => [s.type === 'PV' ? (fr ? 'Procès-verbal' : 'محضر') : (fr ? 'Assurance' : 'تأمين'), s.numero, s.dossier?.numeroDossier, s.client?.nom, s.compagnie ?? s.service, e.date, NOM_STATUT[e.statut][fr ? 1 : 0], e.note, e.montantCentimes == null ? null : dh(e.montantCentimes), e.reference])))
+  zip.file('donnees.json', JSON.stringify({ exporteLe: new Date(), compte, dossiers, documents, conversations, clients, factures, reglements, memoire, notes, pieces, suivis, liens }, null, 2))
 }

@@ -9,13 +9,15 @@ import { useToast } from '@/components/Toast'
 import { joursRestants, fmtJM, heure, unitJours, titreDelai, titreCourt, JOUR_MS } from '@/components/legal/DeadlineCard'
 import { useEnvoi, Attente } from '@/components/ui/Chargement'
 import { motDossiers, t as tr } from '@/lib/langue'
+import { NOM_ETAPE, type StatutSuivi } from '@/lib/suivis'
 import { acteLisible, partiesLisibles } from '@/lib/mahakimFr'
 
 export interface Alerte {
   id: string; canal: 'IN_APP' | 'WHATSAPP'; typeAlerte: string; message: string; messageAr?: string | null; statut: string; luAt: string | null; createdAt: string
   dossier?: { id: string; numeroDossier: string; tribunal: string; titreAffaire: string | null } | null
   echeance?: { id: string; descriptionAr: string | null; description: string; dateLimite: string; camp: 'AGIR' | 'SURVEILLER'; typeDelai: string } | null
-  evenement?: { id: string; typeEvenement: string | null; natureJugement: string | null; dateAudience: string | null; texteArabe?: string; dateNotification?: string | null } | null
+  evenement?: { id: string; typeEvenement: string | null; natureJugement: string | null; dateAudience: string | null; texteArabe?: string; dateNotification?: string | null; premiereAudience?: boolean } | null
+  suivi?: { id: string; type: 'PV' | 'ASSURANCE'; numero: string | null } | null
 }
 
 export const ICONE = { jugement: { I: Gavel, bg: '#FBEAE7', fg: '#9B2C20' }, delai: { I: Clock, bg: '#FDF1DC', fg: '#7A4E06' }, adverse: { I: Eye, bg: '#F1EFEA', fg: '#4D5B57' }, audience: { I: CalendarDays, bg: '#E3F0EC', fg: '#0B4A40' }, sync: { I: RefreshCw, bg: '#FBEAE7', fg: '#9B2C20' }, digest: { I: MessageCircle, bg: '#E3F0EC', fg: '#0B4A40' }, autre: { I: Bell, bg: '#E3F0EC', fg: '#0B4A40' } }
@@ -91,6 +93,21 @@ export function useContenuAlerte(marquerLu: (a: Alerte) => void) {
         </span>,
       }
     }
+    if (a.typeAlerte === 'SUIVI') {
+      const pv = a.suivi?.type === 'PV', numero = a.suivi?.numero ? <> <span className="num">{a.suivi.numero}</span></> : null
+      const lien = <Link href={`/suivis?type=${a.suivi?.type ?? 'PV'}`} className="al-btn">{tr('فتح المتابعة')}</Link>
+      if (a.message.startsWith('suivi:maj:')) return { titre: NOM_ETAPE[a.message.split(':')[2] as StatutSuivi], sous: <>{pv ? tr('محضر') : tr('ملف التنفيذ')}{numero}{at}</>, hint: a.messageAr ?? '', action: lien }
+      return {
+        titre: pv ? tr('محضر يحتاج مراجعة') : tr('تنفيذ على شركة التأمين يحتاج متابعة'), sous: <>{pv ? tr('محضر') : tr('ملف التنفيذ')}{numero}{at}</>,
+        hint: pv ? tr('تحققوا على mahakim.ma أو لدى النيابة العامة هل فُتح ملف، ثم سجّلوا النتيجة.') : tr('تحققوا أين وصل الأداء، ثم سجّلوا المرحلة.'),
+        action: lien,
+      }
+    }
+    // Lu sur la fiche mahakim (recours, dossier d'appel ouvert) : le texte dit déjà ce qui s'est passé et ce que nous avons fait
+    if ((a.evenement?.typeEvenement === 'APPEL_INTERJET' || a.evenement?.typeEvenement === 'POURVOI_CASSATION') && a.dossier) return {
+      titre: a.evenement.typeEvenement === 'APPEL_INTERJET' ? tr('استئناف في ملفكم') : tr('طعن بالنقض في ملفكم'), sous: <>{num}{trib}{at}</>, hint: acteLisible(a.evenement.texteArabe ?? '', a.evenement.typeEvenement),
+      action: <Link href={`/dossiers/${a.dossier.id}?onglet=lies`} className="al-btn">{tr('عرض')}</Link>,
+    }
     if (a.message === 'sync:publie') return {
       titre: tr('نُشر ملفكم على محاكم'), sous: <>{num}{trib}{at}</>,
       hint: tr('أكملنا مساره وأطرافه، وتُحسب آجاله تلقائياً من الآن.'),
@@ -142,7 +159,7 @@ export function useContenuAlerte(marquerLu: (a: Alerte) => void) {
       }
     }
     if (f === 'audience') return {
-      titre: a.evenement?.dateAudience ? tr('جلسة جديدة مُدرجة') : tr('مستجد في الملف'),
+      titre: a.evenement?.premiereAudience ? tr('أول جلسة استئنافية') : a.evenement?.dateAudience ? tr('جلسة جديدة مُدرجة') : tr('مستجد في الملف'),
       sous: <>{num}{a.evenement?.dateAudience ? <> · <span className="num">{fmtJM(a.evenement.dateAudience)}</span>{heure(a.evenement.dateAudience) ? <>{' '}{tr('على')}{' '}<span className="num">{heure(a.evenement.dateAudience)}</span></> : null}</> : null}{trib}</>,
       hint: a.message,
       action: <Link href="/calendrier" className="al-btn">{tr('عرض في الأجندة')}</Link>,

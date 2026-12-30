@@ -198,6 +198,7 @@ export interface SearchResultPayload {
   expertises: string[]
   recours: any[]
   dossiersLies: any[]
+  lus?: { recours?: boolean; dossiersLies?: boolean }
   erreur?: boolean
   /** 'juridiction' : la juridiction n'existe pas dans le menu de mahakim (≠ panne) */
   cause?: string

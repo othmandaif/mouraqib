@@ -18,6 +18,8 @@ import piecesRouter from './pieces'
 import partagesRouter from './partages'
 import suiviRouter from './suivi'
 import agendaRouter from './agenda'
+import suivisRouter from './suivis'
+import liensRouter from './liens'
 import notesRouter from './notes'
 import rapportsRouter from './rapports'
 import factureClientRouter from './factureClient'
@@ -31,6 +33,8 @@ const router = Router()
 
 router.use('/auth', authRouter)
 router.use('/dossiers', dossiersRouter)
+router.use('/dossiers', liensRouter)
+router.use('/suivis', suivisRouter)
 router.use('/echeances', echeancesRouter)
 router.use('/alertes', alertesRouter)
 router.use('/abonnements', abonnementsRouter)

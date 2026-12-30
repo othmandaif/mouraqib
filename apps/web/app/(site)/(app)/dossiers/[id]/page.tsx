@@ -3,8 +3,8 @@
 import { ChampDate } from '@/components/ui/ChampDate'
 import { use, useEffect, useRef, useState } from 'react'
 import { noterDossierRecent } from '@/components/layout/RechercheGlobale'
-import { IconeRonde, EtatVide } from '@/components/ui/Visuels'
-import { FolderArchive, NotebookPen, Share2, Route as IcRoute, Contact as IdCard, Microscope, Files, MessagesSquare, Users as IcUsers } from 'lucide-react'
+import { IconeRonde, EtatVide, TitreCarte } from '@/components/ui/Visuels'
+import { FolderArchive, NotebookPen, Share2, Route as IcRoute, Contact as IdCard, Microscope, Files, MessagesSquare, Users as IcUsers, ShieldCheck } from 'lucide-react'
 import Link from 'next/link'
 import { Archive, ArchiveRestore, Check, FileText, Lock, MessageSquare, RefreshCw, Sparkles } from 'lucide-react'
 import { useApi } from '@/hooks/useApi'
@@ -22,6 +22,8 @@ import { PackDossier } from '@/components/legal/PackDossier'
 import { ClientDossier } from '@/components/legal/ClientDossier'
 import { PiecesDossier } from '@/components/legal/PiecesDossier'
 import { NotesDossier } from '@/components/legal/NotesDossier'
+import { DossiersLies } from '@/components/legal/DossiersLies'
+import { SuivisListe } from '@/components/suivis/SuivisListe'
 import { PartageClient } from '@/components/legal/PartageClient'
 import { langueCourante, langueDuTexte, t as tr, tx } from '@/lib/langue'
 import { TexteMahakim } from '@/components/legal/TexteMahakim'
@@ -33,7 +35,7 @@ import {
 
 interface Evenement { id: string; texteArabe: string; typeEvenement?: string | null; natureJugement?: 'CONTRADICTOIRE' | 'DEFAUT' | null; resultat?: 'FAVORABLE' | 'DEFAVORABLE' | 'PARTIEL' | null; dateNotification?: string | null; dateAudience?: string | null; datePublicationGreffe: string; estNouvel: boolean }
 interface DossierDetail {
-  id: string; numeroDossier: string; codeRole: string; tribunal: string; titreAffaire?: string | null; typeProcedure: string
+  id: string; numeroDossier: string; codeRole: string; tribunal: string; estCourAppel?: boolean; titreAffaire?: string | null; typeProcedure: string
   estActif?: boolean; statutIA?: string; resumeIA?: string | null; analyseAt?: string | null; derniereVerif?: string | null
   roleClient: RoleClient
   client?: { id: string; nom: string; telephone?: string | null } | null
@@ -53,7 +55,7 @@ interface DossierDetail {
     dossiersLies: { type: string; numeroDossier: string; dateInscription: string; tribunal: string }[]
   }
 }
-type Onglet = 'apercu' | 'procedures' | 'delais' | 'travail' | 'pieces' | 'notes' | 'documents' | 'conversations'
+type Onglet = 'apercu' | 'lies' | 'procedures' | 'delais' | 'travail' | 'pieces' | 'notes' | 'documents' | 'conversations'
 
 const STATUT: Record<string, { label: string; bg: string; fg: string }> = {
   OUVERT: { label: tr('قضية جارية'), bg: '#E3F0EC', fg: '#0B4A40' },
@@ -97,7 +99,7 @@ export default function DossierDetailPage({ params }: { params: Promise<{ id: st
   const { tribunalAr } = useTribunaux()
   const [onglet, setOnglet] = useState<Onglet>('apercu')
   // Lien direct vers un onglet (recherche dans les pièces : ?onglet=pieces)
-  useEffect(() => { const o = new URLSearchParams(window.location.search).get('onglet'); if (o === 'pieces' || o === 'notes') setOnglet(o) }, [])
+  useEffect(() => { const o = new URLSearchParams(window.location.search).get('onglet'); if (o === 'pieces' || o === 'notes' || o === 'lies') setOnglet(o) }, [])
   const [rappelOuvert, setRappelOuvert] = useState(false)
   const [rappel, setRappel] = useState({ titre: '', date: '' })
   const [editRole, setEditRole] = useState(false)
@@ -195,6 +197,7 @@ export default function DossierDetailPage({ params }: { params: Promise<{ id: st
     { k: 'apercu', label: tr('نظرة عامة') },
     { k: 'procedures', label: tr('الإجراءات'), n: dossier.evenements.length },
     { k: 'delais', label: tr('الآجال'), n: ouvertes.length },
+    { k: 'lies', label: tr('الملفات المرتبطة') },
     { k: 'travail', label: tr('ملف العمل') },
     { k: 'pieces', label: tr('المستندات') },
     { k: 'notes', label: tr('ملاحظات ومهام') },
@@ -333,6 +336,13 @@ export default function DossierDetailPage({ params }: { params: Promise<{ id: st
             )}
           </>}
 
+          {onglet === 'lies' && <>
+            <DossiersLies key={dossier.id} dossierId={dossier.id} enAppel={!!dossier.estCourAppel} />
+            <section style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <TitreCarte Icon={ShieldCheck} ton="bleu">{tr('التنفيذ على شركة التأمين')}</TitreCarte>
+              <SuivisListe type="ASSURANCE" dossierId={dossier.id} />
+            </section>
+          </>}
           {onglet === 'pieces' && (
             <section style={CARD}>
               <h2 style={{ ...H2, display: 'flex', alignItems: 'center', gap: 10 }}><IconeRonde Icon={FolderArchive} taille={36} />{tr('مستندات الملف')}</h2>
@@ -398,7 +408,6 @@ export default function DossierDetailPage({ params }: { params: Promise<{ id: st
               <section style={CARD}><h2 style={{ ...H2, display: 'flex', alignItems: 'center', gap: 10 }}><IconeRonde Icon={Microscope} taille={36} />{tr('لائحة الخبرات')}</h2>{dossier.rawData!.expertises.map((x, i) => <div key={i} style={{ background: '#F5F3EE', borderRadius: 10, padding: 12, fontSize: 15 }}>{valeurMahakim(x)}</div>)}</section>
             )}
             {(dossier.rawData?.recours ?? []).length > 0 && <Tableau titre={tr('عرائض الطعن')} entetes={[tr('النوع'), tr('من طرف'), tr('تاريخ وضعه'), tr('رقمها'), tr('رقم الإرسال'), tr('تاريخ الإرسال'), tr('المحكمة')]} lignes={dossier.rawData!.recours.map((r) => [motMahakim(r.type ?? ''), motMahakim(r.partie ?? ''), r.dateDepot, r.numero, r.numeroEnvoi, r.dateEnvoi, motMahakim(r.tribunal ?? '')].map(val))} />}
-            {(dossier.rawData?.dossiersLies ?? []).length > 0 && <Tableau titre={tr('الملفات المرتبطة')} entetes={[tr('نوع الملف'), tr('رقم الملف'), tr('تاريخ التسجيل'), tr('المحكمة')]} lignes={dossier.rawData!.dossiersLies.map((d) => [motMahakim(d.type ?? ''), d.numeroDossier, d.dateInscription, motMahakim(d.tribunal ?? '')].map(val))} />}
           </>}
 
           {onglet === 'travail' && <PackDossier key={`${dossier.client?.id ?? ''}-${dossier.honorairesConvenusCentimes ?? ''}-${dossier.partieAdverse ?? ''}`} dossierId={dossier.id} />}
@@ -442,6 +451,8 @@ export default function DossierDetailPage({ params }: { params: Promise<{ id: st
               </button>
             </div>}
           </section>)}
+
+          {onglet === 'apercu' && <DossiersLies key={dossier.id} resume dossierId={dossier.id} enAppel={!!dossier.estCourAppel} onVoir={() => setOnglet('lies')} />}
 
           <ClientDossier dossierId={dossier.id} client={dossier.client ?? null} honorairesConvenusCentimes={dossier.honorairesConvenusCentimes ?? null}
             partieAdverse={dossier.partieAdverse ?? null} nomSuggere={client} adversaireSuggere={adverse} onChange={refetch} />
