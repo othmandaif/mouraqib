@@ -14,15 +14,14 @@ import { LienVerrou } from '@/components/ui/Verrou'
 import { useOffre } from '@/hooks/useOffre'
 import { Micro } from '@/components/assistant/Micro'
 import { Indicateur } from '@/components/ui/Chargement'
+import { ETAPES, RefusIA, demanderAssistant, suitePrete, type Source } from '@/lib/assistant'
 import { t as tr } from '@/lib/langue'
 import { libelleDossier } from '@/lib/mahakimFr'
 
-interface Source { titre: string | null; article: string | null; url: string | null }
-interface Msg { id?: string; role: 'user' | 'assistant'; contenu: string; sources?: Source[]; feedback?: number | null; erreur?: boolean; actions?: Action[] }
+interface Msg { id?: string; role: 'user' | 'assistant'; contenu: string; sources?: Source[]; feedback?: number | null; erreur?: boolean; actions?: Action[]; suite?: string }
 interface Conv { id: string; titre: string; dossierId: string | null; updatedAt: string; dossier?: { numeroDossier: string } | null }
 
 
-const ETAPES: Record<string, string> = { thinking: tr('أفكّر…'), searching: tr('أبحث في القوانين…'), analyzing: tr('أحلّل المواد…'), writing: tr('أحرّر الجواب…'), checking: tr('أراجع الجواب قانونياً…'), reading: tr('أقرأ معطيات مكتبكم…'), preparing: tr('أحضّر ما طلبتموه…') }
 // Suggestions de départ : une carte colorée par sujet (délai, actualité, procédure)
 const SUGGESTIONS_DOSSIER: [string, LucideIcon, Ton][] = [[tr('هل يوقف الاستئناف التنفيذ؟'), Gavel, 'ambre'], [tr('لخّص آخر حكم في الملف'), FileText, 'menthe'], [tr('اجتهادات محكمة النقض المشابهة'), Landmark, 'bleu']]
 // Ce que l'assistant sait faire dans l'application : il prépare, l'avocat approuve
@@ -145,58 +144,34 @@ export default function AssistantPage() {
   }
   useEffect(() => () => { if (minuterie.current) clearInterval(minuterie.current) }, [])
 
-  const envoyer = async (texteForce?: string) => {
+  const envoyer = async (texteForce?: string, agent?: boolean) => {
     const texte = (texteForce ?? input).trim()
     if (!texte || streaming) return
     setInput('')
     setMessages((m) => [...m, { role: 'user', contenu: texte }, { role: 'assistant', contenu: '' }])
     setStreaming(true); setEtape('thinking')
     try {
-      const res = await fetch('/api/assistant/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...authHeaders() },
-        body: JSON.stringify({ message: texte, conversationId: activeId, dossierId: dossier?.id }),
-      })
-      if (res.status === 403) {
-        const j = await res.json().catch(() => null)
-        const refus = j?.code === 'OFFRE_SANS_IA' ? tr('المساعد غير متاح في عرضكم الحالي. ملفاتكم وآجالكم ما زالت تحت المتابعة. غيّروا العرض من صفحة «اشتراكي».')
-          : j?.code === 'QUOTA_IA' ? tr('بلغتم عدد طلبات المساعد لهذا الشهر. يعود في أول الشهر القادم، أو غيّروا العرض من صفحة «اشتراكي».') : null
-        if (refus) { viderTampon(); majDernier((m) => ({ ...m, contenu: refus, erreur: true })); return }
-      }
-      if (!res.ok || !res.body) throw new Error('no stream')
-      const reader = res.body.getReader()
-      const decoder = new TextDecoder()
-      let buffer = ''
-      while (true) {
-        const { done, value } = await reader.read()
-        if (done) break
-        buffer += decoder.decode(value, { stream: true })
-        const lines = buffer.split('\n'); buffer = lines.pop() ?? ''
-        for (const line of lines) {
-          const t = line.trim()
-          if (!t.startsWith('data:')) continue
-          try {
-            const p = JSON.parse(t.slice(5).trim())
-            if (p.conversationId && !activeId) setActiveId(p.conversationId)
-            if (p.etape) setEtape(p.etape)
-            if (p.sources) majDernier((m) => ({ ...m, sources: p.sources }))
-            if (Array.isArray(p.actions)) majDernier((m) => ({ ...m, actions: p.actions }))
-            if (p.delta) { setEtape(null); tampon.current += p.delta; ecrire() }
-            // Sources réellement citées dans la réponse (envoyées à la fin) : remplacent la première liste
-            if (p.sourcesCitees) majDernier((m) => ({ ...m, sources: p.sourcesCitees }))
-            // Mémoire : ce que l'assistant vient de retenir, annulable tout de suite
-            if (Array.isArray(p.memoire)) for (const s of p.memoire as { id: string; texte: string }[]) {
-              toast(tr('سأتذكّر: {texte}', { texte: s.texte }), 'success', { label: tr('تراجع'), onClick: () => { apiFetch(`/assistant/memoire/${s.id}`, { method: 'DELETE' }).catch(() => {}) } })
-            }
-            // Garde-fou : la réponse relue et corrigée remplace la première version
-            if (p.correction) { setEtape(null); viderTampon(); majDernier((m) => ({ ...m, contenu: p.correction })); toast(tr('راجعنا الجواب وصحّحنا نقطة قانونية.'), 'success') }
-            if (p.error) { setEtape(null); const reste = viderTampon(); majDernier((m) => { const c = m.contenu + reste; return { ...m, contenu: c ? `${c}\n\n> ${p.error}` : p.error, erreur: !c } }) }
-            if (p.done) { setEtape(null); if (p.messageId) majDernier((m) => ({ ...m, id: p.messageId })); chargerConvs() }
-          } catch {}
+      await demanderAssistant({ message: texte, conversationId: activeId, dossierId: dossier?.id, agent }, (p) => {
+        if (p.conversationId && !activeId) setActiveId(p.conversationId)
+        if (p.etape) setEtape(p.etape)
+        if (p.sources) majDernier((m) => ({ ...m, sources: p.sources }))
+        if (Array.isArray(p.actions)) majDernier((m) => ({ ...m, actions: p.actions }))
+        if (p.delta) { setEtape(null); tampon.current += p.delta; ecrire() }
+        // Sources réellement citées dans la réponse (envoyées à la fin) : remplacent la première liste
+        if (p.sourcesCitees) majDernier((m) => ({ ...m, sources: p.sourcesCitees }))
+        // Mémoire : ce que l'assistant vient de retenir, annulable tout de suite
+        if (Array.isArray(p.memoire)) for (const s of p.memoire) {
+          toast(tr('سأتذكّر: {texte}', { texte: s.texte }), 'success', { label: tr('تراجع'), onClick: () => { apiFetch(`/assistant/memoire/${s.id}`, { method: 'DELETE' }).catch(() => {}) } })
         }
-      }
-    } catch {
+        // Garde-fou : la réponse relue et corrigée remplace la première version
+        const { correction, error } = p
+        if (correction) { setEtape(null); viderTampon(); majDernier((m) => ({ ...m, contenu: correction })); toast(tr('راجعنا الجواب وصحّحنا نقطة قانونية.'), 'success') }
+        if (error) { setEtape(null); const reste = viderTampon(); majDernier((m) => { const c = m.contenu + reste; return { ...m, contenu: c ? `${c}\n\n> ${error}` : error, erreur: !c } }) }
+        if (p.done) { setEtape(null); majDernier((m) => ({ ...m, id: p.messageId ?? m.id, suite: p.suite })); chargerConvs() }
+      })
+    } catch (e) {
       viderTampon()
+      if (e instanceof RefusIA) { majDernier((m) => ({ ...m, contenu: e.message, erreur: true })); return }
       majDernier((m) => ({ ...m, contenu: tr('تعذّر الاتصال بالمساعد. حاولوا مجدداً.') }))
     } finally {
       // On attend la fin de l'écriture avant de rendre la main (le message suivant irait sinon dans la mauvaise bulle)
@@ -206,6 +181,14 @@ export default function AssistantPage() {
   }
 
   const majAction = (a: Action) => setMessages((l) => l.map((m) => (m.actions?.some((x) => x.id === a.id) ? { ...m, actions: m.actions.map((x) => (x.id === a.id ? a : x)) } : m)))
+  // Demande en plusieurs temps : la suite part dès que toutes les cartes sont décidées
+  useEffect(() => {
+    const m = streaming ? undefined : messages.find(suitePrete)
+    if (!m) return
+    setMessages((l) => l.map((x) => (x === m ? { ...x, suite: undefined } : x)))
+    void envoyer(m.suite, true)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages, streaming])
   // Dictée : le texte s'ajoute à ce qui est déjà écrit
   const avantDictee = useRef<string | null>(null)
   const [noteMicro, setNoteMicro] = useState<string | null>(null)

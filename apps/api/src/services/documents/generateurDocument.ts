@@ -132,6 +132,7 @@ export async function genererDocument(params: GenererParams): Promise<ResultatGe
         ? `\n\nPrends le modèle suivant comme base et adapte-le aux données :\n${limiterTexte([params.modeleContenu], 4000)}`
         : `\n\nاعتمد القالب التالي كأساس وكيّفه مع المعطيات:\n${limiterTexte([params.modeleContenu], 4000)}`
     }
+    if (params.promptLibre) userPrompt += `\n\n${fr ? "Demande et faits donnés par l'avocat" : 'طلب المحامي والوقائع التي قدّمها'}:\n${params.promptLibre}`
   } else if (params.promptLibre) {
     userPrompt = langue === 'FR'
       ? `Rédige en français le document juridique suivant :\n${params.promptLibre}`

@@ -7,7 +7,7 @@
 // Une petite carte montre où sont les dossiers en cours ; chaque chiffre reste un lien vers la liste qui le détaille.
 import { useMemo } from 'react'
 import Link from 'next/link'
-import { CalendarPlus, ChevronDown, FilePlus2, FolderPlus, ListChecks, Sparkles, Clock, Gavel, Scale, Bell, FolderOpen, Moon, ChevronLeft, Wallet, FileText, Eye, ArrowDownLeft, ArrowUpRight, PiggyBank, Hourglass, Receipt, TrendingUp, type LucideIcon } from 'lucide-react'
+import { CalendarPlus, ChevronDown, FilePlus2, FolderPlus, ListChecks, Clock, Gavel, Scale, Bell, FolderOpen, Moon, ChevronLeft, Wallet, FileText, Eye, ArrowDownLeft, ArrowUpRight, PiggyBank, Hourglass, Receipt, TrendingUp, type LucideIcon } from 'lucide-react'
 import { DEGRADES, IconeRonde } from '@/components/ui/Visuels'
 import { useAuth, aDroit } from '@/hooks/useAuth'
 import { dh } from '@/lib/facturation'
@@ -27,6 +27,7 @@ import { useLangue, motDossiers, pluriel } from '@/lib/langue'
 import { aFairePar, AujourdHui, CetteNuit, CSS_JOURNEE, type RefDossier, type ActeNuit, type Audience } from '@/components/dashboard/Journee'
 import { Scene, CSS_SCENE } from '@/components/dashboard/Scene'
 import { Compteur } from '@/components/ui/Anime'
+import { EspaceIA, CSS_IA } from '@/components/dashboard/EspaceIA'
 import { PremiersPas, CSS_PAS } from '@/components/dashboard/PremiersPas'
 import { ecrireReglage, useReglage } from '@/components/aide/confort'
 import { acteLisible, langueActe, partiesLisibles } from '@/lib/mahakimFr'
@@ -191,18 +192,19 @@ export default function DashboardPage() {
     { href: '/dossiers?onglet=dormants', v: n(ov?.kpi.dossiersDormants), l: t('ملفات بلا حركة'), note: t('لا إجراء منذ 90 يوماً'), Icon: Moon, teinte: 'ardoise', detail: true },
   ]
 
-  const gestes: { href: string; l: string; Icon: LucideIcon; ton: 'menthe' | 'bleu' | 'brun' | 'violet' }[] = [
+  const gestes: { href: string; l: string; Icon: LucideIcon; ton: 'menthe' | 'bleu' | 'brun' }[] = [
     { href: '/dossiers?ajouter=1', l: 'إضافة ملف', Icon: FolderPlus, ton: 'menthe' },
     { href: '/calendrier?ajouter=1', l: 'إضافة موعد', Icon: CalendarPlus, ton: 'bleu' },
     ...(facturation ? [{ href: '/facturation/nouvelle', l: 'فاتورة جديدة', Icon: FilePlus2, ton: 'brun' as const }] : []),
-    ...(!!user && aDroit(user, 'IA') ? [{ href: '/assistant', l: 'اسألوا المساعد', Icon: Sparkles, ton: 'violet' as const }] : []),
   ]
 
   return (
     <div className="tb">
-      <style>{CSS + CSS_SCENE + CSS_JOURNEE + CSS_PAS}</style>
+      <style>{CSS + CSS_SCENE + CSS_JOURNEE + CSS_PAS + CSS_IA}</style>
       {/* Salut, phrase qui dit tout, avancement et sept prochains jours, avant les chiffres */}
       <Scene prenom={user?.prenom} minutes={minutes} aAgir={aAgir} audiences={audiences} notifs={notifs.length} restant={restant} faits={faits} pret={!!echeances && !!ov} vide={vide} />
+
+      {!!user && aDroit(user, 'IA') && <EspaceIA facturation={facturation} vide={vide} />}
 
       <NonVerifies etat={sync?.nonVerifies} />
 

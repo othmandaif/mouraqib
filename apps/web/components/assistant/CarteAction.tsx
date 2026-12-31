@@ -2,7 +2,7 @@
 // Action préparée par l'assistant : l'avocat lit, puis approuve ou refuse. Rien n'est fait avant son accord.
 import { useState } from 'react'
 import Link from 'next/link'
-import { Bell, CalendarPlus, Check, CheckCircle2, FilePlus2, ListTodo, MessageCircle, Send, Settings2, UserPlus, Wallet, X, XCircle, type LucideIcon } from 'lucide-react'
+import { Bell, CalendarPlus, Check, CheckCircle2, FilePlus2, FileText, FolderPen, FolderPlus, Gavel, ListTodo, MessageCircle, RefreshCw, Send, Settings2, StickyNote, UserPlus, Wallet, X, XCircle, type LucideIcon } from 'lucide-react'
 import { apiFetch, viderCache } from '@/lib/api'
 import { erreurAr } from '@/lib/erreurs'
 import { useToast } from '@/components/Toast'
@@ -18,7 +18,8 @@ export interface Action {
 }
 const ICONES: Record<string, LucideIcon> = {
   creer_facture: FilePlus2, emettre_facture: Send, envoyer_facture: Send, relancer_client: Bell, enregistrer_reglement: Wallet, creer_client: UserPlus,
-  ajouter_rendez_vous: CalendarPlus, ajouter_tache: ListTodo, regler_relances: Settings2, regler_rapport: Settings2, regler_notifications: Settings2,
+  ajouter_rendez_vous: CalendarPlus, deplacer_rendez_vous: CalendarPlus, completer_client: UserPlus, ajouter_dossier: FolderPlus, modifier_dossier: FolderPen, actualiser_dossier: RefreshCw,
+  enregistrer_notification: Gavel, terminer_delai: CheckCircle2, terminer_tache: CheckCircle2, ajouter_note: StickyNote, rediger_document: FileText, ajouter_tache: ListTodo, regler_relances: Settings2, regler_rapport: Settings2, regler_notifications: Settings2,
 }
 
 export function CarteAction({ action, onChange }: { action: Action; onChange: (a: Action) => void }) {
@@ -40,7 +41,7 @@ export function CarteAction({ action, onChange }: { action: Action; onChange: (a
   return (
     <section aria-label={apercu.titre} style={{ background: '#FFFFFF', border: `1px solid ${attente ? '#C9BBE3' : '#E4E0D6'}`, borderRadius: 16, padding: 16, display: 'flex', flexDirection: 'column', gap: 12, fontSize: 15, lineHeight: 1.6, opacity: statut === 'REFUSEE' ? 0.7 : 1 }}>
       <strong style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 16, fontWeight: 600 }}><IconeRonde Icon={ICONES[action.type] ?? Check} ton={statut === 'EXECUTEE' ? 'menthe' : 'violet'} taille={36} />{apercu.titre}</strong>
-      <dl style={{ margin: 0, display: 'grid', gridTemplateColumns: 'minmax(96px, auto) minmax(0, 1fr)', gap: '6px 16px' }}>
+      <dl style={{ margin: 0, display: 'grid', gridTemplateColumns: 'fit-content(42%) minmax(0, 1fr)', gap: '6px 16px' }}>
         {apercu.lignes.map(([k, v], i) => <div key={i} style={{ display: 'contents' }}><dt style={{ color: '#5E6B67', fontSize: 14 }}>{k}</dt><dd style={{ margin: 0, fontWeight: 600, overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}><bdi>{v}</bdi></dd></div>)}
       </dl>
       {apercu.note && attente && <p style={{ margin: 0, fontSize: 13.5, color: '#5E6B67' }}>{apercu.note}</p>}

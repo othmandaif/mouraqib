@@ -2,12 +2,11 @@ import { z } from 'zod'
 import { Prisma } from '@prisma/client'
 import { prisma } from '../../../utils/prisma'
 import { finDeJourMaroc, instantMaroc, jourMaroc, joursCalendaires } from '../../../utils/dateMaroc'
-import { normaliserArabe } from '../../../utils/texteArabe'
 import type { Droit } from '../../../middleware/auth'
 import type { Outil } from '../deepseek'
 import { lirePreferences, PreferencesSchema } from '../../alerts/preferences'
 import {
-  ErreurMetier, FactureSchema, INCLURE, creerFacture, dateDue, emettreFacture, enregistrerReglement, espaceDe, langueFacture, lireFacture, presenter, resteDu, verifierLiens, type Acteur, type FactureComplete,
+  ErreurMetier, FactureSchema, INCLURE, creerFacture, dateDue, emettreFacture, enregistrerReglement, espaceDe, langueFacture, lireFacture, presenter, resteDu, verifierLiens, type FactureComplete,
 } from '../../facturation/factures'
 import { TAUX_TVA, calculerTotaux } from '../../facturation/calculs'
 import { envoiInitialAuto, envoyerALaDemande, etapeSuivante, type ResultatEnvoi } from '../../facturation/envoi'
@@ -15,39 +14,18 @@ import { CANAUX, ProcedureSchema, ecrireProcedure, lireProcedure, type Canal } f
 import { jourFacture, montant, nomType } from '../../facturation/documentFacture'
 import type { Langue } from '../../facturation/langue'
 import { traduireTextes } from '../../facturation/traduction'
+import { JOURS, L, centimes, correspond, ecriture, heure, jj, jour, joursAr, midi, objet, s, type Contexte, type Ecriture, type Lecture, type Resultat } from './socle'
+import { ECRITURES_DOSSIERS, LECTURES_DOSSIERS } from './outilsDossiers'
+export type { Apercu, Contexte, Resultat } from './socle'
 
 /**
  * Outils de l'assistant-agent. Lecture : exécutée tout de suite. Écriture : PRÉPARÉE (aperçu lisible), puis exécutée
  * seulement quand l'avocat approuve, avec ses propres droits et les mêmes règles que les écrans.
  */
-export interface Contexte extends Acteur { userId: string; equipe: string[]; langue: Langue; premium?: boolean }
-export interface Apercu { titre: string; lignes: [string, string][]; note?: string }
-export interface Resultat { message: string; lien?: string; ouvrir?: string }
 
-interface Lecture { nom: string; droit?: Droit; description: string; parametres: object; lire: (c: Contexte, p: Record<string, unknown>) => Promise<unknown> }
-interface Ecriture<S extends z.ZodTypeAny = z.ZodTypeAny> {
-  nom: string; droits?: Droit[]; description: string; parametres: object; schema: S
-  preparer: (c: Contexte, p: z.output<S>) => Promise<{ apercu: Apercu; params?: z.output<S> }>
-  executer: (c: Contexte, p: z.output<S>) => Promise<Resultat>
-}
-const ecriture = <S extends z.ZodTypeAny>(e: Ecriture<S>) => e as unknown as Ecriture
-
-const L = (c: { langue: Langue }, ar: string, fr: string) => (c.langue === 'fr' ? fr : ar)
-const jour = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((v) => !Number.isNaN(Date.parse(v)) && new Date(`${v}T12:00:00Z`).toISOString().slice(0, 10) === v, 'Date invalide')
-const heure = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
-const jj = (v: string) => v.split('-').reverse().join('/')
-const midi = (v: string) => new Date(`${v}T12:00:00Z`)
-const centimes = (dh: number) => Math.round(dh * 100)
-const s = (description: string, extra: object = {}) => ({ type: 'string', description, ...extra })
-const objet = (properties: object, required: string[] = []) => ({ type: 'object', properties, required, additionalProperties: false })
 const CANAL = s('EMAIL ou WHATSAPP. Absent : canal prévu par la procédure', { enum: [...CANAUX] })
 const nomCanal = (c: Contexte, x: Canal) => (x === 'EMAIL' ? L(c, 'البريد الإلكتروني', 'e-mail') : L(c, 'واتساب', 'WhatsApp'))
 const nomLangue = (c: Contexte, x: Langue) => (x === 'fr' ? L(c, 'الفرنسية', 'français') : L(c, 'العربية', 'arabe'))
-const JOURS: [string, string][] = [['الأحد', 'dimanche'], ['الإثنين', 'lundi'], ['الثلاثاء', 'mardi'], ['الأربعاء', 'mercredi'], ['الخميس', 'jeudi'], ['الجمعة', 'vendredi'], ['السبت', 'samedi']]
-
-const joursAr = (n: number) => (n === 1 ? 'يوم واحد' : n === 2 ? 'يومين' : ` ${n} ${n >= 3 && n <= 10 ? 'أيام' : 'يوماً'}`)
-
-const correspond = (q: unknown, texte: string) => { const t = normaliserArabe(texte); return normaliserArabe(String(q ?? '')).split(' ').filter(Boolean).every((m) => t.includes(m)) }
 
 // ─── Lecture ─────────────────────────────────────────────────────────────────
 export const LECTURES: Lecture[] = [
@@ -70,10 +48,10 @@ export const LECTURES: Lecture[] = [
     lire: async (c, p) => {
       const l = await prisma.dossier.findMany({
         where: { userId: { in: c.equipe }, estActif: true }, orderBy: { updatedAt: 'desc' }, take: 1000,
-        select: { id: true, numeroDossier: true, titreAffaire: true, tribunal: true, statutIA: true, honorairesConvenusCentimes: true, client: { select: { id: true, nom: true } }, evenements: { where: { dateAudience: { gte: new Date() } }, orderBy: { dateAudience: 'asc' }, take: 1, select: { dateAudience: true } }, echeances: { where: { estComplete: false, estExpire: false, camp: 'AGIR' }, orderBy: { dateLimite: 'asc' }, take: 3, select: { description: true, dateLimite: true } } },
+        select: { id: true, numeroDossier: true, titreAffaire: true, tribunal: true, statutIA: true, honorairesConvenusCentimes: true, client: { select: { id: true, nom: true } }, evenements: { where: { dateAudience: { gte: new Date() } }, orderBy: { dateAudience: 'asc' }, take: 1, select: { dateAudience: true } }, echeances: { where: { estComplete: false, estExpire: false, camp: 'AGIR' }, orderBy: { dateLimite: 'asc' }, take: 3, select: { id: true, description: true, dateLimite: true } } },
       })
       const t = l.filter((d) => correspond(p.q, `${d.numeroDossier} ${d.titreAffaire ?? ''} ${d.tribunal} ${d.client?.nom ?? ''}`))
-      return { total: t.length, dossiers: t.slice(0, 10).map((d) => ({ id: d.id, numero: d.numeroDossier, affaire: d.titreAffaire, tribunal: d.tribunal, etat: d.statutIA, client: d.client, honorairesConvenusDh: d.honorairesConvenusCentimes == null ? null : d.honorairesConvenusCentimes / 100, prochaineAudience: d.evenements[0]?.dateAudience ? jourMaroc(d.evenements[0].dateAudience) : null, delais: d.echeances.map((e) => ({ delai: e.description, dernierJour: jourMaroc(e.dateLimite) })) })) }
+      return { total: t.length, dossiers: t.slice(0, 10).map((d) => ({ id: d.id, numero: d.numeroDossier, affaire: d.titreAffaire, tribunal: d.tribunal, etat: d.statutIA, client: d.client, honorairesConvenusDh: d.honorairesConvenusCentimes == null ? null : d.honorairesConvenusCentimes / 100, prochaineAudience: d.evenements[0]?.dateAudience ? jourMaroc(d.evenements[0].dateAudience) : null, delais: d.echeances.map((e) => ({ echeanceId: e.id, delai: e.description, dernierJour: jourMaroc(e.dateLimite) })) })) }
     },
   },
   {
@@ -97,11 +75,11 @@ export const LECTURES: Lecture[] = [
       const plage = { gte: new Date(`${du}T00:00:00Z`), lte: finDeJourMaroc(midi(au)) }, dossier = { select: { id: true, numeroDossier: true, titreAffaire: true, tribunal: true } } as const
       const [a, d, r, t] = await Promise.all([
         prisma.evenement.findMany({ where: { dossier: { userId: { in: c.equipe }, estActif: true }, dateAudience: plage }, select: { dateAudience: true, dossier }, orderBy: { dateAudience: 'asc' }, take: 60 }),
-        prisma.echeance.findMany({ where: { dossier: { userId: { in: c.equipe }, estActif: true }, camp: 'AGIR', estComplete: false, dateLimite: plage }, select: { dateLimite: true, description: true, dossier }, orderBy: { dateLimite: 'asc' }, take: 60 }),
-        prisma.rendezVous.findMany({ where: { userId: { in: c.equipe }, debut: plage }, select: { titre: true, lieu: true, debut: true }, orderBy: { debut: 'asc' }, take: 60 }),
-        prisma.noteDossier.findMany({ where: { userId: { in: c.equipe }, estTache: true, faiteAt: null, echeance: plage }, select: { texte: true, echeance: true }, take: 60 }),
+        prisma.echeance.findMany({ where: { dossier: { userId: { in: c.equipe }, estActif: true }, camp: 'AGIR', estComplete: false, dateLimite: plage }, select: { id: true, dateLimite: true, description: true, dossier }, orderBy: { dateLimite: 'asc' }, take: 60 }),
+        prisma.rendezVous.findMany({ where: { userId: { in: c.equipe }, debut: plage }, select: { id: true, titre: true, lieu: true, debut: true }, orderBy: { debut: 'asc' }, take: 60 }),
+        prisma.noteDossier.findMany({ where: { userId: { in: c.equipe }, estTache: true, faiteAt: null, echeance: plage }, select: { id: true, texte: true, echeance: true }, take: 60 }),
       ])
-      return { audiences: a.map((x) => ({ quand: x.dateAudience, ...x.dossier })), delais: d.map((x) => ({ dernierJour: jourMaroc(x.dateLimite), delai: x.description, ...x.dossier })), rendezVous: r, taches: t.map((x) => ({ texte: x.texte, jour: x.echeance && jourMaroc(x.echeance) })) }
+      return { audiences: a.map((x) => ({ quand: x.dateAudience, dossier: x.dossier })), delais: d.map((x) => ({ echeanceId: x.id, dernierJour: jourMaroc(x.dateLimite), delai: x.description, dossier: x.dossier })), rendezVous: r.map(({ id, ...x }) => ({ rendezVousId: id, ...x })), taches: t.map((x) => ({ tacheId: x.id, texte: x.texte, jour: x.echeance && jourMaroc(x.echeance) })) }
     },
   },
   {
@@ -113,6 +91,7 @@ export const LECTURES: Lecture[] = [
       return { langue: u.langue, rapport: p.rapport, resumeDuMatin: { actif: p.digestActif, heure: p.digestHeure }, heuresCalmes: { debut: p.calmeDebut, fin: p.calmeFin }, relances: procedure }
     },
   },
+  ...LECTURES_DOSSIERS,
 ]
 
 // ─── Écriture (préparée, puis approuvée) ─────────────────────────────────────
@@ -301,6 +280,7 @@ export const ECRITURES: Ecriture[] = [
     preparer: async (c, p) => ({ apercu: { titre: L(c, 'تغيير التنبيهات', 'Modifier les notifications'), lignes: ([[L(c, 'رسالة صباحية بمستجدات الليل', 'Nouveautés de la nuit en un message'), p.digestActif === undefined ? undefined : ouiNon(c, p.digestActif)], [L(c, 'ساعة الرسالة', 'Heure du message'), p.digestHeure], [L(c, 'بداية الهدوء', 'Début des heures calmes'), p.calmeDebut], [L(c, 'نهاية الهدوء', 'Fin des heures calmes'), p.calmeFin]] as [string, string | undefined][]).filter((x): x is [string, string] => !!x[1]), note: L(c, 'تبقى تنبيهات آجال 48 ساعة مفعّلة دائماً.', 'Les alertes de délais à 48 heures restent toujours actives.') } }),
     executer: async (c, p) => { await changerPreferences(c, () => p); return { message: L(c, 'حُفظت التنبيهات.', 'Les notifications sont réglées.'), lien: '/parametres?section=notif' } },
   }),
+  ...ECRITURES_DOSSIERS,
 ]
 
 async function emettreEtEnvoyer(c: Contexte, id: string, canal?: Canal): Promise<Resultat> {

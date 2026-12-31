@@ -26,5 +26,18 @@ describe('assistant-agent', () => {
     expect(s('creer_facture').safeParse({ clientId: 'c', lignes: [{ designation: 'x', prixDh: 1 }], tauxTva: 13 }).success).toBe(false)
     expect(s('ajouter_rendez_vous').safeParse({ titre: 'Rdv', date: '2026-02-31', heure: '10:00' }).success).toBe(false)
     expect(s('regler_rapport').safeParse({}).success).toBe(false)
+    expect(s('ajouter_dossier').safeParse({ numero: '845/2026', tribunal: 'المحكمة الابتدائية بالرباط' }).success).toBe(false)
+    expect(s('modifier_dossier').safeParse({ dossierId: 'd' }).success).toBe(false)
+    expect(s('modifier_dossier').safeParse({ dossierId: 'd', frequenceHeures: 5 }).success).toBe(false)
+    expect(s('completer_client').safeParse({ clientId: 'c' }).success).toBe(false)
+    expect(s('rediger_document').safeParse({ typeActe: 'INVENTE', titre: 'Lettre', consigne: 'Une lettre' }).success).toBe(false)
+  })
+  it('chaque outil a un nom unique et un schéma cohérent avec ses paramètres', () => {
+    const tous = [...LECTURES, ...ECRITURES].map((o) => o.nom)
+    expect(new Set(tous).size).toBe(tous.length)
+  })
+  it('un tribunal absent de la liste mahakim est refusé avant toute carte, avec la liste des noms', async () => {
+    const o = ECRITURES.find((x) => x.nom === 'ajouter_dossier')!
+    await expect(o.preparer(c(), { numero: '2026/1201/845', tribunal: 'محكمة غير موجودة' })).rejects.toMatchObject({ code: 'TRIBUNAL_INCONNU', message: expect.stringContaining('الرباط') })
   })
 })

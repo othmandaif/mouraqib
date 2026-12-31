@@ -60,7 +60,7 @@ router.post('/dossiers/:id/analyser', requireAuth, verifierAbonnementIA, limiter
 })
 
 const SELECT_ACTION = { id: true, type: true, apercu: true, statut: true, resultat: true, expireAt: true } as const
-const contexteAgent = async (req: AuthRequest): Promise<Contexte> => ({ userId: req.userId!, equipe: req.equipe!, cabinetId: req.cabinetId, droitsRetires: req.droitsRetires, langue: await langueDe(req.userId!), premium: req.iaPremium })
+const contexteAgent = async (req: AuthRequest, dossierOuvert?: string): Promise<Contexte> => ({ dossierOuvert, userId: req.userId!, equipe: req.equipe!, cabinetId: req.cabinetId, droitsRetires: req.droitsRetires, langue: await langueDe(req.userId!), premium: req.iaPremium })
 
 /* Actions préparées par l'assistant : exécutées seulement ici, quand l'avocat approuve */
 const decider = (fn: (req: AuthRequest) => Promise<unknown>) => async (req: AuthRequest, res: Response): Promise<void> => {
@@ -132,6 +132,8 @@ const ChatSchema = z.object({
   message: z.string().min(1).max(4000),
   dossierId: z.string().max(40).optional().nullable().transform((v) => v ?? undefined),
   conversationId: z.string().max(40).optional().nullable().transform((v) => v ?? undefined),
+  // Espace IA de l'accueil : toute demande passe d'abord par l'agent (une question de droit revient à l'assistant habituel)
+  agent: z.boolean().optional(),
 })
 const MAX_CHARS_HISTORIQUE = 3000 // par message, pour garder un contexte rapide et peu coûteux
 router.post('/chat', requireAuth, verifierAbonnementIA, limiter('ia-chat', 20, 60), limiter('ia-chat-jour', 400, 86400), async (req: AuthRequest, res: Response): Promise<void> => {
@@ -197,10 +199,10 @@ router.post('/chat', requireAuth, verifierAbonnementIA, limiter('ia-chat', 20, 6
     res.write('data: ' + JSON.stringify({ etape }) + '\n\n')
 
   // ── Agent : la demande porte sur l'application (facture, relance, agenda, réglage…) ou sur les données du cabinet ──
-  if (demandeAction(message, historique)) {
+  if (parse.data.agent || demandeAction(message, historique)) {
     try {
       envoyerEtape('thinking')
-      const reponse = await lancerAgent(await contexteAgent(req), message, historique, conv.id, arret.signal, envoyerEtape)
+      const reponse = await lancerAgent(await contexteAgent(req, dossierId ?? conv.dossierId ?? undefined), message, historique, conv.id, arret.signal, (etape, outils) => res.write('data: ' + JSON.stringify({ etape, outils }) + '\n\n'))
       if (reponse) {
         const m = await prisma.messageChat.create({ data: { userId, conversationId: conv.id, dossierId: dossierId ?? conv.dossierId ?? null, role: RoleChat.ASSISTANT, contenu: reponse.texte } })
         if (reponse.actions.length) await prisma.actionAssistant.updateMany({ where: { id: { in: reponse.actions.map((a) => a.id) } }, data: { messageId: m.id } })
@@ -208,7 +210,7 @@ router.post('/chat', requireAuth, verifierAbonnementIA, limiter('ia-chat', 20, 6
         await prisma.conversation.update({ where: { id: conv.id }, data: { updatedAt: new Date(), ...(titre ? { titre } : {}) } })
         res.write('data: ' + JSON.stringify({ delta: reponse.texte }) + '\n\n')
         if (reponse.actions.length) res.write('data: ' + JSON.stringify({ actions: reponse.actions }) + '\n\n')
-        res.write('data: ' + JSON.stringify({ done: true, titre, messageId: m.id }) + '\n\n')
+        res.write('data: ' + JSON.stringify({ done: true, titre, messageId: m.id, suite: reponse.suite }) + '\n\n')
         res.end()
         return
       }
