@@ -188,7 +188,7 @@ export const TXT_ACCUEIL = {
   ar: {
     pastille: 'برنامج المحامي بالمغرب',
     h1a: 'تتبّع ملفاتكم في', h1b: 'محاكم', h1c: '، وآجالكم محسوبة قبل أن تفوت.',
-    sous: 'أضيفوا رقم الملف والمحكمة. ملفاتي يقرأ كل جديد على بوابة محاكم، يسجّل الجلسات، يحسب أجل الطعن من تاريخ التبليغ، ويبعث لكم المستجدات على واتساب.',
+    sous: 'أضيفوا رقم الملف والمحكمة. ملفاتي يقرأ كل جديد على بوابة محاكم، يسجّل الجلسات، يحسب أجل الطعن من تاريخ التبليغ، ويبعث لكم المستجدات على واتساب. ومساعد بالذكاء الاصطناعي يحضّر العمل الذي تطلبونه.',
     demo: 'عرض على واتساب',
     altHero: 'لوحة القيادة في ملفاتي: أقرب أجل، جلسات الأسبوع، وآخر الإجراءات المنشورة على محاكم',
     sommaire: 'في هذه الصفحة',
@@ -208,7 +208,7 @@ export const TXT_ACCUEIL = {
   fr: {
     pastille: 'Le logiciel de l’avocat au Maroc',
     h1a: 'Vos dossiers', h1b: 'mahakim', h1c: ' suivis, vos délais calculés à temps.',
-    sous: 'Saisissez le numéro et le tribunal. MalafiPro relève chaque nouveauté publiée sur mahakim, inscrit les audiences, calcule le délai de recours depuis la notification et vous envoie les nouveautés sur WhatsApp.',
+    sous: 'Saisissez le numéro et le tribunal. MalafiPro relève chaque nouveauté publiée sur mahakim, inscrit les audiences, calcule le délai de recours depuis la notification et vous envoie les nouveautés sur WhatsApp. Et une IA prépare le travail que vous lui demandez.',
     demo: 'Démo sur WhatsApp',
     altHero: 'Tableau de bord MalafiPro : délais à venir, audiences de la semaine et derniers actes publiés sur mahakim',
     sommaire: 'Sur cette page',
@@ -227,6 +227,47 @@ export const TXT_ACCUEIL = {
   },
 } as const
 
+/**
+ * Espace IA (components/dashboard/EspaceIA.tsx) : démonstration en HTML, mêmes textes que l'application, données fictives.
+ * N'annoncer que des actions qui existent dans apps/api/src/services/ai/agent/outils*.ts.
+ */
+export const IA_ACCUEIL = {
+  ar: {
+    pastille: 'الذكاء الاصطناعي', h2: 'اكتبوا ما تريدون، والمساعد يحضّره لكم',
+    lead: 'في صفحتكم الرئيسية خانة واحدة تكتبون فيها طلبكم بكلماتكم، بالعربية أو الفرنسية. يبحث المساعد في ملفات مكتبكم، يحضّر العمل، وأنتم توافقون.',
+    exemple: 'مثال بمعطيات وهمية', titre: 'ماذا تريدون أن أنجز لكم؟',
+    demande: 'الحكم في الملف 1457 بُلّغ يوم 22 دجنبر', reponse: 'التاريخ جاهز للتسجيل، مع الأجل الذي يفتحه.',
+    carte: 'تسجيل تاريخ التبليغ',
+    lignes: [['الملف', '2026/8202/1457'], ['تاريخ التبليغ', '22/12/2026'], ['آخر يوم للاستئناف', '21/01/2027']],
+    oui: 'موافقة', non: 'رفض', champ: 'أضيفوا طلباً آخر…',
+    peut: 'ماذا يمكنكم أن تطلبوا؟',
+    cartes: [
+      { h: 'الملفات والآجال', p: '«ماذا يجب أن أنجز اليوم؟»' },
+      { h: 'تحرير الوثائق', p: '«حرّر إنذاراً بالأداء ضد شركة ألف للنقل»' },
+      { h: 'الفواتير والتذكير', p: '«ذكّر الموكلين المتأخرين في الأداء»' },
+      { h: 'المواعيد والمهام', p: '«أضف موعداً مع الموكل يوم الاثنين على العاشرة»' },
+    ],
+    garde: 'لا يتغيّر ولا يُرسل أي شيء قبل موافقتكم.', offre: 'متوفر ابتداءً من عرض «أساسي».', lien: 'المساعد القانوني بالتفصيل',
+  },
+  fr: {
+    pastille: 'Intelligence artificielle', h2: 'Écrivez ce que vous voulez, l’IA le prépare',
+    lead: 'Sur votre page d’accueil, un seul champ : vous écrivez votre demande avec vos mots, en arabe ou en français. L’assistant cherche dans les dossiers du cabinet, prépare le travail, et vous donnez votre accord.',
+    exemple: 'Exemple, données fictives', titre: 'Que voulez-vous que je fasse ?',
+    demande: 'Le jugement 1457 a été notifié le 22 décembre', reponse: 'La date est prête à enregistrer, avec le délai qu’elle ouvre.',
+    carte: 'Enregistrer la date de notification',
+    lignes: [['Dossier', '2026/8202/1457'], ['Date de notification', '22/12/2026'], ['Dernier jour pour l’appel', '21/01/2027']],
+    oui: 'Approuver', non: 'Refuser', champ: 'Ajoutez une autre demande…',
+    peut: 'Que pouvez-vous lui demander ?',
+    cartes: [
+      { h: 'Dossiers et délais', p: '« Que dois-je faire aujourd’hui ? »' },
+      { h: 'Rédaction', p: '« Rédige une mise en demeure de payer contre Alpha Transport »' },
+      { h: 'Factures et relances', p: '« Relance les clients en retard de paiement »' },
+      { h: 'Rendez-vous et tâches', p: '« Ajoute un rendez-vous avec le client lundi à 10 h »' },
+    ],
+    garde: 'Rien n’est modifié ni envoyé avant votre accord.', offre: 'Compris à partir de l’offre Essentiel.', lien: 'L’assistant juridique en détail',
+  },
+} as const
+
 /** Questions de la landing, aussi publiées en JSON-LD FAQPage (mots-clés : suivi mahakim, تتبع ملف محاكم). */
 export const FAQ_ACCUEIL: Record<Langue, { q: string; r: string }[]> = {
   ar: [
@@ -234,6 +275,7 @@ export const FAQ_ACCUEIL: Record<Langue, { q: string; r: string }[]> = {
     { q: 'هل ملفاتي هو بوابة محاكم؟', r: 'لا. ملفاتي برنامج خاص ومستقل موجّه للمحامين. بوابة محاكم الرسمية التابعة لوزارة العدل تبقى مجانية ومتاحة للجميع، وملفاتي يقرأ المعطيات العمومية التي تعرضها ليرتّبها لكم وينبّهكم.' },
     { q: 'هل تحتاجون إلى حسابي على محاكم؟', r: 'لا. يكفي رقم الملف والمحكمة: نقرأ المعطيات العمومية كما تظهر على بوابة محاكم.' },
     { q: 'كيف تُحسب الآجال؟', r: 'انطلاقاً من تاريخ التبليغ الذي تسجّلونه في الملف، حسب نوع الحكم والمادة، وفق قانون المسطرة المدنية. يظهر لكل أجل تاريخ بدايته وآخر يوم فيه ومرجعه القانوني.' },
+    { q: 'هل يتصرف الذكاء الاصطناعي من تلقاء نفسه؟', r: 'لا. يحضّر المساعد العمل ويعرضه عليكم في بطاقة: توافقون أو ترفضون. لا يتغيّر ولا يُرسل أي شيء قبل موافقتكم، ولا يحذف المساعد شيئاً. وقد يخطئ: راجعوا التواريخ والمسودات قبل اعتمادها. المساعد متوفر ابتداءً من عرض «أساسي»، وتُعالَج الطلبات لدى مزوّد خارجي للذكاء الاصطناعي.' },
     { q: 'هل بياناتي ومعطيات موكليّ محمية؟', r: 'الاتصال مشفّر، كلمات المرور محفوظة بشكل آمن، والتحقق بخطوتين متاح. لكل عضو في المكتب صلاحياته، ورسائل واتساب لا تتضمن أسماء الأطراف.' },
     { q: 'ما المحاكم التي يغطيها ملفاتي؟', r: 'المحاكم المعروضة على بوابة محاكم: الابتدائية، الاستئناف، التجارية والإدارية، في كل جهات المملكة. تختارون المحكمة من اللائحة عند إضافة الملف.' },
     { q: 'هل يمكنني استرجاع بياناتي إن توقفت؟', r: 'نعم، في أي وقت، ولو بعد انتهاء الاشتراك: الملفات والآجال والموكلون والفواتير في جداول Excel، مع مستنداتكم، في ملف واحد.' },
@@ -244,6 +286,7 @@ export const FAQ_ACCUEIL: Record<Langue, { q: string; r: string }[]> = {
     { q: 'MalafiPro est-il le portail mahakim ?', r: 'Non. MalafiPro est un logiciel privé et indépendant pour les avocats. Le portail officiel mahakim, du ministère de la Justice, reste gratuit et ouvert à tous ; MalafiPro lit les informations publiques qu’il affiche pour vous les présenter et vous alerter.' },
     { q: 'Avez-vous besoin de mon compte mahakim ?', r: 'Non. Le numéro du dossier et le tribunal suffisent : nous lisons les informations publiques affichées sur mahakim.' },
     { q: 'Comment les délais sont-ils calculés ?', r: 'À partir de la date de notification que vous saisissez dans le dossier, selon la nature du jugement et la matière, conformément au Code de procédure civile. Chaque délai affiche sa date de départ, son dernier jour et sa référence.' },
+    { q: 'L’IA agit-elle toute seule ?', r: 'Non. L’assistant prépare le travail et vous le présente sur une carte : vous approuvez ou vous refusez. Rien n’est modifié ni envoyé avant votre accord, et il ne supprime rien. Il peut se tromper : vérifiez les dates et relisez les brouillons. Il est compris à partir de l’offre Essentiel, et les demandes sont traitées par un fournisseur d’IA externe.' },
     { q: 'Mes données et celles de mes clients sont-elles protégées ?', r: 'Connexion chiffrée, mots de passe protégés, double authentification disponible. Chaque membre du cabinet a ses droits, et les messages WhatsApp ne contiennent jamais le nom des parties.' },
     { q: 'Quels tribunaux MalafiPro couvre-t-il ?', r: 'Les juridictions affichées sur le portail mahakim : première instance, appel, commerce et administratif, dans toutes les régions. Vous choisissez le tribunal dans la liste en ajoutant le dossier.' },
     { q: 'Puis-je récupérer mes données si j’arrête ?', r: 'Oui, à tout moment, même après la fin de l’abonnement : dossiers, délais, clients et factures en tableaux Excel, avec vos pièces, dans un seul fichier.' },
@@ -287,6 +330,7 @@ export const PLUS_ACCUEIL: Record<Langue, PlusAccueil> = {
       ['أجل الطعن محسوب من التبليغ مع مرجعه', 2, 0, 1],
       ['الفصل بين آجالكم وآجال الخصم', 2, 0, 1],
       ['الموكلون، المذكرات والفوترة', 2, 0, 1],
+      ['مساعد بالذكاء الاصطناعي يحضّر العمل بطلب مكتوب', 2, 0, 0],
       ['العمل الجماعي بصلاحيات لكل عضو', 2, 0, 1],
       ['متابعة خمسين ملفاً في دقائق كل صباح', 2, 0, 0],
     ],
@@ -317,6 +361,7 @@ export const PLUS_ACCUEIL: Record<Langue, PlusAccueil> = {
       ['Délai de recours calculé depuis la notification, avec sa référence', 2, 0, 1],
       ['Vos délais séparés de ceux de l’adversaire', 2, 0, 1],
       ['Clients, notes d’honoraires et facturation', 2, 0, 1],
+      ['Une IA qui prépare le travail sur simple demande', 2, 0, 0],
       ['Travail en équipe avec des droits par membre', 2, 0, 1],
       ['Suivre cinquante dossiers en quelques minutes chaque matin', 2, 0, 0],
     ],

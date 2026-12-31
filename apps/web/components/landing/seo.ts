@@ -9,12 +9,12 @@ import { SITE } from '@/lib/pagesPubliques'
 const META = {
   ar: {
     titre: 'تتبع ملف محاكم والآجال للمحامين | ملفاتي MalafiPro',
-    description: 'تتبّع ملفاتكم على محاكم تلقائياً: الجلسات، آجال الطعن من تاريخ التبليغ، وتنبيهات واتساب عند كل جديد. برنامج مغربي لتسيير مكتب المحاماة.',
+    description: 'تتبّع ملفاتكم على محاكم تلقائياً: الجلسات، آجال الطعن من تاريخ التبليغ، وتنبيهات واتساب، ومساعد بالذكاء الاصطناعي. برنامج مغربي للمحامين.',
     alt: 'ملفاتي MalafiPro على حاسوب محامٍ في مكتبه', locale: 'ar_MA', autre: 'fr_MA', url: '/',
   },
   fr: {
     titre: 'Logiciel avocat Maroc : suivi mahakim et délais | MalafiPro',
-    description: 'Suivi mahakim de vos dossiers : audiences, délais de recours depuis la notification et alertes WhatsApp à chaque nouveauté. Logiciel marocain pour avocats.',
+    description: 'Suivi mahakim de vos dossiers : audiences, délais de recours depuis la notification, alertes WhatsApp et assistant IA. Logiciel marocain pour avocats.',
     alt: 'MalafiPro sur l’ordinateur d’un avocat dans son cabinet', locale: 'fr_MA', autre: 'ar_MA', url: '/fr',
   },
 }

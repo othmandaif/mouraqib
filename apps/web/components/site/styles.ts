@@ -288,6 +288,37 @@ a.st-carte:hover{border-color:#0E5A4E;transform:translateY(-2px)}
   }
   .st-pied-grille{grid-template-columns:1fr 1fr;gap:24px}
 }
+/* Espace IA : mêmes formes que l'application (components/dashboard/EspaceIA.tsx), violet réservé à l'IA */
+.st-ia .st-pastille{background:#EFEAF6;color:#4E3480}
+.st-ia i{flex:none;display:inline-flex;align-items:center;justify-content:center;font-style:normal}
+.st-ia-grille{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:56px;align-items:center}
+.st-ia-demo{margin:0;min-width:0}
+.st-ia-demo figcaption{margin-top:12px;text-align:center;font-size:13px;color:#5E6B67}
+.st-ia-cadre{border-radius:26px;padding:2px;background:linear-gradient(120deg,#7D5BB5,#3A6D9C 38%,#2E8B6E 70%,#7D5BB5);box-shadow:0 34px 60px -40px rgba(78,52,128,.7)}
+.st-ia-in{background:#FFFFFF;border-radius:24px;padding:24px;display:flex;flex-direction:column;gap:16px;font-size:16px;line-height:1.7}
+.st-ia-tete{display:flex;align-items:center;gap:12px;font-size:20px;font-weight:600}
+.st-ia-tete i{width:40px;height:40px;border-radius:14px;color:#FFFFFF;background:linear-gradient(140deg,#7D5BB5,#4E3480)}
+.st-ia-dem{align-self:flex-start;max-width:90%;background:#EFEAF6;color:#2F2052;border-radius:18px;border-end-start-radius:5px;padding:10px 16px}
+.st-ia-carte{border:1px solid #C9BBE3;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.st-ia-carte>strong{display:flex;align-items:center;gap:10px;font-weight:600}
+.st-ia-carte>strong i{width:36px;height:36px;border-radius:50%;background:#EFEAF6;color:#5B3F8C}
+.st-ia-carte .ligne{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 16px;font-size:15px;border-top:1px solid #EEEAE1;padding-top:8px}
+.st-ia-carte .ligne span{color:#5E6B67}.st-ia-carte .ligne b{font-weight:600}
+.st-ia-choix{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.st-ia-choix b{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 18px;border-radius:999px;border:1px solid #8C877C;font-size:15px;font-weight:600}
+.st-ia-choix .oui{background:var(--mp-action);border-color:var(--mp-action);color:var(--mp-action-texte)}
+.st-ia-champ{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#FAF8F4;border:1px solid #CFCAC0;border-radius:30px;padding:6px;padding-inline-start:18px;color:#5E6B67}
+.st-ia-champ i{width:40px;height:40px;border-radius:50%;background:#5B3F8C;color:#FFFFFF}
+.st-ia-texte{display:flex;flex-direction:column;gap:18px;align-items:flex-start}
+.st-ia-texte h3{margin:0;font-size:22px;font-weight:700;line-height:1.4;color:#083B34}
+.st-ia-texte ul{list-style:none;margin:0;padding:0;width:100%;display:flex;flex-direction:column;gap:16px}
+.st-ia-texte li{display:flex;gap:14px;align-items:flex-start;font-size:16px;line-height:1.7;color:#3B4A47}
+.st-ia-texte li i{width:44px;height:44px;border-radius:14px;background:#EFEAF6;color:#5B3F8C}
+.st-ia-texte li strong{display:block;color:#15201E}
+.st-ia-texte p{margin:0;display:flex;gap:12px;align-items:flex-start;background:#F1F8F5;border:1px solid #CDE5DD;border-radius:16px;padding:14px 16px;font-size:15px;line-height:1.7;color:#3B4A47}
+.st-ia-texte p strong{color:#083B34}.st-ia-texte p svg{flex:none;margin-top:3px;color:#0E5A4E}
+@media (max-width:900px){.st-ia-grille{grid-template-columns:1fr;gap:32px}}
+@media (max-width:760px){.st-ia-in{padding:18px 14px;font-size:15px;gap:14px}.st-ia-tete{font-size:18px}}
 /* ── Couleur et mouvement (déc. 2026) ── */
 .st-hero-centre{position:relative;isolation:isolate;overflow:hidden;overflow:clip;background:linear-gradient(180deg,#E3F0EC 0%,#EEF3F4 42%,#F5F3EE 100%)}
 .st-hero-centre::before,.st-hero-centre::after{content:'';position:absolute;z-index:-1;border-radius:50%;pointer-events:none}

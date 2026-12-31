@@ -1,9 +1,9 @@
 // Landing (arabe sur /, français sur /fr), structure inspirée d'avocatpro.ma avec le style MalafiPro :
-// héros centré (mot-clé « mahakim ») → parcours d'inscription → une section et une capture par fonctionnalité
+// héros centré (mot-clé « mahakim ») → espace IA (démonstration) → parcours d'inscription → une section et une capture par fonctionnalité
 // → offres → blog → FAQ → appel final. Composant serveur, sans JavaScript ; captures en lazy-loading sauf le héros.
 // Textes : components/site/accueilContenu.ts. Pas de faux témoignages ni de chiffres inventés.
 import Link from 'next/link'
-import { ArrowLeft, Building2, CalendarDays, Check, Database, Eye, KeyRound, Landmark, Lock, Minus, Plus, Server, ShieldCheck, UserRound, Users, X as Croix } from 'lucide-react'
+import { ArrowLeft, ArrowUp, Building2, CalendarDays, CalendarPlus, Check, Database, Eye, FileText, FolderOpen, Gavel, KeyRound, Landmark, Lock, Minus, Plus, Receipt, Server, ShieldCheck, Sparkles, UserRound, Users, X as Croix } from 'lucide-react'
 import { AR, FR, type Langue } from '@/components/landing/contenu'
 import { WA, lienWa } from '@/components/landing/commun'
 import { cheminPage } from '@/lib/pagesPubliques'
@@ -13,7 +13,7 @@ import { ARTICLES_TEXTES } from '@/components/blog/contenu'
 import { UI_BLOG } from '@/components/blog/types'
 import { BoutonEssai, Site } from './Site'
 import { Offres } from './Offres'
-import { ECRAN_HERO, FAQ_ACCUEIL, FONCTIONS, PLUS_ACCUEIL, TXT_ACCUEIL, srcSetHd, type Ecran, type Fonction } from './accueilContenu'
+import { ECRAN_HERO, FAQ_ACCUEIL, FONCTIONS, IA_ACCUEIL, PLUS_ACCUEIL, TXT_ACCUEIL, srcSetHd, type Ecran, type Fonction } from './accueilContenu'
 
 /** Bulles du héros : exemples fictifs de ce que l'application signale (décor, masqué aux lecteurs d'écran). */
 const BULLES = {
@@ -36,6 +36,51 @@ function Capture({ e, alt, prioritaire }: { e: Ecran; alt: string; prioritaire?:
         width={e.l} height={e.h} alt={alt} decoding="async"
         {...(prioritaire ? { fetchPriority: 'high' as const } : { loading: 'lazy' as const })} />
     </figure>
+  )
+}
+
+/** Espace IA : ce que l'avocat écrit, ce que l'assistant prépare, et l'accord demandé. La démonstration est une image (role="img") : rien n'y est cliquable. */
+function SectionIA({ lang }: { lang: Langue }) {
+  const x = IA_ACCUEIL[lang]
+  return (
+    <section id="ia" className="st-sec st-ia" aria-labelledby="t-ia">
+      <div className="st-wrap">
+        <div className="st-titre">
+          <span className="st-pastille"><Sparkles size={15} aria-hidden />{x.pastille}</span>
+          <h2 id="t-ia" className="st-h2">{x.h2}</h2>
+          <p className="st-lead">{x.lead}</p>
+        </div>
+        <div className="st-ia-grille">
+          <figure className="st-ia-demo">
+            <div className="st-ia-cadre" role="img" aria-label={`${x.demande}. ${x.reponse} ${x.lignes.map((l) => l.join(' : ')).join(', ')}. ${x.oui} / ${x.non}`}>
+              <div className="st-ia-in" aria-hidden>
+                <strong className="st-ia-tete"><i><Sparkles size={20} /></i>{x.titre}</strong>
+                <span className="st-ia-dem">{x.demande}</span>
+                <span className="st-ia-rep">{x.reponse}</span>
+                <div className="st-ia-carte">
+                  <strong><i><Gavel size={17} /></i>{x.carte}</strong>
+                  {x.lignes.map(([k, v]) => <span key={k} className="ligne"><span>{k}</span><b className="num">{v}</b></span>)}
+                  <span className="st-ia-choix"><b className="oui"><Check size={16} />{x.oui}</b><b><Croix size={15} />{x.non}</b></span>
+                </div>
+                <span className="st-ia-champ">{x.champ}<i><ArrowUp size={19} /></i></span>
+              </div>
+            </div>
+            <figcaption>{x.exemple}</figcaption>
+          </figure>
+          <div className="st-ia-texte">
+            <h3>{x.peut}</h3>
+            <ul>
+              {x.cartes.map((c, i) => {
+                const Icone = [FolderOpen, FileText, Receipt, CalendarPlus][i]
+                return <li key={c.h}><i aria-hidden><Icone size={20} /></i><span><strong>{c.h}</strong>{c.p}</span></li>
+              })}
+            </ul>
+            <p><ShieldCheck size={20} aria-hidden /><span><strong>{x.garde}</strong> {x.offre}</span></p>
+            <Link href={cheminPage('assistant', lang)} className="st-lien">{x.lien}<ArrowLeft size={16} aria-hidden /></Link>
+          </div>
+        </div>
+      </div>
+    </section>
   )
 }
 
@@ -71,6 +116,8 @@ export function Accueil({ lang }: { lang: Langue }) {
         </div>
       </section>
 
+      <SectionIA lang={lang} />
+
       {/* ── Parcours : ce qui se passe après l'inscription ── */}
       <section className="st-sec blanc" aria-labelledby="t-parcours" style={{ paddingTop: 64, paddingBottom: 64 }}>
         <div className="st-wrap">
@@ -94,6 +141,7 @@ export function Accueil({ lang }: { lang: Langue }) {
             <p className="st-lead">{x.fnLead}</p>
           </div>
           <nav aria-label={x.sommaire} className="st-sommaire">
+            <a href="#ia">{IA_ACCUEIL[lang].pastille}</a>
             {FONCTIONS.map((f) => <a key={f.id} href={`#f-${f.id}`}>{f[lang].pastille}</a>)}
           </nav>
         </div>
