@@ -13,6 +13,7 @@ import { useTribunaux } from '@/hooks/useTribunaux'
 import { useToast, useActionAnnulable } from '@/components/Toast'
 import { useRestaurerDefilement } from '@/hooks/useDefilement'
 import { labelProcedure } from '@/lib/labels'
+import { SelectFrequence, aideFrequence } from '@/components/legal/Frequence'
 import { ImportDossiers } from '@/components/legal/ImportDossiers'
 import { AjoutDossier } from '@/components/legal/AjoutDossier'
 import { joursRestants, tone, fmtJM, fmtDate, jourSemaine, heure, titreDelai, JOUR_MS } from '@/components/legal/DeadlineCard'
@@ -33,11 +34,12 @@ interface Dossier {
   prochaineAudience?: { dateAudience: string } | null
   notificationASaisir?: { evenementId: string; dateJugement: string } | null
   roleClient?: 'DEMANDEUR' | 'DEFENDEUR' | 'INCONNU'
+  introuvable?: boolean
 }
 
 type Tri = 'urgence' | 'recent' | 'tribunal' | 'numero'
 const LIB_TRI: Record<Tri, string> = { recent: tr('آخر مستجد'), urgence: tr('الاستعجال'), tribunal: tr('المحكمة'), numero: tr('رقم الملف') }
-type Onglet = 'tous' | 'agir' | 'surveiller' | 'semaine' | 'notification' | 'dormants' | 'nonverifies' | 'archives'
+type Onglet = 'tous' | 'agir' | 'surveiller' | 'semaine' | 'notification' | 'dormants' | 'nonverifies' | 'introuvables' | 'archives'
 interface PageDossiers { total: number; compteurs: Record<Onglet, number>; tribunaux: string[]; procedures: string[]; items: Dossier[] }
 const TAILLE = 50
 const DELAI_COURT: Record<string, string> = { APPEL: tr('استئناف'), OPPOSITION: tr('تعرّض'), CASSATION: tr('نقض'), TIERCE_OPPOSITION: tr('تعرّض الغير'), REQUETE_CIVILE: tr('إعادة النظر'), EXECUTION_JUGEMENT: tr('تنفيذ'), EXPERTISE: tr('خبرة'), NOTIFICATION_JUGEMENT: tr('تبليغ'), AUTRE: tr('أجل') }
@@ -140,7 +142,7 @@ export default function DossiersPage() {
     const p = new URLSearchParams(window.location.search)
     if (p.get('q')) setQ(p.get('q')!)
     const o = p.get('onglet') as Onglet | null
-    if (o && ['tous', 'agir', 'surveiller', 'semaine', 'notification', 'dormants', 'nonverifies', 'archives'].includes(o)) setOnglet(o)
+    if (o && ['tous', 'agir', 'surveiller', 'semaine', 'notification', 'dormants', 'nonverifies', 'introuvables', 'archives'].includes(o)) setOnglet(o)
     if (p.get('tribunal')) setTribunal(p.get('tribunal')!)
     if (p.get('procedure')) setProcedure(p.get('procedure')!)
     const tp = p.get('tri') as Tri | null
@@ -206,6 +208,11 @@ export default function DossiersPage() {
     const r = await apiFetch<{ lances: number }>('/dossiers/scraper-lot', { method: 'POST', body: JSON.stringify({ ids }) }).catch(() => null)
     toast(r ? tr('بدأ تحديث {lances} {v1} من محاكم.', { lances: r.lances, v1: r.lances === 1 ? tr('ملف') : tr('ملفات') }) : tr('تعذّر بدء التحديث.'), r ? 'success' : 'error')
   })
+  const changerFrequence = (frequenceVerif: number | null) => lancer('frequence', async () => {
+    const r = await apiFetch<{ modifies: number }>('/dossiers/frequence-lot', { method: 'PATCH', body: JSON.stringify({ ids, frequenceVerif }) }).catch(() => null)
+    toast(r ? tr('سُجّلت وتيرة المراجعة.') : tr('تعذّر تنفيذ العملية.'), r ? 'success' : 'error')
+    if (r) { setSelection(new Set()); actualiser() }
+  })
   const archiver = () => lancer('archiver', async () => {
     const choisis = ids
     const ok = await apiFetch('/dossiers/archiver-lot', { method: 'POST', body: JSON.stringify({ ids: choisis }) }).then(() => true).catch(() => false)
@@ -259,6 +266,7 @@ export default function DossiersPage() {
     { k: 'notification', label: tr('تبليغ يجب تسجيله'), dot: true },
     { k: 'dormants', label: tr('بلا حركة') },
     ...(compteurs?.nonverifies || onglet === 'nonverifies' ? [{ k: 'nonverifies' as const, label: tr('دون مراجعة على محاكم'), dot: true }] : []),
+    ...(compteurs?.introuvables || onglet === 'introuvables' ? [{ k: 'introuvables' as const, label: tr('غير موجود على محاكم'), dot: true }] : []),
   ]
 
   return (
@@ -327,6 +335,7 @@ export default function DossiersPage() {
             <button type="button" onClick={supprimer} disabled={occupe} style={{ ...BARRE_BTN, background: '#C0392B', border: 0 }}>{tr('حذف نهائي')}</button>
           </> : <>
             <button type="button" onClick={rafraichir} disabled={occupe} aria-busy={envoi === 'sync'} style={BARRE_BTN}><Attente actif={envoi === 'sync'} texte={tr('جارٍ الطلب…')}>{tr('تحديث من محاكم')}</Attente></button>
+            <SelectFrequence invite={tr('وتيرة المراجعة')} aria-label={tr('وتيرة مراجعة الملفات المحددة على محاكم')} title={aideFrequence()} disabled={occupe} onChange={changerFrequence} style={{ ...BARRE_BTN, background: '#15201E', maxWidth: 210 }} />
             <button type="button" onClick={exporter} style={BARRE_BTN}>{tr('تصدير')}</button>
             <button type="button" onClick={archiver} disabled={occupe} aria-busy={envoi === 'archiver'} style={{ ...BARRE_BTN, background: '#F5F3EE', color: '#15201E', border: 0 }}><Attente actif={envoi === 'archiver'} texte={tr('جارٍ الأرشفة…')} sombre>{tr('أرشفة')}</Attente></button>
           </>}
@@ -371,7 +380,7 @@ export default function DossiersPage() {
                     <td>{d.dernierEvenement ? <>
                       <span className="num ds-date">{fmtDate(d.dernierEvenement.datePublicationGreffe)}</span>
                       <span className="ds-acte" {...langueActe()} title={d.dernierEvenement.texteArabe}>{acteLisible(d.dernierEvenement.texteArabe, d.dernierEvenement.typeEvenement)}</span>
-                    </> : <span className="ds-sec">{tr('لا إجراء بعد')}</span>}</td>
+                    </> : <span className="ds-sec" style={d.introuvable ? { color: '#9B2C20', fontWeight: 600 } : undefined}>{d.introuvable ? tr('غير موجود على محاكم') : tr('لا إجراء بعد')}</span>}</td>
                     <td><Prochain d={d} /></td>
                   </tr>
                   </Fragment>
@@ -387,6 +396,7 @@ export default function DossiersPage() {
                   {d.titreAffaire && <span className="ds-ar" lang="ar" style={{ fontSize: 14 }}>{partiesLisibles(d.titreAffaire)}</span>}
                   <span className="ds-sec" style={{ marginTop: 0 }}>{tribunalAr(d.tribunal)}</span>
                   {d.dernierEvenement && <span className="ds-acte" {...langueActe()}><span className="num" style={{ fontWeight: 600 }}>{fmtJM(d.dernierEvenement.datePublicationGreffe)}</span> · {acteLisible(d.dernierEvenement.texteArabe, d.dernierEvenement.typeEvenement)}</span>}
+                  {d.introuvable && <span className="ds-sec" style={{ color: '#9B2C20', fontWeight: 600 }}>{tr('غير موجود على محاكم')}</span>}
                   <span style={{ alignSelf: 'flex-start' }}><Prochain d={d} /></span>
                 </Link>
               </li>

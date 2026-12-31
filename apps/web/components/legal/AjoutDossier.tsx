@@ -145,7 +145,7 @@ export function AjoutDossier({ titre = tr('أضيفوا ملفاً'), sousTitre 
     e.preventDefault()
     if (!peutChercher) { setErreur(tr('أكملوا رقم الملف واختاروا محكمة الاستئناف.')); return }
     if (role === 'INCONNU') { setErreur(tr('اختاروا صفة موكلكم (مدعٍ أو مدعى عليه): هي التي تحدد آجالكم.')); return }
-    setErreur('')
+    setErreur(''); setExistant(null)
     setSearching(true)
     setResultat(null)
     abort.current?.abort()
@@ -161,7 +161,8 @@ export function AjoutDossier({ titre = tr('أضيفوا ملفاً'), sousTitre 
       if (r.trouve && r.titreAffaire && !titreAffaire) setTitreAffaire(r.titreAffaire)
     } catch (err: any) {
       if (c.signal.aborted || err?.message === 'Recherche annulée') return
-      setErreur(erreurAr(err?.message) || tr('حدث خطأ أثناء البحث في محاكم.'))
+      if (err?.status === 409 && err?.data?.dossierId) { setExistant(err.data.dossierId); setErreur(tr('هذا الملف مضاف من قبل في حسابكم.')) }
+      else setErreur(erreurAr(err?.message) || tr('حدث خطأ أثناء البحث في محاكم.'))
     } finally {
       if (abort.current === c) abort.current = null
       setSearching(false)

@@ -8,6 +8,7 @@ import { apiFetch, apiGet } from '@/lib/api'
 import { erreurAr } from '@/lib/erreurs'
 import { useToast } from '@/components/Toast'
 import { Attente } from '@/components/ui/Chargement'
+import { SelectFrequence, aideFrequence } from '@/components/legal/Frequence'
 import { BTN } from '@/components/legal/DeadlineCard'
 import { nomFrancais } from '@/lib/juridictions/noms'
 import { choixPossibles, detecterColonnes, devinerColonnes, lireFichier, lireLignes, numeroComplet, numeroPourIA, numeroReecrit, numeroValide, sansTitres, SANS_CORRECTION, trouverEntete, trouverTribunal, type Champ, type Choix, type Colonnes, type Corrections, type Cour, type Ligne } from '@/lib/importDossiers'
@@ -19,7 +20,9 @@ const CHAMPS: [Champ, () => string][] = [
   ['role', () => tr('صفة الموكل')], ['objet', () => tr('الموضوع')],
 ]
 const MAX = 2000
-type Resultat = { statut: 'AJOUTE' | 'EXISTE' | 'LIMITE' | 'ERREUR'; dossierId?: string; erreur?: string }
+const FINI = ['AJOUTE', 'RESTAURE', 'EXISTE']
+const CREES = ['AJOUTE', 'RESTAURE']
+type Resultat = { statut: 'AJOUTE' | 'RESTAURE' | 'EXISTE' | 'LIMITE' | 'ERREUR'; dossierId?: string; complete?: boolean; erreur?: string }
 type Demande = { colonnes?: string[]; tribunaux?: string[]; numeros?: string[]; roles?: string[] }
 type Reponse = { colonnes: (Champ | null)[]; tribunaux: (string | null)[]; numeros: (string | null)[]; roles: ('DEMANDEUR' | 'DEFENDEUR' | null)[] }
 const corriger = (d: Demande) => apiFetch<Reponse>('/dossiers/import/corriger', { method: 'POST', body: JSON.stringify(d) })
@@ -50,11 +53,14 @@ export function ImportDossiers({ onFermer }: { onFermer: () => void }) {
   const [exclues, setExclues] = useState<Set<number>>(new Set())
   const [envoi, setEnvoi] = useState<{ fait: number; total: number } | null>(null)
   const [resultats, setResultats] = useState<Record<number, Resultat> | null>(null)
+  const [frequence, setFrequence] = useState<number | null>(null)
+  // Ce que mahakim a répondu pour chaque dossier ajouté (par identifiant), demandé tant qu'il en reste à lire
+  const [mahakim, setMahakim] = useState<Record<string, 'lu' | 'introuvable'>>({})
 
   // Corrections de l'IA, par texte lu (null = demandé, sans réponse sûre) ; gardées d'un fichier à l'autre
   const [ia, setIa] = useState<Corrections>(SANS_CORRECTION)
   const [iaEtat, setIaEtat] = useState<'pret' | 'actif' | 'offre' | 'absente'>('pret')
-  const [filtre, setFiltre] = useState<'tous' | 'corriger' | 'corriges'>('tous')
+  const [filtre, setFiltre] = useState<'tous' | 'corriger' | 'corriges' | 'introuvables' | 'erreurs'>('tous')
   const echecIA = (e: unknown) => setIaEtat((e as { status?: number }).status === 403 ? 'offre' : 'absente')
 
   const ouvrir = async (f: File | undefined) => {
@@ -76,7 +82,7 @@ export function ImportDossiers({ onFermer }: { onFermer: () => void }) {
       if (inconnus.length) {
         try { (await corriger({ colonnes: inconnus.map((x) => x.v) })).colonnes.forEach((k, j) => { if (k && c[k] === undefined) c[k] = inconnus[j].i }) } catch (err) { echecIA(err) }
       }
-      setTable(t); setEntete(e); setCols(c); setFiltre('tous'); setManuel({}); setExclues(new Set()); setResultats(null)
+      setTable(t); setEntete(e); setCols(c); setFiltre('tous'); setManuel({}); setExclues(new Set()); setResultats(null); setMahakim({})
     } catch { toast(tr('تعذّرت قراءة الجدول. استعملوا ملف xlsx أو csv فيه سطر للعناوين.'), 'error') } finally { setLecture(false) }
   }
 
@@ -126,7 +132,7 @@ export function ImportDossiers({ onFermer }: { onFermer: () => void }) {
     const vus = new Set<string>()
     return lignes.map((l) => {
       const choix = manuel[l.n] ?? trouves.get(l.n)
-      const k = choix ? `${numeroComplet(l)}|${val(choix)}` : ''
+      const k = choix ? `${numeroComplet(l).replace(/\/0+(?=\d+$)/, '/')}|${val(choix)}` : ''
       const double = !!k && vus.has(k)
       if (k) vus.add(k)
       const etat = !numeroValide(l) ? 'numero' as const : double ? 'double' as const : choix === undefined ? 'attente' as const : !choix ? 'tribunal' as const : 'pret' as const
@@ -136,12 +142,25 @@ export function ImportDossiers({ onFermer }: { onFermer: () => void }) {
       return { l, choix, etat, numCorrige, tribCorrige }
     })
   }, [lignes, manuel, trouves, ia, cols.annee])
-  const prets = etats.filter((x) => x.etat === 'pret' && !exclues.has(x.l.n) && !['AJOUTE', 'EXISTE'].includes(resultats?.[x.l.n]?.statut ?? ''))
+  const prets = etats.filter((x) => x.etat === 'pret' && !exclues.has(x.l.n) && !FINI.includes(resultats?.[x.l.n]?.statut ?? ''))
   const estACorriger = (x: (typeof etats)[number]) => x.etat === 'numero' || x.etat === 'tribunal'
   const estCorrige = (x: (typeof etats)[number]) => x.numCorrige || x.tribCorrige
   const aCorriger = etats.filter(estACorriger).length
   const corriges = etats.filter(estCorrige).length
-  const visibles = filtre === 'corriger' ? etats.filter(estACorriger) : filtre === 'corriges' ? etats.filter(estCorrige) : etats
+  const etatMahakim = (n: number) => { const r = resultats?.[n]; return r?.dossierId && CREES.includes(r.statut) ? mahakim[r.dossierId] ?? 'attente' : undefined }
+  const introuvables = etats.filter((x) => etatMahakim(x.l.n) === 'introuvable')
+  const enErreur = etats.filter((x) => ['ERREUR', 'LIMITE'].includes(resultats?.[x.l.n]?.statut ?? ''))
+  const lus = etats.filter((x) => etatMahakim(x.l.n) === 'lu').length
+  const aLire = Object.values(resultats ?? {}).flatMap((r) => (CREES.includes(r.statut) && r.dossierId && !mahakim[r.dossierId] ? [r.dossierId] : []))
+  const cleLecture = aLire.join(',')
+  useEffect(() => {
+    if (!cleLecture || envoi) return
+    const demander = () => apiFetch<{ lus: string[]; introuvables: string[] }>('/dossiers/import/etat', { method: 'POST', body: JSON.stringify({ ids: cleLecture.split(',') }) })
+      .then((r) => { if (r.lus.length + r.introuvables.length) setMahakim((m) => ({ ...m, ...Object.fromEntries([...r.lus.map((i) => [i, 'lu']), ...r.introuvables.map((i) => [i, 'introuvable'])]) })) }).catch(() => {})
+    const t = setInterval(demander, 15_000)
+    return () => clearInterval(t)
+  }, [cleLecture, envoi])
+  const visibles = filtre === 'introuvables' ? introuvables : filtre === 'erreurs' ? enErreur : filtre === 'corriger' ? etats.filter(estACorriger) : filtre === 'corriges' ? etats.filter(estCorrige) : etats
 
   const choisir = (l: Ligne, v: string) => {
     const [cour, tribunal] = JSON.parse(v) as [string, string | null]
@@ -153,18 +172,17 @@ export function ImportDossiers({ onFermer }: { onFermer: () => void }) {
   const importer = async () => {
     const liste = [...prets]
     const res: Record<number, Resultat> = { ...(resultats ?? {}) }
-    setEnvoi({ fait: 0, total: liste.length })
+    setEnvoi({ fait: 0, total: liste.length }); setFiltre('tous')
     try {
       for (let i = 0; i < liste.length; i += 50) {
         const lot = liste.slice(i, i + 50)
-        const r = await apiFetch<{ resultats: Resultat[] }>('/dossiers/import', { method: 'POST', body: JSON.stringify({ lignes: lot.map(({ l, choix }) => ({
+        const r = await apiFetch<{ resultats: Resultat[] }>('/dossiers/import', { method: 'POST', body: JSON.stringify({ frequenceVerif: frequence, lignes: lot.map(({ l, choix }) => ({
           anneeDossier: l.annee, codeRole: l.code, numeroDossier: l.numero, courAppel: choix!.cour, tribunalPrimaire: choix!.tribunal,
           demandeur: l.demandeur || undefined, defendeur: l.defendeur || undefined, objet: l.objet || undefined, roleClient: l.role, client: l.client || undefined, telephoneClient: l.telephone || undefined,
         })) }) })
         r.resultats.forEach((x, j) => { res[lot[j].l.n] = x })
         setEnvoi({ fait: Math.min(i + 50, liste.length), total: liste.length })
         setResultats({ ...res })
-        if (r.resultats.some((x) => x.statut === 'LIMITE')) break
       }
     } catch (e) { toast(erreurAr((e as Error).message), 'error') } finally { setEnvoi(null) }
   }
@@ -173,7 +191,9 @@ export function ImportDossiers({ onFermer }: { onFermer: () => void }) {
   const modele = `/modeles/malafipro-dossiers-${langueCourante()}.xlsx`
   const etatLigne = (n: number, etat: (typeof etats)[number]['etat']) => {
     const r = resultats?.[n]
-    if (r) return r.statut === 'AJOUTE' ? [tr('أُضيف'), '#0B4A40'] : r.statut === 'EXISTE' ? [tr('موجود من قبل'), '#4D5B57'] : r.statut === 'LIMITE' ? [tr('تجاوز حد العرض'), '#7A4E06'] : [erreurAr(r.erreur ?? ''), '#9B2C20']
+    const m = etatMahakim(n)
+    if (r) return m === 'introuvable' ? [tr('أُضيف، لكنه غير موجود على محاكم'), '#9B2C20'] : m === 'lu' ? [tr('أُضيف وقُرئ على محاكم'), '#0B4A40']
+      : r.statut === 'AJOUTE' ? [tr('أُضيف'), '#0B4A40'] : r.statut === 'RESTAURE' ? [tr('استُرجع من الأرشيف'), '#0B4A40'] : r.statut === 'EXISTE' ? [r.complete ? tr('موجود من قبل، أُكملت معطياته') : tr('موجود من قبل'), '#4D5B57'] : r.statut === 'LIMITE' ? [tr('تجاوز حد العرض'), '#7A4E06'] : [erreurAr(r.erreur ?? ''), '#9B2C20']
     return etat === 'pret' ? [tr('جاهز'), '#0B4A40'] : etat === 'attente' ? [tr('جارٍ التحقق…'), '#5E6B67'] : etat === 'double' ? [tr('مكرر في الجدول'), '#4D5B57'] : etat === 'numero' ? [tr('الرقم ناقص: السنة/الرمز/الرقم'), '#9B2C20'] : [tr('اختاروا المحكمة'), '#7A4E06']
   }
 
@@ -218,9 +238,18 @@ export function ImportDossiers({ onFermer }: { onFermer: () => void }) {
               {!lignes.length && <span role="alert" style={{ fontSize: 14, fontWeight: 600, color: '#9B2C20' }}>{tr('لا ملفات في هذا الجدول. املؤوا سطراً لكل ملف ثم أعيدوا اختياره.')}</span>}
               <p role="status" style={{ margin: 0, fontSize: 15, color: '#15201E' }}>
                 {resultats
-                  ? tr('أُضيف: {a} · موجود من قبل: {b} · خطأ: {c}', { a: compte('AJOUTE'), b: compte('EXISTE'), c: compte('ERREUR') })
+                  ? tr('أُضيف: {a} · موجود من قبل: {b} · خطأ: {c}', { a: compte('AJOUTE') + compte('RESTAURE'), b: compte('EXISTE'), c: compte('ERREUR') })
                   : tr('في الجدول: {n} · جاهز للإضافة: {p} · يحتاج تصحيحاً: {c}', { n: etats.length, p: prets.length, c: aCorriger })}
               </p>
+              {resultats && lus + introuvables.length > 0 && <p role="status" style={{ margin: 0, fontSize: 15, color: '#15201E' }}>{tr('على محاكم: قُرئ {a} · غير موجود {b} · قيد القراءة {c}', { a: lus, b: introuvables.length, c: aLire.length })}</p>}
+              {introuvables.length > 0 && <p style={{ margin: 0, fontSize: 14, color: '#6E1D14', background: '#FBF1EF', border: '1px solid #F0C9C2', borderRadius: 12, padding: '10px 14px', lineHeight: 1.7 }}>{tr('بعض الملفات غير موجودة على محاكم. تحققوا من رقمها ومحكمتها. لم يتوقف استيراد الباقي، ونعيد البحث عنها تلقائياً.')}</p>}
+              {resultats && introuvables.length + enErreur.length > 0 && (
+                <div role="group" aria-label={tr('تصفية الأسطر')} style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                  {([['tous', tr('كل الأسطر'), etats.length], ['introuvables', tr('غير موجود على محاكم'), introuvables.length], ['erreurs', tr('لم تُضف'), enErreur.length]] as const).filter(([k, , n]) => k === 'tous' || n > 0).map(([k, l, n]) => (
+                    <button key={k} type="button" className="mp-choix" aria-pressed={filtre === k} onClick={() => setFiltre(k)} style={{ ...BTN, gap: 6, ...(filtre === k ? { background: '#15201E', color: '#FFFFFF', borderColor: '#15201E' } : {}) }}>{l} <span className="num">{n}</span></button>
+                  ))}
+                </div>
+              )}
               {iaEtat === 'actif' && <span role="status" style={{ ...PASTILLE_IA, alignSelf: 'flex-start', fontSize: 14, padding: '6px 14px' }}><Attente actif texte={tr('الذكاء الاصطناعي يصحح أخطاء الكتابة…')}>{null}</Attente></span>}
               {resteDouteux && iaEtat === 'offre' && <p style={{ margin: 0, fontSize: 14, color: '#3B4A47' }}>{tr('التصحيح التلقائي بالذكاء الاصطناعي متاح في العروض المدفوعة. يمكنكم التصحيح يدوياً في الجدول.')} <Link href="/abonnement" style={{ color: '#0B4A40' }}>{tr('اشتراكي')}</Link></p>}
               {resteDouteux && iaEtat === 'absente' && <p role="alert" style={{ margin: 0, display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', fontSize: 14, color: '#3B4A47' }}>{tr('التصحيح التلقائي غير متاح الآن. صححوا الأسطر يدوياً أو أعيدوا المحاولة.')}<button type="button" onClick={() => setIaEtat('pret')} style={BTN}>{tr('إعادة المحاولة')}</button></p>}
@@ -240,7 +269,7 @@ export function ImportDossiers({ onFermer }: { onFermer: () => void }) {
                   <tbody>
                     {visibles.slice(0, 300).map(({ l, choix, etat, numCorrige, tribCorrige }) => {
                       const [texte, couleur] = etatLigne(l.n, etat)
-                      const fini = ['AJOUTE', 'EXISTE'].includes(resultats?.[l.n]?.statut ?? '')
+                      const fini = FINI.includes(resultats?.[l.n]?.statut ?? '')
                       return (
                         <tr key={l.n}>
                           <td><input type="checkbox" aria-label={tr('إضافة السطر {n}', { n: l.n })} disabled={etat !== 'pret' || fini || !!envoi} checked={etat === 'pret' && !exclues.has(l.n)} onChange={() => setExclues((s) => { const x = new Set(s); if (x.has(l.n)) x.delete(l.n); else x.add(l.n); return x })} style={{ width: 20, height: 20, accentColor: '#0E5A4E' }} /></td>
@@ -266,12 +295,18 @@ export function ImportDossiers({ onFermer }: { onFermer: () => void }) {
               {visibles.length > 300 && <span style={{ fontSize: 13, color: '#5E6B67' }}>{tr('تظهر أول 300 سطر، ويشمل الاستيراد كل الأسطر الجاهزة.')}</span>}
 
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
+                {prets.length > 0 && !resultats && (
+                  <label className="mp-field" title={aideFrequence()} style={{ flexBasis: '100%', maxWidth: 420 }}>{tr('وتيرة مراجعة هذه الملفات على محاكم')}
+                    <SelectFrequence className="mp-input" valeur={frequence} disabled={!!envoi} onChange={setFrequence} />
+                    <span style={{ fontSize: 13, fontWeight: 400, color: '#5E6B67', lineHeight: 1.6 }}>{tr('يمكنكم تغييرها لاحقاً لكل ملف.')} {aideFrequence()}</span>
+                  </label>
+                )}
                 {prets.length > 0 && (
                   <button type="button" className="mp-action" disabled={!!envoi || iaEtat === 'actif' || etats.some((x) => x.etat === 'attente')} aria-busy={!!envoi} onClick={importer} style={{ ...BTN, gap: 8, background: 'var(--mp-action)', color: 'var(--mp-action-texte)', border: 0, padding: '0 20px' }}>
                     <Attente actif={!!envoi} texte={tr('جارٍ الإضافة {n}/{total}…', { n: envoi?.fait ?? 0, total: envoi?.total ?? 0 })}>{resultats ? tr('إعادة المحاولة للباقي') : tr('إضافة {n}', { n: `${prets.length} ${motDossiers(prets.length)}` })}</Attente>
                   </button>
                 )}
-                {resultats && !envoi && compte('AJOUTE') > 0 && <span style={{ display: 'inline-flex', gap: 8, alignItems: 'center', fontSize: 14, color: '#0B4A40' }}><CheckCircle2 size={18} aria-hidden />{tr('تبدأ قراءة الملفات على محاكم تدريجياً، وقد تستغرق بضع ساعات إذا كانت كثيرة.')}</span>}
+                {resultats && !envoi && aLire.length > 0 && <span style={{ display: 'inline-flex', gap: 8, alignItems: 'center', fontSize: 14, color: '#0B4A40' }}><CheckCircle2 size={18} aria-hidden />{tr('تبدأ قراءة الملفات على محاكم تدريجياً، وقد تستغرق بضع ساعات إذا كانت كثيرة.')}</span>}
               </div>
             </>
           )}

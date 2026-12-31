@@ -94,6 +94,7 @@ Copier `.env.example` → `.env` et remplir :
 | POST `/api/v1/assistant/actions/:id/approuver` · `/refuser` | Actions préparées par l'assistant (`services/ai/agent/outils.ts`) : jamais exécutées sans approbation |
 | GET/POST/DELETE `/api/v1/dossiers/:id/lies` · POST `/lies/creer` | Dossiers reliés (appel, notification, exécution…), ceux que mahakim cite, et création rapide avec le seul numéro |
 | `/api/v1/suivis` (`/:id/etapes`, `/paiements`, `/dossier`, `/verifier`, `/services`) | Procès-verbaux de la police judiciaire et exécutions contre les assurances |
+| PATCH `/api/v1/dossiers/frequence-lot` · POST `/dossiers/import/etat` | Fréquence de lecture sur mahakim (`frequenceVerif` en heures, `null` = automatique, `services/scraper/frequence.ts`) ; après un import, dossiers lus et introuvables (`introuvableAt`) |
 | POST `/api/v1/dossiers/import` · GET `/api/v1/parrainage` · `/facturation/relances` | Import Excel (lots de 50), parrainage, impayés à relancer |
 
 ## Points d'attention critiques

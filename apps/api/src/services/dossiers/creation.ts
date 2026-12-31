@@ -6,6 +6,7 @@ import { nlpQueue, scraperQueue } from '../../jobs/queues'
 import { libellesMahakim } from '../juridictions/referentiel'
 import { procedureParCode } from '../juridictions/typeParCode'
 import { findTribunalCode } from '../scraper/mahakimScraper'
+import { FrequenceSchema } from '../scraper/frequence'
 
 /** Pour qui le dossier est créé : la requête de l'avocat, ou son compte quand la création est automatique (liens.ts). */
 export interface Auteur { userId?: string; cabinetId?: string | null; equipe?: string[] }
@@ -44,45 +45,62 @@ export const AddDossierSchema = z.object({
   objet: z.string().trim().max(140).optional(),
   // Client choisi ou créé dans le même formulaire
   clientId: z.string().max(40).optional(),
+  // Heures entre deux lectures sur mahakim (vide = automatique)
+  frequenceVerif: FrequenceSchema.optional(),
 })
 
 export type Reponse = { statut: number; corps: any }
 
+type Numero = Pick<z.infer<typeof AddDossierSchema>, 'anneeDossier' | 'codeRole' | 'numeroDossier' | 'courAppel' | 'tribunalPrimaire'>
+
+/** Numéro complet et tribunal tels qu'enregistrés ; `null` si le tribunal ne va pas avec le code. */
+function identifier(n: Numero) {
+  const lib = libellesMahakim(n.codeRole, n.courAppel, n.tribunalPrimaire)
+  if (!lib) return null
+  const { courAppel, tribunalPrimaire } = lib
+  // « 0345 » et « 345 » sont le même dossier : sans les zéros du début
+  const numComplet = `${n.anneeDossier}/${n.codeRole}/${n.numeroDossier.replace(/^0+(?=\d)/, '')}`
+  // Ancien code du référentiel si la juridiction y figure, sinon le libellé exact de mahakim.
+  // (Avant : `?? courAppel` → un tribunal hors de l'ancienne liste était perdu, et les synchronisations
+  //  cherchaient au niveau de la cour d'appel : dossier « introuvable ».)
+  return { numComplet, tribunal: findTribunalCode(courAppel, tribunalPrimaire) ?? tribunalPrimaire ?? courAppel, estCourAppel: !tribunalPrimaire }
+}
+
+/** Même dossier déjà suivi (ou archivé) par soi ou par un membre du cabinet. Le numéro est stocké complet : « 2026/1201/55 ». */
+export async function dossierExistant(qui: Auteur, n: Numero) {
+  const d = identifier(n)
+  return d && prisma.dossier.findFirst({
+    where: { numeroDossier: { in: [d.numComplet, `${n.anneeDossier}/${n.codeRole}/${n.numeroDossier}`] }, tribunal: d.tribunal, userId: { in: qui.equipe! } },
+    orderBy: { estActif: 'desc' },
+    select: { id: true, estActif: true, titreAffaire: true, roleClient: true, clientId: true },
+  })
+}
+
+/** « A ضد B — objet », comme les titres lus sur mahakim. */
+export const titreDesParties = (s: { demandeur?: string; defendeur?: string; objet?: string }) => s.demandeur
+  ? `${s.demandeur}${s.defendeur ? ` ضد ${s.defendeur}` : ''}${s.objet ? ` — ${s.objet}` : ''}`
+  : undefined
+
 /** Ajout d'un dossier (formulaire ou ligne d'un import) : vérifie, crée ou réactive, puis lance la lecture sur mahakim. */
 export async function creerDossier(qui: Auteur, saisie: z.infer<typeof AddDossierSchema>, options: { priorite?: number } = {}): Promise<Reponse> {
   try {
-    const { anneeDossier, codeRole, numeroDossier, rawData, roleClient, saisieManuelle, clientId } = saisie
-    // Saisie manuelle : titre « المدعي ضد المدعى عليه — الموضوع », comme ceux lus sur mahakim
-    const titreSaisi = saisie.demandeur
-      ? `${saisie.demandeur}${saisie.defendeur ? ` ضد ${saisie.defendeur}` : ''}${saisie.objet ? ` — ${saisie.objet}` : ''}`
-      : undefined
-    const titreAffaire = saisie.titreAffaire ?? titreSaisi
+    const { anneeDossier, codeRole, rawData, roleClient, saisieManuelle, clientId } = saisie
+    const titreAffaire = saisie.titreAffaire ?? titreDesParties(saisie)
     // Type de procédure : choix confirmé par l'avocat, sinon table code → type validée (M-02)
     const typeProcedure = saisie.typeProcedure ?? procedureParCode(codeRole)
     if (clientId && !(await prisma.client.findFirst({ where: { id: clientId, userId: { in: qui.equipe! } }, select: { id: true } }))) {
       return { statut: 404, corps: { error: 'Client non trouvé' } }
     }
-    const lib = libellesMahakim(codeRole, saisie.courAppel, saisie.tribunalPrimaire)
-    if (!lib) return { statut: 400, corps: { error: 'Juridiction incompatible avec le code du dossier' } }
-    const { courAppel, tribunalPrimaire } = lib
+    const identite = identifier(saisie)
+    if (!identite) return { statut: 400, corps: { error: 'Juridiction incompatible avec le code du dossier' } }
+    const { numComplet, tribunal, estCourAppel } = identite
     // Un acte dont la date est illisible (format inattendu sur mahakim) est ignoré : il ne doit pas empêcher
     // l'ajout du dossier. La synchronisation suivante le relira.
     const evenements = saisie.evenements
       ?.filter((ev) => dateLisible(ev.datePublication))
       .map((ev) => ({ ...ev, dateAudience: dateLisible(ev.dateAudience) ? ev.dateAudience : null }))
-    const numComplet = `${anneeDossier}/${codeRole}/${numeroDossier}`
 
-    // Ancien code du référentiel si la juridiction y figure, sinon le libellé exact de mahakim.
-    // (Avant : `?? courAppel` → un tribunal hors de l'ancienne liste était perdu, et les synchronisations
-    //  cherchaient au niveau de la cour d'appel : dossier « introuvable ».)
-    const tribunal = findTribunalCode(courAppel, tribunalPrimaire) ?? tribunalPrimaire ?? courAppel
-    const estCourAppel = !tribunalPrimaire
-
-    // Même dossier déjà suivi par soi ou par un membre du cabinet (le numéro est stocké complet : « 2026/1201/55 »)
-    const existing = await prisma.dossier.findFirst({
-      where: { anneeDossier, codeRole, numeroDossier: numComplet, tribunal, userId: { in: qui.equipe! } },
-      select: { id: true, estActif: true },
-    })
+    const existing = await dossierExistant(qui, saisie)
     if (existing?.estActif) {
       return { statut: 409, corps: { error: 'Dossier déjà ajouté', dossierId: existing.id } }
     }
@@ -90,7 +108,7 @@ export async function creerDossier(qui: Auteur, saisie: z.infer<typeof AddDossie
       // Dossier archivé puis ré-ajouté : on le réactive (la contrainte d'unicité refusait la création → 409)
       const restaure = await prisma.dossier.update({
         where: { id: existing.id },
-        data: { estActif: true, ...(titreAffaire ? { titreAffaire } : {}), ...(typeProcedure ? { typeProcedure } : {}), ...(roleClient ? { roleClient } : {}) },
+        data: { estActif: true, ...(titreAffaire && (saisie.titreAffaire || !existing.titreAffaire) ? { titreAffaire } : {}), ...(typeProcedure ? { typeProcedure } : {}), ...(roleClient ? { roleClient } : {}), ...(saisie.frequenceVerif !== undefined ? { frequenceVerif: saisie.frequenceVerif } : {}) },
         include: { evenements: { orderBy: { datePublicationGreffe: 'desc' } } },
       })
       await scraperQueue.add('scrape-dossier', { dossierId: existing.id, userId: qui.userId! }, { attempts: 3, backoff: { type: 'exponential', delay: 5000 }, priority: options.priorite })
@@ -115,6 +133,7 @@ export async function creerDossier(qui: Auteur, saisie: z.infer<typeof AddDossie
           roleClient: roleClient ?? 'INCONNU',
           saisieManuelle: !!saisieManuelle && !evenements?.length,
           clientId: clientId ?? null,
+          frequenceVerif: saisie.frequenceVerif ?? null,
           userId: qui.userId!,
           cabinetId: qui.cabinetId ?? null,
           derniereVerif: evenements ? new Date() : undefined,
@@ -145,7 +164,7 @@ export async function creerDossier(qui: Auteur, saisie: z.infer<typeof AddDossie
     })
 
     if (!evenements || evenements.length === 0) {
-      await scraperQueue.add('scrape-dossier', { dossierId: dossier!.id, userId: qui.userId! }, {
+      await scraperQueue.add('scrape-dossier', { dossierId: dossier!.id, userId: qui.userId!, premiere: true }, {
         attempts: 3,
         backoff: { type: 'exponential', delay: 5000 },
         priority: options.priorite,
@@ -157,7 +176,7 @@ export async function creerDossier(qui: Auteur, saisie: z.infer<typeof AddDossie
     return { statut: 201, corps: dossier }
   } catch (error: any) {
     if (error?.code === 'P2002' || /Unique constraint/i.test(String(error?.message))) {
-      return { statut: 409, corps: { error: 'Dossier déjà ajouté' } }
+      return { statut: 409, corps: { error: 'Dossier déjà ajouté', dossierId: (await dossierExistant(qui, saisie).catch(() => null))?.id } }
     }
     logger.error('Erreur création dossier:', error)
     return { statut: 500, corps: { error: 'Erreur lors de la création du dossier' } }

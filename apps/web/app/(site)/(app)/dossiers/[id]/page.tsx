@@ -13,6 +13,7 @@ import { apiFetch } from '@/lib/api'
 import { useTribunaux } from '@/hooks/useTribunaux'
 import { useToast } from '@/components/Toast'
 import { labelProcedure, PROCEDURE_AR } from '@/lib/labels'
+import { SelectFrequence, aideFrequence } from '@/components/legal/Frequence'
 import { JugementCarte } from '@/components/legal/JugementCarte'
 import { BellPlus } from 'lucide-react'
 import { SqueletteFiche, ErreurChargement, useEnvoi, Attente } from '@/components/ui/Chargement'
@@ -36,7 +37,7 @@ import {
 interface Evenement { id: string; texteArabe: string; typeEvenement?: string | null; natureJugement?: 'CONTRADICTOIRE' | 'DEFAUT' | null; resultat?: 'FAVORABLE' | 'DEFAVORABLE' | 'PARTIEL' | null; dateNotification?: string | null; dateAudience?: string | null; datePublicationGreffe: string; estNouvel: boolean }
 interface DossierDetail {
   id: string; numeroDossier: string; codeRole: string; tribunal: string; estCourAppel?: boolean; titreAffaire?: string | null; typeProcedure: string
-  estActif?: boolean; statutIA?: string; resumeIA?: string | null; analyseAt?: string | null; derniereVerif?: string | null
+  estActif?: boolean; statutIA?: string; resumeIA?: string | null; analyseAt?: string | null; derniereVerif?: string | null; introuvableAt?: string | null; frequenceVerif?: number | null
   roleClient: RoleClient
   client?: { id: string; nom: string; telephone?: string | null } | null
   honorairesConvenusCentimes?: number | null
@@ -163,6 +164,7 @@ export default function DossierDetailPage({ params }: { params: Promise<{ id: st
   })
   const changerProcedure = (typeProcedure: string) => action('procedure', () => apiFetch(`/dossiers/${id}`, { method: 'PATCH', body: JSON.stringify({ typeProcedure }) }),
     tr('سُجّل نوع القضية. أُعيد حساب الآجال.'))
+  const changerFrequence = (frequenceVerif: number | null) => action('frequence', () => apiFetch(`/dossiers/${id}`, { method: 'PATCH', body: JSON.stringify({ frequenceVerif }) }), tr('سُجّلت وتيرة المراجعة.'))
   const ajouterRappel = (e: React.FormEvent) => {
     e.preventDefault()
     if (!rappel.titre.trim() || !rappel.date) return
@@ -270,9 +272,19 @@ export default function DossierDetailPage({ params }: { params: Promise<{ id: st
               </div>
             )}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><dt style={{ fontSize: 13, color: '#5E6B67' }}>{tr('آخر مزامنة')}</dt><dd style={{ margin: 0, fontSize: 15, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 8 }}><span style={{ width: 8, height: 8, borderRadius: '50%', background: dossier.derniereVerif ? '#2E8B6E' : '#8C877C' }} />{dossier.derniereVerif ? <>{fmtJM(dossier.derniereVerif) === fmtJM(new Date()) ? tr('اليوم') : <span className="num">{fmtDate(dossier.derniereVerif)}</span>} <span className="num">{heure(dossier.derniereVerif)}</span></> : tr('لم تتم بعد')}</dd></div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><dt style={{ fontSize: 13, color: '#5E6B67' }}>{tr('مراجعة محاكم')}</dt>
+              <dd style={{ margin: 0 }}><SelectFrequence aria-label={tr('وتيرة مراجعة الملف على محاكم')} title={aideFrequence()} className="mp-input" valeur={dossier.frequenceVerif} disabled={occupe} onChange={changerFrequence} style={{ minHeight: 44, fontSize: 15, fontWeight: 600, maxWidth: 280 }} />
+                {!!dossier.frequenceVerif && dossier.frequenceVerif > 24 && <span style={{ display: 'block', marginTop: 4, fontSize: 13, color: '#5E6B67', lineHeight: 1.6 }}>{aideFrequence()}</span>}</dd></div>
           </dl>
         </div>
       </section>
+
+      {dossier.introuvableAt && !dossier.derniereVerif && dossier.estActif !== false && (
+        <section role="status" style={{ background: '#FBF1EF', border: '1px solid #F0C9C2', borderRadius: 16, padding: '16px 18px', fontSize: 15, lineHeight: 1.7, color: '#3B4A47' }}>
+          <strong style={{ display: 'block', fontSize: 17, fontWeight: 600, color: '#6E1D14' }}>{tr('لم نجد هذا الملف على محاكم')}</strong>
+          {tr('تحققوا من الرقم والمحكمة. إن كانا صحيحين فقد يكون الملف لم يُنشر بعد: نعيد البحث تلقائياً ونبلغكم فور ظهوره. وإن كان فيهما خطأ، أرشفوا هذا الملف وأضيفوه من جديد بالمعطيات الصحيحة.')}
+        </section>
+      )}
 
       <div role="tablist" aria-label={tr('أقسام الملف')} style={{ display: 'flex', gap: 4, borderBottom: '1px solid #E4E0D6', overflowX: 'auto' }}>
         {ONGLETS.map((o) => (

@@ -47,8 +47,8 @@ export const scraperWorker = new Worker(
       }
       await navigateurPret()
       if (job.name === 'lire-suivi') { await lireSuivi(job.data.suiviId, scraper); return }
-      // Passage planifié : ignoré si le dossier a été lu il y a moins de 15 min
-      const n = await scraper.scraperUnDossier(job.data.dossierId, job.data?.planifie ? 15 * 60_000 : 0)
+      // Passage planifié : ignoré si le dossier a été lu il y a moins de 15 min. Première lecture d'un ajout : ignorée si le planificateur l'a déjà faite
+      const n = await scraper.scraperUnDossier(job.data.dossierId, job.data?.premiere ? Infinity : job.data?.planifie ? 15 * 60_000 : 0)
       if (n > 0) {
         // Une seule classification par minute, quel que soit le nombre de dossiers lus
         await nlpQueue.add('process-pending', {}, { delay: 5000, jobId: `nlp-${Math.floor(Date.now() / 60_000)}`, removeOnComplete: true })

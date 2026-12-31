@@ -193,6 +193,10 @@ model Dossier {
   saisieManuelle Boolean   @default(false)
   derniereVerif  DateTime?
   prochaineVerif DateTime?
+  /// Heures entre deux lectures sur mahakim, au choix de l'avocat (services/scraper/frequence.ts). Vide = automatique
+  frequenceVerif Int?
+  /// mahakim a répondu que ce dossier n'existe pas, et il n'a jamais été lu. Vidé dès qu'il est trouvé
+  introuvableAt  DateTime?
 
   // Relations
   userId    String

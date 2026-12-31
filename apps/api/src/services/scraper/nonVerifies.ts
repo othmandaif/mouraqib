@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client'
 import { prisma } from '../../utils/prisma'
 import { etatMahakim } from './santeMahakim'
+import { FREQUENCES } from './frequence'
 
 const H = 3_600_000
 /** Au-delà de 2 fois l'intervalle des dossiers dormants (24 h) : à 26 h, le moindre retard du robot alertait sans raison. */
@@ -15,7 +16,11 @@ export const HEURES_PREMIERE_LECTURE = 6
 export const whereNonVerifies = (maintenant = Date.now()): Prisma.DossierWhereInput => ({
   estActif: true, saisieManuelle: false,
   OR: [
-    { derniereVerif: { lt: new Date(maintenant - HEURES_SANS_LECTURE * H) } },
+    { derniereVerif: { lt: new Date(maintenant - HEURES_SANS_LECTURE * H) }, OR: [{ frequenceVerif: null }, { frequenceVerif: { lte: 24 } }] },
+    // Lecture espacée voulue par l'avocat (3 ou 7 jours) : en retard seulement au-delà de SON rythme
+    ...FREQUENCES.filter((f) => f > 24).map((f) => ({ frequenceVerif: f, derniereVerif: { lt: new Date(maintenant - (f + HEURES_SANS_LECTURE) * H) } })),
+    // … sauf si un délai tombe dans la semaine : il doit alors être lu chaque jour
+    { frequenceVerif: { gt: 24 }, derniereVerif: { lt: new Date(maintenant - HEURES_SANS_LECTURE * H) }, echeances: { some: { estComplete: false, estExpire: false, dateLimite: { lt: new Date(maintenant + 7 * 24 * H) } } } },
     { derniereVerif: null, createdAt: { lt: new Date(maintenant - HEURES_PREMIERE_LECTURE * H) } },
   ],
 })

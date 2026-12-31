@@ -3,6 +3,7 @@ import { compteSuivi } from '../abonnements/suivi'
 import { cleSync, enAttenteApresEchec } from './santeMahakim'
 import { scraperQueue } from '../../jobs/queues'
 import { logger } from '../../utils/logger'
+import { intervalleLecture } from './frequence'
 
 const H = 3_600_000
 const J = 24 * H
@@ -34,7 +35,7 @@ export async function planifierScraping({ force = false, userId }: { force?: boo
   const dossiers = await prisma.dossier.findMany({
     // Comptes désactivés, en attente ou bloqués (abonnement terminé) : plus de synchronisation (coût mahakim et WhatsApp)
     where: { estActif: true, user: await compteSuivi(), ...(userId ? { userId } : {}) },
-    select: { id: true, numeroDossier: true, tribunal: true, derniereVerif: true, createdAt: true },
+    select: { id: true, numeroDossier: true, tribunal: true, derniereVerif: true, createdAt: true, frequenceVerif: true },
   })
   if (!dossiers.length) return 0
   const ids = dossiers.map((d) => d.id)
@@ -51,22 +52,25 @@ export async function planifierScraping({ force = false, userId }: { force?: boo
     chauds.has(d.id) ? 'chaud' : vivants.has(d.id) || maintenant - d.createdAt.getTime() < 90 * J ? 'normal' : 'dormant'
 
   // Regroupement des dossiers identiques (plusieurs avocats) : niveau le plus urgent, vérification la plus ancienne
-  const groupes = new Map<string, { id: string; niveau: Niveau; verif: number }>()
+  const groupes = new Map<string, { id: string; niveau: Niveau; verif: number; intervalle: number }>()
   const rang: Record<Niveau, number> = { chaud: 0, normal: 1, dormant: 2 }
   for (const d of dossiers) {
     const cle = `${d.numeroDossier}|${d.tribunal}`
     const n = niveau(d)
     const verif = d.derniereVerif?.getTime() ?? 0
+    // Le passage du soir ne resserre que le rythme automatique : une fréquence choisie par l'avocat est respectée
+    const intervalle = intervalleLecture(d.frequenceVerif, n === 'chaud', force ? Math.min(INTERVALLE[n], 6 * H) : INTERVALLE[n])
     const g = groupes.get(cle)
-    if (!g) groupes.set(cle, { id: d.id, niveau: n, verif })
+    if (!g) groupes.set(cle, { id: d.id, niveau: n, verif, intervalle })
     else {
       if (rang[n] < rang[g.niveau]) g.niveau = n
+      if (intervalle < g.intervalle) g.intervalle = intervalle // suivi par plusieurs avocats : le plus fréquent l'emporte
       if (verif < g.verif) { g.verif = verif; g.id = d.id }
     }
   }
 
   const dus = [...groupes.entries()]
-    .filter(([, g]) => maintenant - g.verif >= (force ? Math.min(INTERVALLE[g.niveau], 6 * H) : INTERVALLE[g.niveau]))
+    .filter(([, g]) => maintenant - g.verif >= g.intervalle)
   // Dossiers en échec récent (introuvable, panne) : attente croissante, sinon jamais vérifiés ils passaient
   // en tête de chaque planification et prenaient la place des autres.
   const cles = new Map(dus.map(([cle]) => [cle, cleSync(...(cle.split('|') as [string, string]))]))

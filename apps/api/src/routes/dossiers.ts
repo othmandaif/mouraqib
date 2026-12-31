@@ -17,7 +17,8 @@ import { actesSuggeres } from '../services/documents/packDossier'
 import { lireProfil } from '../services/facturation/profil'
 import { adversaireDuDossier } from './clients'
 import { procedureParCode } from '../services/juridictions/typeParCode'
-import { AddDossierSchema, champsNumero, creerDossier, dateLisible } from '../services/dossiers/creation'
+import { AddDossierSchema, champsNumero, creerDossier, dateLisible, dossierExistant, titreDesParties } from '../services/dossiers/creation'
+import { FrequenceSchema } from '../services/scraper/frequence'
 import { relierAutomatiquement } from '../services/dossiers/liens'
 import { supprimerFichiers } from '../services/pieces/stockage'
 
@@ -35,7 +36,7 @@ const RechercheSchema = z.object({
 /** Champs de la liste : sans rawData ni analyse IA (plusieurs Ko par dossier, inutiles dans un tableau). */
 const CHAMPS_LISTE = {
   id: true, numeroDossier: true, tribunal: true, typeProcedure: true, titreAffaire: true,
-  roleClient: true, statutIA: true, derniereVerif: true, updatedAt: true,
+  roleClient: true, statutIA: true, derniereVerif: true, introuvableAt: true, frequenceVerif: true, updatedAt: true,
 } satisfies Prisma.DossierSelect
 
 /**
@@ -102,7 +103,7 @@ router.get('/archives', requireAuth, async (req: AuthRequest, res: Response): Pr
  *   &page=1&taille=50&ids=a,b&avecActe=1
  */
 const ListeSchema = z.object({
-  onglet: z.enum(['tous', 'agir', 'surveiller', 'semaine', 'notification', 'dormants', 'nonverifies', 'archives']).default('tous'),
+  onglet: z.enum(['tous', 'agir', 'surveiller', 'semaine', 'notification', 'dormants', 'nonverifies', 'introuvables', 'archives']).default('tous'),
   q: z.string().trim().max(100).optional(),
   tribunal: z.string().max(120).optional(),
   procedure: z.nativeEnum(TypeProcedure).optional(),
@@ -122,8 +123,10 @@ const ONGLET_SQL = {
   semaine: Prisma.sql`pa_date < now() + interval '7 days'`,
   // Jugement des 12 derniers mois sans date de notification : aucun délai de recours ne peut être calculé
   notification: Prisma.sql`jn_id IS NOT NULL`,
+  // Jamais lu, et mahakim a répondu qu'il n'existe pas : numéro ou tribunal à vérifier
+  introuvables: Prisma.sql`"introuvableAt" IS NOT NULL AND "derniereVerif" IS NULL`,
   // Mêmes conditions que whereNonVerifies() (services/scraper/nonVerifies.ts)
-  nonverifies: Prisma.sql`NOT "saisieManuelle" AND ("derniereVerif" < now() - make_interval(hours => ${HEURES_SANS_LECTURE}::int) OR ("derniereVerif" IS NULL AND "createdAt" < now() - make_interval(hours => ${HEURES_PREMIERE_LECTURE}::int)))`,
+  nonverifies: Prisma.sql`NOT "saisieManuelle" AND ("derniereVerif" < now() - make_interval(hours => ${HEURES_SANS_LECTURE}::int + CASE WHEN "frequenceVerif" > 24 AND (pe_date IS NULL OR pe_date >= now() + interval '7 days') THEN "frequenceVerif" ELSE 0 END) OR ("derniereVerif" IS NULL AND "createdAt" < now() - make_interval(hours => ${HEURES_PREMIERE_LECTURE}::int)))`,
   dormants: Prisma.sql`COALESCE(de_date, "updatedAt") <= now() - interval '90 days'`,
 }
 
@@ -131,7 +134,7 @@ const ONGLET_SQL = {
 function baseDossiers(conds: Prisma.Sql[]) {
   return Prisma.sql`
     SELECT d.id, d."numeroDossier", d.tribunal, d."typeProcedure", d."titreAffaire", d."roleClient", d."statutIA",
-      d."derniereVerif", d."saisieManuelle", d."createdAt", d."updatedAt", t."nomAr" AS tribunal_ar,
+      d."derniereVerif", d."introuvableAt", d."frequenceVerif", d."saisieManuelle", d."createdAt", d."updatedAt", t."nomAr" AS tribunal_ar,
       pe.id AS pe_id, pe."typeDelai"::text AS pe_type, pe."descriptionAr" AS pe_desc_ar, pe.description AS pe_desc,
       pe."dateLimite" AS pe_date, pe.camp::text AS pe_camp,
       pa."dateAudience" AS pa_date, de."texteArabe" AS de_texte, de."typeEvenement"::text AS de_type, de."datePublicationGreffe" AS de_date,
@@ -157,10 +160,10 @@ const motsRecherche = (q: string) => normaliserArabe(q).split(/\s+/).filter(Bool
 const normSql = (col: Prisma.Sql) =>
   Prisma.sql`translate(regexp_replace(lower(coalesce(${col}, '')), '[\u064B-\u0652\u0640]', '', 'g'), 'أإآةى', 'اااهي')`
 
-type Compteurs = { c_tous: bigint; c_agir: bigint; c_surveiller: bigint; c_semaine: bigint; c_notification: bigint; c_dormants: bigint; c_nonverifies: bigint }
+type Compteurs = { c_tous: bigint; c_agir: bigint; c_surveiller: bigint; c_semaine: bigint; c_notification: bigint; c_dormants: bigint; c_nonverifies: bigint; c_introuvables: bigint }
 type LigneListe = {
   id: string; numeroDossier: string; tribunal: string; typeProcedure: string; titreAffaire: string | null; roleClient: string
-  statutIA: string; derniereVerif: Date | null; updatedAt: Date; pe_id: string | null; pe_type: string | null; pe_desc_ar: string | null
+  statutIA: string; derniereVerif: Date | null; introuvableAt: Date | null; frequenceVerif: number | null; updatedAt: Date; pe_id: string | null; pe_type: string | null; pe_desc_ar: string | null
   pe_desc: string | null; pe_date: Date | null; pe_camp: string | null; pa_date: Date | null; de_texte: string | null; de_type: string | null; de_date: Date | null; jn_id: string | null; jn_date: Date | null; total: bigint
 }
 
@@ -201,7 +204,8 @@ router.get('/liste', requireAuth, async (req: AuthRequest, res: Response): Promi
   const COMPTEURS = Prisma.sql`count(*) OVER () AS c_tous, count(*) FILTER (WHERE ${ONGLET_SQL.agir}) OVER () AS c_agir,
     count(*) FILTER (WHERE ${ONGLET_SQL.surveiller}) OVER () AS c_surveiller, count(*) FILTER (WHERE ${ONGLET_SQL.semaine}) OVER () AS c_semaine,
     count(*) FILTER (WHERE ${ONGLET_SQL.notification}) OVER () AS c_notification, count(*) FILTER (WHERE ${ONGLET_SQL.dormants}) OVER () AS c_dormants,
-    count(*) FILTER (WHERE ${ONGLET_SQL.nonverifies}) OVER () AS c_nonverifies`
+    count(*) FILTER (WHERE ${ONGLET_SQL.nonverifies}) OVER () AS c_nonverifies,
+    count(*) FILTER (WHERE ${ONGLET_SQL.introuvables}) OVER () AS c_introuvables`
   const compterActifs = () => prisma.$queryRaw<Compteurs[]>`SELECT ${COMPTEURS} FROM (${baseDossiers([Prisma.sql`d."userId" = ANY(${equipe})`, Prisma.sql`d."estActif" = TRUE`])}) b LIMIT 1`
   const [lignes, archives, options, compteursArchives] = await Promise.all([
     prisma.$queryRaw<(LigneListe & Compteurs)[]>`
@@ -217,12 +221,12 @@ router.get('/liste', requireAuth, async (req: AuthRequest, res: Response): Promi
   const c = compteurs?.[0]
   res.json({
     total: Number(lignes[0]?.total ?? 0), page, taille,
-    compteurs: { tous: Number(c?.c_tous ?? 0), agir: Number(c?.c_agir ?? 0), surveiller: Number(c?.c_surveiller ?? 0), semaine: Number(c?.c_semaine ?? 0), notification: Number(c?.c_notification ?? 0), dormants: Number(c?.c_dormants ?? 0), nonverifies: Number(c?.c_nonverifies ?? 0), archives },
+    compteurs: { tous: Number(c?.c_tous ?? 0), agir: Number(c?.c_agir ?? 0), surveiller: Number(c?.c_surveiller ?? 0), semaine: Number(c?.c_semaine ?? 0), notification: Number(c?.c_notification ?? 0), dormants: Number(c?.c_dormants ?? 0), nonverifies: Number(c?.c_nonverifies ?? 0), introuvables: Number(c?.c_introuvables ?? 0), archives },
     tribunaux: [...new Set(options.map((o) => o.tribunal))],
     procedures: [...new Set(options.map((o) => o.typeProcedure))],
     items: lignes.map((l) => ({
       id: l.id, numeroDossier: l.numeroDossier, tribunal: l.tribunal, typeProcedure: l.typeProcedure, titreAffaire: l.titreAffaire,
-      roleClient: l.roleClient, statutIA: l.statutIA, derniereVerif: l.derniereVerif, updatedAt: l.updatedAt,
+      roleClient: l.roleClient, statutIA: l.statutIA, derniereVerif: l.derniereVerif, introuvable: !!l.introuvableAt && !l.derniereVerif, frequenceVerif: l.frequenceVerif, updatedAt: l.updatedAt,
       dernierEvenement: l.de_date ? { texteArabe: l.de_texte, typeEvenement: l.de_type, datePublicationGreffe: l.de_date } : null,
       prochaineEcheance: l.pe_id ? { id: l.pe_id, typeDelai: l.pe_type, descriptionAr: l.pe_desc_ar, description: l.pe_desc, dateLimite: l.pe_date, camp: l.pe_camp } : null,
       prochaineAudience: l.pa_date ? { dateAudience: l.pa_date } : null,
@@ -292,6 +296,15 @@ router.post('/scraper-lot', requireAuth, limiter('sync-lot', 6, 3600), async (re
   res.json({ ok: true, lances: dossiers.length })
 })
 
+// Fréquence de lecture sur mahakim pour plusieurs dossiers (null = automatique)
+const FrequenceLotSchema = z.object({ ids: z.array(z.string().max(40)).min(1).max(2000), frequenceVerif: FrequenceSchema })
+router.patch('/frequence-lot', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
+  const parse = FrequenceLotSchema.safeParse(req.body)
+  if (!parse.success) { res.status(400).json({ error: 'Fréquence invalide' }); return }
+  const r = await prisma.dossier.updateMany({ where: { userId: { in: req.equipe! }, id: { in: parse.data.ids } }, data: { frequenceVerif: parse.data.frequenceVerif } })
+  res.json({ ok: true, modifies: r.count })
+})
+
 // Archivage groupé
 router.post('/archiver-lot', requireAuth, sansSecretaire, async (req: AuthRequest, res: Response): Promise<void> => {
   const ids = Array.isArray(req.body?.ids) ? (req.body.ids as unknown[]).filter((x): x is string => typeof x === 'string') : []
@@ -313,6 +326,9 @@ router.post('/rechercher', requireAuth, limiter('recherche', 20, 600), async (re
   }
 
   const { anneeDossier, codeRole, numeroDossier } = parse.data
+  // Déjà suivi : le dire tout de suite, pas après deux minutes de recherche sur mahakim
+  const existant = await dossierExistant(req, parse.data)
+  if (existant?.estActif) { res.status(409).json({ error: 'Dossier déjà ajouté', dossierId: existant.id }); return }
   // Libellés exacts de mahakim pour le type du code (8xxx → juridictions de commerce…)
   const lib = libellesMahakim(codeRole, parse.data.courAppel, parse.data.tribunalPrimaire)
   if (!lib) { res.status(400).json({ error: 'Juridiction incompatible avec le code du dossier' }); return }
@@ -408,33 +424,70 @@ const LigneImport = AddDossierSchema.pick({
   client: z.string().trim().max(200).optional(),
   telephoneClient: z.string().trim().max(30).optional(),
 })
-const ImportSchema = z.object({ lignes: z.array(z.unknown()).min(1).max(50) })
+// Fréquence de lecture : la même pour tous les dossiers ajoutés par ce fichier, modifiable ensuite dossier par dossier
+const ImportSchema = z.object({ lignes: z.array(z.unknown()).min(1).max(50), frequenceVerif: FrequenceSchema.optional() })
+type LigneLue = z.infer<typeof LigneImport>
+type ResultatImport = { statut: 'AJOUTE' | 'RESTAURE' | 'EXISTE' | 'LIMITE' | 'ERREUR'; dossierId?: string; complete?: boolean; erreur?: string }
 
-router.post('/import', requireAuth, verifierAjoutDossier, limiter('import-dossiers', 100, 3600), async (req: AuthRequest, res: Response): Promise<void> => {
+/** Client du tableau : celui du carnet s'il porte le même nom, sinon créé. */
+async function clientImporte(req: AuthRequest, nom: string, telephone?: string): Promise<string> {
+  const existant = await prisma.client.findFirst({ where: { userId: { in: req.equipe! }, nom: { equals: nom, mode: 'insensitive' } }, select: { id: true } })
+  const c = existant ?? await prisma.client.create({ data: { userId: req.userId!, cabinetId: req.cabinetId ?? null, nom, telephone: telephone || null, type: /شركة|\b(sarl|s\.?a\.?r\.?l|sa|sas|ste|société)\b/i.test(nom) ? 'SOCIETE' : 'PERSONNE' }, select: { id: true } })
+  return c.id
+}
+
+/** Dossier du tableau déjà suivi : ce qui manque dans la fiche est rempli, rien de ce qui y est n'est remplacé. */
+async function completerExistant(req: AuthRequest, d: NonNullable<Awaited<ReturnType<typeof dossierExistant>>>, l: LigneLue, crm: boolean): Promise<boolean> {
+  const titreAffaire = d.titreAffaire ? undefined : titreDesParties(l)
+  const roleClient = d.roleClient === 'INCONNU' && l.roleClient && l.roleClient !== 'INCONNU' ? l.roleClient : undefined
+  const clientId = !d.clientId && l.client && crm ? await clientImporte(req, l.client, l.telephoneClient) : undefined
+  if (!titreAffaire && !roleClient && !clientId) return false
+  await prisma.dossier.update({ where: { id: d.id }, data: { titreAffaire, roleClient, clientId } })
+  if (roleClient) await deadlineService.recalculerCamps(d.id, roleClient)
+  return true
+}
+
+async function importerLigne(req: AuthRequest, brute: unknown, crm: boolean, frequenceVerif: number | null | undefined): Promise<ResultatImport> {
+  const lu = LigneImport.safeParse(brute)
+  if (!lu.success) return { statut: 'ERREUR', erreur: 'Ligne invalide' }
+  const l = lu.data
+  // Avant la limite de l'offre : un dossier déjà suivi ne prend pas de place et ne doit pas arrêter l'import
+  const existant = await dossierExistant(req, l)
+  if (existant?.estActif) return { statut: 'EXISTE', dossierId: existant.id, complete: await completerExistant(req, existant, l, crm) }
+  if (await limiteAtteinte(req)) return { statut: 'LIMITE' }
+  const { client, telephoneClient, ...saisie } = l
+  // Avant le dossier : si le client ne peut pas être créé, la ligne est en erreur et rien n'est ajouté à moitié
+  const clientId = client && crm && !existant?.clientId ? await clientImporte(req, client, telephoneClient) : undefined
+  const r = await creerDossier(req, { ...saisie, saisieManuelle: true, frequenceVerif }, { priorite: 50 })
+  if (r.statut === 409) return { statut: 'EXISTE', dossierId: r.corps.dossierId }
+  if (r.statut >= 400) return { statut: 'ERREUR', erreur: typeof r.corps.error === 'string' ? r.corps.error : 'Ligne invalide' }
+  if (clientId) await prisma.dossier.update({ where: { id: r.corps.id }, data: { clientId } })
+  return { statut: existant ? 'RESTAURE' : 'AJOUTE', dossierId: r.corps.id }
+}
+
+router.post('/import', requireAuth, limiter('import-dossiers', 100, 3600), async (req: AuthRequest, res: Response): Promise<void> => {
+  if (req.userRole === 'ADMIN') { res.status(403).json({ error: 'Réservé aux avocats' }); return }
   const parse = ImportSchema.safeParse(req.body)
   if (!parse.success) { res.status(400).json({ error: 'Lignes invalides' }); return }
   const crm = !req.droitsRetires?.includes('CRM')
-  const resultats: { statut: 'AJOUTE' | 'EXISTE' | 'LIMITE' | 'ERREUR'; dossierId?: string; erreur?: string }[] = []
-  let limite = false
+  const resultats: ResultatImport[] = []
   for (const brute of parse.data.lignes) {
-    if (limite) { resultats.push({ statut: 'LIMITE' }); continue }
-    const l = LigneImport.safeParse(brute)
-    if (!l.success) { resultats.push({ statut: 'ERREUR', erreur: 'Ligne invalide' }); continue }
-    // La limite de l'offre est revérifiée à chaque ligne, pas seulement au début du lot
-    if (await limiteAtteinte(req)) { limite = true; resultats.push({ statut: 'LIMITE' }); continue }
-    const { client, telephoneClient, ...saisie } = l.data
-    const r = await creerDossier(req, { ...saisie, saisieManuelle: true }, { priorite: 50 })
-    if (r.statut === 409) { resultats.push({ statut: 'EXISTE', dossierId: r.corps.dossierId }); continue }
-    if (r.statut >= 400) { resultats.push({ statut: 'ERREUR', erreur: typeof r.corps.error === 'string' ? r.corps.error : 'Ligne invalide' }); continue }
-    if (client && crm && !r.corps.clientId) {
-      // Même nom déjà dans le carnet du cabinet : on le relie, sans doublon
-      const existant = await prisma.client.findFirst({ where: { userId: { in: req.equipe! }, nom: { equals: client, mode: 'insensitive' } }, select: { id: true } })
-      const c = existant ?? await prisma.client.create({ data: { userId: req.userId!, cabinetId: req.cabinetId ?? null, nom: client, telephone: telephoneClient || null, type: /شركة|\b(sarl|s\.?a\.?r\.?l|sa|sas|ste|société)\b/i.test(client) ? 'SOCIETE' : 'PERSONNE' }, select: { id: true } })
-      await prisma.dossier.update({ where: { id: r.corps.id }, data: { clientId: c.id } })
-    }
-    resultats.push({ statut: 'AJOUTE', dossierId: r.corps.id })
+    // Une ligne en échec n'arrête jamais les suivantes
+    resultats.push(await importerLigne(req, brute, crm, parse.data.frequenceVerif).catch((e): ResultatImport => {
+      logger.error('Ligne d’import en échec:', e)
+      return { statut: 'ERREUR', erreur: 'Erreur interne du serveur' }
+    }))
   }
   res.json({ resultats })
+})
+
+// Après l'import : ce que mahakim a répondu pour chaque dossier (l'écran d'import le demande pendant que la lecture avance)
+const EtatImportSchema = z.object({ ids: z.array(z.string().max(40)).min(1).max(2000) })
+router.post('/import/etat', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
+  const parse = EtatImportSchema.safeParse(req.body)
+  if (!parse.success) { res.status(400).json({ error: 'Lignes invalides' }); return }
+  const dossiers = await prisma.dossier.findMany({ where: { id: { in: parse.data.ids }, userId: { in: req.equipe! } }, select: { id: true, derniereVerif: true, introuvableAt: true } })
+  res.json({ lus: dossiers.filter((d) => d.derniereVerif).map((d) => d.id), introuvables: dossiers.filter((d) => !d.derniereVerif && d.introuvableAt).map((d) => d.id) })
 })
 
 // Fautes d'écriture du tableau, corrigées par l'IA avant l'import. Compris dans les offres avec IA, sans toucher au quota du mois.
@@ -487,6 +540,8 @@ const PatchDossierSchema = z.object({
   clientId: z.string().max(40).nullable().optional(),
   partieAdverse: z.string().trim().max(300).nullable().optional(),
   honorairesConvenusCentimes: z.number().int().min(0).max(1_000_000_000).nullable().optional(),
+  // Heures entre deux lectures sur mahakim (null = automatique)
+  frequenceVerif: FrequenceSchema.optional(),
 })
 
 // Modifier le rôle du client (recalcule عليكم / على الخصم) ou le titre
